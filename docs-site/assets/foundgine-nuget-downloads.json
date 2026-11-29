@@ -1,27 +1,27 @@
 {
   "schemaVersion": 1,
   "label": "NuGet Downloads",
-  "message": "11,067",
+  "message": "11,355",
   "color": "blue",
-  "generatedAt": "2026-11-29T07:37:46.9722014Z",
-  "totalDownloads": 11067,
+  "generatedAt": "2026-11-29T20:38:43.5890092Z",
+  "totalDownloads": 11355,
   "packageCount": 4,
   "packages": [
     {
       "id": "Foundgine.Core",
-      "downloads": 3206
+      "downloads": 3279
     },
     {
       "id": "Foundgine.Extensions",
-      "downloads": 2379
+      "downloads": 2447
     },
     {
       "id": "Foundgine.Providers",
-      "downloads": 2610
+      "downloads": 2683
     },
     {
       "id": "Foundgine.Runtime",
-      "downloads": 2872
+      "downloads": 2946
     }
   ]
 }
