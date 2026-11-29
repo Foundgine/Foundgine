@@ -23,7 +23,7 @@
  
 Foundgine separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them. Configure capabilities with fluent APIs, resolve operations against application-defined semantics, and execute through providers—without making a particular API, ORM, database, or AI framework the center of your architecture.
  
-It is built for conventional application development as well as applications that expose capabilities to AI agents. **AI is an optional consumer, not a prerequisite.**
+It is built for conventional application development as well as applications that expose capabilities to AI agents.
  
 ## Why Foundgine?
  
