@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 3457,
-  "totalBytes": 17076931,
+  "totalBytes": 17077069,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1329,
@@ -3511,7 +3511,7 @@
   {"path": "tools/security/intent-boundary/request-template.txt", "bytes": 382},
   {"path": "tools/security/intent-boundary/run-sqlmap.sh", "bytes": 2657},
   {"path": "tools/submit-indexnow.py", "bytes": 923},
-  {"path": "worker/index.js", "bytes": 753},
+  {"path": "worker/index.js", "bytes": 891},
   {"path": "wrangler.toml", "bytes": 597}
  ]
 }

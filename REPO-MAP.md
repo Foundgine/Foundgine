@@ -59,7 +59,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 | [`docs-site/`](docs-site/) | 95 | 1.9 MB | Static public website published with GitHub Pages (HTML, Markdown mirrors, assets) |
 | [`src/`](src/) | 2999 | 12.8 MB |  |
 | [`tools/`](tools/) | 133 | 460.4 KB | Repository tooling: link auditor, foundgine-perf benchmark harness, this index generator |
-| [`worker/`](worker/) | 1 | 753 B |  |
+| [`worker/`](worker/) | 1 | 891 B |  |
 | [`.dockerignore`](.dockerignore) | 1 | 79 B | |
 | [`.gitattributes`](.gitattributes) | 1 | 873 B | |
 | [`.gitignore`](.gitignore) | 1 | 2.7 KB | |

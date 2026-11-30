@@ -5,9 +5,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const ours = url.hostname === APEX || url.hostname.endsWith("." + APEX);
-    if (ours && (url.hostname !== APEX || url.protocol === "http:")) {
+    // url.port is empty for the default port; Cloudflare also accepts others (8080, 8443, ...).
+    if (ours && (url.hostname !== APEX || url.protocol !== "https:" || url.port !== "")) {
       url.hostname = APEX;
       url.protocol = "https:";
+      url.port = "";
       return Response.redirect(url.toString(), 301);
     }
     const response = await env.ASSETS.fetch(request);
