@@ -7,7 +7,7 @@
 # Project:      Foundgine — configurable semantic and execution boundary for
 #               application capabilities (.NET 10 and Java 27). Apache-2.0.
 # Repository:   https://github.com/Foundgine/Foundgine
-# Website:      https://foundgine.github.io/Foundgine/docs-site/
+# Website:      https://foundgine.io/
 #
 # ---- Get the whole repository (no restructuring needed) ---------------------
 # Clone:        git clone https://github.com/Foundgine/Foundgine.git
@@ -21,7 +21,7 @@
 # llms.txt:       https://raw.githubusercontent.com/Foundgine/Foundgine/main/llms.txt
 # llms-full.md:   https://raw.githubusercontent.com/Foundgine/Foundgine/main/llms-full.md
 # AGENTS.md:      https://raw.githubusercontent.com/Foundgine/Foundgine/main/AGENTS.md
-# Site llms.txt:  https://foundgine.github.io/Foundgine/docs-site/llms.txt
+# Site llms.txt:  https://foundgine.io/llms.txt
 # Access guide:   docs/AI-ACCESS.md
 #
 # ---- MCP / indexed access ----------------------------------------------------
@@ -107,5 +107,4 @@ User-agent: Baiduspider
 User-agent: PetalBot
 Allow: /
 
-Sitemap: https://foundgine.github.io/Foundgine/sitemap.xml
-Sitemap: https://foundgine.github.io/Foundgine/docs-site/sitemap.xml
+Sitemap: https://foundgine.io/sitemap.xml

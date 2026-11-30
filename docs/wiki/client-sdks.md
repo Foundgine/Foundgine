@@ -16,7 +16,7 @@ Foundgine ships three **thin transport clients** for talking to a running Foundg
 | Version | `3.4.3` | `3.4.3` | `3.4.3` |
 | CI workflow | `typescript-build.yml` (Node 20, 22) | `python-build.yml` (3.11–3.14, ruff, mypy) | `wasm-build.yml` (Rust 1.75, wasm-bindgen, Node 20) |
 
-All three are marked in their own READMEs as **development packages, not release-ready SDKs**. The repository does not claim that a registry release is available; check npm or PyPI before pinning a version.
+All three are published at version 3.4.3: [`@foundgine/typescript`](https://www.npmjs.com/package/@foundgine/typescript) and [`@foundgine/wasm`](https://www.npmjs.com/package/@foundgine/wasm) on npm, and [`foundgine`](https://pypi.org/project/foundgine/) on PyPI. Integration against a real Foundgine server has limits; see [Verification status](#verification-status) and each README's "Status and known limits".
 
 ## What every SDK does
 
@@ -110,7 +110,7 @@ The `rootEntity` and `selections` values above are placeholders; use the names r
 | Unit tests per SDK | `src/typescript/test/`, `src/python/tests/`, `src/wasm/tests/` and `src/wasm/test/` |
 | Shared SSE vectors (`mcp-sse-scenarios.json`, `mcp-sse-transport-scenarios.json`) | [`src/conformance/`](../../src/conformance/README.md) |
 | CI definitions | `.github/workflows/typescript-build.yml`, `python-build.yml`, `wasm-build.yml` |
-| Not yet verified | Integration against a real Foundgine server (Python and WASM READMEs); browser, Worker and Service Worker checks (TypeScript); registry installs |
+| Not yet verified | Integration against a real Foundgine server (Python and WASM READMEs); browser, Worker and Service Worker checks (TypeScript); automated install tests of the published registry packages |
 
 A workflow definition is not proof that a given run passed. The SDK READMEs and source are authoritative.
 

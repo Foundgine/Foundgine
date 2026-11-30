@@ -45,7 +45,7 @@ Discovery, retrieval, model output and caller input are never authority. The app
 ## Start here
 
 - [Root README](https://raw.githubusercontent.com/Foundgine/Foundgine/main/README.md): product overview and architecture at a glance
-- [Website](https://foundgine.github.io/Foundgine/docs-site/): public documentation site
+- [Website](https://foundgine.io/): public documentation site
 - [Getting started](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/GETTING-STARTED.md)
 - [Architecture](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/ARCHITECTURE.md)
 - [Feature wiki](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/wiki/index.md)
@@ -84,7 +84,7 @@ Every file is public and unrestricted. No restructuring or build step is needed 
 - GitMCP (MCP server, no setup): https://gitmcp.io/Foundgine/Foundgine. It serves `llms.txt` first, then the README, and can search repository code. The documentation site is also available at https://foundgine.gitmcp.io/Foundgine
 - DeepWiki (generated wiki and Q&A): https://deepwiki.com/Foundgine/Foundgine. MCP endpoint: https://mcp.deepwiki.com/mcp (tools read_wiki_structure, read_wiki_contents, ask_question; repository `Foundgine/Foundgine`).
 - Context7 (library docs for coding agents): https://context7.com/foundgine/foundgine. Indexing rules are in `context7.json`.
-- Ready-made MCP client configs: `.mcp.json` and `.cursor/mcp.json`. Crawler policy: `robots.txt`; sitemap: https://foundgine.github.io/Foundgine/docs-site/sitemap.xml
+- Ready-made MCP client configs: `.mcp.json` and `.cursor/mcp.json`. Crawler policy: `robots.txt`; sitemap: https://foundgine.io/sitemap.xml
 
 ## Scope
  
@@ -92,10 +92,10 @@ Foundgine complements ORMs, API frameworks, databases, identity providers, autho
 
 ## Complete public website and technical reference
 
-- [Website home](https://foundgine.github.io/Foundgine/docs-site/): guided documentation and product overview.
-- [Complete technical overview (HTML)](https://foundgine.github.io/Foundgine/docs-site/foundgine-overview.html): detailed v3.4.3 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
-- [Website full-context Markdown](https://foundgine.github.io/Foundgine/docs-site/llms-full.md): machine-readable technical context.
-- [Website sitemap](https://foundgine.github.io/Foundgine/docs-site/sitemap.xml): indexable public documentation URLs.
-- [Website crawler policy](https://foundgine.github.io/Foundgine/docs-site/robots.txt): crawler access and sitemap discovery.
+- [Website home](https://foundgine.io/): guided documentation and product overview.
+- [Complete technical overview (HTML)](https://foundgine.io/foundgine-overview): detailed v3.4.3 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
+- [Website full-context Markdown](https://foundgine.io/llms-full.md): machine-readable technical context.
+- [Website sitemap](https://foundgine.io/sitemap.xml): indexable public documentation URLs.
+- [Website crawler policy](https://foundgine.io/robots.txt): crawler access and sitemap discovery.
 - [Repository full context](https://raw.githubusercontent.com/Foundgine/Foundgine/main/llms-full.md).
 - [Repository index](https://raw.githubusercontent.com/Foundgine/Foundgine/main/repo-index.json).

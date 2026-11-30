@@ -43,13 +43,13 @@ Submit the repository once at https://context7.com/add-library?tab=github. `cont
 
 ## Search engines
 
-- Submit https://foundgine.github.io/Foundgine/docs-site/sitemap.xml in Google Search Console and Bing Webmaster Tools.
+- Submit https://foundgine.io/sitemap.xml in Google Search Console and Bing Webmaster Tools.
 - Every site page carries a canonical URL, a robots meta tag allowing full snippets, and links to `llms.txt` and `llms-full.md`. The landing page also carries `SoftwareSourceCode` structured data.
 
 ## Things this repository cannot do from inside itself
 
-1. **`robots.txt` location.** Crawlers read `robots.txt` at the root of a host. This site is a GitHub Pages project site at `foundgine.github.io/Foundgine/`, so the file in this repository is served under `/Foundgine/` and is not the host-level file. The same text can be published at `https://foundgine.github.io/robots.txt` from a repository named `foundgine.github.io` in the Foundgine organization, or by moving the site to a custom domain. The repository file still documents policy for tools that read repository files, and GitMCP checks it.
-2. **GitHub repository settings.** Set the About description, website (`https://foundgine.github.io/Foundgine/docs-site/`) and topics in the repository settings. Suggested topics: `semantic-layer`, `dotnet`, `java`, `graphql`, `mcp`, `model-context-protocol`, `ai-agents`, `authorization`, `llms-txt`.
+1. **`robots.txt` location.** The site is served at `https://foundgine.io/` from `docs-site/` (Cloudflare, `wrangler.toml`), so `docs-site/robots.txt` is the host-level file. See [`SEO.md`](SEO.md).
+2. **GitHub repository settings.** Set the About description, website (`https://foundgine.io/`) and topics in the repository settings. Suggested topics: `semantic-layer`, `dotnet`, `java`, `graphql`, `mcp`, `model-context-protocol`, `ai-agents`, `authorization`, `llms-txt`.
 3. **Keeping the index current.** Run `python tools/generate-repo-index.py` after adding, removing or moving files; `--check` exits non-zero when `repo-index.json` or `REPO-MAP.md` is stale.
 
 ## `.nojekyll`

@@ -4,34 +4,34 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Foundgine Security | Authorization Boundary</title>
+    <title>Authorization for AI Agents, APIs and GraphQL | Foundgine Security</title>
     <meta
-      content="Understand Foundgine security: host-owned identity, semantic authorization, plan binding, provider conformance and fail-closed execution."
+      content="How Foundgine enforces tenant, row and field authorization for AI agents, GraphQL and APIs, what the host application owns, and how it is tested."
       name="description"
     />
     <link href="https://foundgine.io/security/" rel="canonical" />
-    <meta content="Foundgine Security | Authorization Boundary" property="og:title" />
+    <meta content="Authorization for AI Agents, APIs and GraphQL | Foundgine Security" property="og:title" />
     <meta
-      content="Understand Foundgine security: host-owned identity, semantic authorization, plan binding, provider conformance and fail-closed execution."
+      content="How Foundgine enforces tenant, row and field authorization for AI agents, GraphQL and APIs, what the host application owns, and how it is tested."
       property="og:description"
     />
     <meta content="website" property="og:type" />
     <meta content="https://foundgine.io/security/" property="og:url" />
     <meta content="Foundgine" property="og:site_name" />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       property="og:image"
     />
-    <meta content="1280" property="og:image:width" />
-    <meta content="320" property="og:image:height" />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="Foundgine Security | Authorization Boundary" name="twitter:title" />
+    <meta content="Authorization for AI Agents, APIs and GraphQL | Foundgine Security" name="twitter:title" />
     <meta
-      content="Understand Foundgine security: host-owned identity, semantic authorization, plan binding, provider conformance and fail-closed execution."
+      content="How Foundgine enforces tenant, row and field authorization for AI agents, GraphQL and APIs, what the host application owns, and how it is tested."
       name="twitter:description"
     />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       name="twitter:image"
     />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
@@ -44,20 +44,48 @@
     <link href="/assets/style.css" rel="stylesheet" />
     <link href="/assets/foundgine-theme.css" rel="stylesheet" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "TechArticle",
-        "headline": "Foundgine Security | Authorization Boundary",
-        "description": "Understand Foundgine security: host-owned identity, semantic authorization, plan binding, provider conformance and fail-closed execution.",
-        "url": "https://foundgine.io/security/",
-        "author": { "@type": "Organization", "name": "Foundgine" }
-      }
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Authorization for AI Agents, APIs and GraphQL | Foundgine Security",
+  "description": "How Foundgine enforces tenant, row and field authorization for AI agents, GraphQL and APIs, what the host application owns, and how it is tested.",
+  "url": "https://foundgine.io/security/",
+  "author": {
+    "@type": "Organization",
+    "name": "Foundgine"
+  },
+  "image": "https://foundgine.io/assets/og-image.png"
+}
     </script>
       <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt" />
     <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
     <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
     <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Security is part of execution.",
+          "item": "https://foundgine.io/security/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
@@ -237,7 +265,7 @@ Execution</pre>
             claims can only narrow an already-authorized operation.
           </p>
           <p>
-            See the <a href="../samples/semantic/index.html">semantic sample</a> for concrete claim
+            See the <a href="/samples/semantic/">semantic sample</a> for concrete claim
             cases and the repository's
             <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/AUTHORIZATION.md"
               >Authorization</a
@@ -256,12 +284,10 @@ Execution</pre>
         <section>
           <h2 id="security-testing">Security testing</h2>
           <p>
-            The <a href="../samples/pentest/index.html">PenTest sample</a> contains GraphQL and MCP
-            cases (Hot Chocolate for .NET and GraphQL Java for Java). Its current CI jobs invoke the
-            test classes but skip them because <code>FOUNDGINE_SUPPLYCHAIN_PENTEST=1</code> is not
-            set; the source README documents the local opt-in command. The advanced semantic sample
-            covers tenant predicates, field and relationship restrictions, and adversarial caller
-            claims.
+            The <a href="/samples/pentest/">PenTest sample</a> contains .NET GraphQL (Hot Chocolate) and MCP
+            cases that run in CI against a seeded PostgreSQL database. A guard fails the build if a
+            security test is skipped or never run. The advanced semantic sample covers tenant
+            predicates, field and relationship restrictions, and adversarial caller claims.
           </p>
           <p>
             Two further suites attack the intent boundary of the Advanced Supply Chain sample in both
@@ -284,10 +310,10 @@ Execution</pre>
           </p>
         </section>
         <nav aria-label="Documentation navigation" class="page-nav">
-          <a class="page-nav-link prev" href="../ai-agents/index.html"
+          <a class="page-nav-link prev" href="/ai-agents/"
             ><span>Previous</span><strong>← AI Agents</strong></a
-          ><a class="page-nav-home" href="../index.html">Documentation home</a
-          ><a class="page-nav-link next" href="../samples/index.html"
+          ><a class="page-nav-home" href="/">Documentation home</a
+          ><a class="page-nav-link next" href="/samples/"
             ><span>Next</span><strong>Samples →</strong></a
           >
         </nav>
@@ -306,7 +332,7 @@ Execution</pre>
           <li class=""><a href="#provider-conformance">Provider conformance</a></li>
           <li class=""><a href="#security-testing">Security testing</a></li>
         </ol>
-        <div class="toc-return"><a href="../index.html">↑ Documentation home</a></div>
+        <div class="toc-return"><a href="/">↑ Documentation home</a></div>
       </aside>
     </div>
     <footer class="site-footer">

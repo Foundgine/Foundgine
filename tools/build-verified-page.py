@@ -217,11 +217,11 @@ def page() -> str:
     <meta content="website" property="og:type" />
     <meta content="https://foundgine.io/verified/" property="og:url" />
     <meta content="Foundgine" property="og:site_name" />
-    <meta content="https://foundgine.io/Foundgine.webp" property="og:image" />
+    <meta content="https://foundgine.io/assets/og-image.png" property="og:image" />
     <meta content="summary_large_image" name="twitter:card" />
     <meta content="Verified claims — Foundgine" name="twitter:title" />
     <meta content="{html.escape(desc, quote=True)}" name="twitter:description" />
-    <meta content="https://foundgine.io/Foundgine.webp" name="twitter:image" />
+    <meta content="https://foundgine.io/assets/og-image.png" name="twitter:image" />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet" />

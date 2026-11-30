@@ -4,34 +4,34 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>How Foundgine Executes a Request | Foundgine</title>
+    <title>How a Request Is Authorized and Executed | Foundgine</title>
     <meta
-      content="Follow the security-preserving Foundgine lifecycle from intent through semantic resolution, authorization, planning and provider execution."
+      content="Follow a request through Foundgine: intent, semantic validation, authorization, execution planning and provider dispatch, before any data is touched."
       name="description"
     />
     <link href="https://foundgine.io/how-it-works/" rel="canonical" />
-    <meta content="How Foundgine Executes a Request | Foundgine" property="og:title" />
+    <meta content="How a Request Is Authorized and Executed | Foundgine" property="og:title" />
     <meta
-      content="Follow the security-preserving Foundgine lifecycle from intent through semantic resolution, authorization, planning and provider execution."
+      content="Follow a request through Foundgine: intent, semantic validation, authorization, execution planning and provider dispatch, before any data is touched."
       property="og:description"
     />
     <meta content="website" property="og:type" />
     <meta content="https://foundgine.io/how-it-works/" property="og:url" />
     <meta content="Foundgine" property="og:site_name" />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       property="og:image"
     />
-    <meta content="1280" property="og:image:width" />
-    <meta content="320" property="og:image:height" />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="How Foundgine Executes a Request | Foundgine" name="twitter:title" />
+    <meta content="How a Request Is Authorized and Executed | Foundgine" name="twitter:title" />
     <meta
-      content="Follow the security-preserving Foundgine lifecycle from intent through semantic resolution, authorization, planning and provider execution."
+      content="Follow a request through Foundgine: intent, semantic validation, authorization, execution planning and provider dispatch, before any data is touched."
       name="twitter:description"
     />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       name="twitter:image"
     />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
@@ -44,20 +44,48 @@
     <link href="/assets/style.css" rel="stylesheet" />
     <link href="/assets/foundgine-theme.css" rel="stylesheet" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "TechArticle",
-        "headline": "How Foundgine Executes a Request | Foundgine",
-        "description": "Follow the security-preserving Foundgine lifecycle from intent through semantic resolution, authorization, planning and provider execution.",
-        "url": "https://foundgine.io/how-it-works/",
-        "author": { "@type": "Organization", "name": "Foundgine" }
-      }
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "How a Request Is Authorized and Executed | Foundgine",
+  "description": "Follow a request through Foundgine: intent, semantic validation, authorization, execution planning and provider dispatch, before any data is touched.",
+  "url": "https://foundgine.io/how-it-works/",
+  "author": {
+    "@type": "Organization",
+    "name": "Foundgine"
+  },
+  "image": "https://foundgine.io/assets/og-image.png"
+}
     </script>
       <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt" />
     <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
     <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
     <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "See the request move through Foundgine.",
+          "item": "https://foundgine.io/how-it-works/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
@@ -237,10 +265,10 @@ Execute → Result + Evidence</pre>
         <section>
           <h2 id="where-the-detailed-trace-lives">Where the detailed trace lives</h2>
           <p>
-            The <a href="../walkthrough/index.html">worked walkthrough</a> shows the complete
+            The <a href="/walkthrough/">worked walkthrough</a> shows the complete
             request with representative payloads. The
-            <a href="../architecture/index.html">Architecture</a> page explains the layers and
-            provenance binding. <a href="../security/index.html">Security</a> explains the
+            <a href="/architecture/">Architecture</a> page explains the layers and
+            provenance binding. <a href="/security/">Security</a> explains the
             invariants that every stage must preserve.
           </p>
         </section>
@@ -253,10 +281,10 @@ Execute → Result + Evidence</pre>
           <p class="link-row"><a href="/foundgine-overview#grounding">Grounding in the technical overview</a> <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/LEXICAL-GROUNDING.md">Lexical grounding reference</a></p>
         </section>
         <nav aria-label="Documentation navigation" class="page-nav">
-          <a class="page-nav-link prev" href="../getting-started/index.html"
+          <a class="page-nav-link prev" href="/getting-started/"
             ><span>Previous</span><strong>← Getting started</strong></a
-          ><a class="page-nav-home" href="../index.html">Documentation home</a
-          ><a class="page-nav-link next" href="../architecture/index.html"
+          ><a class="page-nav-home" href="/">Documentation home</a
+          ><a class="page-nav-link next" href="/architecture/"
             ><span>Next</span><strong>Architecture →</strong></a
           >
         </nav>
@@ -273,7 +301,7 @@ Execute → Result + Evidence</pre>
             <a href="#where-the-detailed-trace-lives">Where the detailed trace lives</a>
           </li>
         </ol>
-        <div class="toc-return"><a href="../index.html">↑ Documentation home</a></div>
+        <div class="toc-return"><a href="/">↑ Documentation home</a></div>
       </aside>
     </div>
     <script src="/assets/how-it-works.js"></script>

@@ -4,34 +4,34 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Foundgine Samples | .NET and Java Semantic Execution</title>
+    <title>Foundgine Samples: .NET and Java Examples</title>
     <meta
-      content="Use the Foundgine Supply Chain samples in .NET or Java to learn the basic boundary, advanced semantics and adversarial security testing."
+      content="Runnable .NET and Java samples: a small starter, supply chain authorization, MCP tools, GraphQL and security tests with PostgreSQL."
       name="description"
     />
     <link href="https://foundgine.io/samples/" rel="canonical" />
-    <meta content="Foundgine Samples | .NET and Java Semantic Execution" property="og:title" />
+    <meta content="Foundgine Samples: .NET and Java Examples" property="og:title" />
     <meta
-      content="Use the Foundgine Supply Chain samples in .NET or Java to learn the basic boundary, advanced semantics and adversarial security testing."
+      content="Runnable .NET and Java samples: a small starter, supply chain authorization, MCP tools, GraphQL and security tests with PostgreSQL."
       property="og:description"
     />
     <meta content="website" property="og:type" />
     <meta content="https://foundgine.io/samples/" property="og:url" />
     <meta content="Foundgine" property="og:site_name" />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       property="og:image"
     />
-    <meta content="1280" property="og:image:width" />
-    <meta content="320" property="og:image:height" />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="Foundgine Samples | .NET and Java Semantic Execution" name="twitter:title" />
+    <meta content="Foundgine Samples: .NET and Java Examples" name="twitter:title" />
     <meta
-      content="Use the Foundgine Supply Chain samples in .NET or Java to learn the basic boundary, advanced semantics and adversarial security testing."
+      content="Runnable .NET and Java samples: a small starter, supply chain authorization, MCP tools, GraphQL and security tests with PostgreSQL."
       name="twitter:description"
     />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       name="twitter:image"
     />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
@@ -44,20 +44,48 @@
     <link href="/assets/style.css" rel="stylesheet" />
     <link href="/assets/foundgine-theme.css" rel="stylesheet" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "TechArticle",
-        "headline": "Foundgine Samples | .NET and Java Semantic Execution",
-        "description": "Use the Foundgine Supply Chain samples in .NET or Java to learn the basic boundary, advanced semantics and adversarial security testing.",
-        "url": "https://foundgine.io/samples/",
-        "author": { "@type": "Organization", "name": "Foundgine" }
-      }
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Foundgine Samples: .NET and Java Examples",
+  "description": "Runnable .NET and Java samples: a small starter, supply chain authorization, MCP tools, GraphQL and security tests with PostgreSQL.",
+  "url": "https://foundgine.io/samples/",
+  "author": {
+    "@type": "Organization",
+    "name": "Foundgine"
+  },
+  "image": "https://foundgine.io/assets/og-image.png"
+}
     </script>
       <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt" />
     <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
     <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
     <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Samples",
+          "item": "https://foundgine.io/samples/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
@@ -204,8 +232,10 @@
             covers its MCP/PostgreSQL mutation path and selected adversarial scenarios. Its direct
             PostgreSQL candidate-search demo tool is not wired through the Java core
             <code>SemanticLexicalResolver</code>; the Java core itself does implement semantic
-            ambiguity outcomes, including <code>REQUIRES_CLARIFICATION</code>. The
-            AgentEndToEnd/PenTest benchmark harness is not yet ported to Java.
+            ambiguity outcomes, including <code>REQUIRES_CLARIFICATION</code>. The .NET agent benchmark (agent, MCP and PostgreSQL) and the .NET GraphQL/MCP PenTest
+            fixture have no Java equivalent yet. Java has its own intent red-team and protocol
+            fuzz tests, and its <code>foundgine-agent</code> benchmark is only a synthetic
+            concurrency harness.
             Benchmark-only fixtures stay under <code>benchmarks/</code> so experimental evidence
             does not become confused with reference architecture.
           </p>
@@ -233,7 +263,7 @@
               href="https://github.com/Foundgine/Foundgine/tree/main/src/java/samples/foundgine-supply-chain-advanced"
               ><strong>Advanced source (Java)</strong
               ><span>MCP, PostgreSQL and high-assurance mutation in Java.</span></a
-            ><a class="link-card" href="pentest/index.html"
+            ><a class="link-card" href="/samples/pentest/"
               ><strong>PenTest</strong
               ><span>Attack the same boundary from MCP and GraphQL.</span></a
             ><a class="link-card" href="../agent-benchmark/supply-chain/index.html"
@@ -242,10 +272,10 @@
           </div>
         </section>
         <nav aria-label="Documentation navigation" class="page-nav">
-          <a class="page-nav-link prev" href="../security/index.html"
+          <a class="page-nav-link prev" href="/security/"
             ><span>Previous</span><strong>← Security</strong></a
-          ><a class="page-nav-home" href="../index.html">Documentation home</a
-          ><a class="page-nav-link next" href="../performance/index.html"
+          ><a class="page-nav-home" href="/">Documentation home</a
+          ><a class="page-nav-link next" href="/performance/"
             ><span>Next</span><strong>Performance →</strong></a
           >
         </nav>
@@ -257,7 +287,7 @@
           <li class=""><a href="#why-separate-samples">Why separate samples?</a></li>
           <li class=""><a href="#go-from-sample-to-source">Go from sample to source</a></li>
         </ol>
-        <div class="toc-return"><a href="../index.html">↑ Documentation home</a></div>
+        <div class="toc-return"><a href="/">↑ Documentation home</a></div>
       </aside>
     </div>
     <footer class="site-footer">

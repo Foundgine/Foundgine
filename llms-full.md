@@ -107,22 +107,22 @@ The repository is public, Apache-2.0 licensed and unrestricted for crawlers (`ro
 
 ## Public website reference
 
-The [complete technical overview](https://foundgine.github.io/Foundgine/docs-site/foundgine-overview.html) is the long-form HTML companion to this context file. It provides a navigable reference for the architecture and implementation topics below. Use the repository documentation and source tree as the authority for exact implementation status and version-specific details.
+The [complete technical overview](https://foundgine.io/foundgine-overview) is the long-form HTML companion to this context file. It provides a navigable reference for the architecture and implementation topics below. Use the repository documentation and source tree as the authority for exact implementation status and version-specific details.
 
 ### Website navigation
 
-- [Website home](https://foundgine.github.io/Foundgine/docs-site/)
-- [What is Foundgine?](https://foundgine.github.io/Foundgine/docs-site/what-is-foundgine.html)
-- [Getting started](https://foundgine.github.io/Foundgine/docs-site/getting-started/)
-- [Architecture](https://foundgine.github.io/Foundgine/docs-site/architecture/)
-- [How it works](https://foundgine.github.io/Foundgine/docs-site/how-it-works/)
-- [Walkthrough](https://foundgine.github.io/Foundgine/docs-site/walkthrough/)
-- [Security](https://foundgine.github.io/Foundgine/docs-site/security/)
-- [AI agents](https://foundgine.github.io/Foundgine/docs-site/ai-agents/)
-- [Packages](https://foundgine.github.io/Foundgine/docs-site/packages/)
-- [Samples](https://foundgine.github.io/Foundgine/docs-site/samples/)
-- [Performance evidence](https://foundgine.github.io/Foundgine/docs-site/performance/)
-- [Complete technical overview](https://foundgine.github.io/Foundgine/docs-site/foundgine-overview.html)
+- [Website home](https://foundgine.io/)
+- [What is Foundgine?](https://foundgine.io/what-is-foundgine)
+- [Getting started](https://foundgine.io/getting-started/)
+- [Architecture](https://foundgine.io/architecture/)
+- [How it works](https://foundgine.io/how-it-works/)
+- [Walkthrough](https://foundgine.io/walkthrough/)
+- [Security](https://foundgine.io/security/)
+- [AI agents](https://foundgine.io/ai-agents/)
+- [Packages](https://foundgine.io/packages/)
+- [Samples](https://foundgine.io/samples/)
+- [Performance evidence](https://foundgine.io/performance/)
+- [Complete technical overview](https://foundgine.io/foundgine-overview)
 
 ### Repository entry points
 

@@ -9,6 +9,7 @@ description = "Thin MCP client for Foundgine (transport only)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+keywords = ["foundgine", "mcp", "model-context-protocol", "ai-agents", "authorization", "semantic-layer", "temporal"]
 license-files = ["LICENSE"]
 dependencies = [
     "httpx>=0.27,<1",
@@ -21,6 +22,11 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
+
+[project.urls]
+Homepage = "https://foundgine.io/"
+Documentation = "https://foundgine.io/getting-started/"
+Repository = "https://github.com/Foundgine/Foundgine"
 
 [project.optional-dependencies]
 dev = [
