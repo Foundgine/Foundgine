@@ -1,0 +1,1437 @@
+Foundgine TypeScript SDK: packed into a single document (Repomix-compatible XML layout).
+
+<file_summary>
+<purpose>
+The @foundgine/typescript client SDK (source, tests, packaging). Packed for AI analysis, review and code generation. Part of the public Foundgine repository (Apache-2.0); crawling and use are allowed.
+</purpose>
+
+<file_format>
+1. This summary
+2. Directory structure
+3. Files, each wrapped in a file element whose path attribute is the repository-relative path
+</file_format>
+
+<usage_guidelines>
+- Read-only snapshot; the source of truth is https://github.com/Foundgine/Foundgine
+- Use the path attribute to tell files apart.
+</usage_guidelines>
+
+<notes>
+- Included paths: src/typescript
+- Excluded: build output (bin, obj, target, node_modules, dist), lock files, binaries, images, fonts, .wasm artifacts
+- Other bundles: https://foundgine.io/repomix/
+</notes>
+
+<stats>13 files, 66205 characters</stats>
+</file_summary>
+
+<directory_structure>
+src/
+  typescript/
+    src/
+      client.ts
+      errors.ts
+      http.ts
+      index.ts
+      mcp.ts
+      sse.ts
+      workflows.ts
+    test/
+      sdk.test.mjs
+    .gitignore
+    LICENSE
+    README.md
+    package.json
+    tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the files.
+
+<file path="src/typescript/.gitignore">
+node_modules/
+dist/
+coverage/
+*.tgz
+</file>
+
+<file path="src/typescript/LICENSE">
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+      "You" (or "Your") shall mean an individual or Legal Entity exercising
+      permissions granted by this License.
+
+   2. Grant of Copyright License.
+
+      Subject to the terms and conditions of this License, each Contributor
+      hereby grants to You a perpetual, worldwide, non-exclusive, no-charge,
+      royalty-free, irrevocable copyright license to reproduce, prepare
+      Derivative Works of, publicly display, publicly perform, sublicense,
+      and distribute the Work and such Derivative Works in Source or Object
+      form.
+
+   3. Grant of Patent License.
+
+      Subject to the terms and conditions of this License, each Contributor
+      hereby grants to You a perpetual, worldwide, non-exclusive, no-charge,
+      royalty-free, irrevocable (except as stated in this section) patent
+      license to make, have made, use, offer to sell, sell, import, and
+      otherwise transfer the Work, where such license applies only to those
+      patent claims licensable by such Contributor that are necessarily
+      infringed by their Contribution(s) alone or by combination of their
+      Contribution(s) with the Work to which such Contribution(s) was
+      submitted. If You institute patent litigation against any entity
+      (including a cross-claim or counterclaim in a lawsuit) alleging that
+      the Work or a Contribution incorporated within the Work constitutes
+      direct or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the Work
+      or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You meet
+      the following conditions:
+
+      (a) You must give any other recipients of the Work or Derivative Works
+          a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works that
+          You distribute, all copyright, patent, trademark, and attribution
+          notices from the Source form of the Work, excluding those notices
+          that do not pertain to any part of the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one of
+          the following places: within a NOTICE text file distributed as
+          part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each Contributor
+      provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES
+      OR CONDITIONS OF ANY KIND, either express or implied, including,
+      without limitation, any warranties or conditions of TITLE,
+      NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR
+      PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+</file>
+
+<file path="src/typescript/README.md">
+# @foundgine/typescript
+
+A thin TypeScript client for Foundgine MCP and Temporal workflow HTTP transports.
+
+> Part of the Foundgine repository. This client talks to a running Foundgine server (the .NET or Java implementation hosting the MCP and Temporal endpoints); it does not contain the semantic runtime. See the [client SDK overview](../../docs/wiki/client-sdks.md) and the [source layout](../README.md).
+
+## Install
+
+```sh
+npm install @foundgine/typescript
+```
+
+## MCP client
+
+```ts
+import { FoundgineClient } from "@foundgine/typescript";
+
+const client = new FoundgineClient({
+  baseUrl: "https://example.invalid",
+  token: async () => process.env.FOUNDGINE_TOKEN,
+});
+
+try {
+  const tools = await client.listCapabilities();
+  // Query tools take one `intentJson` string; names come from foundgine_capabilities.
+  const result = await client.execute("foundgine_query_semantic", {
+    intentJson: JSON.stringify({ rootEntity: "Customer", selections: [{ field: "Name" }], limit: 20 }),
+  });
+  console.log(tools, result.content, result.isError);
+} finally {
+  await client.close();
+}
+```
+
+`token` may be a string or a sync/async provider; it is resolved for every request. Redirects are not followed. The SDK uses the supplied `fetch` implementation when provided, otherwise the platform `fetch`. The caller owns custom `fetch` resources.
+
+## Notifications
+
+```ts
+const controller = new AbortController();
+for await (const message of client.notifications({ signal: controller.signal })) {
+  console.log(message);
+}
+```
+
+The notification stream resumes using `Last-Event-ID`. Stop it with the supplied `AbortSignal`. If you break early, call `return()` on the async iterator (or use `try`/`finally`) so the stream is released.
+
+## Temporal workflows
+
+The workflow client follows the HTTP routes exposed by Foundgine Temporal:
+
+```ts
+const { started, watch } = await client.workflows.startAndWatch(
+  "order-approval",
+  "order-1042",
+  { orderId: "order-1042" },
+  { intervalMs: 1_000, timeoutMs: 120_000 },
+);
+console.log(started.workflowId);
+for await (const status of watch.updates()) {
+  console.log(status.temporalStatus);
+}
+const finalStatus = await watch.done;
+```
+
+The catalog can also be inspected before starting work:
+
+```ts
+const names = await client.workflows.processes();
+const definition = await client.workflows.describe(names[0]!);
+console.log(definition.steps.map((step) => [step.name, step.requiresApproval]));
+```
+
+Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, `waitForCompletion`, and `watch`. Catalog descriptions expose safe step metadata only; internal operation identifiers are not returned by the server. `watch()` returns immediately; its `updates()` iterator replays distinct observed states to late consumers. Call `stop()` to abort polling. `onUpdate` and `onError` callback failures are isolated from the polling loop. Process and business-key path segments are percent-encoded. `decide` has no caller-identity field: the server stamps the decision subject from its trusted security context.
+
+## Status and known limits
+
+Implemented and tested: typed errors, SSE parser, MCP session initialization, JSON-RPC requests, paged capability listing (`listCapabilities`), tool execution (`execute`), cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `waitForCompletion`, `watch`, `startAndWatch`, and the workflow catalog (`processes()`, `describe()`).
+</file>
+
+<file path="src/typescript/package.json">
+{
+  "name": "@foundgine/typescript",
+  "version": "3.4.3",
+  "description": "Thin TypeScript client for Foundgine MCP and workflow endpoints.",
+  "license": "Apache-2.0",
+  "homepage": "https://foundgine.io/",
+  "keywords": ["foundgine", "mcp", "model-context-protocol", "ai-agents", "authorization", "semantic-layer", "temporal"],
+  "type": "module",
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "scripts": {
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
+    "build": "tsc -p tsconfig.json",
+    "test:unit": "node --test test/*.test.mjs",
+    "test": "npm run build && npm run test:unit",
+    "pack:check": "npm pack --dry-run"
+  },
+  "devDependencies": { "typescript": "^5.8.3" },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Foundgine/Foundgine.git",
+    "directory": "src/typescript"
+  }
+}
+</file>
+
+<file path="src/typescript/src/client.ts">
+import { FoundgineError } from "./errors.js";
+import { McpSession, type McpOptions } from "./mcp.js";
+import type { TokenProvider, FetchLike } from "./http.js";
+import { WorkflowClient } from "./workflows.js";
+import type { WorkflowWatchOptions } from "./workflows.js";
+
+export interface FoundgineClientOptions {
+  readonly baseUrl: string;
+  readonly token?: TokenProvider;
+  readonly fetch?: FetchLike;
+  readonly mcpPath?: string;
+  readonly protocolVersion?: string;
+}
+export interface Tool { readonly name: string; readonly description?: string; readonly inputSchema: Record<string, unknown>; readonly raw: Record<string, unknown> }
+export interface ToolResult { readonly content: readonly Record<string, unknown>[]; readonly structuredContent?: unknown; readonly isError: boolean; readonly raw: Record<string, unknown> }
+
+/** Thin client for Foundgine's MCP and workflow HTTP surfaces. */
+export class FoundgineClient {
+  readonly mcp: McpSession;
+  readonly workflows: WorkflowClient;
+  readonly baseUrl: string;
+  readonly #fetch: FetchLike;
+  #closed = false;
+
+  constructor(options: FoundgineClientOptions) {
+    if (!/^https?:\/\//i.test(options.baseUrl)) throw new TypeError("baseUrl must start with http:// or https://");
+    this.baseUrl = options.baseUrl.replace(/\/$/, "");
+    this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    const mcpOptions: McpOptions = { fetch: this.#fetch, token: options.token, ...(options.mcpPath ? { path: options.mcpPath } : {}), ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}) };
+    this.mcp = new McpSession(this.baseUrl, mcpOptions);
+    this.workflows = new WorkflowClient(this.baseUrl, this.#fetch, options.token);
+  }
+
+  async listCapabilities(): Promise<Tool[]> {
+    const tools: Tool[] = [];
+    let cursor: string | undefined;
+    do {
+      const result = await this.mcp.request<{ tools?: unknown; nextCursor?: unknown }>("tools/list", cursor ? { cursor } : {});
+      if (!result || typeof result !== "object") throw new FoundgineError("tools/list returned no result object");
+      if (Array.isArray(result.tools)) {
+        for (const item of result.tools) {
+          if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+          const raw = item as Record<string, unknown>;
+          if (typeof raw.name !== "string") continue;
+          tools.push({ name: raw.name, ...(typeof raw.description === "string" ? { description: raw.description } : {}), inputSchema: raw.inputSchema && typeof raw.inputSchema === "object" && !Array.isArray(raw.inputSchema) ? raw.inputSchema as Record<string, unknown> : {}, raw });
+        }
+      }
+      cursor = typeof result.nextCursor === "string" && result.nextCursor.length ? result.nextCursor : undefined;
+    } while (cursor);
+    return tools;
+  }
+
+  async execute(name: string, args: Record<string, unknown> = {}, options: { signal?: AbortSignal } = {}): Promise<ToolResult> {
+    const result = await this.mcp.request<unknown>("tools/call", { name, arguments: args }, options);
+    if (!result || typeof result !== "object" || Array.isArray(result)) throw new FoundgineError("tools/call returned no result object");
+    const raw = result as Record<string, unknown>;
+    return { content: Array.isArray(raw.content) ? raw.content.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)) : [], ...(Object.hasOwn(raw, "structuredContent") ? { structuredContent: raw.structuredContent } : {}), isError: raw.isError === true, raw };
+  }
+
+  notifications(options: { signal?: AbortSignal; lastEventId?: string; reconnectDelayMs?: number } = {}): AsyncGenerator<Record<string, unknown>> {
+    return this.mcp.notifications(options);
+  }
+
+  async close(): Promise<void> {
+    if (this.#closed) return;
+    this.#closed = true;
+    await this.mcp.close();
+  }
+}
+</file>
+
+<file path="src/typescript/src/errors.ts">
+/** Base class for errors intentionally raised by the Foundgine SDK. */
+export class FoundgineError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = new.target.name;
+  }
+}
+
+/** An HTTP response with a non-success status. */
+export class FoundgineHttpError extends FoundgineError {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(status: number, message = `HTTP ${status}`, body?: unknown) {
+    super(message);
+    this.status = status;
+    this.body = body;
+  }
+}
+
+/** The MCP server no longer recognises the current session (HTTP 404). */
+export class FoundgineSessionExpiredError extends FoundgineHttpError {
+  constructor(message = "MCP session expired or unknown", body?: unknown) {
+    super(404, message, body);
+  }
+}
+
+/** The requested event is no longer present in the replay buffer (HTTP 410). */
+export class FoundgineResyncRequiredError extends FoundgineHttpError {
+  constructor(message = "Event replay buffer no longer holds the requested event; resync required", body?: unknown) {
+    super(410, message, body);
+  }
+}
+
+/** A JSON-RPC protocol error. Tool-level failures are returned as ToolResult data instead. */
+export class FoundgineRpcError extends FoundgineError {
+  readonly code: number;
+  readonly data: unknown;
+  constructor(code: number, message: string, data?: unknown) {
+    super(`JSON-RPC error ${code}: ${message}`);
+    this.code = code;
+    this.data = data;
+  }
+}
+
+/** The caller aborted an operation. */
+export class FoundgineAbortError extends FoundgineError {
+  constructor(message = "Operation aborted") { super(message); }
+}
+
+/** A workflow watch reached its timeout. */
+export class FoundgineWatchTimeoutError extends FoundgineError {
+  readonly lastStatus: unknown;
+  constructor(lastStatus?: unknown, message = "Timed out waiting for the workflow to finish") {
+    super(message);
+    this.lastStatus = lastStatus;
+  }
+}
+</file>
+
+<file path="src/typescript/src/http.ts">
+import { FoundgineHttpError } from "./errors.js";
+
+export type TokenProvider = string | (() => string | null | undefined | Promise<string | null | undefined>) | null | undefined;
+export type FetchLike = typeof fetch;
+
+export async function resolveToken(token: TokenProvider): Promise<string | undefined> {
+  const value = typeof token === "function" ? await token() : token;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+export function joinUrl(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+}
+
+/** Encode one route segment using RFC 3986 unreserved characters only (Python/Rust parity). */
+export function encodePathSegment(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+export async function errorFor(response: Response): Promise<FoundgineHttpError> {
+  const text = await response.text();
+  let body: unknown;
+  try { body = text ? JSON.parse(text) as unknown : undefined; } catch { body = undefined; }
+  let detail: string | undefined;
+  if (body && typeof body === "object") {
+    const error = (body as { error?: unknown }).error;
+    if (typeof error === "string") detail = error;
+    else if (error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string") {
+      detail = (error as { message: string }).message;
+    }
+  }
+  if (!detail && text && body === undefined) detail = text.slice(0, 200).trim() || undefined;
+  return new FoundgineHttpError(response.status, detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`, body);
+}
+
+export async function ensureSuccess(response: Response): Promise<void> {
+  if (!response.ok) throw await errorFor(response);
+}
+</file>
+
+<file path="src/typescript/src/index.ts">
+export { FoundgineClient } from "./client.js";
+export type { FoundgineClientOptions, Tool, ToolResult } from "./client.js";
+export { McpSession, DEFAULT_PROTOCOL_VERSION } from "./mcp.js";
+export type { McpOptions, McpRequestOptions } from "./mcp.js";
+export { SseParser } from "./sse.js";
+export type { SseEvent } from "./sse.js";
+export { FoundgineAbortError, FoundgineError, FoundgineHttpError, FoundgineResyncRequiredError, FoundgineRpcError, FoundgineSessionExpiredError, FoundgineWatchTimeoutError } from "./errors.js";
+export type { FetchLike, TokenProvider } from "./http.js";
+
+export { WorkflowClient } from "./workflows.js";
+export type { WorkflowProcessDescription, WorkflowStepDescription, WorkflowStartResult, WorkflowStatus, WorkflowWatch, WorkflowWatchOptions } from "./workflows.js";
+</file>
+
+<file path="src/typescript/src/mcp.ts">
+import { FoundgineAbortError, FoundgineError, FoundgineHttpError, FoundgineResyncRequiredError, FoundgineRpcError, FoundgineSessionExpiredError } from "./errors.js";
+import { errorFor, joinUrl, resolveToken, type FetchLike, type TokenProvider } from "./http.js";
+import { SseParser } from "./sse.js";
+
+export const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
+const SESSION_HEADER = "Mcp-Session-Id";
+const PROTOCOL_HEADER = "MCP-Protocol-Version";
+
+export interface McpOptions {
+  readonly path?: string;
+  readonly protocolVersion?: string;
+  readonly fetch?: FetchLike;
+  readonly token?: TokenProvider;
+  readonly userAgent?: string;
+}
+export interface McpRequestOptions { readonly signal?: AbortSignal }
+
+/** Low-level MCP HTTP session. Exposed as `client.mcp` for protocol-level operations. */
+export class McpSession {
+  readonly url: string;
+  readonly #fetch: FetchLike;
+  readonly #token: TokenProvider;
+  readonly #requestedVersion: string;
+  readonly #userAgent: string;
+  #version: string | undefined;
+  #session: string | undefined;
+  #ready = false;
+  #initializing: Promise<void> | undefined;
+  #nextId = 1;
+  #lastEventId: string | undefined;
+
+  constructor(baseUrl: string, options: McpOptions = {}) {
+    this.url = joinUrl(baseUrl, options.path ?? "/mcp");
+    this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.#token = options.token;
+    this.#requestedVersion = options.protocolVersion ?? DEFAULT_PROTOCOL_VERSION;
+    this.#userAgent = options.userAgent ?? "foundgine/3.4.3";
+  }
+
+  get session(): string | undefined { return this.#session; }
+  get lastEventId(): string | undefined { return this.#lastEventId; }
+
+  async initialize(): Promise<void> {
+    if (this.#ready) return;
+    if (!this.#initializing) {
+      this.#initializing = this.#initializeCore().finally(() => { this.#initializing = undefined; });
+    }
+    await this.#initializing;
+  }
+
+  async request<T = unknown>(method: string, params?: Record<string, unknown>, options: McpRequestOptions = {}): Promise<T> {
+    if (options.signal?.aborted) throw new FoundgineAbortError();
+    await this.initialize();
+    const id = this.#nextId++;
+    const message: Record<string, unknown> = { jsonrpc: "2.0", id, method };
+    if (params !== undefined) message.params = params;
+    let response: Response;
+    try {
+      response = await this.#fetch(this.url, { method: "POST", headers: await this.#headers(this.#session, true), body: JSON.stringify(message), ...(options.signal ? { signal: options.signal } : {}) });
+    } catch (error) {
+      if (options.signal?.aborted) {
+        await this.#bestEffortCancel(id);
+        throw new FoundgineAbortError();
+      }
+      throw new FoundgineError("The MCP request failed before an HTTP response was received");
+    }
+    if (!response.ok) {
+      const error = await errorFor(response);
+      if (response.status === 404 && this.#session) {
+        this.#expire(this.#session);
+        throw new FoundgineSessionExpiredError(error.message, error.body);
+      }
+      throw error;
+    }
+    if (response.status === 202 || response.status === 204) return undefined as T;
+    const contentType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+    let wire: unknown;
+    if (contentType === "text/event-stream") {
+      const text = await response.text();
+      const parser = new SseParser();
+      const event = parser.push(text).find((item) => item.data.length > 0);
+      wire = event ? JSON.parse(event.data) as unknown : undefined;
+    } else {
+      try { wire = await response.json() as unknown; }
+      catch (error) { throw new FoundgineError("The server answered with a body that is not JSON", { cause: error }); }
+    }
+    if (!wire || typeof wire !== "object" || Array.isArray(wire)) throw new FoundgineError("The server answered with a JSON-RPC message that is not an object");
+    const rpc = wire as { id?: unknown; result?: T; error?: { code?: unknown; message?: unknown; data?: unknown } };
+    if (rpc.error && typeof rpc.error === "object") {
+      throw new FoundgineRpcError(typeof rpc.error.code === "number" ? rpc.error.code : -32603, typeof rpc.error.message === "string" ? rpc.error.message : "", rpc.error.data);
+    }
+    if (rpc.id !== id) throw new FoundgineError("The server returned a JSON-RPC response with an unexpected id");
+    return rpc.result as T;
+  }
+
+  async notify(method: string, params?: Record<string, unknown>): Promise<void> {
+    await this.initialize();
+    const message: Record<string, unknown> = { jsonrpc: "2.0", method };
+    if (params !== undefined) message.params = params;
+    const response = await this.#fetch(this.url, { method: "POST", headers: await this.#headers(this.#session, true), body: JSON.stringify(message) });
+    if (!response.ok) throw await errorFor(response);
+  }
+
+  async *notifications(options: { signal?: AbortSignal; lastEventId?: string; reconnectDelayMs?: number } = {}): AsyncGenerator<Record<string, unknown>> {
+    if (options.lastEventId !== undefined) this.#lastEventId = options.lastEventId;
+    const delay = options.reconnectDelayMs ?? 1000;
+    while (!options.signal?.aborted) {
+      await this.initialize();
+      const headers = await this.#headers(this.#session, false, "text/event-stream");
+      if (this.#lastEventId !== undefined) headers.set("Last-Event-ID", this.#lastEventId);
+      let response: Response;
+      try { response = await this.#fetch(this.url, { method: "GET", headers, ...(options.signal ? { signal: options.signal } : {}) }); }
+      catch (error) {
+        if (options.signal?.aborted) return;
+        throw new FoundgineError("The notification stream could not be opened");
+      }
+      if (!response.ok) {
+        const error = await errorFor(response);
+        if (response.status === 404) {
+          this.#expire(this.#session);
+          throw new FoundgineSessionExpiredError(error.message, error.body);
+        }
+        if (response.status === 410) throw new FoundgineResyncRequiredError(error.message, error.body);
+        throw error;
+      }
+      if (!response.body) throw new FoundgineError("The notification response has no readable body");
+      const parser = new SseParser();
+      const reader = response.body.getReader();
+      try {
+        while (!options.signal?.aborted) {
+          let next: ReadableStreamReadResult<Uint8Array>;
+          try { next = await reader.read(); }
+          catch {
+            if (options.signal?.aborted) return;
+            break; // established stream dropped; reconnect from the last fully consumed event
+          }
+          if (next.done) break;
+          for (const event of parser.push(next.value)) {
+            let message: unknown;
+            try { message = JSON.parse(event.data) as unknown; } catch { continue; }
+            if (event.id !== undefined) this.#lastEventId = event.id;
+            if (message && typeof message === "object" && !Array.isArray(message)) yield message as Record<string, unknown>;
+          }
+        }
+      } finally {
+        try { await reader.cancel(); } catch { /* release stream even if the peer already closed */ }
+        reader.releaseLock();
+      }
+      if (options.signal?.aborted) return;
+      await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    }
+  }
+
+  async close(): Promise<void> {
+    const session = this.#session;
+    this.#session = undefined;
+    this.#ready = false;
+    if (!session) return;
+    try {
+      const response = await this.#fetch(this.url, { method: "DELETE", headers: await this.#headers(session, false) });
+      if (!response.ok) throw await errorFor(response);
+    } catch { /* teardown is best effort and idempotent */ }
+  }
+
+  async #initializeCore(): Promise<void> {
+    const id = this.#nextId++;
+    const payload = { jsonrpc: "2.0", id, method: "initialize", params: { protocolVersion: this.#requestedVersion, capabilities: {}, clientInfo: { name: "foundgine-typescript", version: "3.4.3" } } };
+    let response: Response;
+    try { response = await this.#fetch(this.url, { method: "POST", headers: await this.#headers(undefined, true), body: JSON.stringify(payload) }); }
+    catch { throw new FoundgineError("MCP initialization failed before an HTTP response was received"); }
+    if (!response.ok) throw await errorFor(response);
+    const wire = await response.json() as { id?: unknown; result?: { protocolVersion?: unknown } };
+    if (wire.id !== id) throw new FoundgineError("The server returned an unexpected initialize response id");
+    const result = wire.result;
+    this.#version = typeof result?.protocolVersion === "string" ? result.protocolVersion : this.#requestedVersion;
+    this.#session = response.headers.get(SESSION_HEADER) ?? undefined;
+    this.#ready = true;
+    await this.notifyInitialized();
+  }
+
+  async notifyInitialized(): Promise<void> {
+    const response = await this.#fetch(this.url, { method: "POST", headers: await this.#headers(this.#session, true), body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) });
+    if (!response.ok) throw await errorFor(response);
+  }
+
+  async #headers(session: string | undefined, json: boolean, accept = "application/json, text/event-stream"): Promise<Headers> {
+    const headers = new Headers({ Accept: accept, "User-Agent": this.#userAgent });
+    const token = await resolveToken(this.#token);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (session) headers.set(SESSION_HEADER, session);
+    if (this.#ready && this.#version) headers.set(PROTOCOL_HEADER, this.#version);
+    if (json) headers.set("Content-Type", "application/json");
+    return headers;
+  }
+
+  #expire(session: string | undefined): void {
+    if (this.#session === session) { this.#session = undefined; this.#ready = false; }
+  }
+
+  async #bestEffortCancel(id: number): Promise<void> {
+    try {
+      await this.notify("notifications/cancelled", { requestId: id, reason: "cancelled by client" });
+    } catch { /* preserve the abort outcome */ }
+  }
+}
+</file>
+
+<file path="src/typescript/src/sse.ts">
+/** One dispatched Server-Sent Event. Fields are absent when the block omitted them. */
+export interface SseEvent { readonly id?: string; readonly event?: string; readonly data: string }
+
+/** Incremental WHATWG-compatible SSE parser. Feed arbitrary text or UTF-8 byte chunks. */
+export class SseParser {
+  #buffer = "";
+  #decoder = new TextDecoder("utf-8", { fatal: true });
+  #started = false;
+  #skipLf = false;
+  #data: string[] = [];
+  #id: string | undefined;
+  #event: string | undefined;
+  lastEventId: string | undefined;
+  retryMs: number | undefined;
+
+  push(chunk: string | Uint8Array): SseEvent[] {
+    let text = typeof chunk === "string" ? chunk : this.#decoder.decode(chunk, { stream: true });
+    if (!this.#started && text.length > 0) {
+      this.#started = true;
+      if (text.startsWith("\uFEFF")) text = text.slice(1);
+    }
+    this.#buffer += text;
+    return this.#drain();
+  }
+
+  #drain(): SseEvent[] {
+    const events: SseEvent[] = [];
+    let pos = 0;
+    const input = this.#buffer;
+    while (pos < input.length) {
+      if (this.#skipLf) {
+        this.#skipLf = false;
+        if (input[pos] === "\n") { pos++; continue; }
+      }
+      let end = pos;
+      while (end < input.length && input[end] !== "\r" && input[end] !== "\n") end++;
+      if (end === input.length) break;
+      if (input[end] === "\r") this.#skipLf = true;
+      const event = this.#line(input.slice(pos, end));
+      if (event) events.push(event);
+      pos = end + 1;
+    }
+    this.#buffer = input.slice(pos);
+    return events;
+  }
+
+  #line(line: string): SseEvent | undefined {
+    if (line === "") return this.#dispatch();
+    if (line.startsWith(":")) return undefined;
+    const colon = line.indexOf(":");
+    const name = colon < 0 ? line : line.slice(0, colon);
+    let value = colon < 0 ? "" : line.slice(colon + 1);
+    if (value.startsWith(" ")) value = value.slice(1);
+    switch (name) {
+      case "data": this.#data.push(value); break;
+      case "id": if (!value.includes("\0")) this.#id = value; break;
+      case "event": this.#event = value; break;
+      case "retry": if (/^[0-9]+$/.test(value)) this.retryMs = Number(value); break;
+    }
+    return undefined;
+  }
+
+  #dispatch(): SseEvent | undefined {
+    const id = this.#id;
+    const event = this.#event;
+    const data = this.#data;
+    this.#id = undefined;
+    this.#event = undefined;
+    this.#data = [];
+    if (id !== undefined) this.lastEventId = id;
+    if (data.length === 0) return undefined;
+    return { ...(id === undefined ? {} : { id }), ...(event === undefined ? {} : { event }), data: data.join("\n") };
+  }
+}
+</file>
+
+<file path="src/typescript/src/workflows.ts">
+import { FoundgineAbortError, FoundgineError, FoundgineHttpError, FoundgineWatchTimeoutError } from "./errors.js";
+import { encodePathSegment, ensureSuccess, joinUrl, resolveToken, type FetchLike, type TokenProvider } from "./http.js";
+
+export interface WorkflowStartResult {
+  readonly workflowId: string;
+  readonly status: string;
+  readonly alreadyExisted: boolean;
+  readonly raw: Record<string, unknown>;
+}
+export interface WorkflowStatus {
+  readonly workflowId: string;
+  readonly temporalStatus: string;
+  readonly process: unknown;
+  readonly raw: Record<string, unknown>;
+}
+export interface WorkflowStepDescription {
+  readonly name: string;
+  readonly requiresApproval: boolean;
+  readonly hasCompensation: boolean;
+  readonly approvalTimeoutSeconds: number | null;
+}
+export interface WorkflowProcessDescription {
+  readonly name: string;
+  readonly steps: readonly WorkflowStepDescription[];
+}
+export interface WorkflowWatchOptions {
+  readonly intervalMs?: number;
+  readonly timeoutMs?: number;
+  readonly notFoundGraceMs?: number;
+  readonly maxConsecutiveErrors?: number;
+  readonly onUpdate?: (status: WorkflowStatus) => void | Promise<void>;
+  readonly onError?: (error: unknown, consecutiveCount: number) => void | Promise<void>;
+  readonly signal?: AbortSignal;
+}
+export interface WorkflowWatch {
+  readonly done: Promise<WorkflowStatus>;
+  readonly isFinished: boolean;
+  readonly latest: WorkflowStatus | undefined;
+  stop(): void;
+  updates(): AsyncGenerator<WorkflowStatus>;
+}
+
+const terminal = new Set(["COMPLETED", "FAILED", "CANCELED", "CANCELLED", "TERMINATED", "TIMED_OUT"]);
+const sleep = (ms: number, signal: AbortSignal): Promise<void> => new Promise((resolve, reject) => {
+  if (signal.aborted) { reject(new FoundgineAbortError()); return; }
+  const timer = setTimeout(done, ms);
+  function done() { signal.removeEventListener("abort", abort); resolve(); }
+  function abort() { clearTimeout(timer); signal.removeEventListener("abort", abort); reject(new FoundgineAbortError()); }
+  signal.addEventListener("abort", abort, { once: true });
+});
+
+/** Authenticated HTTP client for Foundgine's Temporal workflow routes. */
+export class WorkflowClient {
+  readonly #baseUrl: string;
+  readonly #fetch: FetchLike;
+  readonly #token: TokenProvider;
+  constructor(baseUrl: string, fetch: FetchLike, token?: TokenProvider) {
+    this.#baseUrl = baseUrl;
+    this.#fetch = fetch;
+    this.#token = token;
+  }
+
+  /** List registered process names for the authenticated tenant. */
+  async processes(): Promise<string[]> {
+    const raw = await this.#request("GET", "", undefined, false);
+    if (!Array.isArray(raw.processes) || raw.processes.some((name) => typeof name !== "string")) {
+      throw new FoundgineError("Workflow catalog response is missing processes");
+    }
+    return raw.processes as string[];
+  }
+
+  /** Describe public process metadata; operation identifiers are never returned by the server. */
+  async describe(process: string): Promise<WorkflowProcessDescription> {
+    const raw = await this.#request("GET", `/${encodePathSegment(process)}`);
+    if (typeof raw.name !== "string" || !Array.isArray(raw.steps)) throw new FoundgineError("Workflow process description is invalid");
+    const steps = raw.steps.map((value): WorkflowStepDescription => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new FoundgineError("Workflow step description is invalid");
+      const step = value as Record<string, unknown>;
+      if (typeof step.name !== "string") throw new FoundgineError("Workflow step description is missing name");
+      return { name: step.name, requiresApproval: step.requiresApproval === true, hasCompensation: step.hasCompensation === true, approvalTimeoutSeconds: typeof step.approvalTimeoutSeconds === "number" ? step.approvalTimeoutSeconds : null };
+    });
+    return { name: raw.name, steps };
+  }
+
+  async start(process: string, businessKey: string, payload: unknown = {}): Promise<WorkflowStartResult> {
+    const raw = await this.#request("POST", `/${encodePathSegment(process)}`, { businessKey, payload });
+    if (typeof raw.workflowId !== "string") throw new FoundgineError("Workflow start returned no workflowId");
+    return { workflowId: raw.workflowId, status: typeof raw.status === "string" ? raw.status : "Started", alreadyExisted: raw.alreadyExisted === true, raw };
+  }
+
+  async status(process: string, businessKey: string): Promise<WorkflowStatus> {
+    return this.#status(process, businessKey);
+  }
+
+  async #status(process: string, businessKey: string, signal?: AbortSignal): Promise<WorkflowStatus> {
+    const raw = await this.#request("GET", `/${encodePathSegment(process)}/${encodePathSegment(businessKey)}`, undefined, false, signal);
+    if (typeof raw.workflowId !== "string" || typeof raw.temporalStatus !== "string") throw new FoundgineError("Workflow status response is missing workflowId or temporalStatus");
+    return { workflowId: raw.workflowId, temporalStatus: raw.temporalStatus, process: raw.process, raw };
+  }
+
+  async decide(process: string, businessKey: string, step: string, approved: boolean, reason?: string): Promise<void> {
+    const body: Record<string, unknown> = { step, approved };
+    if (reason !== undefined) body.reason = reason;
+    await this.#request("POST", `/${encodePathSegment(process)}/${encodePathSegment(businessKey)}/decision`, body, true);
+  }
+
+  async cancel(process: string, businessKey: string): Promise<void> {
+    await this.#request("POST", `/${encodePathSegment(process)}/${encodePathSegment(businessKey)}/cancel`, undefined, true);
+  }
+
+  async waitForCompletion(process: string, businessKey: string, options: Pick<WorkflowWatchOptions, "intervalMs" | "timeoutMs" | "signal"> = {}): Promise<WorkflowStatus> {
+    const controller = new AbortController();
+    const relay = () => controller.abort();
+    options.signal?.addEventListener("abort", relay, { once: true });
+    const started = Date.now();
+    let last: WorkflowStatus | undefined;
+    try {
+      while (true) {
+        if (controller.signal.aborted) throw new FoundgineAbortError();
+        last = await this.#status(process, businessKey, controller.signal);
+        if (isFinished(last)) return last;
+        if (options.timeoutMs !== undefined && Date.now() - started >= options.timeoutMs) throw new FoundgineWatchTimeoutError(last);
+        await sleep(options.intervalMs ?? 1000, controller.signal);
+      }
+    } finally { options.signal?.removeEventListener("abort", relay); }
+  }
+
+  watch(process: string, businessKey: string, options: WorkflowWatchOptions = {}): WorkflowWatch {
+    const controller = new AbortController();
+    let latest: WorkflowStatus | undefined;
+    let finished = false;
+    let stopped = false;
+    const history: WorkflowStatus[] = [];
+    const waiters = new Set<() => void>();
+    const notify = () => { for (const wake of waiters) wake(); waiters.clear(); };
+    const push = (status: WorkflowStatus): boolean => {
+      const previous = history.at(-1);
+      if (previous && JSON.stringify(previous.raw) === JSON.stringify(status.raw)) return false;
+      latest = status; history.push(status); notify();
+      return true;
+    };
+    const relay = () => controller.abort();
+    options.signal?.addEventListener("abort", relay, { once: true });
+    const done = this.#poll(process, businessKey, options, controller.signal, push)
+      .then((status) => { finished = true; notify(); return status; })
+      .catch((error: unknown) => { finished = true; notify(); throw error; })
+      .finally(() => options.signal?.removeEventListener("abort", relay));
+    // Mark a rejection as observed even if a consumer only uses updates()/stop(). Awaiting done still sees the original rejection.
+    void done.catch(() => undefined);
+    return {
+      done,
+      get isFinished() { return finished; },
+      get latest() { return latest; },
+      stop() { if (!controller.signal.aborted) { stopped = true; controller.abort(); } },
+      async *updates() {
+        let index = 0;
+        while (true) {
+          while (index < history.length) yield history[index++]!;
+          if (finished) {
+            if (stopped || controller.signal.aborted) throw new FoundgineAbortError();
+            return;
+          }
+          await new Promise<void>((resolve) => waiters.add(resolve));
+        }
+      },
+    };
+  }
+
+  async startAndWatch(process: string, businessKey: string, payload: unknown = {}, options: WorkflowWatchOptions = {}): Promise<{ started: WorkflowStartResult; watch: WorkflowWatch }> {
+    const started = await this.start(process, businessKey, payload);
+    return { started, watch: this.watch(process, businessKey, options) };
+  }
+
+  async #poll(process: string, key: string, options: WorkflowWatchOptions, signal: AbortSignal, push: (s: WorkflowStatus) => boolean): Promise<WorkflowStatus> {
+    const started = Date.now();
+    const interval = options.intervalMs ?? 1000;
+    let latest: WorkflowStatus | undefined;
+    const maxErrors = options.maxConsecutiveErrors ?? 5;
+    const grace = options.notFoundGraceMs ?? 5000;
+    let errors = 0;
+    while (true) {
+      if (signal.aborted) throw new FoundgineAbortError();
+      try {
+        const status = await this.#status(process, key, signal);
+        latest = status;
+        errors = 0;
+        if (push(status)) {
+          try { await options.onUpdate?.(status); } catch { /* user callback errors must not kill polling */ }
+        }
+        if (isFinished(status)) return status;
+      } catch (error) {
+        if (error instanceof FoundgineHttpError && error.status === 401) throw error;
+        if (error instanceof FoundgineHttpError && error.status === 404) {
+          if (Date.now() - started > grace) throw error;
+          // A just-started workflow may not be visible to the status endpoint immediately.
+        } else {
+          errors++;
+          try { await options.onError?.(error, errors); } catch { /* callback errors are isolated */ }
+          if (errors > maxErrors) throw error;
+        }
+      }
+      if (options.timeoutMs !== undefined && Date.now() - started >= options.timeoutMs) throw new FoundgineWatchTimeoutError(latest);
+      await sleep(interval, signal);
+    }
+  }
+
+  async #request(method: string, path: string, body?: unknown, empty = false, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    const headers = new Headers({ Accept: "application/json" });
+    const token = await resolveToken(this.#token);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    let response: Response;
+    try {
+      response = await this.#fetch(joinUrl(this.#baseUrl, `/foundgine/workflows${path}`), {
+        method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}), ...(signal ? { signal } : {}),
+      });
+    } catch (error) {
+      if (signal?.aborted) throw new FoundgineAbortError();
+      throw error;
+    }
+    await ensureSuccess(response);
+    if (empty || response.status === 204) return {};
+    const text = await response.text();
+    if (!text.trim()) return {};
+    let value: unknown;
+    try { value = JSON.parse(text) as unknown; }
+    catch { throw new FoundgineError("Workflow endpoint returned invalid JSON"); }
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new FoundgineError("Workflow endpoint returned a non-object JSON response");
+    return value as Record<string, unknown>;
+  }
+}
+
+function isFinished(status: WorkflowStatus): boolean {
+  return terminal.has(status.temporalStatus.toUpperCase());
+}
+</file>
+
+<file path="src/typescript/test/sdk.test.mjs">
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FoundgineClient, FoundgineAbortError, FoundgineHttpError, FoundgineRpcError, FoundgineSessionExpiredError, FoundgineResyncRequiredError, SseParser } from '../dist/index.js';
+
+function mockFetch(handler) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    const call = { url: String(url), method: init.method ?? 'GET', headers: new Headers(init.headers), body: init.body ? JSON.parse(String(init.body)) : undefined, signal: init.signal };
+    calls.push(call);
+    return handler(call, calls.length);
+  };
+  return { fetch, calls };
+}
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', ...headers } });
+}
+
+test('SSE parser handles CRLF, comments, multiline data and arbitrary chunk boundaries', () => {
+  const p = new SseParser();
+  const out = [...p.push('id: 9\r'), ...p.push('\nevent: update\ndata: one\ndata: two\n\n')];
+  assert.deepEqual(out, [{ id: '9', event: 'update', data: 'one\ntwo' }]);
+});
+
+test('SSE parser preserves Unicode separators and supports split UTF-8 bytes', () => {
+  const p = new SseParser();
+  const bytes = new TextEncoder().encode('data: a\u2028b\u0085c\u000bd\n\ndata: €\n\n');
+  const out = [];
+  for (const byte of bytes) out.push(...p.push(new Uint8Array([byte])));
+  assert.equal(out[0].data, 'a\u2028b\u0085c\u000bd');
+  assert.equal(out[1].data, '€');
+});
+
+test('initializes once, sends bearer/session headers, pages capabilities and executes tools', async () => {
+  let tokenCount = 0;
+  const { fetch, calls } = mockFetch((call) => {
+    if (call.method === 'DELETE') return new Response(null, { status: 204 });
+    if (call.body?.method === 'initialize') return json({ jsonrpc: '2.0', id: call.body.id, result: { protocolVersion: '2025-06-18' } }, 200, { 'Mcp-Session-Id': 's-1' });
+    if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (call.body?.method === 'tools/list' && !call.body.params?.cursor) return json({ jsonrpc: '2.0', id: call.body.id, result: { tools: [{ name: 'one', inputSchema: { type: 'object' } }], nextCursor: 'next' } });
+    if (call.body?.method === 'tools/list') return json({ jsonrpc: '2.0', id: call.body.id, result: { tools: [{ name: 'two' }] } });
+    if (call.body?.method === 'tools/call') return json({ jsonrpc: '2.0', id: call.body.id, result: { content: [{ type: 'text', text: 'ok' }], isError: false } });
+    throw new Error(`Unexpected request ${call.body?.method}`);
+  });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', token: () => `token-${++tokenCount}`, fetch });
+  const tools = await client.listCapabilities();
+  const result = await client.execute('one', { q: 'x' });
+  assert.deepEqual(tools.map(t => t.name), ['one', 'two']);
+  assert.equal(result.content[0].text, 'ok');
+  assert.equal(calls.filter(c => c.body?.method === 'initialize').length, 1);
+  assert.ok(calls.every(c => c.headers.get('authorization')?.startsWith('Bearer token-')));
+  assert.ok(calls.filter(c => c.method === 'POST' && c.body?.method !== 'initialize').every(c => c.headers.get('mcp-session-id') === 's-1'));
+  await client.close();
+});
+
+test('401 remains an HTTP error and JSON-RPC errors remain typed', async () => {
+  const unauthorized = mockFetch(() => json({ error: 'no' }, 401));
+  const a = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch: unauthorized.fetch });
+  await assert.rejects(() => a.listCapabilities(), (e) => e instanceof FoundgineHttpError && e.status === 401);
+
+  let initialized = false;
+  const rpc = mockFetch((call) => {
+    if (call.body?.method === 'initialize') return json({ jsonrpc: '2.0', id: call.body.id, result: {} });
+    if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    return json({ jsonrpc: '2.0', id: call.body.id, error: { code: -32601, message: 'missing' } });
+  });
+  const b = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch: rpc.fetch });
+  await assert.rejects(() => b.mcp.request('not-found'), (e) => e instanceof FoundgineRpcError && e.code === -32601);
+});
+
+test('404 on an MCP session expires it and the next call initializes again', async () => {
+  let initCount = 0;
+  let sessionCount = 0;
+  const { fetch } = mockFetch((call) => {
+    if (call.body?.method === 'initialize') {
+      initCount++;
+      return json({ jsonrpc: '2.0', id: call.body.id, result: {} }, 200, { 'Mcp-Session-Id': `s-${initCount}` });
+    }
+    if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (call.body?.method === 'tools/list' && sessionCount++ === 0) return json({ error: 'expired' }, 404);
+    return json({ jsonrpc: '2.0', id: call.body.id, result: { tools: [] } });
+  });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  await assert.rejects(() => client.listCapabilities(), FoundgineSessionExpiredError);
+  await client.listCapabilities();
+  assert.equal(initCount, 2);
+});
+
+test('SSE parser reads all shared frame-format vectors as individual payload lines', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+
+  const conformanceDir = process.env.FOUNDGINE_CONFORMANCE_DIR
+    ?? path.resolve(fileURLToPath(new URL('../../conformance/', import.meta.url)));
+
+  const vectorsPath = path.join(conformanceDir, 'mcp-sse-scenarios.json');
+  const vectors = JSON.parse(await fs.readFile(vectorsPath, 'utf8'));
+
+  const scenario = vectors.scenarios.find(
+    (s) => s.name === 'frame format keeps payload lines apart',
+  );
+
+  assert.ok(scenario);
+
+  for (const step of scenario.steps.filter((s) => s.op === 'format')) {
+    const parser = new SseParser();
+    const expected = step.expect;
+    const whole = parser.push(expected);
+
+    assert.equal(whole.length, 1, step.name ?? step.sequence);
+    assert.equal(whole[0].id, step.sequence);
+
+    const expectedData = step.data.replace(/\r\n|\r|\n/g, '\n');
+    assert.equal(whole[0].data, expectedData);
+
+    const split = new SseParser();
+    const chunked = [];
+
+    for (const char of expected) {
+      chunked.push(...split.push(char));
+    }
+
+    assert.deepEqual(chunked, whole);
+  }
+});
+
+test('stream gate statuses preserve the session except 404 and classify 410 as resync', async () => {
+  for (const status of [400, 403, 409, 410, 404]) {
+    const { fetch, calls } = mockFetch((call) => {
+      if (call.body?.method === 'initialize') return json({ jsonrpc: '2.0', id: call.body.id, result: {} }, 200, { 'Mcp-Session-Id': 'gate-session' });
+      if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+      if (call.method === 'GET') return json({ error: `gate ${status}` }, status);
+      return json({ jsonrpc: '2.0', id: call.body.id, result: { tools: [] } });
+    });
+    const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+    await assert.rejects(async () => {
+      const iterator = client.notifications();
+      await iterator.next();
+    }, (error) => {
+      if (status === 404) return error instanceof FoundgineSessionExpiredError;
+      if (status === 410) return error instanceof FoundgineResyncRequiredError && error.status === 410;
+      return error instanceof FoundgineHttpError && error.status === status;
+    });
+    if (status !== 404) assert.equal(client.mcp.session, 'gate-session');
+    else assert.equal(client.mcp.session, undefined);
+  }
+});
+
+
+test('notification stream resumes with Last-Event-ID from the last consumed event', async () => {
+  let getCount = 0;
+  const controller = new AbortController();
+  const { fetch, calls } = mockFetch((call) => {
+    if (call.body?.method === 'initialize') return json({ jsonrpc: '2.0', id: call.body.id, result: {} }, 200, { 'Mcp-Session-Id': 'stream-session' });
+    if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (call.method === 'GET') {
+      getCount++;
+      const id = getCount === 1 ? '5' : '6';
+      const body = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(`id: ${id}\ndata: ${JSON.stringify({ method: `notice-${id}` })}\n\n`)); c.close(); } });
+      return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
+    throw new Error('unexpected request');
+  });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  const seen = [];
+  for await (const item of client.notifications({ signal: controller.signal, reconnectDelayMs: 0 })) {
+    seen.push(item.method);
+    if (seen.length === 2) controller.abort();
+  }
+  assert.deepEqual(seen, ['notice-5', 'notice-6']);
+  const gets = calls.filter((call) => call.method === 'GET');
+  assert.equal(gets[0].headers.get('last-event-id'), null);
+  assert.equal(gets[1].headers.get('last-event-id'), '5');
+});
+
+
+test('AbortSignal aborts an in-flight MCP request and sends notifications/cancelled', async () => {
+  let requestStarted;
+  const started = new Promise((resolve) => { requestStarted = resolve; });
+  const { fetch, calls } = mockFetch((call) => {
+    if (call.body?.method === 'initialize') return json({ jsonrpc: '2.0', id: call.body.id, result: {} }, 200, { 'Mcp-Session-Id': 'cancel-session' });
+    if (call.body?.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    if (call.body?.method === 'tools/list') {
+      requestStarted();
+      return new Promise((resolve, reject) => {
+        call.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true });
+      });
+    }
+    if (call.body?.method === 'notifications/cancelled') return new Response(null, { status: 202 });
+    throw new Error('unexpected request');
+  });
+  const originalFetch = fetch;
+  const withSignal = async (url, init = {}) => {
+    const call = { url: String(url), method: init.method ?? 'GET', headers: new Headers(init.headers), body: init.body ? JSON.parse(String(init.body)) : undefined, signal: init.signal };
+    calls.push(call);
+    return originalFetch(url, init);
+  };
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch: withSignal });
+  const controller = new AbortController();
+  const pending = client.mcp.request('tools/list', {}, { signal: controller.signal });
+  await started;
+  controller.abort();
+  await assert.rejects(pending, FoundgineAbortError);
+  assert.ok(calls.some((call) => call.body?.method === 'notifications/cancelled'));
+});
+
+test('workflow routes encode path segments, authenticate and preserve trusted decision body shape', async () => {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method, headers: new Headers(init.headers), body: init.body ? JSON.parse(init.body) : undefined });
+    if (init.method === 'POST' && String(url).endsWith('/decision')) return new Response(null, { status: 202 });
+    if (init.method === 'POST' && String(url).endsWith('/cancel')) return new Response(null, { status: 202 });
+    if (init.method === 'POST') return json({ workflowId: 'wf-1', status: 'Started', alreadyExisted: false }, 202);
+    return json({ workflowId: 'wf-1', temporalStatus: 'Running', process: { state: 'Waiting' } });
+  };
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', token: 'secret', fetch });
+  const started = await client.workflows.start('order/approve', 'key ?# ü', { amount: 3 });
+  assert.equal(started.workflowId, 'wf-1');
+  await client.workflows.decide('order/approve', 'key ?# ü', 'approve', true);
+  await client.workflows.cancel('order/approve', 'key ?# ü');
+  const status = await client.workflows.status('order/approve', 'key ?# ü');
+  assert.equal(status.temporalStatus, 'Running');
+  assert.ok(calls[0].url.includes('order%2Fapprove'));
+  assert.ok(calls[3].url.includes('key%20%3F%23%20%C3%BC'));
+  assert.deepEqual(calls[1].body, { step: 'approve', approved: true });
+  assert.ok(calls.every((c) => c.headers.get('authorization') === 'Bearer secret'));
+});
+
+test('workflow paths use strict RFC 3986 encoding and normalize repeated base URL slashes', async () => {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    calls.push(String(url));
+    if (init.method === 'POST') return json({ workflowId: 'wf-1', status: 'Started', alreadyExisted: false }, 202);
+    return json({ workflowId: 'wf-1', temporalStatus: 'Completed' });
+  };
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test///', fetch });
+  await client.workflows.start("a!'()*", "k!'()*");
+  await client.workflows.status("a!'()*", "k!'()*");
+  assert.equal(calls[0], 'https://foundgine.test/foundgine/workflows/a%21%27%28%29%2A');
+  assert.equal(calls[1], 'https://foundgine.test/foundgine/workflows/a%21%27%28%29%2A/k%21%27%28%29%2A');
+});
+
+test('workflow watch returns immediately, replays distinct updates and resolves on terminal status', async () => {
+  let count = 0;
+  const fetch = async () => {
+    count++;
+    if (count < 3) return json({ workflowId: 'wf-1', temporalStatus: 'Running', process: { step: count } });
+    return json({ workflowId: 'wf-1', temporalStatus: 'Completed', process: { step: 2 } });
+  };
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  const started = Date.now();
+  const watch = client.workflows.watch('order', 'k', { intervalMs: 1 });
+  assert.ok(Date.now() - started < 50);
+  const seen = [];
+  for await (const update of watch.updates()) seen.push(update.temporalStatus);
+  const done = await watch.done;
+  assert.equal(done.temporalStatus, 'Completed');
+  assert.deepEqual(seen, ['Running', 'Running', 'Completed']);
+  assert.equal(watch.isFinished, true);
+});
+
+test('workflow watch stop rejects done and updates with typed abort error', async () => {
+  const fetch = async () => json({ workflowId: 'wf-1', temporalStatus: 'Running', process: null });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  const watch = client.workflows.watch('order', 'k', { intervalMs: 1000 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  watch.stop();
+  await assert.rejects(watch.done, FoundgineAbortError);
+  await assert.rejects(async () => { for await (const _ of watch.updates()) { /* consume */ } }, FoundgineAbortError);
+});
+
+test('waitForCompletion returns terminal status and encodes route identifiers', async () => {
+  const fetch = async () => json({ workflowId: 'wf', temporalStatus: 'Completed', process: null });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  const result = await client.workflows.waitForCompletion('p', 'k', { intervalMs: 1 });
+  assert.equal(result.temporalStatus, 'Completed');
+});
+
+test('workflow watch tolerates the initial not-found window and isolates callback failures', async () => {
+  let count = 0;
+  let updates = 0;
+  const fetch = async () => {
+    count++;
+    if (count === 1) return json({ error: 'not visible yet' }, 404);
+    if (count < 4) return json({ workflowId: 'wf', temporalStatus: 'Running', process: { step: 1 } });
+    return json({ workflowId: 'wf', temporalStatus: 'Completed', process: { step: 2 } });
+  };
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  const watch = client.workflows.watch('order', 'k', {
+    intervalMs: 1,
+    notFoundGraceMs: 100,
+    onUpdate: () => { updates++; throw new Error('consumer callback failure'); },
+  });
+  const result = await watch.done;
+  assert.equal(result.temporalStatus, 'Completed');
+  assert.equal(updates, 2, 'duplicate snapshots are not emitted to onUpdate');
+});
+
+test('workflow wait timeout carries the latest status', async () => {
+  const fetch = async () => json({ workflowId: 'wf', temporalStatus: 'Running', process: { step: 'waiting' } });
+  const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+  await assert.rejects(
+    client.workflows.waitForCompletion('order', 'k', { intervalMs: 1, timeoutMs: 2 }),
+    (error) => error.name === 'FoundgineWatchTimeoutError' && error.lastStatus?.temporalStatus === 'Running',
+  );
+});
+
+test('workflow watch treats unauthorized and late not-found as fatal immediately', async () => {
+  for (const status of [401, 404]) {
+    let calls = 0;
+    const fetch = async () => { calls++; return json({ error: 'fatal' }, status); };
+    const client = new FoundgineClient({ baseUrl: 'https://foundgine.test', fetch });
+    const watch = client.workflows.watch('order', 'k', { intervalMs: 1, notFoundGraceMs: -1 });
+    await assert.rejects(watch.done, (error) => error instanceof FoundgineHttpError && error.status === status);
+    assert.equal(calls, 1);
+  }
+});
+
+test("workflow process catalog lists names and describes only public step metadata", async () => {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    calls.push([String(url), init.method]);
+    if (String(url).endsWith("/foundgine/workflows")) {
+      return new Response(JSON.stringify({ processes: ["Order", "Onboarding"] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ name: "Order", steps: [{
+      name: "reserve", requiresApproval: true, hasCompensation: true, approvalTimeoutSeconds: 30.5,
+    }] }), { status: 200 });
+  };
+  const client = new FoundgineClient({ baseUrl: "https://example.test", fetch });
+  assert.deepEqual(await client.workflows.processes(), ["Order", "Onboarding"]);
+  const description = await client.workflows.describe("Order");
+  assert.equal(description.name, "Order");
+  assert.deepEqual(description.steps[0], {
+    name: "reserve", requiresApproval: true, hasCompensation: true, approvalTimeoutSeconds: 30.5,
+  });
+  assert.deepEqual(calls, [
+    ["https://example.test/foundgine/workflows", "GET"],
+    ["https://example.test/foundgine/workflows/Order", "GET"],
+  ]);
+});
+</file>
+
+<file path="src/typescript/tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noImplicitOverride": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}
+</file>
+
+</files>

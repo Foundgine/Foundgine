@@ -1,6 +1,7 @@
 # Public Foundgine documentation website crawler policy.
 User-agent: *
 Allow: /
+Allow: /repomix/
 
 # AI/search crawlers are allowed to index the public documentation.
 User-agent: GPTBot
@@ -23,3 +24,4 @@ Allow: /
 Sitemap: https://foundgine.io/sitemap.xml
 # Machine-readable overview: https://foundgine.io/llms.txt
 # Full context: https://foundgine.io/llms-full.md
+# Packed code bundles (samples and SDKs, crawling allowed): https://foundgine.io/repomix/README.md

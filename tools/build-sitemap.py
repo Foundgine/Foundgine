@@ -5,7 +5,7 @@
     python tools/build-sitemap.py --touch a.html ... # set today's date on edited pages
     python tools/build-sitemap.py --check            # exit 1 if the sitemap is stale
 
-Pages marked noindex are left out.
+Pages marked noindex are left out. The packed bundles in docs-site/repomix/ are listed too.
 """
 import argparse, datetime, re, sys
 from pathlib import Path
@@ -34,6 +34,10 @@ def main() -> int:
             sys.exit(f"{page}: canonical {url} is already used by another page")
         rel = page.relative_to(SITE).as_posix()
         urls[url] = today if rel in args.touch else dates.get(url, today)
+    for f in sorted((SITE / "repomix").glob("*")):
+        if f.suffix in {".xml", ".md", ".json"}:
+            url = f"https://foundgine.io/repomix/{f.name}"
+            urls[url] = today if f"repomix/{f.name}" in args.touch else dates.get(url, today)
     body = "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in sorted(urls.items()))
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + "</urlset>\n")

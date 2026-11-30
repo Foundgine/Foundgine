@@ -3,7 +3,8 @@
 Foundgine is a configurable semantic and execution boundary for application capabilities, implemented for .NET 10
 (`src/csharp`) and Java 27 (`src/java`), with thin TypeScript, Python and WebAssembly clients. AI and MCP are optional
 consumers. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the architectural principles and [REPO-MAP.md](REPO-MAP.md) or
-[llms.txt](llms.txt) to locate files before searching.
+[llms.txt](llms.txt) to locate files before searching. Single-file bundles of the samples and the Python, TypeScript and
+WebAssembly SDKs are in [docs-site/repomix/](docs-site/repomix/README.md) (also https://foundgine.io/repomix/).
 
 ## Layout
 

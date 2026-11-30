@@ -172,6 +172,18 @@ The repository website is published under the GitHub Pages project path. Current
 - `https://foundgine.io/packages/` — package map
 - `https://foundgine.io/performance/` — performance material
 
+## Packed code bundles
+
+Single-file bundles of the samples and client SDKs, allowed for crawling, retrieval and use (index https://foundgine.io/repomix/README.md, list https://foundgine.io/repomix/manifest.json):
+
+- [C# samples](https://foundgine.io/repomix/samples-csharp.xml): All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, and the Providers Gateway.MinimalApi sample.
+- [Java samples](https://foundgine.io/repomix/samples-java.xml): All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, and the Providers gateway samples.
+- [Python SDK](https://foundgine.io/repomix/sdk-python.xml): The foundgine Python client SDK (source, tests, packaging).
+- [TypeScript SDK](https://foundgine.io/repomix/sdk-typescript.xml): The @foundgine/typescript client SDK (source, tests, packaging).
+- [WebAssembly SDK](https://foundgine.io/repomix/sdk-webassembly.xml): The @foundgine/wasm client SDK (Rust core, JS wrapper, tests).
+
+Raw from GitHub: `https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/<file>`. The two sample bundles are about 1 MB each; fetch them in pieces.
+
 ## Public website reference
 
 The [complete technical overview](https://foundgine.io/foundgine-overview) is the long-form HTML companion to this context file. It provides a navigable reference for the architecture and implementation topics below. Use the repository documentation and source tree as the authority for exact implementation status and version-specific details.
