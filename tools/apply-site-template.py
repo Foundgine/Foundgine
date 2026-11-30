@@ -39,30 +39,26 @@ TITLES = {
     "agent-benchmark/run-5/index.html": "Run 5: high-assurance Postgres and TransferFunds — Foundgine",
     "agent-benchmark/run-5b/index.html": "Run 5b: individual calls vs semantic batch — Foundgine",
     "agent-benchmark/supply-chain/index.html": "Supply chain end to end: agent, MCP, Foundgine, PostgreSQL — Foundgine",
-    "ai-agents/index.html": "AI agents and MCP — Foundgine",
-    "architecture/index.html": "Architecture — Foundgine",
+    "ai-agents/index.html": "Secure AI Agents and MCP Tools in .NET and Java | Foundgine",
+    "architecture/index.html": "Semantic Execution Architecture | Foundgine",
     "case-studies/supply-chain/index.html": "Supply chain case study — Foundgine",
-    "getting-started/index.html": "Getting started — Foundgine",
-    "how-it-works/index.html": "How a request is checked and carried out — Foundgine",
-    "packages/index.html": "Packages — Foundgine",
-    "performance/index.html": "Performance and benchmark evidence — Foundgine",
-    "samples/index.html": "Samples — Foundgine",
-    "samples/pentest/index.html": "Security pen test for MCP and GraphQL — Foundgine",
+    "getting-started/index.html": "Getting Started with Foundgine for .NET and Java",
+    "how-it-works/index.html": "How a Request Is Authorized and Executed | Foundgine",
+    "packages/index.html": "Foundgine Packages: NuGet, Maven Central, npm and PyPI",
+    "performance/index.html": "Foundgine Performance and Benchmarks",
+    "samples/index.html": "Foundgine Samples: .NET and Java Examples",
+    "samples/pentest/index.html": "MCP and GraphQL Security Tests for .NET | Foundgine",
     "samples/semantic/authorization.html": "Supply chain authorization cases — Foundgine",
     "samples/semantic/index.html": "Supply chain semantic sample — Foundgine",
-    "security/index.html": "Security and authorization — Foundgine",
+    "security/index.html": "Authorization for AI Agents, APIs and GraphQL | Foundgine Security",
     "spec-form/index.html": "App generator — Foundgine",
-    "walkthrough/index.html": "Walkthrough: from a plain request to a checked result — Foundgine",
-    "what-is-foundgine.html": "What is Foundgine? One shared checkpoint for your rules",
-    "index.html": f"Foundgine — {TAGLINE}",
+    "walkthrough/index.html": "Natural Language to Authorized Database Query | Foundgine",
+    "what-is-foundgine.html": "What Is Foundgine? A Semantic Layer for .NET and Java",
+    "index.html": "Foundgine: Authorization Layer for AI Agents, MCP & GraphQL",
     "404.html": "Page not found — Foundgine",
     "verified/index.html": "Verified claims: what Foundgine promises and where it is enforced — Foundgine",
 }
-HOME_DESC = (
-    "Foundgine is one shared checkpoint for your apps, APIs, GraphQL, workflows and AI "
-    "assistants: the same meaning, validation and permissions on every request. "
-    "A toolkit for .NET and Java."
-)
+HOME_DESC = "Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
 FALLBACK_DESC = "Foundgine: one shared checkpoint that applies the same rules to every request, from any app, API or AI assistant."
 
 # ---------------------------------------------------------------- shared parts
@@ -123,7 +119,7 @@ HOME_HERO = f"""<section class="fx-hero fx-hero-simple" aria-labelledby="hero-ti
           <div class="fx-hero-head">
             <p class="fx-version">v{VERSION} &middot; .NET 10 &amp; Java 27</p>
             <h1 id="hero-title">{TAGLINE}</h1>
-            <p class="fx-lede">Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
+            <p class="fx-lede">Foundgine is an open-source authorization and semantic execution layer for AI agents, MCP, GraphQL and APIs. Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
             <div class="fx-cta">
               <a class="fx-btn primary" href="/getting-started/">Get started</a>
               <a class="fx-btn ghost" href="/foundgine-overview">Read the technical overview</a>

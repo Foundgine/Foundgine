@@ -4,34 +4,34 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>AI Agents with Foundgine | .NET</title>
+    <title>Secure AI Agents and MCP Tools in .NET and Java | Foundgine</title>
     <meta
-      content="Give AI agents application capabilities through Foundgine without giving the model database authority."
+      content="Let AI agents call your application through MCP without giving them authority. Foundgine validates and authorizes every tool call on the server."
       name="description"
     />
     <link href="https://foundgine.io/ai-agents/" rel="canonical" />
-    <meta content="AI Agents with Foundgine | .NET" property="og:title" />
+    <meta content="Secure AI Agents and MCP Tools in .NET and Java | Foundgine" property="og:title" />
     <meta
-      content="Give AI agents application capabilities through Foundgine without giving the model database authority."
+      content="Let AI agents call your application through MCP without giving them authority. Foundgine validates and authorizes every tool call on the server."
       property="og:description"
     />
     <meta content="website" property="og:type" />
     <meta content="https://foundgine.io/ai-agents/" property="og:url" />
     <meta content="Foundgine" property="og:site_name" />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       property="og:image"
     />
-    <meta content="1280" property="og:image:width" />
-    <meta content="320" property="og:image:height" />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="AI Agents with Foundgine | .NET" name="twitter:title" />
+    <meta content="Secure AI Agents and MCP Tools in .NET and Java | Foundgine" name="twitter:title" />
     <meta
-      content="Give AI agents application capabilities through Foundgine without giving the model database authority."
+      content="Let AI agents call your application through MCP without giving them authority. Foundgine validates and authorizes every tool call on the server."
       name="twitter:description"
     />
     <meta
-      content="https://foundgine.io/Foundgine.webp"
+      content="https://foundgine.io/assets/og-image.png"
       name="twitter:image"
     />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
@@ -44,20 +44,48 @@
     <link href="/assets/style.css" rel="stylesheet" />
     <link href="/assets/foundgine-theme.css" rel="stylesheet" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "TechArticle",
-        "headline": "AI Agents with Foundgine | .NET",
-        "description": "Give AI agents application capabilities through Foundgine without giving the model database authority.",
-        "url": "https://foundgine.io/ai-agents/",
-        "author": { "@type": "Organization", "name": "Foundgine" }
-      }
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Secure AI Agents and MCP Tools in .NET and Java | Foundgine",
+  "description": "Let AI agents call your application through MCP without giving them authority. Foundgine validates and authorizes every tool call on the server.",
+  "url": "https://foundgine.io/ai-agents/",
+  "author": {
+    "@type": "Organization",
+    "name": "Foundgine"
+  },
+  "image": "https://foundgine.io/assets/og-image.png"
+}
     </script>
       <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt" />
     <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
     <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
     <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Give agents capabilities, not database authority.",
+          "item": "https://foundgine.io/ai-agents/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
@@ -246,15 +274,6 @@ provider</pre>
           </p>
         </section>
         <section>
-          <h2 id="calling-from-typescript-python-or-webassembly">Calling from TypeScript, Python or WebAssembly</h2>
-          <p>
-            Thin client SDKs (<code>@foundgine/typescript</code>, <code>foundgine</code> and
-            <code>@foundgine/wasm</code>) connect to a Foundgine server's MCP endpoint and Temporal
-            workflow routes. They are transport only and grant no authority. See the
-            <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/client-sdks.md">client SDK overview</a>.
-          </p>
-        </section>
-        <section>
           <h2 id="what-foundgine-does-not-provide">What Foundgine does not provide</h2>
           <p>
             Foundgine is not a general autonomous-agent framework. Model choice, memory,
@@ -266,10 +285,10 @@ provider</pre>
           </p>
         </section>
         <nav aria-label="Documentation navigation" class="page-nav">
-          <a class="page-nav-link prev" href="../architecture/index.html"
+          <a class="page-nav-link prev" href="/architecture/"
             ><span>Previous</span><strong>← Architecture</strong></a
-          ><a class="page-nav-home" href="../index.html">Documentation home</a
-          ><a class="page-nav-link next" href="../security/index.html"
+          ><a class="page-nav-home" href="/">Documentation home</a
+          ><a class="page-nav-link next" href="/security/"
             ><span>Next</span><strong>Security →</strong></a
           >
         </nav>
@@ -293,7 +312,7 @@ provider</pre>
             <a href="#what-foundgine-does-not-provide">What Foundgine does not provide</a>
           </li>
         </ol>
-        <div class="toc-return"><a href="../index.html">↑ Documentation home</a></div>
+        <div class="toc-return"><a href="/">↑ Documentation home</a></div>
       </aside>
     </div>
     <footer class="site-footer">

@@ -23,10 +23,10 @@
     <Copyright>Copyright © 2026 Foundgine</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageTags>semantic-execution;authorization;execution-plan;graphql;ai;dotnet</PackageTags>
+    <PackageTags>semantic-layer;semantic-execution;authorization;ai-agents;mcp;model-context-protocol;graphql;multi-tenant;row-level-security;efcore;dotnet</PackageTags>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/Foundgine/Foundgine</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/Foundgine/Foundgine</PackageProjectUrl>
+    <PackageProjectUrl>https://foundgine.io/</PackageProjectUrl>
     <PackageReleaseNotes>See CHANGELOG.md.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Public API documentation is generated for NuGet packages; missing XML comments are not a CI error. -->

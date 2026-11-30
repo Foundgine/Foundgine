@@ -1,11 +1,14 @@
 name = "foundgine"
 compatibility_date = "2026-11-23"
+main = "worker/index.js"
 
 [vars]
 ENVIRONMENT = "production"
 
 [assets]
 directory = "./docs-site"
+binding = "ASSETS"
+run_worker_first = true
 not_found_handling = "404-page"
 
 # Apex domain

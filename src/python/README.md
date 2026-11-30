@@ -15,7 +15,7 @@ pip install -e ".[dev]"
 ruff check . && mypy && pytest
 ```
 
-The project metadata names the distribution `foundgine`. This repository snapshot documents the editable source install; it does not claim that a PyPI release is available.
+The package is published on PyPI as [`foundgine`](https://pypi.org/project/foundgine/): `pip install foundgine`. The commands above are for working on the source.
 
 ## MCP client
 

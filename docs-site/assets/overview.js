@@ -82,4 +82,63 @@
     if (!queued) { queued = true; requestAnimationFrame(spy); }
   }, { passive: true });
   spy();
+
+  // Collapse each topic to its introduction. Without JavaScript everything stays expanded.
+  // hidden="until-found" keeps collapsed text reachable by the browser's find-in-page.
+  var openByDefault = ["overview", "product-architecture", "lifecycle"];
+  var topics = [];
+  function setOpen(t, open) {
+    if (open) t.more.removeAttribute("hidden");
+    else t.more.setAttribute("hidden", "until-found");
+    t.button.setAttribute("aria-expanded", String(open));
+    t.button.textContent = open ? "Hide details" : "Show details";
+  }
+  main.querySelectorAll(":scope > section[id]").forEach(function (section) {
+    if (openByDefault.indexOf(section.id) > -1) return;
+    var kids = Array.prototype.slice.call(section.children);
+    var i = kids.findIndex(function (el) { return el.tagName === "H2"; });
+    if (i < 0) return;
+    i++;
+    while (kids[i] && kids[i].tagName === "P") { i++; if (!kids[i - 1].classList.contains("ov-sketch")) break; }
+    if (i >= kids.length) return;
+    var more = document.createElement("div");
+    more.className = "ov-more";
+    more.id = section.id + "-details";
+    kids.slice(i).forEach(function (el) { more.appendChild(el); });
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "ov-toggle";
+    button.setAttribute("aria-controls", more.id);
+    section.append(button, more);
+    var topic = { section: section, more: more, button: button };
+    topics.push(topic);
+    setOpen(topic, false);
+    button.addEventListener("click", function () { setOpen(topic, more.hasAttribute("hidden")); });
+    more.addEventListener("beforematch", function () { setOpen(topic, true); });
+  });
+  var all = document.createElement("div");
+  all.className = "ov-all";
+  [["Expand all", true], ["Collapse all", false]].forEach(function (pair) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "ov-toggle";
+    button.textContent = pair[0];
+    button.addEventListener("click", function () { topics.forEach(function (t) { setOpen(t, pair[1]); }); });
+    all.appendChild(button);
+  });
+  main.insertBefore(all, main.firstElementChild);
+  // A link to a topic, or to anything inside it, opens that topic.
+  function reveal() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var target = id && document.getElementById(id);
+    if (!target) return;
+    topics.forEach(function (t) { if (t.section === target || t.section.contains(target)) setOpen(t, true); });
+    target.scrollIntoView();
+  }
+  window.addEventListener("hashchange", reveal);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href*="#"]');
+    if (a && a.hash && a.hash === location.hash && a.pathname === location.pathname) setTimeout(reveal, 0);
+  });
+  reveal();
 })();

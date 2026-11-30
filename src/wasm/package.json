@@ -3,6 +3,8 @@
   "version": "3.4.3",
   "description": "WebAssembly build of the Foundgine MCP and workflow client (Rust core, ES-module wrapper aligned with @foundgine/typescript).",
   "license": "Apache-2.0",
+  "homepage": "https://foundgine.io/",
+  "keywords": ["foundgine", "mcp", "model-context-protocol", "ai-agents", "authorization", "semantic-layer", "temporal"],
   "type": "module",
   "main": "js/index.js",
   "types": "js/index.d.ts",

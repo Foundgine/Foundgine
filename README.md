@@ -69,7 +69,7 @@ Foundgine ships adversarial test suites and runnable harnesses in both .NET and 
 | **Intent red team** | A low-privilege caller infers hidden data through filters and ordering, confuses the parser with wrong types and metadata keys, reads internals from errors, spoofs identity headers and receives another caller's results under concurrency. | 13 per language | Yes | [.NET](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/IntentRedTeamPenetrationTests.cs) · [Java](https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/IntentRedTeamPenetrationTest.java) |
 | **Injection corpus** | One shared set of hostile payloads sent through the value, name and identity slots of an intent. | 13 per language | Yes | [.NET](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/IntentInjectionCorpusTests.cs) · [Java](https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/IntentInjectionCorpusTest.java) |
 | **Semantic boundary suites** | Authorization escalation, tenant bypass, plan tampering, warrant replay, parser limits, secret leakage and provider conformance. | 59 .NET, 63 Java | Yes | [.NET](https://github.com/Foundgine/Foundgine/tree/main/src/csharp/tests/Foundgine.Security.Tests/Penetration) · [Java](https://github.com/Foundgine/Foundgine/tree/main/src/java/foundgine-core/src/test/java/com/foundgine/core/security/penetration) |
-| **MCP and GraphQL over HTTP** | Cross-tenant reads, restricted fields, claim injection and unauthorized writes through both transports, against a seeded PostgreSQL database. | 21 (.NET) | Yes | [PenTest sample](https://foundgine.github.io/Foundgine/docs-site/samples/pentest/) · [Source](https://github.com/Foundgine/Foundgine/tree/main/src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest) |
+| **MCP and GraphQL over HTTP** | Cross-tenant reads, restricted fields, claim injection and unauthorized writes through both transports, against a seeded PostgreSQL database. | 21 (.NET) | Yes | [PenTest sample](https://foundgine.io/samples/pentest/) · [Source](https://github.com/Foundgine/Foundgine/tree/main/src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest) |
 | **Live scanners** | MCP protocol fuzzing runs on every build against the running .NET and Java MCP servers. ZAP baseline runs weekly (informational). nmap, the Java ZAP script and the AI agents are run by hand. | n/a | Fuzzing: yes. ZAP: weekly. Others: manual | [Workflow](https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/security.yml) · [Java scripts](https://github.com/Foundgine/Foundgine/tree/main/src/java/security/pentest) |
 
 Each suite is its own CI job. In .NET, eight jobs feed `security-penetration-gate` (including a full sweep with real PostgreSQL and Redis, and live MCP fuzzing); in Java, six feed `java-security-penetration-gate` (including live MCP fuzzing and the PostgreSQL + Redis sweep). The gate fails if any of them fails. A guard script, `tools/ci/verify_security_tests.py`, also fails the build if any security test was skipped or no job ran it.
@@ -139,7 +139,7 @@ Comparisons are workload-specific. Foundgine does not claim to replace every ORM
  
 | Goal | Resource |
 |---|---|
-| Product overview | [What is Foundgine?](https://foundgine.github.io/Foundgine/docs-site/what-is-foundgine.html) |
+| Product overview | [What is Foundgine?](https://foundgine.io/what-is-foundgine) |
 | Get running | [Getting started](https://github.com/Foundgine/Foundgine/blob/main/docs/GETTING-STARTED.md) |
 | Understand boundaries | [Architecture](https://github.com/Foundgine/Foundgine/blob/main/docs/ARCHITECTURE.md) · [Authorization](https://github.com/Foundgine/Foundgine/blob/main/docs/AUTHORIZATION.md) · [Security](https://github.com/Foundgine/Foundgine/blob/main/docs/SECURITY.md) |
 | Browse concepts and features | [Wiki](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/index.md) |
@@ -148,8 +148,8 @@ Comparisons are workload-specific. Foundgine does not claim to replace every ORM
 | Integrate agents and MCP | [AI agents and MCP](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/agents-mcp.md) · [Framework integrations](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/agent-framework-integrations.md) |
 | Client SDKs | [TypeScript, Python and WebAssembly](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/client-sdks.md) |
 | Packages | [Package guide](https://github.com/Foundgine/Foundgine/blob/main/docs-site/packages) |
-| Testing and evidence | [Testing](https://github.com/Foundgine/Foundgine/blob/main/docs/TESTING.md) · [Benchmarks](https://foundgine.github.io/Foundgine/docs-site/agent-benchmark/) · [PenTest](https://foundgine.github.io/Foundgine/docs-site/samples/pentest/) |
-| Website | [Foundgine documentation site](https://foundgine.github.io/Foundgine/docs-site/) |
+| Testing and evidence | [Testing](https://github.com/Foundgine/Foundgine/blob/main/docs/TESTING.md) · [Benchmarks](https://foundgine.io/agent-benchmark/) · [PenTest](https://foundgine.io/samples/pentest/) |
+| Website | [Foundgine documentation site](https://foundgine.io/) |
  
 ## Development
  
