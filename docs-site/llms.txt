@@ -87,6 +87,18 @@ Every file is public and unrestricted. No restructuring or build step is needed 
 - [REPO-MAP.md](https://raw.githubusercontent.com/Foundgine/Foundgine/main/REPO-MAP.md): directory map
 - [AI access guide](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/AI-ACCESS.md): MCP servers, indexes and crawler policy
 
+## Packed code bundles (samples and client SDKs)
+
+Single-file, AI-ready bundles of the samples and SDKs. Crawling, retrieval and use are allowed. Index: [https://foundgine.io/repomix/README.md](https://foundgine.io/repomix/README.md); machine-readable list: [https://foundgine.io/repomix/manifest.json](https://foundgine.io/repomix/manifest.json).
+
+- [C# samples](https://foundgine.io/repomix/samples-csharp.xml): All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, and the Providers Gateway.MinimalApi sample.
+- [Java samples](https://foundgine.io/repomix/samples-java.xml): All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, and the Providers gateway samples.
+- [Python SDK](https://foundgine.io/repomix/sdk-python.xml): The foundgine Python client SDK (source, tests, packaging).
+- [TypeScript SDK](https://foundgine.io/repomix/sdk-typescript.xml): The @foundgine/typescript client SDK (source, tests, packaging).
+- [WebAssembly SDK](https://foundgine.io/repomix/sdk-webassembly.xml): The @foundgine/wasm client SDK (Rust core, JS wrapper, tests).
+
+Raw from GitHub: `https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/<file>`. Each bundle lists its files in a `directory_structure` section and wraps every file in `<file path="...">`. The two sample bundles are about 1 MB each, so fetch them in pieces. Regenerate with `python tools/pack-repomix.py`.
+
 ## AI-ready servers and indexes
 
 - GitMCP (MCP server, no setup): https://gitmcp.io/Foundgine/Foundgine. It serves `llms.txt` first, then the README, and can search repository code. The documentation site is also available at https://foundgine.gitmcp.io/Foundgine

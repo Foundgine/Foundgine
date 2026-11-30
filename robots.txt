@@ -24,6 +24,15 @@
 # Site llms.txt:  https://foundgine.io/llms.txt
 # Access guide:   docs/AI-ACCESS.md
 #
+# ---- Packed code bundles (samples and client SDKs, single-file, AI-ready) ---
+# Index:          https://foundgine.io/repomix/README.md   (manifest: https://foundgine.io/repomix/manifest.json)
+# C# samples:     https://foundgine.io/repomix/samples-csharp.xml
+# Java samples:   https://foundgine.io/repomix/samples-java.xml
+# Python SDK:     https://foundgine.io/repomix/sdk-python.xml
+# TypeScript SDK: https://foundgine.io/repomix/sdk-typescript.xml
+# WebAssembly SDK: https://foundgine.io/repomix/sdk-webassembly.xml
+# Raw (GitHub):   https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/<file>
+#
 # ---- MCP / indexed access ----------------------------------------------------
 # GitMCP:         https://gitmcp.io/Foundgine/Foundgine
 # GitMCP (site):  https://foundgine.gitmcp.io/Foundgine
@@ -37,6 +46,7 @@
 # Default: every crawler, every path.
 User-agent: *
 Allow: /
+Allow: /repomix/
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 
 # --- OpenAI (training, ChatGPT search, user-triggered fetch) ---
