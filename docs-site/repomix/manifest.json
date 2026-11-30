@@ -1,0 +1,77 @@
+{
+  "name": "Foundgine packed bundles",
+  "license": "Apache-2.0",
+  "crawling": "allowed (see https://foundgine.io/robots.txt)",
+  "format": "Repomix-compatible XML",
+  "generator": "tools/pack-repomix.py",
+  "approxTokensNote": "characters / 4, an estimate",
+  "bundles": [
+    {
+      "file": "samples-csharp.xml",
+      "title": "C# samples",
+      "description": "All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, and the Providers Gateway.MinimalApi sample.",
+      "sourcePaths": [
+        "src/csharp/samples",
+        "src/csharp/Foundgine.Providers/Samples"
+      ],
+      "files": 238,
+      "characters": 987137,
+      "approxTokens": 246784,
+      "site": "https://foundgine.io/repomix/samples-csharp.xml",
+      "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
+    },
+    {
+      "file": "samples-java.xml",
+      "title": "Java samples",
+      "description": "All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, and the Providers gateway samples.",
+      "sourcePaths": [
+        "src/java/samples",
+        "src/java/foundgine-providers/samples"
+      ],
+      "files": 178,
+      "characters": 907218,
+      "approxTokens": 226804,
+      "site": "https://foundgine.io/repomix/samples-java.xml",
+      "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
+    },
+    {
+      "file": "sdk-python.xml",
+      "title": "Python SDK",
+      "description": "The foundgine Python client SDK (source, tests, packaging).",
+      "sourcePaths": [
+        "src/python"
+      ],
+      "files": 24,
+      "characters": 124652,
+      "approxTokens": 31163,
+      "site": "https://foundgine.io/repomix/sdk-python.xml",
+      "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
+    },
+    {
+      "file": "sdk-typescript.xml",
+      "title": "TypeScript SDK",
+      "description": "The @foundgine/typescript client SDK (source, tests, packaging).",
+      "sourcePaths": [
+        "src/typescript"
+      ],
+      "files": 13,
+      "characters": 66205,
+      "approxTokens": 16551,
+      "site": "https://foundgine.io/repomix/sdk-typescript.xml",
+      "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-typescript.xml"
+    },
+    {
+      "file": "sdk-webassembly.xml",
+      "title": "WebAssembly SDK",
+      "description": "The @foundgine/wasm client SDK (Rust core, JS wrapper, tests).",
+      "sourcePaths": [
+        "src/wasm"
+      ],
+      "files": 25,
+      "characters": 163919,
+      "approxTokens": 40979,
+      "site": "https://foundgine.io/repomix/sdk-webassembly.xml",
+      "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-webassembly.xml"
+    }
+  ]
+}

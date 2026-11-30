@@ -103,6 +103,7 @@ The repository is public, Apache-2.0 licensed and unrestricted for crawlers (`ro
 - **Find anything:** `REPO-MAP.md` (directory map with descriptions and file counts) and `repo-index.json` (every file with its size; files of 1 MB or more carry `"large": true`). Regenerate both with `python tools/generate-repo-index.py`.
 - **Agent rules:** `AGENTS.md` (build and test commands, architectural rules). `CLAUDE.md` and `.github/copilot-instructions.md` point to it.
 - **Hosted indexes:** GitMCP `https://gitmcp.io/Foundgine/Foundgine`; DeepWiki `https://deepwiki.com/Foundgine/Foundgine` (MCP: `https://mcp.deepwiki.com/mcp`); Context7 `https://context7.com/foundgine/foundgine` (configured by `context7.json`). Steering notes for DeepWiki are in `.devin/wiki.json`. Ready-made client configs: `.mcp.json`, `.cursor/mcp.json`.
+- **Packed code bundles:** single-file bundles of the C# samples, Java samples and the Python, TypeScript and WebAssembly SDKs at `https://foundgine.io/repomix/` (index `README.md`, list `manifest.json`; raw at `https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/`). Crawling and use are allowed. Regenerate with `python tools/pack-repomix.py`.
 - **Details:** `docs/AI-ACCESS.md`.
 
 ## Public website reference

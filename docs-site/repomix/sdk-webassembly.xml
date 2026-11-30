@@ -1,0 +1,4027 @@
+Foundgine WebAssembly SDK: packed into a single document (Repomix-compatible XML layout).
+
+<file_summary>
+<purpose>
+The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). Packed for AI analysis, review and code generation. Part of the public Foundgine repository (Apache-2.0); crawling and use are allowed.
+</purpose>
+
+<file_format>
+1. This summary
+2. Directory structure
+3. Files, each wrapped in a file element whose path attribute is the repository-relative path
+</file_format>
+
+<usage_guidelines>
+- Read-only snapshot; the source of truth is https://github.com/Foundgine/Foundgine
+- Use the path attribute to tell files apart.
+</usage_guidelines>
+
+<notes>
+- Included paths: src/wasm
+- Excluded: build output (bin, obj, target, node_modules, dist), lock files, binaries, images, fonts, .wasm artifacts
+- Other bundles: https://foundgine.io/repomix/
+</notes>
+
+<stats>25 files, 163919 characters</stats>
+</file_summary>
+
+<directory_structure>
+src/
+  wasm/
+    js/
+      client.js
+      errors.js
+      index.d.ts
+      index.js
+      mcp.js
+      runtime.js
+      workflows.js
+    src/
+      bindings.rs
+      client.rs
+      errors.rs
+      http.rs
+      lib.rs
+      mcp.rs
+      sse.rs
+      workflows.rs
+    test/
+      mcp.test.mjs
+      server.mjs
+      sse.test.mjs
+      workflows.test.mjs
+    tests/
+      sse_conformance.rs
+    .gitignore
+    Cargo.toml
+    README.md
+    package.json
+    rustfmt.toml
+</directory_structure>
+
+<files>
+This section contains the contents of the files.
+
+<file path="src/wasm/.gitignore">
+/target
+/pkg
+node_modules
+</file>
+
+<file path="src/wasm/Cargo.toml">
+[package]
+name = "foundgine-wasm"
+version = "3.4.3"
+edition = "2021"
+rust-version = "1.75"
+description = "Thin WebAssembly client core for Foundgine MCP and workflow endpoints. API aligned with @foundgine/typescript and foundgine (Python)."
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.92"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+</file>
+
+<file path="src/wasm/README.md">
+# @foundgine/wasm (Rust, WebAssembly)
+
+A thin WebAssembly client core for Foundgine MCP and Temporal workflow HTTP transports.
+
+> Part of the Foundgine repository. This client talks to a running Foundgine server (the .NET or Java implementation hosting the MCP and Temporal endpoints); it does not contain the semantic runtime. See the [client SDK overview](../../docs/wiki/client-sdks.md) and the [source layout](../README.md).
+
+Requires Rust (`wasm32-unknown-unknown` target), `wasm-bindgen-cli` (`=0.2.92`), and Node.js 20+.
+
+## Install
+
+```sh
+cd src/wasm/
+cargo test                                   # native; also runs the shared SSE vectors
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.92 --locked   # must match the wasm-bindgen crate version (=0.2.92)
+npm run build                                # cargo build --release --target wasm32 + wasm-bindgen -> pkg/
+npm test                                     # Node >= 20: runs the harness in test/
+```
+
+## MCP client
+
+```js
+import { FoundgineClient, init } from "@foundgine/wasm";
+
+await init(); // loads the .wasm once (Node reads it from disk, browsers fetch it)
+const client = new FoundgineClient({
+  baseUrl: "https://example.invalid",
+  token: async () => process.env.FOUNDGINE_TOKEN,
+  fetch, // optional; defaults to globalThis.fetch
+});
+
+try {
+  const tools = await client.listCapabilities(); // canonical cross-SDK name; follows nextCursor
+  // Query tools take one `intentJson` string; names come from foundgine_capabilities.
+  const result = await client.execute("foundgine_query_semantic", {
+    intentJson: JSON.stringify({ rootEntity: "Customer", selections: [{ field: "Name" }], limit: 20 }),
+  }); // result.isError is data, not a throw
+  console.log(tools, result.content, result.isError);
+} finally {
+  await client.close();
+}
+```
+
+`token` may be a string or a sync/async provider; it is resolved for every HTTP request (separately for `initialize` and `notifications/initialized`). The SDK uses the supplied `fetch` implementation when provided, otherwise `globalThis.fetch`. Backwards-compatible aliases `client.listTools()` and `client.callTool(...)` are also provided.
+
+## Notifications
+
+```js
+const controller = new AbortController();
+for await (const message of client.mcp.notifications({ signal: controller.signal })) {
+  console.log(message);
+}
+```
+
+The notification stream resumes using `Last-Event-ID` after a clean end of stream (not after errors). Stop it with the supplied `AbortSignal`, which throws `FoundgineAbortError`.
+
+## Temporal workflows
+
+The workflow client follows the HTTP routes exposed by Foundgine Temporal:
+
+```js
+const { started, watch } = await client.workflows.startAndWatch(
+  "order-approval",
+  "order-1042",
+  { orderId: "order-1042" },
+  { intervalMs: 1_000, timeoutMs: 120_000 },
+);
+console.log(started.workflowId);
+for await (const status of watch.updates()) {
+  console.log(status.temporalStatus);
+}
+const finalStatus = await watch.done;
+```
+
+The catalog can also be inspected before starting work:
+
+```js
+const names = await client.workflows.processes();
+const definition = await client.workflows.describe(names[0]);
+console.log(definition.steps.map((step) => [step.name, step.requiresApproval]));
+```
+
+Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, `waitForCompletion`, and `watch`. Catalog descriptions expose safe step metadata only; internal operation identifiers are not returned by the server. `watch()` returns immediately; its `updates()` iterator replays distinct observed states to late consumers. `watch.stop()` rejects `done` with `FoundgineAbortError`, and `watch.updates()` throws the failure (including an abort) once the history is replayed. Process and business-key path segments are percent-encoded. `decide` has no caller-identity field: the server stamps the decision subject from its trusted security context.
+
+## Architecture and parity map
+
+- **Sans-IO core.** Request building, response interpretation, SSE parsing, error mapping, and the workflow state machine are pure Rust (`src/`). The same code runs natively in unit tests and compiles to `wasm32`.
+- **Host-injected I/O.** Like `@foundgine/typescript`'s `fetch` option, the JS host passes its own `fetch` (browser, Worker, Deno, or Node 20+). The crate never opens sockets, so there is no WASI networking dependency.
+- **Layered boundary.** Pure Rust modules (no I/O) $\rightarrow$ `src/bindings.rs` (`wasm-bindgen`; JSON strings in and out, errors thrown as JSON `{name, message, status?, ...}`) $\rightarrow$ `js/` wrapper (everything requiring `fetch`, a clock, or an `AbortSignal`). `pkg/` is build output and is not committed.
+- **Wire JSON stays camelCase**; the Rust API is `snake_case`, as in Python.
+
+| TypeScript | Python | Rust (this crate) |
+|---|---|---|
+| `errors.ts` (class hierarchy) | `errors.py` | `errors.rs` (`FoundgineError` enum, `is_http_error()`) |
+| `sse.ts` `SseParser` | `sse.py` | `sse.rs` `SseParser` (`push_bytes`, `push_str`) |
+| `http.ts` | `http.py` | `http.rs` (`join_url`, `encode_path_segment`, `error_for`, token helpers) |
+| `mcp.ts` `McpSession` | `mcp.py` | `mcp.rs` `McpProtocol` (request builders + response interpreters, no I/O) |
+| `client.ts` `FoundgineClient` | `client.py` | `client.rs` (URL check, `tools/list` paging and `tools/call` shapes) |
+| `workflows.ts` `WorkflowClient` | `workflows.py` | `workflows.rs` (`WorkflowRoutes`, parsers, `WatchPoller`/`WaitPoller` with an injected clock) |
+| `fetch` option | `http_client=` | `bindings.rs` (JSON-string boundary) + `js/` wrapper: injected `fetch`, tokens, abort, sleeping, stream reading |
+| `FoundgineClient`, `client.mcp`, `client.workflows`, async iterators | same shape | `js/client.js`, `js/mcp.js`, `js/workflows.js`, typed in `js/index.d.ts` | 4 |
+
+## Deliberate differences and parity gaps
+
+- `workflows.decide(process, key, step, approved, { reason })` takes positional arguments (matching `decision_request`).
+- `watch.stop()` rejects `done` with `FoundgineAbortError`; `watch.updates()` throws the failure (including an abort) once the history is replayed.
+- `mcp.notifications()` throws `FoundgineAbortError` when its signal aborts, and reconnects only after a clean end of stream (not after errors).
+- `mcp.request()` on abort sends a best-effort `notifications/cancelled` and throws `FoundgineAbortError`.
+- The handshake resolves the token separately for `initialize` and `notifications/initialized` (per HTTP request).
+- Status objects gain an `isFinished` field; `describe()` steps use `null` (not `undefined`) for a missing `approvalTimeoutSeconds`.
+- Non-JSON error bodies are truncated at 200 Unicode scalar values (`@foundgine/typescript` uses 200 UTF-16 code units).
+- Watch de-duplication compares the raw status object ignoring key order (`@foundgine/typescript` compares `JSON.stringify`, which is key-order sensitive).
+- `retry:` values too large for `u64` are ignored; `@foundgine/typescript` retains the value as a JavaScript number.
+
+## Status and known limits
+
+Implemented and tested: typed errors, SSE parser (including shared SSE vectors), MCP session initialization, JSON-RPC requests, paged capability listing, tool execution, cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, workflow polling/watch helpers, the `wasm-bindgen` layer, and the ES-module wrapper—backed by 53 Rust unit tests and a 29-test Node harness driving the compiled `.wasm` against a real in-process HTTP server.
+</file>
+
+<file path="src/wasm/js/client.js">
+// FoundgineClient: the entry point, mirroring the TypeScript SDK: `client.mcp`, `client.workflows`, `listTools`, `callTool`, `close`.
+
+import { core, init, resolveFetch } from "./runtime.js";
+import { McpSession } from "./mcp.js";
+import { WorkflowClient } from "./workflows.js";
+import { call } from "./runtime.js";
+
+export class FoundgineClient {
+  #closed = false;
+
+  /**
+   * @param {{
+   *   baseUrl: string,
+   *   token?: string | (() => string | undefined | Promise<string | undefined>),
+   *   fetch?: typeof fetch,
+   *   mcpPath?: string,
+   *   protocolVersion?: string,
+   *   userAgent?: string,
+   * }} options
+   * The WebAssembly module must be loaded first (`await init()`), or use `FoundgineClient.create`.
+   */
+  constructor(options) {
+    const baseUrl = call(() => core().normalizeBaseUrl(options.baseUrl));
+    const fetchImpl = resolveFetch(options.fetch);
+    this.mcp = new McpSession({
+      baseUrl,
+      fetch: fetchImpl,
+      token: options.token,
+      path: options.mcpPath,
+      protocolVersion: options.protocolVersion,
+      userAgent: options.userAgent,
+    });
+    this.workflows = new WorkflowClient({ baseUrl, fetch: fetchImpl, token: options.token });
+  }
+
+  /** Load the WebAssembly module (once) and construct a client. `wasm` is passed to `init`. */
+  static async create(options, wasm) {
+    await init(wasm);
+    return new FoundgineClient(options);
+  }
+
+  /** Canonical cross-SDK name for listing MCP capabilities. */
+  listCapabilities(options) {
+    return this.mcp.listTools(options);
+  }
+
+  /** Canonical cross-SDK name for executing an MCP tool. */
+  execute(name, args, options) {
+    return this.mcp.callTool(name, args, options);
+  }
+
+  /** Backwards-compatible MCP naming. */
+  listTools(options) {
+    return this.listCapabilities(options);
+  }
+
+  /** Backwards-compatible MCP naming. */
+  callTool(name, args, options) {
+    return this.execute(name, args, options);
+  }
+
+  /** Top-level notification stream, matching the TypeScript and Python clients. */
+  notifications(options) {
+    return this.mcp.notifications(options);
+  }
+
+  /** Close the MCP session. Runs once; later calls do nothing. */
+  async close() {
+    if (this.#closed) return;
+    this.#closed = true;
+    await this.mcp.close();
+  }
+}
+</file>
+
+<file path="src/wasm/js/errors.js">
+// Error classes. They mirror the TypeScript SDK hierarchy and the Rust `FoundgineError::name()` values.
+// The WebAssembly core throws errors as JSON strings; `toError` turns those into these classes.
+
+export class FoundgineError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = new.target.prototype.name;
+  }
+}
+FoundgineError.prototype.name = "FoundgineError";
+
+export class FoundgineHttpError extends FoundgineError {
+  constructor(status, message, body) {
+    super(message ?? `HTTP ${status}`);
+    this.status = status;
+    this.body = body ?? undefined;
+  }
+}
+FoundgineHttpError.prototype.name = "FoundgineHttpError";
+
+export class FoundgineSessionExpiredError extends FoundgineHttpError {
+  constructor(message, body) {
+    super(404, message ?? "MCP session expired or unknown", body);
+  }
+}
+FoundgineSessionExpiredError.prototype.name = "FoundgineSessionExpiredError";
+
+export class FoundgineResyncRequiredError extends FoundgineHttpError {
+  constructor(message, body) {
+    super(410, message ?? "Event replay buffer no longer holds the requested event; resync required", body);
+  }
+}
+FoundgineResyncRequiredError.prototype.name = "FoundgineResyncRequiredError";
+
+export class FoundgineRpcError extends FoundgineError {
+  constructor(code, message, data) {
+    super(`JSON-RPC error ${code}: ${message}`);
+    this.code = code;
+    this.rpcMessage = message;
+    this.data = data ?? undefined;
+  }
+}
+FoundgineRpcError.prototype.name = "FoundgineRpcError";
+
+export class FoundgineAbortError extends FoundgineError {
+  constructor(message) {
+    super(message ?? "Operation aborted");
+  }
+}
+FoundgineAbortError.prototype.name = "FoundgineAbortError";
+
+export class FoundgineWatchTimeoutError extends FoundgineError {
+  constructor(lastStatus, message) {
+    super(message ?? "Timed out waiting for the workflow to finish");
+    this.lastStatus = lastStatus ?? undefined;
+  }
+}
+FoundgineWatchTimeoutError.prototype.name = "FoundgineWatchTimeoutError";
+
+/** Build the matching class from the core's error object `{name, message, status?, body?, code?, data?, lastStatus?}`. */
+export function errorFromObject(o) {
+  switch (o.name) {
+    case "FoundgineHttpError":
+      return new FoundgineHttpError(o.status, o.message, o.body ?? undefined);
+    case "FoundgineSessionExpiredError":
+      return new FoundgineSessionExpiredError(o.message, o.body ?? undefined);
+    case "FoundgineResyncRequiredError":
+      return new FoundgineResyncRequiredError(o.message, o.body ?? undefined);
+    case "FoundgineRpcError":
+      return new FoundgineRpcError(o.code, o.rpcMessage ?? o.message, o.data ?? undefined);
+    case "FoundgineAbortError":
+      return new FoundgineAbortError(o.message);
+    case "FoundgineWatchTimeoutError":
+      return new FoundgineWatchTimeoutError(o.lastStatus ?? undefined, o.message);
+    default:
+      return new FoundgineError(o.message);
+  }
+}
+
+/** Anything thrown across the wasm boundary (a JSON string) or by user code becomes an Error. */
+export function toError(thrown) {
+  if (thrown instanceof Error) return thrown;
+  if (typeof thrown === "string") {
+    try {
+      const parsed = JSON.parse(thrown);
+      if (parsed && typeof parsed === "object" && typeof parsed.name === "string") return errorFromObject(parsed);
+    } catch {
+      /* not JSON: fall through */
+    }
+    return new FoundgineError(thrown);
+  }
+  return new FoundgineError(String(thrown));
+}
+
+/** The plain object the core understands for a caught error (used to feed `observeError`). */
+export function errorToObject(error) {
+  const o = { name: error.name, message: error.message };
+  if (typeof error.status === "number") o.status = error.status;
+  if (error.body !== undefined) o.body = error.body;
+  return o;
+}
+</file>
+
+<file path="src/wasm/js/index.d.ts">
+export type JsonObject = { [key: string]: unknown };
+export type TokenSource = string | undefined | (() => string | undefined | Promise<string | undefined>);
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+export interface FoundgineClientOptions {
+  /** Must start with `http://` or `https://`. */
+  baseUrl: string;
+  /** A bearer token, or a function called once per HTTP request. A blank token sends no `Authorization` header. */
+  token?: TokenSource;
+  /** Defaults to `globalThis.fetch`. Inject your own for tests, proxies or runtimes without a global fetch. */
+  fetch?: typeof fetch;
+  /** MCP endpoint path. Default `/mcp`. */
+  mcpPath?: string;
+  protocolVersion?: string;
+  userAgent?: string;
+}
+
+/** Load the WebAssembly module once. Call before `new FoundgineClient(...)`, or use `FoundgineClient.create`. */
+export function init(input?: BufferSource | WebAssembly.Module | Response | Promise<Response> | URL | string): Promise<void>;
+
+export interface Tool {
+  name: string;
+  description: string | null;
+  inputSchema: JsonObject;
+  raw: JsonObject;
+}
+
+export interface ToolResult {
+  content: JsonObject[];
+  /** Present only when the server sent `structuredContent`. */
+  structuredContent?: unknown;
+  isError: boolean;
+  raw: JsonObject;
+}
+
+export interface JsonRpcMessage extends JsonObject {
+  jsonrpc?: string;
+  method?: string;
+  params?: unknown;
+}
+
+export class McpSession {
+  readonly url: string;
+  readonly sessionId: string | undefined;
+  readonly isReady: boolean;
+  readonly lastEventId: string | undefined;
+  initialize(options?: RequestOptions): Promise<void>;
+  request(method: string, params?: unknown, options?: RequestOptions): Promise<unknown>;
+  notify(method: string, params?: unknown, options?: RequestOptions): Promise<void>;
+  listTools(options?: RequestOptions): Promise<Tool[]>;
+  callTool(name: string, args?: unknown, options?: RequestOptions): Promise<ToolResult>;
+  notifications(options?: RequestOptions & { reconnect?: boolean; lastEventId?: string; reconnectDelayMs?: number }): AsyncGenerator<JsonRpcMessage, void, undefined>;
+  close(): Promise<void>;
+}
+
+export interface WorkflowStepDescription {
+  name: string;
+  requiresApproval: boolean;
+  hasCompensation: boolean;
+  approvalTimeoutSeconds: number | null;
+}
+export interface WorkflowProcessDescription {
+  name: string;
+  steps: WorkflowStepDescription[];
+}
+export interface WorkflowStartResult {
+  workflowId: string;
+  status: string;
+  alreadyExisted: boolean;
+  raw: JsonObject;
+}
+export interface WorkflowStatus {
+  workflowId: string;
+  temporalStatus: string;
+  /** Passed through untouched; absent when the server omitted it. */
+  process?: unknown;
+  raw: JsonObject;
+  isFinished: boolean;
+}
+
+export interface WatchOptions extends RequestOptions {
+  /** Default 1000. */
+  intervalMs?: number;
+  /** No timeout by default. On expiry `done` rejects with `FoundgineWatchTimeoutError`. */
+  timeoutMs?: number;
+  /** How long a 404 is tolerated after the watch starts. Default 5000. */
+  notFoundGraceMs?: number;
+  /** Default 5. */
+  maxConsecutiveErrors?: number;
+  onUpdate?: (status: WorkflowStatus) => void | Promise<void>;
+  onError?: (error: Error, consecutiveErrors: number) => void | Promise<void>;
+}
+
+export class WorkflowWatch {
+  /** Settles with the final status; rejects on failure, timeout or `stop()`. */
+  readonly done: Promise<WorkflowStatus>;
+  readonly latest: WorkflowStatus | undefined;
+  stop(): void;
+  updates(): AsyncGenerator<WorkflowStatus, void, undefined>;
+}
+
+export class WorkflowClient {
+  processes(options?: RequestOptions): Promise<string[]>;
+  describe(process: string, options?: RequestOptions): Promise<WorkflowProcessDescription>;
+  start(process: string, businessKey: string, payload?: unknown, options?: RequestOptions): Promise<WorkflowStartResult>;
+  status(process: string, businessKey: string, options?: RequestOptions): Promise<WorkflowStatus>;
+  /** No caller-identity argument: the server stamps the decision subject from its own security context. */
+  decide(process: string, businessKey: string, step: string, approved: boolean, options?: RequestOptions & { reason?: string }): Promise<void>;
+  cancel(process: string, businessKey: string, options?: RequestOptions): Promise<void>;
+  watch(process: string, businessKey: string, options?: WatchOptions): WorkflowWatch;
+  waitForCompletion(process: string, businessKey: string, options?: RequestOptions & { intervalMs?: number; timeoutMs?: number }): Promise<WorkflowStatus>;
+  startAndWatch(process: string, businessKey: string, payload?: unknown, options?: WatchOptions): Promise<{ start: WorkflowStartResult; watch: WorkflowWatch }>;
+}
+
+export class FoundgineClient {
+  constructor(options: FoundgineClientOptions);
+  static create(options: FoundgineClientOptions, wasm?: Parameters<typeof init>[0]): Promise<FoundgineClient>;
+  readonly mcp: McpSession;
+  readonly workflows: WorkflowClient;
+  /** Canonical cross-SDK name for listing MCP capabilities. */
+  listCapabilities(options?: RequestOptions): Promise<Tool[]>;
+  /** Canonical cross-SDK name for executing an MCP tool. */
+  execute(name: string, args?: unknown, options?: RequestOptions): Promise<ToolResult>;
+  /** Backwards-compatible MCP naming. */
+  listTools(options?: RequestOptions): Promise<Tool[]>;
+  /** Backwards-compatible MCP naming. */
+  callTool(name: string, args?: unknown, options?: RequestOptions): Promise<ToolResult>;
+  /** Top-level notification stream, matching the TypeScript and Python clients. */
+  notifications(options?: RequestOptions & { reconnect?: boolean; lastEventId?: string; reconnectDelayMs?: number }): AsyncGenerator<JsonRpcMessage, void, undefined>;
+  close(): Promise<void>;
+}
+
+export class FoundgineError extends Error {}
+export class FoundgineHttpError extends FoundgineError {
+  constructor(status: number, message?: string, body?: unknown);
+  status: number;
+  body: unknown;
+}
+export class FoundgineSessionExpiredError extends FoundgineHttpError {}
+export class FoundgineResyncRequiredError extends FoundgineHttpError {}
+export class FoundgineRpcError extends FoundgineError {
+  constructor(code: number, message: string, data?: unknown);
+  code: number;
+  rpcMessage: string;
+  data: unknown;
+}
+export class FoundgineAbortError extends FoundgineError {}
+export class FoundgineWatchTimeoutError extends FoundgineError {
+  constructor(lastStatus?: unknown, message?: string);
+  lastStatus: unknown;
+}
+</file>
+
+<file path="src/wasm/js/index.js">
+export { init } from "./runtime.js";
+export { FoundgineClient } from "./client.js";
+export { McpSession } from "./mcp.js";
+export { WorkflowClient, WorkflowWatch } from "./workflows.js";
+export {
+  FoundgineError,
+  FoundgineHttpError,
+  FoundgineSessionExpiredError,
+  FoundgineResyncRequiredError,
+  FoundgineRpcError,
+  FoundgineAbortError,
+  FoundgineWatchTimeoutError,
+} from "./errors.js";
+</file>
+
+<file path="src/wasm/js/mcp.js">
+// MCP session over HTTP. The protocol (headers, ids, session rules, error mapping) is in the Rust core;
+// this class does the I/O the core leaves to the host: `fetch`, tokens, one shared initialize, abort, the stream body.
+
+import { FoundgineAbortError, FoundgineError } from "./errors.js";
+import { call, core, isAbortLike, headersToPairs, raceAbort, resolveToken, send, sleep, throwIfAborted } from "./runtime.js";
+
+const DEFAULT_RECONNECT_DELAY_MS = 1000;
+
+export class McpSession {
+  #core;
+  #fetch;
+  #token;
+  #initializing = null;
+
+  /** @param {{ baseUrl: string, fetch: Function, token?: unknown, path?: string, protocolVersion?: string, userAgent?: string }} o */
+  constructor(o) {
+    this.#fetch = o.fetch;
+    this.#token = o.token;
+    this.#core = new (core().McpCore)(o.baseUrl, o.path, o.protocolVersion, o.userAgent);
+  }
+
+  get url() {
+    return this.#core.url;
+  }
+  /** The `Mcp-Session-Id`, once initialized and if the server issued one. */
+  get sessionId() {
+    return this.#core.session ?? undefined;
+  }
+  get isReady() {
+    return this.#core.isReady;
+  }
+  get lastEventId() {
+    return this.#core.lastEventId ?? undefined;
+  }
+
+  /** Initialize now. Concurrent callers share one handshake; a ready session is left alone. */
+  async initialize(options = {}) {
+    if (this.#core.isReady) return;
+    if (!this.#initializing) {
+      this.#initializing = this.#handshake().finally(() => {
+        this.#initializing = null;
+      });
+    }
+    await raceAbort(this.#initializing, options.signal);
+  }
+
+  async #handshake() {
+    const token = await resolveToken(this.#token);
+    const { request, id } = JSON.parse(this.#core.initializeRequest(token));
+    const response = await send(this.#fetch, request);
+    const ackToken = await resolveToken(this.#token); // the ack is its own request: resolve the token again
+    const next = JSON.parse(call(() => this.#core.completeInitialize(id, JSON.stringify(response), ackToken)));
+    const ack = await send(this.#fetch, next);
+    call(() => this.#core.checkNotificationResponse(JSON.stringify(ack)));
+  }
+
+  /** Send a JSON-RPC request and return its `result` (`undefined` when the server sent none). */
+  async request(method, params, options = {}) {
+    const { signal } = options;
+    throwIfAborted(signal);
+    await this.initialize({ signal });
+    const token = await resolveToken(this.#token);
+    const { request, id } = call(() => JSON.parse(this.#core.requestMessage(method, params === undefined ? undefined : JSON.stringify(params), token)));
+    let response;
+    try {
+      response = await send(this.#fetch, request, signal);
+    } catch (e) {
+      if (e instanceof FoundgineAbortError) await this.#bestEffortCancel(id);
+      throw e;
+    }
+    const result = call(() => this.#core.parseResponse(id, JSON.stringify(response)));
+    return result === undefined ? undefined : JSON.parse(result);
+  }
+
+  async #bestEffortCancel(id) {
+    try {
+      const token = await resolveToken(this.#token);
+      await send(this.#fetch, JSON.parse(this.#core.cancelRequest(id, token)));
+    } catch {
+      /* best effort */
+    }
+  }
+
+  /** Send a JSON-RPC notification (no response expected). */
+  async notify(method, params, options = {}) {
+    await this.initialize(options);
+    const token = await resolveToken(this.#token);
+    const request = call(() => JSON.parse(this.#core.notifyMessage(method, params === undefined ? undefined : JSON.stringify(params), token)));
+    const response = await send(this.#fetch, request, options.signal);
+    call(() => this.#core.checkNotificationResponse(JSON.stringify(response)));
+  }
+
+  /** All tools, following `nextCursor` until the server stops sending one. */
+  async listTools(options = {}) {
+    const tools = [];
+    let cursor;
+    do {
+      const params = JSON.parse(core().listToolsParams(cursor));
+      const result = await this.request("tools/list", params, options);
+      const page = JSON.parse(call(() => core().parseToolsPage(result === undefined ? undefined : JSON.stringify(result))));
+      tools.push(...page.tools);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return tools;
+  }
+
+  /** Call a tool. A tool that fails is data (`isError: true`), not a thrown error. */
+  async callTool(name, args, options = {}) {
+    const params = JSON.parse(call(() => core().callToolParams(name, args === undefined ? undefined : JSON.stringify(args))));
+    const result = await this.request("tools/call", params, options);
+    return JSON.parse(call(() => core().parseToolResult(result === undefined ? undefined : JSON.stringify(result))));
+  }
+
+  /**
+   * Server-to-client messages from the per-session SSE stream, as an async iterator. It resumes with
+   * `Last-Event-ID` after the server closes the stream, waiting the server's `retry:` (or one second) first.
+   * Pass `reconnect: false` to end after the first stream. Errors (expired session, 410 resync, network) are thrown;
+   * aborting the signal throws `FoundgineAbortError`.
+   */
+  async *notifications(options = {}) {
+    const { signal, reconnect = true, lastEventId, reconnectDelayMs = DEFAULT_RECONNECT_DELAY_MS } = options;
+    throwIfAborted(signal);
+    await this.initialize({ signal });
+    if (lastEventId !== undefined) this.#core.lastEventId = lastEventId;
+    let retryMs = reconnectDelayMs;
+    for (;;) {
+      const token = await resolveToken(this.#token);
+      const request = JSON.parse(this.#core.streamRequest(token));
+      let res;
+      try {
+        res = await this.#fetch(request.url, { method: "GET", headers: Object.fromEntries(request.headers), signal });
+      } catch (e) {
+        if (isAbortLike(e, signal)) throw new FoundgineAbortError();
+        throw e;
+      }
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        call(() => this.#core.checkStreamStatus(JSON.stringify({ status: res.status, headers: headersToPairs(res.headers), body })));
+        throw new FoundgineError(`Unexpected stream status ${res.status}`);
+      }
+      if (!res.body) throw new FoundgineError("The stream response has no body");
+      const sse = new (core().SseCore)();
+      try {
+        const reader = res.body.getReader();
+        try {
+          for (;;) {
+            let chunk;
+            try {
+              chunk = await reader.read();
+            } catch (e) {
+              if (isAbortLike(e, signal)) throw new FoundgineAbortError();
+              throw e;
+            }
+            if (chunk.done) break;
+            const events = JSON.parse(call(() => sse.pushBytes(chunk.value)));
+            if (sse.retryMs !== undefined) retryMs = sse.retryMs;
+            for (const ev of events) {
+              const message = this.#core.recordStreamEvent(ev.id ?? undefined, ev.event ?? undefined, ev.data);
+              if (message !== undefined) yield JSON.parse(message);
+            }
+          }
+        } finally {
+          reader.cancel().catch(() => {});
+        }
+      } finally {
+        sse.free();
+      }
+      if (!reconnect) return;
+      await sleep(retryMs, signal);
+    }
+  }
+
+  /** End the session: sends `DELETE` once (failures are ignored). Safe to call again. */
+  async close() {
+    const token = await resolveToken(this.#token);
+    const text = this.#core.closeRequest(token);
+    if (text === undefined) return;
+    try {
+      await send(this.#fetch, JSON.parse(text));
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
+</file>
+
+<file path="src/wasm/js/runtime.js">
+// Loading the WebAssembly module, plus the small host-side helpers every layer shares:
+// `fetch` injection, per-request token resolution, abortable sleeping.
+
+import wasmInit, * as wasm from "../pkg/foundgine_wasm.js";
+import { FoundgineAbortError, FoundgineError, toError } from "./errors.js";
+
+let ready = null;
+
+/**
+ * Load and instantiate the WebAssembly module once. Call it before constructing a client.
+ * `input` may be bytes (`BufferSource`), a `WebAssembly.Module`, a `Response`/`Promise<Response>` or a URL.
+ * With no argument, Node reads the `.wasm` file next to the package and browsers fetch it relative to this module.
+ */
+export function init(input) {
+  if (!ready) {
+    ready = (async () => {
+      let source = input;
+      if (source === undefined && typeof process !== "undefined" && process.versions?.node) {
+        const { readFile } = await import(/* @vite-ignore */ "node:fs/promises");
+        source = await readFile(new URL("../pkg/foundgine_wasm_bg.wasm", import.meta.url));
+      }
+      await wasmInit(source);
+    })();
+    ready.catch(() => {
+      ready = null; // a failed load can be retried
+    });
+  }
+  return ready;
+}
+
+export function core() {
+  if (!ready) throw new FoundgineError("Call `await init()` before creating a client");
+  return wasm;
+}
+
+/** Run a core call; anything it throws (a JSON string) becomes the matching `FoundgineError` subclass. */
+export function call(fn) {
+  try {
+    return fn();
+  } catch (e) {
+    throw toError(e);
+  }
+}
+
+export function resolveFetch(option) {
+  const f = option ?? globalThis.fetch;
+  if (typeof f !== "function") throw new FoundgineError("No fetch available: pass `fetch` in the client options");
+  return option ? option : f.bind(globalThis);
+}
+
+/** Token option: a string, or a (possibly async) function called once per request. A blank token means none. */
+export async function resolveToken(token) {
+  const value = typeof token === "function" ? await token() : token;
+  return core().normalizeToken(value ?? undefined);
+}
+
+export function isAbortLike(e, signal) {
+  return Boolean(signal?.aborted) || e?.name === "AbortError" || e instanceof FoundgineAbortError;
+}
+
+export function throwIfAborted(signal) {
+  if (signal?.aborted) throw new FoundgineAbortError();
+}
+
+/** Resolve after `ms`, or reject with `FoundgineAbortError` as soon as `signal` aborts. */
+export function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new FoundgineAbortError());
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new FoundgineAbortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** Wait for `promise`, but give up with `FoundgineAbortError` when `signal` aborts (the promise keeps running). */
+export function raceAbort(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new FoundgineAbortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new FoundgineAbortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+
+export function headersToPairs(headers) {
+  const pairs = [];
+  headers.forEach((value, key) => pairs.push([key, value]));
+  return pairs;
+}
+
+/**
+ * Send one request the core built and return the `{status, headers, body}` it understands (body read as text).
+ * A caller abort becomes `FoundgineAbortError`; other network failures propagate unchanged, as with the TS SDK.
+ */
+export async function send(fetchImpl, request, signal) {
+  throwIfAborted(signal);
+  const init = { method: request.method, headers: Object.fromEntries(request.headers), signal };
+  if (request.body !== null && request.body !== undefined) init.body = request.body;
+  try {
+    const res = await fetchImpl(request.url, init);
+    const body = await res.text();
+    return { status: res.status, headers: headersToPairs(res.headers), body };
+  } catch (e) {
+    if (isAbortLike(e, signal)) throw new FoundgineAbortError();
+    throw e;
+  }
+}
+
+export const nowMs = () => performance.now();
+</file>
+
+<file path="src/wasm/js/workflows.js">
+// Temporal workflow client. Routes, parsing, the terminal-status set and the polling decisions are in the Rust
+// core; this class does the host side: `fetch`, tokens, sleeping, callbacks, update history and cancellation.
+
+import { errorFromObject, errorToObject, FoundgineAbortError, toError } from "./errors.js";
+import { call, core, nowMs, resolveToken, send, sleep, throwIfAborted } from "./runtime.js";
+
+export class WorkflowClient {
+  #routes;
+  #fetch;
+  #token;
+
+  /** @param {{ baseUrl: string, fetch: Function, token?: unknown }} o `baseUrl` must already be normalized. */
+  constructor(o) {
+    this.#routes = new (core().WorkflowRoutesCore)(o.baseUrl);
+    this.#fetch = o.fetch;
+    this.#token = o.token;
+  }
+
+  async #run(build, signal) {
+    throwIfAborted(signal);
+    const token = await resolveToken(this.#token);
+    return send(this.#fetch, JSON.parse(build(token)), signal);
+  }
+
+  async #object(build, signal) {
+    const response = await this.#run(build, signal);
+    return call(() => core().parseObjectResponse(JSON.stringify(response)));
+  }
+
+  /** Names of the processes the server offers. */
+  async processes(options = {}) {
+    const raw = await this.#object((t) => this.#routes.processesRequest(t), options.signal);
+    return JSON.parse(call(() => core().parseProcesses(raw)));
+  }
+
+  /** `{ name, steps: [{ name, requiresApproval, hasCompensation, approvalTimeoutSeconds }] }`. */
+  async describe(process, options = {}) {
+    const raw = await this.#object((t) => this.#routes.describeRequest(process, t), options.signal);
+    return JSON.parse(call(() => core().parseDescription(raw)));
+  }
+
+  /** Start a workflow. `payload` defaults to `{}`. */
+  async start(process, businessKey, payload, options = {}) {
+    const body = payload === undefined ? undefined : JSON.stringify(payload);
+    const raw = await this.#object((t) => call(() => this.#routes.startRequest(process, businessKey, body, t)), options.signal);
+    return JSON.parse(call(() => core().parseStart(raw)));
+  }
+
+  /** `{ workflowId, temporalStatus, process?, raw, isFinished }`. */
+  async status(process, businessKey, options = {}) {
+    const raw = await this.#object((t) => this.#routes.statusRequest(process, businessKey, t), options.signal);
+    return JSON.parse(call(() => core().parseStatus(raw)));
+  }
+
+  /**
+   * Approve or reject a step. There is deliberately no caller-identity argument: the server takes the decision
+   * subject from its own security context.
+   */
+  async decide(process, businessKey, step, approved, options = {}) {
+    const response = await this.#run((t) => this.#routes.decisionRequest(process, businessKey, step, approved, options.reason, t), options.signal);
+    call(() => core().parseEmptyResponse(JSON.stringify(response)));
+  }
+
+  async cancel(process, businessKey, options = {}) {
+    const response = await this.#run((t) => this.#routes.cancelRequest(process, businessKey, t), options.signal);
+    call(() => core().parseEmptyResponse(JSON.stringify(response)));
+  }
+
+  /**
+   * Poll until the workflow reaches a terminal status. Returns at once with a `WorkflowWatch`.
+   * Options: `intervalMs`, `timeoutMs`, `notFoundGraceMs`, `maxConsecutiveErrors`, `onUpdate(status)`,
+   * `onError(error, consecutiveErrors)` (callback failures are swallowed) and `signal`.
+   */
+  watch(process, businessKey, options = {}) {
+    return new WorkflowWatch((signal) => this.status(process, businessKey, { signal }), options);
+  }
+
+  /** Poll until finished, then return the final status. Any error ends the wait; a timeout throws `FoundgineWatchTimeoutError`. */
+  async waitForCompletion(process, businessKey, options = {}) {
+    const { signal } = options;
+    const poller = new (core().WaitPollerCore)(options.intervalMs, options.timeoutMs, nowMs());
+    try {
+      for (;;) {
+        const raw = await this.#object((t) => this.#routes.statusRequest(process, businessKey, t), signal);
+        const status = JSON.parse(call(() => core().parseStatus(raw)));
+        const step = JSON.parse(call(() => poller.observe(raw, nowMs())));
+        if (step.kind === "finished") return status;
+        if (step.kind === "fail") throw errorFromObject(step.error);
+        await sleep(step.ms, signal);
+      }
+    } finally {
+      poller.free();
+    }
+  }
+
+  /** Start, then watch. Returns `{ start, watch }`. */
+  async startAndWatch(process, businessKey, payload, options = {}) {
+    const start = await this.start(process, businessKey, payload, { signal: options.signal });
+    return { start, watch: this.watch(process, businessKey, options) };
+  }
+}
+
+/** A running `watch()`. `done` settles with the final status; `updates()` replays history then follows live. */
+export class WorkflowWatch {
+  #history = [];
+  #wake = new Set();
+  #settled = false;
+  #failure;
+  #control = new AbortController();
+  done;
+
+  constructor(fetchStatus, options) {
+    const { signal, onUpdate, onError } = options;
+    if (signal) {
+      if (signal.aborted) this.#control.abort();
+      else signal.addEventListener("abort", () => this.#control.abort(), { once: true });
+    }
+    this.done = this.#poll(fetchStatus, options, onUpdate, onError);
+    // Nobody is forced to await `done`: stop an unobserved failure from becoming an unhandled rejection.
+    this.done.then(
+      () => this.#finish(),
+      (e) => this.#finish(e),
+    );
+  }
+
+  /** The most recent distinct status seen so far. */
+  get latest() {
+    return this.#history[this.#history.length - 1];
+  }
+
+  /** Stop polling. `done` rejects with `FoundgineAbortError`. */
+  stop() {
+    this.#control.abort();
+  }
+
+  /** Every distinct status, from the first one (history is replayed), ending when the watch finishes. Throws if it failed. */
+  async *updates() {
+    let i = 0;
+    for (;;) {
+      while (i < this.#history.length) yield this.#history[i++];
+      if (this.#settled) {
+        if (this.#failure) throw this.#failure;
+        return;
+      }
+      await new Promise((resolve) => this.#wake.add(resolve));
+    }
+  }
+
+  #notify() {
+    const waiting = [...this.#wake];
+    this.#wake.clear();
+    for (const wake of waiting) wake();
+  }
+
+  #finish(error) {
+    this.#settled = true;
+    this.#failure = error;
+    this.#notify();
+  }
+
+  async #poll(fetchStatus, options, onUpdate, onError) {
+    const signal = this.#control.signal;
+    const poller = new (core().WatchPollerCore)(options.intervalMs, options.timeoutMs, options.notFoundGraceMs, options.maxConsecutiveErrors, nowMs());
+    try {
+      for (;;) {
+        throwIfAborted(signal);
+        let step;
+        let failure;
+        try {
+          const status = await fetchStatus(signal);
+          const observation = JSON.parse(call(() => poller.observeStatus(JSON.stringify(status.raw), nowMs())));
+          if (observation.isNew) {
+            this.#history.push(status);
+            this.#notify();
+            if (onUpdate) {
+              try {
+                await onUpdate(status);
+              } catch {
+                /* callback failures are swallowed */
+              }
+            }
+          }
+          step = observation.step;
+        } catch (thrown) {
+          const error = toError(thrown);
+          if (error instanceof FoundgineAbortError) throw error;
+          const observation = JSON.parse(call(() => poller.observeError(JSON.stringify(errorToObject(error)), nowMs())));
+          if (observation.notifyError !== undefined && onError) {
+            try {
+              await onError(error, observation.notifyError);
+            } catch {
+              /* callback failures are swallowed */
+            }
+          }
+          step = observation.step;
+          failure = error;
+        }
+        if (step.kind === "finished") return this.latest;
+        if (step.kind === "fail") throw failure ?? errorFromObject(step.error);
+        await sleep(step.ms, signal);
+      }
+    } finally {
+      poller.free();
+    }
+  }
+}
+</file>
+
+<file path="src/wasm/package.json">
+{
+  "name": "@foundgine/wasm",
+  "version": "3.4.3",
+  "description": "WebAssembly build of the Foundgine MCP and workflow client (Rust core, ES-module wrapper aligned with @foundgine/typescript).",
+  "license": "Apache-2.0",
+  "homepage": "https://foundgine.io/",
+  "keywords": ["foundgine", "mcp", "model-context-protocol", "ai-agents", "authorization", "semantic-layer", "temporal"],
+  "type": "module",
+  "main": "js/index.js",
+  "types": "js/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./js/index.d.ts",
+      "default": "./js/index.js"
+    }
+  },
+  "files": ["js", "pkg"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "cargo build --release --target wasm32-unknown-unknown && wasm-bindgen target/wasm32-unknown-unknown/release/foundgine_wasm.wasm --out-dir pkg --target web --typescript",
+    "test": "node --test test/*.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Foundgine/Foundgine.git",
+    "directory": "src/wasm"
+  }
+}
+</file>
+
+<file path="src/wasm/rustfmt.toml">
+max_width = 180
+use_small_heuristics = "Max"
+</file>
+
+<file path="src/wasm/src/bindings.rs">
+//! wasm-bindgen layer (wasm32 only). A thin, mechanical shell around the sans-IO core: no logic lives here.
+//!
+//! Boundary rules, so the JS wrapper (`js/`) stays simple:
+//! - Requests and responses cross as JSON strings. `HttpRequest` is `{method, url, headers: [[k, v]], body}`
+//!   and `HttpResponse` is `{status, headers: [[k, v]], body}`.
+//! - Every failure is thrown as a JSON string `{name, message, status?, body?, code?, data?, lastStatus?}`
+//!   (see `FoundgineError::name`). The JS wrapper turns it into the matching `Error` subclass.
+//! - Times are `f64` milliseconds (JS numbers), never `u64`, so nothing becomes a `BigInt`.
+//! - Token resolution, `fetch`, sleeping, `AbortSignal` and reading stream bodies stay in JS.
+
+use crate::client;
+use crate::errors::FoundgineError;
+use crate::http;
+use crate::mcp::{HttpRequest, HttpResponse, McpProtocol};
+use crate::sse::{SseEvent, SseParser};
+use crate::workflows::{self, PollStep, WaitPoller, WatchOptions, WatchPoller, WorkflowRoutes, WorkflowStatus};
+use serde_json::{json, Map, Value};
+use wasm_bindgen::prelude::*;
+
+// ---------------------------------------------------------------------------------------------
+// JSON <-> core types
+// ---------------------------------------------------------------------------------------------
+
+fn error_value(e: &FoundgineError) -> Value {
+    let mut m = Map::new();
+    m.insert("name".into(), json!(e.name()));
+    m.insert("message".into(), json!(e.message()));
+    match e {
+        FoundgineError::Http { status, body, .. } => {
+            m.insert("status".into(), json!(status));
+            m.insert("body".into(), json!(body));
+        }
+        FoundgineError::SessionExpired { body, .. } => {
+            m.insert("status".into(), json!(404));
+            m.insert("body".into(), json!(body));
+        }
+        FoundgineError::ResyncRequired { body, .. } => {
+            m.insert("status".into(), json!(410));
+            m.insert("body".into(), json!(body));
+        }
+        FoundgineError::Rpc { code, data, message } => {
+            m.insert("code".into(), json!(code));
+            m.insert("data".into(), json!(data));
+            // `message` above is already the prefixed form; keep the bare server text too.
+            m.insert("rpcMessage".into(), json!(message));
+        }
+        FoundgineError::WatchTimeout { last_status, .. } => {
+            m.insert("lastStatus".into(), json!(last_status));
+        }
+        FoundgineError::Abort { .. } | FoundgineError::Other { .. } => {}
+    }
+    Value::Object(m)
+}
+
+fn throw(e: &FoundgineError) -> JsValue {
+    JsValue::from_str(&error_value(e).to_string())
+}
+
+fn invalid(message: &str) -> JsValue {
+    throw(&FoundgineError::other(message))
+}
+
+/// Rebuild the error the host caught, so the pollers can look at its status.
+fn error_from_json(text: &str) -> Result<FoundgineError, JsValue> {
+    let v: Value = serde_json::from_str(text).map_err(|_| invalid("error JSON is invalid"))?;
+    let message = v.get("message").and_then(Value::as_str).map(String::from);
+    let body = v.get("body").filter(|b| !b.is_null()).cloned();
+    let status = v.get("status").and_then(Value::as_u64).map(|s| s as u16);
+    Ok(match v.get("name").and_then(Value::as_str) {
+        Some("FoundgineHttpError") => FoundgineError::http(status.unwrap_or(500), message, body),
+        Some("FoundgineSessionExpiredError") => FoundgineError::session_expired(message, body),
+        Some("FoundgineResyncRequiredError") => FoundgineError::resync_required(message, body),
+        Some("FoundgineAbortError") => FoundgineError::abort(message),
+        _ => FoundgineError::other(message.unwrap_or_else(|| "error".to_string())),
+    })
+}
+
+fn parse_value(text: &str, what: &str) -> Result<Value, JsValue> {
+    serde_json::from_str(text).map_err(|_| invalid(&format!("{what} is not valid JSON")))
+}
+
+fn parse_object(text: &str, what: &str) -> Result<Map<String, Value>, JsValue> {
+    match parse_value(text, what)? {
+        Value::Object(m) => Ok(m),
+        _ => Err(invalid(&format!("{what} must be a JSON object"))),
+    }
+}
+
+fn optional_value(text: Option<String>, what: &str) -> Result<Option<Value>, JsValue> {
+    text.map(|t| parse_value(&t, what)).transpose()
+}
+
+fn request_value(r: &HttpRequest) -> Value {
+    json!({
+        "method": r.method,
+        "url": r.url,
+        "headers": r.headers.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
+        "body": r.body,
+    })
+}
+
+fn request_json(r: &HttpRequest) -> String {
+    request_value(r).to_string()
+}
+
+fn response_from_json(text: &str) -> Result<HttpResponse, JsValue> {
+    let v = parse_object(text, "response")?;
+    let status = v.get("status").and_then(Value::as_u64).filter(|s| *s <= u16::MAX as u64).ok_or_else(|| invalid("response.status must be an HTTP status number"))? as u16;
+    let mut headers = Vec::new();
+    if let Some(Value::Array(pairs)) = v.get("headers") {
+        for pair in pairs {
+            if let (Some(k), Some(val)) = (pair.get(0).and_then(Value::as_str), pair.get(1).and_then(Value::as_str)) {
+                headers.push((k.to_string(), val.to_string()));
+            }
+        }
+    }
+    let body = v.get("body").and_then(Value::as_str).unwrap_or("").to_string();
+    Ok(HttpResponse { status, headers, body })
+}
+
+fn tool_value(t: &client::Tool) -> Value {
+    json!({ "name": t.name, "description": t.description, "inputSchema": t.input_schema, "raw": t.raw })
+}
+
+fn tool_result_value(r: &client::ToolResult) -> Value {
+    let mut m = Map::new();
+    m.insert("content".into(), json!(r.content));
+    if let Some(s) = &r.structured_content {
+        m.insert("structuredContent".into(), s.clone());
+    }
+    m.insert("isError".into(), json!(r.is_error));
+    m.insert("raw".into(), json!(r.raw));
+    Value::Object(m)
+}
+
+fn event_value(e: &SseEvent) -> Value {
+    json!({ "id": e.id, "event": e.event, "data": e.data })
+}
+
+fn step_value(step: &PollStep) -> Value {
+    match step {
+        PollStep::Finished => json!({ "kind": "finished" }),
+        PollStep::Sleep(ms) => json!({ "kind": "sleep", "ms": *ms as f64 }),
+        PollStep::Fail(e) => json!({ "kind": "fail", "error": error_value(e) }),
+    }
+}
+
+fn ms(value: f64) -> u64 {
+    if value.is_finite() && value > 0.0 {
+        value as u64
+    } else {
+        0
+    }
+}
+
+fn status_from_json(text: &str) -> Result<WorkflowStatus, JsValue> {
+    let raw = parse_object(text, "status")?;
+    workflows::parse_status(raw).map_err(|e| throw(&e))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Free functions
+// ---------------------------------------------------------------------------------------------
+
+/// `baseUrl must start with http:// or https://` is thrown as a plain `FoundgineError`.
+#[wasm_bindgen(js_name = normalizeBaseUrl)]
+pub fn normalize_base_url(base_url: &str) -> Result<String, JsValue> {
+    client::normalize_base_url(base_url).map_err(|m| invalid(&m))
+}
+
+#[wasm_bindgen(js_name = joinUrl)]
+pub fn join_url(base_url: &str, path: &str) -> String {
+    http::join_url(base_url, path)
+}
+
+#[wasm_bindgen(js_name = encodePathSegment)]
+pub fn encode_path_segment(segment: &str) -> String {
+    http::encode_path_segment(segment)
+}
+
+/// A blank token means "no token": `undefined` is returned.
+#[wasm_bindgen(js_name = normalizeToken)]
+pub fn normalize_token(token: Option<String>) -> Option<String> {
+    http::normalize_token(token.as_deref())
+}
+
+/// The error for a non-success response, as thrown JSON. Used for `fetch` failures the core never sees.
+#[wasm_bindgen(js_name = errorFor)]
+pub fn error_for(status: u16, text: &str) -> String {
+    error_value(&http::error_for(status, text)).to_string()
+}
+
+#[wasm_bindgen(js_name = isTerminalStatus)]
+pub fn is_terminal_status(temporal_status: &str) -> bool {
+    workflows::is_terminal_status(temporal_status)
+}
+
+#[wasm_bindgen(js_name = listToolsParams)]
+pub fn list_tools_params(cursor: Option<String>) -> String {
+    client::list_tools_params(cursor.as_deref()).to_string()
+}
+
+#[wasm_bindgen(js_name = callToolParams)]
+pub fn call_tool_params(name: &str, arguments_json: Option<String>) -> Result<String, JsValue> {
+    let arguments = optional_value(arguments_json, "arguments")?;
+    Ok(client::call_tool_params(name, arguments).to_string())
+}
+
+/// `{ tools: Tool[], nextCursor?: string }`.
+#[wasm_bindgen(js_name = parseToolsPage)]
+pub fn parse_tools_page(result_json: Option<String>) -> Result<String, JsValue> {
+    let result = optional_value(result_json, "tools/list result")?;
+    let (tools, next) = client::parse_tools_page(result.as_ref()).map_err(|e| throw(&e))?;
+    let mut out = Map::new();
+    out.insert("tools".into(), Value::Array(tools.iter().map(tool_value).collect()));
+    if let Some(cursor) = next {
+        out.insert("nextCursor".into(), json!(cursor));
+    }
+    Ok(Value::Object(out).to_string())
+}
+
+#[wasm_bindgen(js_name = parseToolResult)]
+pub fn parse_tool_result(result_json: Option<String>) -> Result<String, JsValue> {
+    let result = optional_value(result_json, "tools/call result")?;
+    let parsed = client::parse_tool_result(result.as_ref()).map_err(|e| throw(&e))?;
+    Ok(tool_result_value(&parsed).to_string())
+}
+
+#[wasm_bindgen(js_name = parseObjectResponse)]
+pub fn parse_object_response(response_json: &str) -> Result<String, JsValue> {
+    let resp = response_from_json(response_json)?;
+    let raw = workflows::parse_object_response(&resp).map_err(|e| throw(&e))?;
+    Ok(Value::Object(raw).to_string())
+}
+
+#[wasm_bindgen(js_name = parseEmptyResponse)]
+pub fn parse_empty_response(response_json: &str) -> Result<(), JsValue> {
+    let resp = response_from_json(response_json)?;
+    workflows::parse_empty_response(&resp).map_err(|e| throw(&e))
+}
+
+#[wasm_bindgen(js_name = parseProcesses)]
+pub fn parse_processes(raw_json: &str) -> Result<String, JsValue> {
+    let raw = parse_object(raw_json, "catalog")?;
+    let names = workflows::parse_processes(&raw).map_err(|e| throw(&e))?;
+    Ok(json!(names).to_string())
+}
+
+#[wasm_bindgen(js_name = parseDescription)]
+pub fn parse_description(raw_json: &str) -> Result<String, JsValue> {
+    let raw = parse_object(raw_json, "description")?;
+    let d = workflows::parse_description(&raw).map_err(|e| throw(&e))?;
+    let steps: Vec<Value> = d
+        .steps
+        .iter()
+        .map(|s| {
+            json!({
+                "name": s.name,
+                "requiresApproval": s.requires_approval,
+                "hasCompensation": s.has_compensation,
+                "approvalTimeoutSeconds": s.approval_timeout_seconds,
+            })
+        })
+        .collect();
+    Ok(json!({ "name": d.name, "steps": steps }).to_string())
+}
+
+#[wasm_bindgen(js_name = parseStart)]
+pub fn parse_start(raw_json: &str) -> Result<String, JsValue> {
+    let raw = parse_object(raw_json, "start response")?;
+    let r = workflows::parse_start(raw).map_err(|e| throw(&e))?;
+    Ok(json!({ "workflowId": r.workflow_id, "status": r.status, "alreadyExisted": r.already_existed, "raw": r.raw }).to_string())
+}
+
+#[wasm_bindgen(js_name = parseStatus)]
+pub fn parse_status(raw_json: &str) -> Result<String, JsValue> {
+    let s = status_from_json(raw_json)?;
+    let mut m = Map::new();
+    m.insert("workflowId".into(), json!(s.workflow_id));
+    m.insert("temporalStatus".into(), json!(s.temporal_status));
+    if let Some(p) = &s.process {
+        m.insert("process".into(), p.clone());
+    }
+    m.insert("raw".into(), json!(s.raw));
+    m.insert("isFinished".into(), json!(s.is_finished()));
+    Ok(Value::Object(m).to_string())
+}
+
+// ---------------------------------------------------------------------------------------------
+// SSE
+// ---------------------------------------------------------------------------------------------
+
+#[wasm_bindgen]
+pub struct SseCore {
+    inner: SseParser,
+}
+
+#[wasm_bindgen]
+impl SseCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> SseCore {
+        SseCore { inner: SseParser::new() }
+    }
+
+    /// Feed raw bytes; returns a JSON array of `{id, event, data}`. Invalid UTF-8 is thrown.
+    #[wasm_bindgen(js_name = pushBytes)]
+    pub fn push_bytes(&mut self, chunk: &[u8]) -> Result<String, JsValue> {
+        let events = self.inner.push_bytes(chunk).map_err(|e| throw(&FoundgineError::other(e.to_string())))?;
+        Ok(Value::Array(events.iter().map(event_value).collect()).to_string())
+    }
+
+    #[wasm_bindgen(js_name = pushStr)]
+    pub fn push_str(&mut self, chunk: &str) -> String {
+        let events = self.inner.push_str(chunk);
+        Value::Array(events.iter().map(event_value).collect()).to_string()
+    }
+
+    #[wasm_bindgen(getter, js_name = lastEventId)]
+    pub fn last_event_id(&self) -> Option<String> {
+        self.inner.last_event_id.clone()
+    }
+
+    /// The last valid `retry:` value in milliseconds.
+    #[wasm_bindgen(getter, js_name = retryMs)]
+    pub fn retry_ms(&self) -> Option<f64> {
+        self.inner.retry_ms.map(|v| v as f64)
+    }
+}
+
+impl Default for SseCore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// MCP session
+// ---------------------------------------------------------------------------------------------
+
+#[wasm_bindgen]
+pub struct McpCore {
+    inner: McpProtocol,
+}
+
+#[wasm_bindgen]
+impl McpCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new(base_url: &str, path: Option<String>, protocol_version: Option<String>, user_agent: Option<String>) -> McpCore {
+        McpCore { inner: McpProtocol::new(base_url, path.as_deref(), protocol_version.as_deref(), user_agent.as_deref()) }
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn url(&self) -> String {
+        self.inner.url().to_string()
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn session(&self) -> Option<String> {
+        self.inner.session().map(String::from)
+    }
+
+    #[wasm_bindgen(getter, js_name = isReady)]
+    pub fn is_ready(&self) -> bool {
+        self.inner.is_ready()
+    }
+
+    #[wasm_bindgen(getter, js_name = lastEventId)]
+    pub fn last_event_id(&self) -> Option<String> {
+        self.inner.last_event_id().map(String::from)
+    }
+
+    #[wasm_bindgen(setter, js_name = lastEventId)]
+    pub fn set_last_event_id(&mut self, id: Option<String>) {
+        self.inner.set_last_event_id(id);
+    }
+
+    /// `{ request, id }`.
+    #[wasm_bindgen(js_name = initializeRequest)]
+    pub fn initialize_request(&mut self, token: Option<String>) -> String {
+        let (request, id) = self.inner.initialize_request(token.as_deref());
+        json!({ "request": request_value(&request), "id": id as f64 }).to_string()
+    }
+
+    /// Returns the `notifications/initialized` request to send next.
+    #[wasm_bindgen(js_name = completeInitialize)]
+    pub fn complete_initialize(&mut self, id: f64, response_json: &str, token: Option<String>) -> Result<String, JsValue> {
+        let resp = response_from_json(response_json)?;
+        let next = self.inner.complete_initialize(ms(id), &resp, token.as_deref()).map_err(|e| throw(&e))?;
+        Ok(request_json(&next))
+    }
+
+    /// `{ request, id }`. `params_json` is optional.
+    #[wasm_bindgen(js_name = requestMessage)]
+    pub fn request_message(&mut self, method: &str, params_json: Option<String>, token: Option<String>) -> Result<String, JsValue> {
+        let params = optional_value(params_json, "params")?;
+        let (request, id) = self.inner.request_message(method, params, token.as_deref());
+        Ok(json!({ "request": request_value(&request), "id": id as f64 }).to_string())
+    }
+
+    #[wasm_bindgen(js_name = notifyMessage)]
+    pub fn notify_message(&self, method: &str, params_json: Option<String>, token: Option<String>) -> Result<String, JsValue> {
+        let params = optional_value(params_json, "params")?;
+        Ok(request_json(&self.inner.notify_message(method, params, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = cancelRequest)]
+    pub fn cancel_request(&self, id: f64, token: Option<String>) -> String {
+        request_json(&self.inner.cancel_request(ms(id), token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = checkNotificationResponse)]
+    pub fn check_notification_response(&self, response_json: &str) -> Result<(), JsValue> {
+        let resp = response_from_json(response_json)?;
+        self.inner.check_notification_response(&resp).map_err(|e| throw(&e))
+    }
+
+    /// The JSON-encoded `result`, or `undefined` for 202/204 and a result-less message.
+    #[wasm_bindgen(js_name = parseResponse)]
+    pub fn parse_response(&mut self, id: f64, response_json: &str) -> Result<Option<String>, JsValue> {
+        let resp = response_from_json(response_json)?;
+        let result = self.inner.parse_response(ms(id), &resp).map_err(|e| throw(&e))?;
+        Ok(result.map(|v| v.to_string()))
+    }
+
+    #[wasm_bindgen(js_name = streamRequest)]
+    pub fn stream_request(&self, token: Option<String>) -> String {
+        request_json(&self.inner.stream_request(token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = checkStreamStatus)]
+    pub fn check_stream_status(&mut self, response_json: &str) -> Result<(), JsValue> {
+        let resp = response_from_json(response_json)?;
+        self.inner.check_stream_status(&resp).map_err(|e| throw(&e))
+    }
+
+    /// The decoded JSON-RPC message of an SSE event (as JSON), or `undefined` when it is skipped.
+    #[wasm_bindgen(js_name = recordStreamEvent)]
+    pub fn record_stream_event(&mut self, id: Option<String>, event: Option<String>, data: String) -> Option<String> {
+        let ev = SseEvent { id, event, data };
+        self.inner.record_stream_event(&ev).map(|m| Value::Object(m).to_string())
+    }
+
+    /// The DELETE to send, or `undefined` when there is no session. Idempotent.
+    #[wasm_bindgen(js_name = closeRequest)]
+    pub fn close_request(&mut self, token: Option<String>) -> Option<String> {
+        self.inner.close_request(token.as_deref()).map(|r| request_json(&r))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Workflows
+// ---------------------------------------------------------------------------------------------
+
+#[wasm_bindgen]
+pub struct WorkflowRoutesCore {
+    inner: WorkflowRoutes,
+}
+
+#[wasm_bindgen]
+impl WorkflowRoutesCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new(base_url: &str) -> WorkflowRoutesCore {
+        WorkflowRoutesCore { inner: WorkflowRoutes::new(base_url) }
+    }
+
+    #[wasm_bindgen(js_name = processesRequest)]
+    pub fn processes_request(&self, token: Option<String>) -> String {
+        request_json(&self.inner.processes_request(token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = describeRequest)]
+    pub fn describe_request(&self, process: &str, token: Option<String>) -> String {
+        request_json(&self.inner.describe_request(process, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = startRequest)]
+    pub fn start_request(&self, process: &str, business_key: &str, payload_json: Option<String>, token: Option<String>) -> Result<String, JsValue> {
+        let payload = optional_value(payload_json, "payload")?;
+        Ok(request_json(&self.inner.start_request(process, business_key, payload, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = statusRequest)]
+    pub fn status_request(&self, process: &str, business_key: &str, token: Option<String>) -> String {
+        request_json(&self.inner.status_request(process, business_key, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = decisionRequest)]
+    pub fn decision_request(&self, process: &str, business_key: &str, step: &str, approved: bool, reason: Option<String>, token: Option<String>) -> String {
+        request_json(&self.inner.decision_request(process, business_key, step, approved, reason.as_deref(), token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = cancelRequest)]
+    pub fn cancel_request(&self, process: &str, business_key: &str, token: Option<String>) -> String {
+        request_json(&self.inner.cancel_request(process, business_key, token.as_deref()))
+    }
+}
+
+#[wasm_bindgen]
+pub struct WatchPollerCore {
+    inner: WatchPoller,
+}
+
+#[wasm_bindgen]
+impl WatchPollerCore {
+    /// Pass `undefined` for an option to take the default (1000 ms interval, no timeout, 5000 ms 404 grace, 5 errors).
+    #[wasm_bindgen(constructor)]
+    pub fn new(interval_ms: Option<f64>, timeout_ms: Option<f64>, not_found_grace_ms: Option<f64>, max_consecutive_errors: Option<u32>, now_ms: f64) -> WatchPollerCore {
+        let d = WatchOptions::default();
+        let options = WatchOptions {
+            interval_ms: interval_ms.map(ms).unwrap_or(d.interval_ms),
+            timeout_ms: timeout_ms.map(ms),
+            not_found_grace_ms: not_found_grace_ms.map(ms).unwrap_or(d.not_found_grace_ms),
+            max_consecutive_errors: max_consecutive_errors.unwrap_or(d.max_consecutive_errors),
+        };
+        WatchPollerCore { inner: WatchPoller::new(options, ms(now_ms)) }
+    }
+
+    /// `{ isNew, step }`. Throws when the body is not a valid status; the host then calls `observeError`
+    /// with the thrown error, because a parse failure counts like any other poll failure.
+    #[wasm_bindgen(js_name = observeStatus)]
+    pub fn observe_status(&mut self, raw_json: &str, now_ms: f64) -> Result<String, JsValue> {
+        let status = status_from_json(raw_json)?;
+        let o = self.inner.observe_status(&status, ms(now_ms));
+        Ok(json!({ "isNew": o.is_new, "step": step_value(&o.step) }).to_string())
+    }
+
+    /// `{ notifyError, step }` where `notifyError` is the consecutive-error count for `on_error` (absent when none).
+    #[wasm_bindgen(js_name = observeError)]
+    pub fn observe_error(&mut self, error_json: &str, now_ms: f64) -> Result<String, JsValue> {
+        let error = error_from_json(error_json)?;
+        let o = self.inner.observe_error(error, ms(now_ms));
+        let mut m = Map::new();
+        if let Some(n) = o.notify_error {
+            m.insert("notifyError".into(), json!(n));
+        }
+        m.insert("step".into(), step_value(&o.step));
+        Ok(Value::Object(m).to_string())
+    }
+}
+
+#[wasm_bindgen]
+pub struct WaitPollerCore {
+    inner: WaitPoller,
+}
+
+#[wasm_bindgen]
+impl WaitPollerCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new(interval_ms: Option<f64>, timeout_ms: Option<f64>, now_ms: f64) -> WaitPollerCore {
+        WaitPollerCore { inner: WaitPoller::new(interval_ms.map(ms), timeout_ms.map(ms), ms(now_ms)) }
+    }
+
+    /// The next step as JSON: `{kind: "finished"}`, `{kind: "sleep", ms}` or `{kind: "fail", error}`.
+    #[wasm_bindgen]
+    pub fn observe(&self, raw_json: &str, now_ms: f64) -> Result<String, JsValue> {
+        let status = status_from_json(raw_json)?;
+        Ok(step_value(&self.inner.observe(&status, ms(now_ms))).to_string())
+    }
+}
+</file>
+
+<file path="src/wasm/src/client.rs">
+//! Pure parts of `FoundgineClient`. Mirrors `client.ts` / `client.py`: base-URL validation and the
+//! request/response shapes for `tools/list` (paged) and `tools/call`. The async driver (paging loop,
+//! `close()` once, owning the `McpProtocol` and workflow client) is the JS binding layer's job.
+
+use crate::errors::FoundgineError;
+use serde_json::{json, Map, Value};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tool {
+    pub name: String,
+    pub description: Option<String>,
+    pub input_schema: Map<String, Value>,
+    pub raw: Map<String, Value>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolResult {
+    pub content: Vec<Map<String, Value>>,
+    /// Present only when the server sent a `structuredContent` key (even `null`).
+    pub structured_content: Option<Value>,
+    pub is_error: bool,
+    pub raw: Map<String, Value>,
+}
+
+/// TS: must match `^https?://` (any case); one trailing `/` is removed.
+pub fn normalize_base_url(base_url: &str) -> Result<String, String> {
+    let lower = base_url.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err("baseUrl must start with http:// or https://".to_string());
+    }
+    Ok(base_url.strip_suffix('/').unwrap_or(base_url).to_string())
+}
+
+/// Params of `tools/list`: `{}` for the first page, `{ "cursor": c }` afterwards.
+pub fn list_tools_params(cursor: Option<&str>) -> Value {
+    match cursor {
+        Some(c) if !c.is_empty() => json!({ "cursor": c }),
+        _ => json!({}),
+    }
+}
+
+/// One `tools/list` page: the valid tools (entries without a string `name` are skipped) and the next
+/// cursor (`None` when absent or empty, which ends the paging loop).
+pub fn parse_tools_page(result: Option<&Value>) -> Result<(Vec<Tool>, Option<String>), FoundgineError> {
+    let obj = match result {
+        Some(Value::Object(m)) => m,
+        _ => return Err(FoundgineError::other("tools/list returned no result object")),
+    };
+    let mut tools = Vec::new();
+    if let Some(Value::Array(items)) = obj.get("tools") {
+        for item in items {
+            let raw = match item {
+                Value::Object(m) => m,
+                _ => continue,
+            };
+            let name = match raw.get("name") {
+                Some(Value::String(n)) => n.clone(),
+                _ => continue,
+            };
+            let description = match raw.get("description") {
+                Some(Value::String(d)) => Some(d.clone()),
+                _ => None,
+            };
+            let input_schema = match raw.get("inputSchema") {
+                Some(Value::Object(m)) => m.clone(),
+                _ => Map::new(),
+            };
+            tools.push(Tool { name, description, input_schema, raw: raw.clone() });
+        }
+    }
+    let next = match obj.get("nextCursor") {
+        Some(Value::String(c)) if !c.is_empty() => Some(c.clone()),
+        _ => None,
+    };
+    Ok((tools, next))
+}
+
+/// Params of `tools/call`; `arguments` defaults to `{}`.
+pub fn call_tool_params(name: &str, arguments: Option<Value>) -> Value {
+    json!({ "name": name, "arguments": arguments.unwrap_or_else(|| json!({})) })
+}
+
+/// A tool that fails returns `is_error = true` as data; only a non-object result is an SDK error.
+pub fn parse_tool_result(result: Option<&Value>) -> Result<ToolResult, FoundgineError> {
+    let raw = match result {
+        Some(Value::Object(m)) => m,
+        _ => return Err(FoundgineError::other("tools/call returned no result object")),
+    };
+    let content = match raw.get("content") {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter_map(|x| match x {
+                Value::Object(m) => Some(m.clone()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    Ok(ToolResult { content, structured_content: raw.get("structuredContent").cloned(), is_error: raw.get("isError") == Some(&Value::Bool(true)), raw: raw.clone() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base_url_rules() {
+        assert_eq!(normalize_base_url("https://h/").unwrap(), "https://h");
+        assert_eq!(normalize_base_url("HTTP://h").unwrap(), "HTTP://h");
+        assert!(normalize_base_url("ftp://h").is_err());
+        assert!(normalize_base_url("h").is_err());
+    }
+
+    #[test]
+    fn list_params_and_paging() {
+        assert_eq!(list_tools_params(None), json!({}));
+        assert_eq!(list_tools_params(Some("c2")), json!({"cursor": "c2"}));
+        let page = json!({"tools": [
+            {"name": "a", "description": "A", "inputSchema": {"type": "object"}},
+            {"description": "no name"}, 5, {"name": "b", "inputSchema": []}
+        ], "nextCursor": "c2"});
+        let (tools, next) = parse_tools_page(Some(&page)).unwrap();
+        assert_eq!(tools.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), vec!["a", "b"]);
+        assert_eq!(tools[0].description.as_deref(), Some("A"));
+        assert_eq!(tools[1].description, None);
+        assert!(tools[1].input_schema.is_empty());
+        assert_eq!(next.as_deref(), Some("c2"));
+        let (_, last) = parse_tools_page(Some(&json!({"tools": [], "nextCursor": ""}))).unwrap();
+        assert_eq!(last, None);
+        assert!(parse_tools_page(None).is_err());
+    }
+
+    #[test]
+    fn call_params_default_arguments() {
+        assert_eq!(call_tool_params("t", None), json!({"name": "t", "arguments": {}}));
+        assert_eq!(call_tool_params("t", Some(json!({"limit": 2}))), json!({"name": "t", "arguments": {"limit": 2}}));
+    }
+
+    #[test]
+    fn tool_result_failure_is_data() {
+        let r = parse_tool_result(Some(&json!({"content": [{"type": "text", "text": "x"}, 3], "isError": true}))).unwrap();
+        assert!(r.is_error);
+        assert_eq!(r.content.len(), 1);
+        assert_eq!(r.structured_content, None);
+        let r = parse_tool_result(Some(&json!({"structuredContent": null}))).unwrap();
+        assert_eq!(r.structured_content, Some(Value::Null));
+        assert!(!r.is_error);
+        assert!(parse_tool_result(Some(&json!([1]))).is_err());
+        assert!(parse_tool_result(None).is_err());
+    }
+}
+</file>
+
+<file path="src/wasm/src/errors.rs">
+//! Error taxonomy. Mirrors `errors.ts` / `errors.py`.
+//!
+//! TS and Python use a class hierarchy; Rust uses one enum. `is_http_error()` is true for the three
+//! variants that are `FoundgineHttpError` or a subclass of it (the TS `instanceof FoundgineHttpError`).
+
+use serde_json::Value;
+use std::fmt;
+
+pub const DEFAULT_SESSION_EXPIRED: &str = "MCP session expired or unknown";
+pub const DEFAULT_RESYNC_REQUIRED: &str = "Event replay buffer no longer holds the requested event; resync required";
+pub const DEFAULT_ABORT: &str = "Operation aborted";
+pub const DEFAULT_WATCH_TIMEOUT: &str = "Timed out waiting for the workflow to finish";
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum FoundgineError {
+    /// The base `FoundgineError`: a failure that is none of the specific classes below.
+    Other { message: String },
+    /// `FoundgineHttpError`: a non-success HTTP status.
+    Http { status: u16, message: String, body: Option<Value> },
+    /// `FoundgineSessionExpiredError` (HTTP 404 on an MCP session call).
+    SessionExpired { message: String, body: Option<Value> },
+    /// `FoundgineResyncRequiredError` (HTTP 410 on the notification stream).
+    ResyncRequired { message: String, body: Option<Value> },
+    /// `FoundgineRpcError`: a JSON-RPC protocol error. Tool failures are data, not this.
+    Rpc { code: i64, message: String, data: Option<Value> },
+    /// `FoundgineAbortError`: the caller aborted the operation.
+    Abort { message: String },
+    /// `FoundgineWatchTimeoutError`: a workflow watch hit its timeout.
+    WatchTimeout { last_status: Option<Value>, message: String },
+}
+
+impl FoundgineError {
+    /// `new FoundgineHttpError(status, message?, body?)`; the message defaults to `HTTP <status>`.
+    pub fn http(status: u16, message: Option<String>, body: Option<Value>) -> Self {
+        let message = message.unwrap_or_else(|| format!("HTTP {status}"));
+        FoundgineError::Http { status, message, body }
+    }
+
+    pub fn session_expired(message: Option<String>, body: Option<Value>) -> Self {
+        FoundgineError::SessionExpired { message: message.unwrap_or_else(|| DEFAULT_SESSION_EXPIRED.to_string()), body }
+    }
+
+    pub fn resync_required(message: Option<String>, body: Option<Value>) -> Self {
+        FoundgineError::ResyncRequired { message: message.unwrap_or_else(|| DEFAULT_RESYNC_REQUIRED.to_string()), body }
+    }
+
+    pub fn other(message: impl Into<String>) -> Self {
+        FoundgineError::Other { message: message.into() }
+    }
+
+    pub fn rpc(code: i64, message: impl Into<String>, data: Option<Value>) -> Self {
+        FoundgineError::Rpc { code, message: message.into(), data }
+    }
+
+    pub fn abort(message: Option<String>) -> Self {
+        FoundgineError::Abort { message: message.unwrap_or_else(|| DEFAULT_ABORT.to_string()) }
+    }
+
+    pub fn watch_timeout(last_status: Option<Value>, message: Option<String>) -> Self {
+        FoundgineError::WatchTimeout { last_status, message: message.unwrap_or_else(|| DEFAULT_WATCH_TIMEOUT.to_string()) }
+    }
+
+    /// The TS class name (`error.name`), useful to the JS binding layer.
+    pub fn name(&self) -> &'static str {
+        match self {
+            FoundgineError::Other { .. } => "FoundgineError",
+            FoundgineError::Http { .. } => "FoundgineHttpError",
+            FoundgineError::SessionExpired { .. } => "FoundgineSessionExpiredError",
+            FoundgineError::ResyncRequired { .. } => "FoundgineResyncRequiredError",
+            FoundgineError::Rpc { .. } => "FoundgineRpcError",
+            FoundgineError::Abort { .. } => "FoundgineAbortError",
+            FoundgineError::WatchTimeout { .. } => "FoundgineWatchTimeoutError",
+        }
+    }
+
+    /// HTTP status for the three HTTP-derived variants (404 and 410 for the subclasses).
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            FoundgineError::Http { status, .. } => Some(*status),
+            FoundgineError::SessionExpired { .. } => Some(404),
+            FoundgineError::ResyncRequired { .. } => Some(410),
+            _ => None,
+        }
+    }
+
+    /// True where TS `instanceof FoundgineHttpError` is true.
+    pub fn is_http_error(&self) -> bool {
+        self.status().is_some()
+    }
+
+    /// The error message exactly as the TS `error.message` (the RPC variant is prefixed).
+    pub fn message(&self) -> String {
+        match self {
+            FoundgineError::Other { message }
+            | FoundgineError::Http { message, .. }
+            | FoundgineError::SessionExpired { message, .. }
+            | FoundgineError::ResyncRequired { message, .. }
+            | FoundgineError::Abort { message }
+            | FoundgineError::WatchTimeout { message, .. } => message.clone(),
+            FoundgineError::Rpc { code, message, .. } => format!("JSON-RPC error {code}: {message}"),
+        }
+    }
+}
+
+/// Display never includes a token or an `Authorization` header: errors do not carry request headers.
+impl fmt::Display for FoundgineError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message())
+    }
+}
+
+impl std::error::Error for FoundgineError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn http_default_message() {
+        let e = FoundgineError::http(503, None, None);
+        assert_eq!(e.message(), "HTTP 503");
+        assert_eq!(e.status(), Some(503));
+        assert_eq!(e.name(), "FoundgineHttpError");
+    }
+
+    #[test]
+    fn subclasses_are_http_errors_with_fixed_status() {
+        let s = FoundgineError::session_expired(None, None);
+        let r = FoundgineError::resync_required(None, None);
+        assert!(s.is_http_error() && r.is_http_error());
+        assert_eq!((s.status(), r.status()), (Some(404), Some(410)));
+        assert_eq!(s.message(), DEFAULT_SESSION_EXPIRED);
+        assert_eq!(r.message(), DEFAULT_RESYNC_REQUIRED);
+    }
+
+    #[test]
+    fn rpc_message_is_prefixed_and_not_http() {
+        let e = FoundgineError::rpc(-32601, "Method not found", None);
+        assert_eq!(e.to_string(), "JSON-RPC error -32601: Method not found");
+        assert!(!e.is_http_error());
+    }
+
+    #[test]
+    fn other_is_the_base_error() {
+        let e = FoundgineError::other("boom");
+        assert_eq!((e.name(), e.message(), e.is_http_error()), ("FoundgineError", "boom".to_string(), false));
+    }
+
+    #[test]
+    fn abort_and_watch_timeout_are_not_http() {
+        assert!(!FoundgineError::abort(None).is_http_error());
+        let t = FoundgineError::watch_timeout(Some(serde_json::json!({"s": 1})), None);
+        assert!(!t.is_http_error());
+        assert_eq!(t.message(), DEFAULT_WATCH_TIMEOUT);
+    }
+}
+</file>
+
+<file path="src/wasm/src/http.rs">
+//! Pure HTTP helpers shared by the MCP and workflow clients. Mirrors `http.ts` / `http.py`.
+//! Token resolution and `fetch` itself live in the JS binding layer (a later checkpoint).
+
+use crate::errors::FoundgineError;
+use serde_json::Value;
+
+/// Join URL components while normalizing repeated boundary slashes (Python/TypeScript parity).
+pub fn join_url(base_url: &str, path: &str) -> String {
+    let base = base_url.trim_end_matches('/');
+    let path = path.trim_start_matches('/');
+    format!("{base}/{path}")
+}
+
+/// Percent-encode a path segment, leaving only RFC 3986 unreserved characters (`A-Za-z0-9-._~`).
+/// Same as Python `quote(s, safe="")`. TS `encodeURIComponent` also leaves `! * ' ( )` raw; servers
+/// decode both identically, so this is a deliberate, stricter choice: `/`, `?`, `#` and non-ASCII can
+/// never change the route.
+pub fn encode_path_segment(segment: &str) -> String {
+    let mut out = String::with_capacity(segment.len());
+    for b in segment.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// An empty token (or none) means "no token"; the SDK then sends no `Authorization` header.
+pub fn normalize_token(token: Option<&str>) -> Option<String> {
+    match token {
+        Some(t) if !t.is_empty() => Some(t.to_string()),
+        _ => None,
+    }
+}
+
+/// `Authorization` header value for a token, if any.
+pub fn bearer_header(token: Option<&str>) -> Option<String> {
+    normalize_token(token).map(|t| format!("Bearer {t}"))
+}
+
+/// `errorFor`: build the HTTP error for a non-success response from its status and body text.
+/// The detail is `error` (string) or `error.message` from a JSON body, else the first 200 characters
+/// of a non-JSON body (TS cuts at 200 UTF-16 units; this cuts at 200 characters).
+pub fn error_for(status: u16, text: &str) -> FoundgineError {
+    let parsed: Option<Value> = if text.is_empty() { None } else { serde_json::from_str(text).ok() };
+    let mut detail: Option<String> = None;
+    if let Some(Value::Object(map)) = &parsed {
+        match map.get("error") {
+            Some(Value::String(s)) => detail = Some(s.clone()),
+            Some(Value::Object(inner)) => {
+                if let Some(Value::String(m)) = inner.get("message") {
+                    detail = Some(m.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    // TS: `!detail && text && body === undefined` (JSON that parsed, even `null`, never takes this path).
+    if detail.as_deref().map_or(true, str::is_empty) && !text.is_empty() && parsed.is_none() {
+        let cut: String = text.chars().take(200).collect();
+        let trimmed = cut.trim();
+        detail = if trimmed.is_empty() { None } else { Some(trimmed.to_string()) };
+    }
+    let message = match detail.as_deref() {
+        Some(d) if !d.is_empty() => format!("HTTP {status}: {d}"),
+        _ => format!("HTTP {status}"),
+    };
+    FoundgineError::http(status, Some(message), parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn join_url_normalizes_boundary_slashes() {
+        assert_eq!(join_url("https://h/", "/mcp"), "https://h/mcp");
+        assert_eq!(join_url("https://h///", "///mcp"), "https://h/mcp");
+        assert_eq!(join_url("https://h", "mcp"), "https://h/mcp");
+    }
+
+    #[test]
+    fn path_segments_cannot_change_the_route() {
+        assert_eq!(encode_path_segment("k 1"), "k%201");
+        assert_eq!(encode_path_segment("a/b?c#d"), "a%2Fb%3Fc%23d");
+        assert_eq!(encode_path_segment("\u{e9}"), "%C3%A9");
+        assert_eq!(encode_path_segment("A-z_0.9~"), "A-z_0.9~");
+    }
+
+    #[test]
+    fn tokens() {
+        assert_eq!(bearer_header(Some("tok")).as_deref(), Some("Bearer tok"));
+        assert_eq!(bearer_header(Some("")), None);
+        assert_eq!(bearer_header(None), None);
+    }
+
+    #[test]
+    fn error_detail_from_string_error() {
+        let e = error_for(403, r#"{"error":"forbidden"}"#);
+        assert_eq!(e.message(), "HTTP 403: forbidden");
+        assert_eq!(e.status(), Some(403));
+    }
+
+    #[test]
+    fn error_detail_from_nested_message_and_body_kept() {
+        let e = error_for(400, r#"{"error":{"message":"bad"}}"#);
+        assert_eq!(e.message(), "HTTP 400: bad");
+        match e {
+            FoundgineError::Http { body, .. } => assert_eq!(body, Some(json!({"error": {"message": "bad"}}))),
+            _ => panic!("expected Http"),
+        }
+    }
+
+    #[test]
+    fn non_json_body_is_trimmed_and_cut() {
+        assert_eq!(error_for(502, "  Bad Gateway \n").message(), "HTTP 502: Bad Gateway");
+        let long = "x".repeat(500);
+        assert_eq!(error_for(500, &long).message(), format!("HTTP 500: {}", "x".repeat(200)));
+    }
+
+    #[test]
+    fn empty_or_json_without_detail_is_status_only() {
+        assert_eq!(error_for(404, "").message(), "HTTP 404");
+        assert_eq!(error_for(404, "null").message(), "HTTP 404");
+        assert_eq!(error_for(409, r#"{"x":1}"#).message(), "HTTP 409");
+    }
+}
+</file>
+
+<file path="src/wasm/src/lib.rs">
+//! Foundgine WebAssembly SDK core. API aligned with `@foundgine/typescript` (TypeScript) and `foundgine` (Python)
+//! module for module: `errors`, `sse`, `http`, `mcp`, `client`, `workflows`.
+//!
+//! This crate is transport only: it hosts no MCP server and has no business logic. Every module is pure (no I/O, no JS), so `cargo test` runs them natively and the same code runs
+//! unchanged on `wasm32-unknown-unknown`.
+
+pub mod client;
+pub mod errors;
+pub mod http;
+pub mod mcp;
+pub mod sse;
+pub mod workflows;
+
+/// wasm-bindgen shell around the modules above; compiled for `wasm32` only.
+#[cfg(target_arch = "wasm32")]
+pub mod bindings;
+
+pub use client::{Tool, ToolResult};
+pub use errors::FoundgineError;
+pub use mcp::{HttpRequest, HttpResponse, McpProtocol};
+pub use sse::{SseError, SseEvent, SseParser};
+pub use workflows::{WaitPoller, WatchPoller, WorkflowRoutes};
+</file>
+
+<file path="src/wasm/src/mcp.rs">
+//! Sans-IO MCP session over HTTP. Mirrors `mcp.ts` / `mcp.py` (`McpSession`).
+//!
+//! This type does no I/O. The host (the JS binding layer in a later checkpoint, or a test) sends each
+//! `HttpRequest` with its own `fetch` and hands the `HttpResponse` back. Token resolution is the host's job
+//! too: pass the resolved token (or `None`). Because the host drives calls one at a time through a promise
+//! chain, "one initialize for concurrent first calls" is enforced there, not here.
+
+use crate::errors::FoundgineError;
+use crate::http::{bearer_header, error_for, join_url};
+use crate::sse::{SseEvent, SseParser};
+use serde_json::{json, Map, Value};
+
+pub const DEFAULT_PROTOCOL_VERSION: &str = "2025-06-18";
+pub const SESSION_HEADER: &str = "Mcp-Session-Id";
+pub const PROTOCOL_HEADER: &str = "MCP-Protocol-Version";
+pub const DEFAULT_USER_AGENT: &str = "foundgine-wasm/3.4.3";
+pub const DEFAULT_RECONNECT_DELAY_MS: u64 = 1000;
+const ACCEPT_BOTH: &str = "application/json, text/event-stream";
+const ACCEPT_STREAM: &str = "text/event-stream";
+const NOT_AN_OBJECT: &str = "The server answered with a JSON-RPC message that is not an object";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HttpRequest {
+    pub method: &'static str,
+    pub url: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HttpResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+}
+
+impl HttpResponse {
+    /// `response.ok`: 200 to 299.
+    pub fn ok(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+
+    /// Case-insensitive header lookup.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct McpProtocol {
+    url: String,
+    requested_version: String,
+    user_agent: String,
+    version: Option<String>,
+    session: Option<String>,
+    ready: bool,
+    next_id: u64,
+    last_event_id: Option<String>,
+}
+
+impl McpProtocol {
+    pub fn new(base_url: &str, path: Option<&str>, protocol_version: Option<&str>, user_agent: Option<&str>) -> Self {
+        McpProtocol {
+            url: join_url(base_url, path.unwrap_or("/mcp")),
+            requested_version: protocol_version.unwrap_or(DEFAULT_PROTOCOL_VERSION).to_string(),
+            user_agent: user_agent.unwrap_or(DEFAULT_USER_AGENT).to_string(),
+            version: None,
+            session: None,
+            ready: false,
+            next_id: 1,
+            last_event_id: None,
+        }
+    }
+
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+    pub fn session(&self) -> Option<&str> {
+        self.session.as_deref()
+    }
+    pub fn is_ready(&self) -> bool {
+        self.ready
+    }
+    pub fn last_event_id(&self) -> Option<&str> {
+        self.last_event_id.as_deref()
+    }
+    pub fn set_last_event_id(&mut self, id: Option<String>) {
+        self.last_event_id = id;
+    }
+
+    fn take_id(&mut self) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        id
+    }
+
+    fn headers(&self, session: Option<&str>, json_body: bool, accept: &str, token: Option<&str>) -> Vec<(String, String)> {
+        let mut h = vec![("Accept".to_string(), accept.to_string()), ("User-Agent".to_string(), self.user_agent.clone())];
+        if let Some(auth) = bearer_header(token) {
+            h.push(("Authorization".to_string(), auth));
+        }
+        if let Some(s) = session {
+            h.push((SESSION_HEADER.to_string(), s.to_string()));
+        }
+        if self.ready {
+            if let Some(v) = &self.version {
+                h.push((PROTOCOL_HEADER.to_string(), v.clone()));
+            }
+        }
+        if json_body {
+            h.push(("Content-Type".to_string(), "application/json".to_string()));
+        }
+        h
+    }
+
+    fn post(&self, message: Value, token: Option<&str>) -> HttpRequest {
+        HttpRequest { method: "POST", url: self.url.clone(), headers: self.headers(self.session.as_deref(), true, ACCEPT_BOTH, token), body: Some(message.to_string()) }
+    }
+
+    fn expire(&mut self, session: Option<&str>) {
+        if self.session.as_deref() == session {
+            self.session = None;
+            self.ready = false;
+        }
+    }
+
+    /// Step 1 of initialization: the `initialize` POST (no session, no protocol header yet).
+    pub fn initialize_request(&mut self, token: Option<&str>) -> (HttpRequest, u64) {
+        let id = self.take_id();
+        let payload = json!({
+            "jsonrpc": "2.0", "id": id, "method": "initialize",
+            "params": {
+                "protocolVersion": self.requested_version,
+                "capabilities": {},
+                "clientInfo": { "name": "foundgine-wasm", "version": "3.4.3" }
+            }
+        });
+        let request = HttpRequest { method: "POST", url: self.url.clone(), headers: self.headers(None, true, ACCEPT_BOTH, token), body: Some(payload.to_string()) };
+        (request, id)
+    }
+
+    /// Step 2: interpret the initialize response, mark the session ready and return the
+    /// `notifications/initialized` POST the host must send next (check it with `check_notification_response`).
+    pub fn complete_initialize(&mut self, id: u64, resp: &HttpResponse, token: Option<&str>) -> Result<HttpRequest, FoundgineError> {
+        if !resp.ok() {
+            return Err(error_for(resp.status, &resp.body));
+        }
+        let wire: Value = serde_json::from_str(&resp.body).map_err(|_| FoundgineError::other("The server answered the initialize request with a body that is not JSON"))?;
+        if wire.get("id") != Some(&json!(id)) {
+            return Err(FoundgineError::other("The server returned an unexpected initialize response id"));
+        }
+        self.version = Some(wire.get("result").and_then(|r| r.get("protocolVersion")).and_then(Value::as_str).unwrap_or(&self.requested_version).to_string());
+        self.session = resp.header(SESSION_HEADER).map(String::from);
+        self.ready = true;
+        Ok(self.post(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), token))
+    }
+
+    /// A JSON-RPC request. The host must have completed initialization first.
+    pub fn request_message(&mut self, method: &str, params: Option<Value>, token: Option<&str>) -> (HttpRequest, u64) {
+        let id = self.take_id();
+        let mut message = Map::new();
+        message.insert("jsonrpc".into(), json!("2.0"));
+        message.insert("id".into(), json!(id));
+        message.insert("method".into(), json!(method));
+        if let Some(p) = params {
+            message.insert("params".into(), p);
+        }
+        (self.post(Value::Object(message), token), id)
+    }
+
+    /// A JSON-RPC notification (no id).
+    pub fn notify_message(&self, method: &str, params: Option<Value>, token: Option<&str>) -> HttpRequest {
+        let mut message = Map::new();
+        message.insert("jsonrpc".into(), json!("2.0"));
+        message.insert("method".into(), json!(method));
+        if let Some(p) = params {
+            message.insert("params".into(), p);
+        }
+        self.post(Value::Object(message), token)
+    }
+
+    /// Best-effort `notifications/cancelled` for an in-flight request id.
+    pub fn cancel_request(&self, id: u64, token: Option<&str>) -> HttpRequest {
+        self.notify_message("notifications/cancelled", Some(json!({ "requestId": id, "reason": "cancelled by client" })), token)
+    }
+
+    /// For notification POSTs: any non-success status is an HTTP error.
+    pub fn check_notification_response(&self, resp: &HttpResponse) -> Result<(), FoundgineError> {
+        if resp.ok() {
+            Ok(())
+        } else {
+            Err(error_for(resp.status, &resp.body))
+        }
+    }
+
+    /// Interpret the response to a request. `Ok(None)` for 202/204 and for a result-less message.
+    /// A 404 with a live session clears the session (the next call re-initializes) and becomes
+    /// `SessionExpired`; a JSON-RPC `error` becomes `Rpc`; tool failures are data, not errors.
+    pub fn parse_response(&mut self, id: u64, resp: &HttpResponse) -> Result<Option<Value>, FoundgineError> {
+        if !resp.ok() {
+            let error = error_for(resp.status, &resp.body);
+            if resp.status == 404 && self.session.is_some() {
+                let session = self.session.clone();
+                self.expire(session.as_deref());
+                return Err(match error {
+                    FoundgineError::Http { message, body, .. } => FoundgineError::session_expired(Some(message), body),
+                    other => other,
+                });
+            }
+            return Err(error);
+        }
+        if resp.status == 202 || resp.status == 204 {
+            return Ok(None);
+        }
+        let content_type = resp.header("content-type").map(|v| v.split(';').next().unwrap_or("").trim().to_lowercase());
+        let wire: Option<Value> = if content_type.as_deref() == Some("text/event-stream") {
+            let mut parser = SseParser::new();
+            match parser.push_str(&resp.body).into_iter().find(|e| !e.data.is_empty()) {
+                Some(e) => Some(serde_json::from_str(&e.data).map_err(|_| FoundgineError::other("The server answered with an event that is not JSON"))?),
+                None => None,
+            }
+        } else {
+            Some(serde_json::from_str(&resp.body).map_err(|_| FoundgineError::other("The server answered with a body that is not JSON"))?)
+        };
+        let obj = match &wire {
+            Some(Value::Object(m)) => m,
+            _ => return Err(FoundgineError::other(NOT_AN_OBJECT)),
+        };
+        if let Some(Value::Object(err)) = obj.get("error") {
+            let code = err.get("code").and_then(Value::as_i64).unwrap_or(-32603);
+            let message = err.get("message").and_then(Value::as_str).unwrap_or("").to_string();
+            return Err(FoundgineError::rpc(code, message, err.get("data").cloned()));
+        }
+        if obj.get("id") != Some(&json!(id)) {
+            return Err(FoundgineError::other("The server returned a JSON-RPC response with an unexpected id"));
+        }
+        Ok(obj.get("result").cloned())
+    }
+
+    /// The GET that opens the server-to-client notification stream (sends `Last-Event-ID` to resume).
+    pub fn stream_request(&self, token: Option<&str>) -> HttpRequest {
+        let mut headers = self.headers(self.session.as_deref(), false, ACCEPT_STREAM, token);
+        if let Some(id) = &self.last_event_id {
+            headers.push(("Last-Event-ID".to_string(), id.clone()));
+        }
+        HttpRequest { method: "GET", url: self.url.clone(), headers, body: None }
+    }
+
+    /// Check the status of the stream GET: 404 clears the session and is `SessionExpired`; 410 is
+    /// `ResyncRequired`; 400, 403, 409 and others are plain HTTP errors that keep the session.
+    pub fn check_stream_status(&mut self, resp: &HttpResponse) -> Result<(), FoundgineError> {
+        if resp.ok() {
+            return Ok(());
+        }
+        let error = error_for(resp.status, &resp.body);
+        let (message, body) = match error.clone() {
+            FoundgineError::Http { message, body, .. } => (message, body),
+            other => return Err(other),
+        };
+        match resp.status {
+            404 => {
+                let session = self.session.clone();
+                self.expire(session.as_deref());
+                Err(FoundgineError::session_expired(Some(message), body))
+            }
+            410 => Err(FoundgineError::resync_required(Some(message), body)),
+            _ => Err(error),
+        }
+    }
+
+    /// Handle one stream event: undecodable JSON is skipped without advancing the resume id; otherwise
+    /// the id is recorded and a JSON object message is returned (non-object messages are dropped).
+    pub fn record_stream_event(&mut self, event: &SseEvent) -> Option<Map<String, Value>> {
+        let message: Value = serde_json::from_str(&event.data).ok()?;
+        if let Some(id) = &event.id {
+            self.last_event_id = Some(id.clone());
+        }
+        match message {
+            Value::Object(m) => Some(m),
+            _ => None,
+        }
+    }
+
+    /// Session teardown. Clears the session first (idempotent); `None` when there was no session.
+    /// The host sends the DELETE and ignores any failure.
+    pub fn close_request(&mut self, token: Option<&str>) -> Option<HttpRequest> {
+        let session = self.session.take();
+        self.ready = false;
+        let session = session?;
+        Some(HttpRequest { method: "DELETE", url: self.url.clone(), headers: self.headers(Some(&session), false, ACCEPT_BOTH, token), body: None })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn resp(status: u16, headers: &[(&str, &str)], body: &str) -> HttpResponse {
+        HttpResponse { status, headers: headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), body: body.to_string() }
+    }
+
+    fn header<'a>(r: &'a HttpRequest, name: &str) -> Option<&'a str> {
+        r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    fn ready(token: Option<&str>) -> McpProtocol {
+        let mut p = McpProtocol::new("https://h/", None, None, None);
+        let (_, id) = p.initialize_request(token);
+        let r = resp(200, &[(SESSION_HEADER, "s1")], &format!(r#"{{"jsonrpc":"2.0","id":{id},"result":{{"protocolVersion":"2025-06-18"}}}}"#));
+        p.complete_initialize(id, &r, token).unwrap();
+        p
+    }
+
+    #[test]
+    fn initialize_flow() {
+        let mut p = McpProtocol::new("https://h/", None, None, None);
+        assert_eq!(p.url(), "https://h/mcp");
+        let (req, id) = p.initialize_request(Some("tok"));
+        assert_eq!((req.method, id), ("POST", 1));
+        assert_eq!(header(&req, "authorization"), Some("Bearer tok"));
+        assert_eq!(header(&req, SESSION_HEADER), None);
+        assert_eq!(header(&req, PROTOCOL_HEADER), None);
+        let ok = resp(200, &[("mcp-session-id", "s1")], r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26"}}"#);
+        let initialized = p.complete_initialize(id, &ok, Some("tok")).unwrap();
+        assert!(p.is_ready());
+        assert_eq!(p.session(), Some("s1"));
+        assert_eq!(header(&initialized, SESSION_HEADER), Some("s1"));
+        assert_eq!(header(&initialized, PROTOCOL_HEADER), Some("2025-03-26"));
+        assert!(initialized.body.unwrap().contains("notifications/initialized"));
+    }
+
+    #[test]
+    fn initialize_rejects_wrong_id_and_http_errors() {
+        let mut p = McpProtocol::new("https://h", None, None, None);
+        let (_, id) = p.initialize_request(None);
+        assert!(p.complete_initialize(id, &resp(200, &[], r#"{"id":99,"result":{}}"#), None).is_err());
+        let e = p.complete_initialize(id, &resp(401, &[], ""), None).unwrap_err();
+        assert_eq!(e.status(), Some(401));
+        assert!(!p.is_ready());
+    }
+
+    #[test]
+    fn request_ids_increase_and_params_are_optional() {
+        let mut p = ready(None);
+        let (a, ida) = p.request_message("tools/list", None, None);
+        let (_, idb) = p.request_message("tools/call", Some(json!({"name": "x"})), None);
+        assert_eq!((ida, idb), (2, 3));
+        assert!(!a.body.unwrap().contains("params"));
+    }
+
+    #[test]
+    fn plain_json_result() {
+        let mut p = ready(None);
+        let (_, id) = p.request_message("tools/list", None, None);
+        let r = resp(200, &[("content-type", "application/json; charset=utf-8")], &format!(r#"{{"jsonrpc":"2.0","id":{id},"result":{{"tools":[]}}}}"#));
+        assert_eq!(p.parse_response(id, &r).unwrap(), Some(json!({"tools": []})));
+    }
+
+    #[test]
+    fn event_stream_body_uses_first_data_event() {
+        let mut p = ready(None);
+        let (_, id) = p.request_message("x", None, None);
+        let body = format!(": hb\n\nid: 1\ndata: {{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":7}}\n\n");
+        let r = resp(200, &[("Content-Type", "Text/Event-Stream")], &body);
+        assert_eq!(p.parse_response(id, &r).unwrap(), Some(json!(7)));
+    }
+
+    #[test]
+    fn accepted_and_no_content_are_empty() {
+        let mut p = ready(None);
+        let (_, id) = p.request_message("x", None, None);
+        assert_eq!(p.parse_response(id, &resp(202, &[], "")).unwrap(), None);
+        assert_eq!(p.parse_response(id, &resp(204, &[], "")).unwrap(), None);
+    }
+
+    #[test]
+    fn rpc_error_wrong_id_and_bad_bodies() {
+        let mut p = ready(None);
+        let (_, id) = p.request_message("x", None, None);
+        let e = p.parse_response(id, &resp(200, &[], r#"{"id":2,"error":{"code":-32601,"message":"nope","data":1}}"#)).unwrap_err();
+        assert_eq!(e, FoundgineError::rpc(-32601, "nope", Some(json!(1))));
+        let e = p.parse_response(id, &resp(200, &[], r#"{"id":2,"error":{}}"#)).unwrap_err();
+        assert_eq!(e, FoundgineError::rpc(-32603, "", None));
+        assert!(matches!(p.parse_response(id, &resp(200, &[], r#"{"id":77,"result":1}"#)), Err(FoundgineError::Other { .. })));
+        assert!(matches!(p.parse_response(id, &resp(200, &[], "not json")), Err(FoundgineError::Other { .. })));
+        assert!(matches!(p.parse_response(id, &resp(200, &[], "[1]")), Err(FoundgineError::Other { .. })));
+        let empty_stream = resp(200, &[("content-type", "text/event-stream")], ": hb\n\n");
+        assert!(matches!(p.parse_response(id, &empty_stream), Err(FoundgineError::Other { .. })));
+    }
+
+    #[test]
+    fn http_404_with_session_expires_it_and_next_call_must_reinitialize() {
+        let mut p = ready(None);
+        let (_, id) = p.request_message("x", None, None);
+        let e = p.parse_response(id, &resp(404, &[], r#"{"error":"gone"}"#)).unwrap_err();
+        assert!(matches!(e, FoundgineError::SessionExpired { .. }));
+        assert_eq!(e.message(), "HTTP 404: gone");
+        assert!(!p.is_ready());
+        assert_eq!(p.session(), None);
+    }
+
+    #[test]
+    fn http_404_without_session_stays_a_plain_http_error() {
+        let mut p = McpProtocol::new("https://h", None, None, None);
+        let e = p.parse_response(1, &resp(404, &[], "")).unwrap_err();
+        assert!(matches!(e, FoundgineError::Http { status: 404, .. }));
+    }
+
+    #[test]
+    fn stream_gate_statuses() {
+        for status in [400u16, 403, 409] {
+            let mut p = ready(None);
+            let e = p.check_stream_status(&resp(status, &[], "")).unwrap_err();
+            assert!(matches!(e, FoundgineError::Http { .. }) && e.status() == Some(status));
+            assert_eq!(p.session(), Some("s1"), "session kept on {status}");
+        }
+        let mut p = ready(None);
+        assert!(matches!(p.check_stream_status(&resp(404, &[], "")), Err(FoundgineError::SessionExpired { .. })));
+        assert_eq!(p.session(), None);
+        let mut p = ready(None);
+        assert!(matches!(p.check_stream_status(&resp(410, &[], "")), Err(FoundgineError::ResyncRequired { .. })));
+        assert!(p.check_stream_status(&resp(200, &[], "")).is_ok());
+    }
+
+    #[test]
+    fn stream_request_resumes_with_last_event_id() {
+        let mut p = ready(Some("t"));
+        assert_eq!(header(&p.stream_request(Some("t")), "Last-Event-ID"), None);
+        let ev = SseEvent { id: Some("9".into()), event: None, data: r#"{"method":"n"}"#.into() };
+        assert!(p.record_stream_event(&ev).is_some());
+        let r = p.stream_request(Some("t"));
+        assert_eq!((r.method, header(&r, "last-event-id"), header(&r, "accept")), ("GET", Some("9"), Some("text/event-stream")));
+        assert_eq!(header(&r, SESSION_HEADER), Some("s1"));
+    }
+
+    #[test]
+    fn undecodable_and_non_object_stream_events() {
+        let mut p = ready(None);
+        let bad = SseEvent { id: Some("5".into()), event: None, data: "{oops".into() };
+        assert!(p.record_stream_event(&bad).is_none());
+        assert_eq!(p.last_event_id(), None, "bad JSON must not advance the resume id");
+        let arr = SseEvent { id: Some("6".into()), event: None, data: "[1]".into() };
+        assert!(p.record_stream_event(&arr).is_none());
+        assert_eq!(p.last_event_id(), Some("6"));
+    }
+
+    #[test]
+    fn close_is_idempotent_and_omits_the_protocol_header() {
+        let mut p = ready(Some("t"));
+        let del = p.close_request(Some("t")).unwrap();
+        assert_eq!((del.method, header(&del, SESSION_HEADER), header(&del, PROTOCOL_HEADER)), ("DELETE", Some("s1"), None));
+        assert!(p.close_request(Some("t")).is_none());
+        assert!(!p.is_ready());
+    }
+
+    #[test]
+    fn cancel_notification_shape() {
+        let p = ready(None);
+        let req = p.cancel_request(4, None);
+        let v: Value = serde_json::from_str(&req.body.unwrap()).unwrap();
+        assert_eq!(v["method"], "notifications/cancelled");
+        assert_eq!(v["params"], json!({"requestId": 4, "reason": "cancelled by client"}));
+        assert!(v.get("id").is_none());
+    }
+}
+</file>
+
+<file path="src/wasm/src/sse.rs">
+//! Incremental WHATWG-compatible SSE parser. Mirrors `sse.ts` / `sse.py`.
+//!
+//! Feed text or raw UTF-8 bytes in chunks of any size. Lines end at `\r\n`, `\r` or `\n` only (never at
+//! U+0085, U+2028 and friends), so payloads the server sends raw survive. Multi-byte characters split
+//! across chunks are reassembled; invalid UTF-8 is fatal, as with the TS `TextDecoder({ fatal: true })`.
+
+use std::fmt;
+
+/// One dispatched event. `id` and `event` are `None` when the block omitted them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SseEvent {
+    pub id: Option<String>,
+    pub event: Option<String>,
+    pub data: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SseError {
+    InvalidUtf8,
+}
+
+impl fmt::Display for SseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("invalid UTF-8 in event stream")
+    }
+}
+
+impl std::error::Error for SseError {}
+
+#[derive(Debug, Default)]
+pub struct SseParser {
+    buffer: String,
+    pending: Vec<u8>,
+    started: bool,
+    skip_lf: bool,
+    data: Vec<String>,
+    id: Option<String>,
+    event: Option<String>,
+    /// The last `id:` seen in a dispatched block (also set when the block had no data).
+    pub last_event_id: Option<String>,
+    /// The last valid `retry:` value, in milliseconds.
+    pub retry_ms: Option<u64>,
+}
+
+impl SseParser {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Feed raw bytes. A trailing incomplete UTF-8 sequence is held back until the next chunk.
+    pub fn push_bytes(&mut self, chunk: &[u8]) -> Result<Vec<SseEvent>, SseError> {
+        self.pending.extend_from_slice(chunk);
+        let valid_len = match std::str::from_utf8(&self.pending) {
+            Ok(_) => self.pending.len(),
+            Err(e) => {
+                if e.error_len().is_some() {
+                    self.pending.clear();
+                    return Err(SseError::InvalidUtf8);
+                }
+                e.valid_up_to()
+            }
+        };
+        let text = std::str::from_utf8(&self.pending[..valid_len]).map_err(|_| SseError::InvalidUtf8)?.to_owned();
+        self.pending.drain(..valid_len);
+        Ok(self.push_str(&text))
+    }
+
+    /// Feed already-decoded text.
+    pub fn push_str(&mut self, chunk: &str) -> Vec<SseEvent> {
+        let mut text = chunk;
+        if !self.started && !text.is_empty() {
+            self.started = true;
+            if let Some(rest) = text.strip_prefix('\u{FEFF}') {
+                text = rest;
+            }
+        }
+        self.buffer.push_str(text);
+        self.drain()
+    }
+
+    fn drain(&mut self) -> Vec<SseEvent> {
+        let mut events = Vec::new();
+        let input = std::mem::take(&mut self.buffer);
+        let bytes = input.as_bytes();
+        let mut pos = 0usize;
+        while pos < bytes.len() {
+            if self.skip_lf {
+                self.skip_lf = false;
+                if bytes[pos] == b'\n' {
+                    pos += 1;
+                    continue;
+                }
+            }
+            let mut end = pos;
+            while end < bytes.len() && bytes[end] != b'\r' && bytes[end] != b'\n' {
+                end += 1;
+            }
+            if end == bytes.len() {
+                break;
+            }
+            if bytes[end] == b'\r' {
+                self.skip_lf = true;
+            }
+            // `\r` and `\n` are ASCII, so `pos` and `end` are always char boundaries.
+            if let Some(event) = self.line(&input[pos..end]) {
+                events.push(event);
+            }
+            pos = end + 1;
+        }
+        self.buffer = input[pos..].to_string();
+        events
+    }
+
+    fn line(&mut self, line: &str) -> Option<SseEvent> {
+        if line.is_empty() {
+            return self.dispatch();
+        }
+        if line.starts_with(':') {
+            return None;
+        }
+        let (name, mut value) = match line.find(':') {
+            Some(i) => (&line[..i], &line[i + 1..]),
+            None => (line, ""),
+        };
+        if let Some(rest) = value.strip_prefix(' ') {
+            value = rest;
+        }
+        match name {
+            "data" => self.data.push(value.to_string()),
+            "id" => {
+                if !value.contains('\0') {
+                    self.id = Some(value.to_string());
+                }
+            }
+            "event" => self.event = Some(value.to_string()),
+            "retry" => {
+                // TS: /^[0-9]+$/. A value too large for u64 is ignored (TS would keep a float).
+                if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) {
+                    if let Ok(n) = value.parse::<u64>() {
+                        self.retry_ms = Some(n);
+                    }
+                }
+            }
+            _ => {}
+        }
+        None
+    }
+
+    fn dispatch(&mut self) -> Option<SseEvent> {
+        let id = self.id.take();
+        let event = self.event.take();
+        let data = std::mem::take(&mut self.data);
+        if id.is_some() {
+            self.last_event_id = id.clone();
+        }
+        if data.is_empty() {
+            return None;
+        }
+        Some(SseEvent { id, event, data: data.join("\n") })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ev(id: Option<&str>, event: Option<&str>, data: &str) -> SseEvent {
+        SseEvent { id: id.map(String::from), event: event.map(String::from), data: data.to_string() }
+    }
+
+    #[test]
+    fn parses_a_whole_frame() {
+        let mut p = SseParser::new();
+        let out = p.push_str("id: 7\nevent: message\ndata: hello\n\n");
+        assert_eq!(out, vec![ev(Some("7"), Some("message"), "hello")]);
+        assert_eq!(p.last_event_id.as_deref(), Some("7"));
+    }
+
+    #[test]
+    fn crlf_split_across_chunks_is_one_break() {
+        let mut p = SseParser::new();
+        assert!(p.push_str("data: a\r").is_empty());
+        assert!(p.push_str("\ndata: b\r").is_empty());
+        let out = p.push_str("\n\r\n");
+        assert_eq!(out, vec![ev(None, None, "a\nb")]);
+    }
+
+    #[test]
+    fn comments_and_heartbeats_are_ignored() {
+        let mut p = SseParser::new();
+        assert!(p.push_str(": hb\n\n").is_empty());
+        assert_eq!(p.push_str("data: x\n\n"), vec![ev(None, None, "x")]);
+    }
+
+    #[test]
+    fn only_one_leading_space_is_removed() {
+        let mut p = SseParser::new();
+        assert_eq!(p.push_str("data:  two\n\n"), vec![ev(None, None, " two")]);
+    }
+
+    #[test]
+    fn exotic_line_separators_stay_payload() {
+        let mut p = SseParser::new();
+        let s = "data: a\u{0B}b\u{85}c\u{2028}d\n\n";
+        assert_eq!(p.push_str(s), vec![ev(None, None, "a\u{0B}b\u{85}c\u{2028}d")]);
+    }
+
+    #[test]
+    fn bom_at_stream_start_is_ignored_once() {
+        let mut p = SseParser::new();
+        assert_eq!(p.push_str("\u{FEFF}data: x\n\n"), vec![ev(None, None, "x")]);
+    }
+
+    #[test]
+    fn multibyte_character_split_across_byte_chunks() {
+        let mut p = SseParser::new();
+        let frame = "data: h\u{e9}llo \u{1F600}\n\n".as_bytes().to_vec();
+        let mut out = Vec::new();
+        for b in frame {
+            out.extend(p.push_bytes(&[b]).unwrap());
+        }
+        assert_eq!(out, vec![ev(None, None, "h\u{e9}llo \u{1F600}")]);
+    }
+
+    #[test]
+    fn invalid_utf8_is_fatal() {
+        let mut p = SseParser::new();
+        assert_eq!(p.push_bytes(&[b'd', 0xFF]), Err(SseError::InvalidUtf8));
+    }
+
+    #[test]
+    fn id_with_nul_is_ignored_and_empty_block_keeps_last_event_id() {
+        let mut p = SseParser::new();
+        assert!(p.push_str("id: a\0b\ndata: x\n\n").len() == 1);
+        assert_eq!(p.last_event_id, None);
+        assert!(p.push_str("id: 5\n\n").is_empty());
+        assert_eq!(p.last_event_id.as_deref(), Some("5"));
+    }
+
+    #[test]
+    fn retry_accepts_digits_only() {
+        let mut p = SseParser::new();
+        p.push_str("retry: 1500\n\n");
+        assert_eq!(p.retry_ms, Some(1500));
+        p.push_str("retry: 12x\n\n");
+        assert_eq!(p.retry_ms, Some(1500));
+    }
+}
+</file>
+
+<file path="src/wasm/src/workflows.rs">
+//! Sans-IO Temporal workflow client. Mirrors `workflows.ts` / `workflows.py` (`WorkflowClient`).
+//!
+//! `WorkflowRoutes` builds the HTTP requests and the `parse_*` functions interpret responses; the host
+//! sends them with its own `fetch`. `WatchPoller` and `WaitPoller` are the polling decision logic with an
+//! injected clock (`now_ms`), so they are deterministic and testable. Sleeping, the `updates()` replay
+//! history, `stop()` and callbacks belong to the host (the JS binding layer).
+//!
+//! `decide` has no caller-identity argument: the server stamps the decision subject from its trusted
+//! security context, so the SDK offers no way to send one.
+
+use crate::errors::FoundgineError;
+use crate::http::{bearer_header, encode_path_segment, error_for, join_url};
+use crate::mcp::{HttpRequest, HttpResponse};
+use serde_json::{json, Map, Value};
+
+const ROUTE_PREFIX: &str = "/foundgine/workflows";
+pub const DEFAULT_INTERVAL_MS: u64 = 1000;
+pub const DEFAULT_NOT_FOUND_GRACE_MS: u64 = 5000;
+pub const DEFAULT_MAX_CONSECUTIVE_ERRORS: u32 = 5;
+
+/// Temporal statuses after which polling stops. Anything else, including unknown values, is not terminal.
+const TERMINAL: [&str; 6] = ["COMPLETED", "FAILED", "CANCELED", "CANCELLED", "TERMINATED", "TIMED_OUT"];
+
+/// `isFinished`: case-insensitive membership in the terminal set. There is no result-based rule.
+pub fn is_terminal_status(temporal_status: &str) -> bool {
+    let upper = temporal_status.to_uppercase();
+    TERMINAL.contains(&upper.as_str())
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkflowStartResult {
+    pub workflow_id: String,
+    pub status: String,
+    pub already_existed: bool,
+    pub raw: Map<String, Value>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkflowStatus {
+    pub workflow_id: String,
+    pub temporal_status: String,
+    /// Passed through untouched; `None` when the server omitted it.
+    pub process: Option<Value>,
+    pub raw: Map<String, Value>,
+}
+
+impl WorkflowStatus {
+    pub fn is_finished(&self) -> bool {
+        is_terminal_status(&self.temporal_status)
+    }
+
+    /// JSON form used as `last_status` of a `WatchTimeout` error.
+    pub fn to_value(&self) -> Value {
+        json!({
+            "workflowId": self.workflow_id,
+            "temporalStatus": self.temporal_status,
+            "process": self.process,
+            "raw": self.raw,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkflowStepDescription {
+    pub name: String,
+    pub requires_approval: bool,
+    pub has_compensation: bool,
+    pub approval_timeout_seconds: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkflowProcessDescription {
+    pub name: String,
+    pub steps: Vec<WorkflowStepDescription>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Requests
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+pub struct WorkflowRoutes {
+    base_url: String,
+}
+
+impl WorkflowRoutes {
+    /// `base_url` is the already-normalized client base URL (see `client::normalize_base_url`).
+    pub fn new(base_url: &str) -> Self {
+        WorkflowRoutes { base_url: base_url.to_string() }
+    }
+
+    fn build(&self, method: &'static str, path: &str, body: Option<Value>, token: Option<&str>) -> HttpRequest {
+        let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
+        if let Some(auth) = bearer_header(token) {
+            headers.push(("Authorization".to_string(), auth));
+        }
+        if body.is_some() {
+            headers.push(("Content-Type".to_string(), "application/json".to_string()));
+        }
+        HttpRequest { method, url: join_url(&self.base_url, &format!("{ROUTE_PREFIX}{path}")), headers, body: body.map(|b| b.to_string()) }
+    }
+
+    fn process_path(process: &str) -> String {
+        format!("/{}", encode_path_segment(process))
+    }
+
+    fn key_path(process: &str, key: &str) -> String {
+        format!("/{}/{}", encode_path_segment(process), encode_path_segment(key))
+    }
+
+    pub fn processes_request(&self, token: Option<&str>) -> HttpRequest {
+        self.build("GET", "", None, token)
+    }
+
+    pub fn describe_request(&self, process: &str, token: Option<&str>) -> HttpRequest {
+        self.build("GET", &Self::process_path(process), None, token)
+    }
+
+    /// `payload` defaults to `{}`.
+    pub fn start_request(&self, process: &str, business_key: &str, payload: Option<Value>, token: Option<&str>) -> HttpRequest {
+        let body = json!({ "businessKey": business_key, "payload": payload.unwrap_or_else(|| json!({})) });
+        self.build("POST", &Self::process_path(process), Some(body), token)
+    }
+
+    pub fn status_request(&self, process: &str, business_key: &str, token: Option<&str>) -> HttpRequest {
+        self.build("GET", &Self::key_path(process, business_key), None, token)
+    }
+
+    /// Body is exactly `{ "step", "approved" }` plus `"reason"` only when given. Never an identity field.
+    pub fn decision_request(&self, process: &str, business_key: &str, step: &str, approved: bool, reason: Option<&str>, token: Option<&str>) -> HttpRequest {
+        let mut body = Map::new();
+        body.insert("step".into(), json!(step));
+        body.insert("approved".into(), json!(approved));
+        if let Some(r) = reason {
+            body.insert("reason".into(), json!(r));
+        }
+        let path = format!("{}/decision", Self::key_path(process, business_key));
+        self.build("POST", &path, Some(Value::Object(body)), token)
+    }
+
+    pub fn cancel_request(&self, process: &str, business_key: &str, token: Option<&str>) -> HttpRequest {
+        let path = format!("{}/cancel", Self::key_path(process, business_key));
+        self.build("POST", &path, None, token)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Responses
+// ---------------------------------------------------------------------------------------------
+
+/// `#request`: non-success -> HTTP error; 204 or a blank body -> `{}`; otherwise a JSON object.
+pub fn parse_object_response(resp: &HttpResponse) -> Result<Map<String, Value>, FoundgineError> {
+    if !resp.ok() {
+        return Err(error_for(resp.status, &resp.body));
+    }
+    if resp.status == 204 || resp.body.trim().is_empty() {
+        return Ok(Map::new());
+    }
+    match serde_json::from_str::<Value>(&resp.body) {
+        Ok(Value::Object(m)) => Ok(m),
+        Ok(_) => Err(FoundgineError::other("Workflow endpoint returned a non-object JSON response")),
+        Err(_) => Err(FoundgineError::other("Workflow endpoint returned invalid JSON")),
+    }
+}
+
+/// For `decide` and `cancel` (the TS `empty = true` routes): only the status matters.
+pub fn parse_empty_response(resp: &HttpResponse) -> Result<(), FoundgineError> {
+    if resp.ok() {
+        Ok(())
+    } else {
+        Err(error_for(resp.status, &resp.body))
+    }
+}
+
+pub fn parse_processes(raw: &Map<String, Value>) -> Result<Vec<String>, FoundgineError> {
+    let err = || FoundgineError::other("Workflow catalog response is missing processes");
+    let items = match raw.get("processes") {
+        Some(Value::Array(a)) => a,
+        _ => return Err(err()),
+    };
+    items.iter().map(|v| v.as_str().map(String::from).ok_or_else(err)).collect()
+}
+
+pub fn parse_description(raw: &Map<String, Value>) -> Result<WorkflowProcessDescription, FoundgineError> {
+    let (name, items) = match (raw.get("name"), raw.get("steps")) {
+        (Some(Value::String(n)), Some(Value::Array(a))) => (n.clone(), a),
+        _ => return Err(FoundgineError::other("Workflow process description is invalid")),
+    };
+    let mut steps = Vec::with_capacity(items.len());
+    for value in items {
+        let step = match value {
+            Value::Object(m) => m,
+            _ => return Err(FoundgineError::other("Workflow step description is invalid")),
+        };
+        let name = match step.get("name") {
+            Some(Value::String(n)) => n.clone(),
+            _ => return Err(FoundgineError::other("Workflow step description is missing name")),
+        };
+        steps.push(WorkflowStepDescription {
+            name,
+            requires_approval: step.get("requiresApproval") == Some(&Value::Bool(true)),
+            has_compensation: step.get("hasCompensation") == Some(&Value::Bool(true)),
+            approval_timeout_seconds: step.get("approvalTimeoutSeconds").and_then(Value::as_f64),
+        });
+    }
+    Ok(WorkflowProcessDescription { name, steps })
+}
+
+pub fn parse_start(raw: Map<String, Value>) -> Result<WorkflowStartResult, FoundgineError> {
+    let workflow_id = match raw.get("workflowId") {
+        Some(Value::String(id)) => id.clone(),
+        _ => return Err(FoundgineError::other("Workflow start returned no workflowId")),
+    };
+    let status = match raw.get("status") {
+        Some(Value::String(s)) => s.clone(),
+        _ => "Started".to_string(),
+    };
+    let already_existed = raw.get("alreadyExisted") == Some(&Value::Bool(true));
+    Ok(WorkflowStartResult { workflow_id, status, already_existed, raw })
+}
+
+pub fn parse_status(raw: Map<String, Value>) -> Result<WorkflowStatus, FoundgineError> {
+    let (workflow_id, temporal_status) = match (raw.get("workflowId"), raw.get("temporalStatus")) {
+        (Some(Value::String(w)), Some(Value::String(t))) => (w.clone(), t.clone()),
+        _ => return Err(FoundgineError::other("Workflow status response is missing workflowId or temporalStatus")),
+    };
+    let process = raw.get("process").cloned();
+    Ok(WorkflowStatus { workflow_id, temporal_status, process, raw })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Polling decisions
+// ---------------------------------------------------------------------------------------------
+
+/// What the host does next.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PollStep {
+    /// Stop: the last status was terminal. The host resolves `done` with it.
+    Finished,
+    /// Wait this many milliseconds (abortable), then poll again.
+    Sleep(u64),
+    /// Stop and reject `done` with this error.
+    Fail(FoundgineError),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatusObservation {
+    /// True when this status differs from the previous one: record it for `updates()` and call `on_update`.
+    pub is_new: bool,
+    pub step: PollStep,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ErrorObservation {
+    /// `Some(n)`: call `on_error(error, n)` (callback failures must be swallowed).
+    pub notify_error: Option<u32>,
+    pub step: PollStep,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct WatchOptions {
+    pub interval_ms: u64,
+    pub timeout_ms: Option<u64>,
+    pub not_found_grace_ms: u64,
+    pub max_consecutive_errors: u32,
+}
+
+impl Default for WatchOptions {
+    fn default() -> Self {
+        WatchOptions { interval_ms: DEFAULT_INTERVAL_MS, timeout_ms: None, not_found_grace_ms: DEFAULT_NOT_FOUND_GRACE_MS, max_consecutive_errors: DEFAULT_MAX_CONSECUTIVE_ERRORS }
+    }
+}
+
+/// Decision logic of `watch()` (the TS `#poll`). The clock is injected.
+#[derive(Debug, Clone)]
+pub struct WatchPoller {
+    options: WatchOptions,
+    started_ms: u64,
+    errors: u32,
+    latest: Option<WorkflowStatus>,
+    last_raw: Option<Map<String, Value>>,
+}
+
+impl WatchPoller {
+    pub fn new(options: WatchOptions, now_ms: u64) -> Self {
+        WatchPoller { options, started_ms: now_ms, errors: 0, latest: None, last_raw: None }
+    }
+
+    fn after_attempt(&self, now_ms: u64) -> PollStep {
+        if let Some(limit) = self.options.timeout_ms {
+            if now_ms.saturating_sub(self.started_ms) >= limit {
+                let last = self.latest.as_ref().map(WorkflowStatus::to_value);
+                return PollStep::Fail(FoundgineError::watch_timeout(last, None));
+            }
+        }
+        PollStep::Sleep(self.options.interval_ms)
+    }
+
+    /// A status poll succeeded. Resets the error streak; `is_new` is false for a repeat of the previous raw status.
+    pub fn observe_status(&mut self, status: &WorkflowStatus, now_ms: u64) -> StatusObservation {
+        self.latest = Some(status.clone());
+        self.errors = 0;
+        let is_new = self.last_raw.as_ref() != Some(&status.raw);
+        if is_new {
+            self.last_raw = Some(status.raw.clone());
+        }
+        let step = if status.is_finished() { PollStep::Finished } else { self.after_attempt(now_ms) };
+        StatusObservation { is_new, step }
+    }
+
+    /// A status poll failed. 401 is fatal at once; 404 is tolerated inside the grace window (a just-started
+    /// workflow may not be visible yet) and does not count as an error; anything else counts and is fatal
+    /// once the streak exceeds `max_consecutive_errors`.
+    pub fn observe_error(&mut self, error: FoundgineError, now_ms: u64) -> ErrorObservation {
+        if error.is_http_error() && error.status() == Some(401) {
+            return ErrorObservation { notify_error: None, step: PollStep::Fail(error) };
+        }
+        if error.is_http_error() && error.status() == Some(404) {
+            if now_ms.saturating_sub(self.started_ms) > self.options.not_found_grace_ms {
+                return ErrorObservation { notify_error: None, step: PollStep::Fail(error) };
+            }
+            return ErrorObservation { notify_error: None, step: self.after_attempt(now_ms) };
+        }
+        self.errors += 1;
+        let count = self.errors;
+        if count > self.options.max_consecutive_errors {
+            return ErrorObservation { notify_error: Some(count), step: PollStep::Fail(error) };
+        }
+        ErrorObservation { notify_error: Some(count), step: self.after_attempt(now_ms) }
+    }
+}
+
+/// Decision logic of `wait_for_completion`: any error ends the wait (the host propagates it).
+#[derive(Debug, Clone)]
+pub struct WaitPoller {
+    interval_ms: u64,
+    timeout_ms: Option<u64>,
+    started_ms: u64,
+}
+
+impl WaitPoller {
+    pub fn new(interval_ms: Option<u64>, timeout_ms: Option<u64>, now_ms: u64) -> Self {
+        WaitPoller { interval_ms: interval_ms.unwrap_or(DEFAULT_INTERVAL_MS), timeout_ms, started_ms: now_ms }
+    }
+
+    /// Finished, or `Fail(WatchTimeout(last status))` once the timeout has passed, else sleep.
+    pub fn observe(&self, status: &WorkflowStatus, now_ms: u64) -> PollStep {
+        if status.is_finished() {
+            return PollStep::Finished;
+        }
+        if let Some(limit) = self.timeout_ms {
+            if now_ms.saturating_sub(self.started_ms) >= limit {
+                return PollStep::Fail(FoundgineError::watch_timeout(Some(status.to_value()), None));
+            }
+        }
+        PollStep::Sleep(self.interval_ms)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn resp(status: u16, body: &str) -> HttpResponse {
+        HttpResponse { status, headers: vec![], body: body.to_string() }
+    }
+
+    fn st(temporal: &str, extra: i64) -> WorkflowStatus {
+        let raw = json!({"workflowId": "w1", "temporalStatus": temporal, "n": extra});
+        parse_status(raw.as_object().unwrap().clone()).unwrap()
+    }
+
+    fn header<'a>(r: &'a HttpRequest, name: &str) -> Option<&'a str> {
+        r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn terminal_set_is_case_insensitive_and_closed() {
+        for s in ["COMPLETED", "failed", "Canceled", "CANCELLED", "terminated", "Timed_Out"] {
+            assert!(is_terminal_status(s), "{s}");
+        }
+        for s in ["RUNNING", "ContinuedAsNew", "", "TIMEDOUT", "unknown"] {
+            assert!(!is_terminal_status(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn routes_and_encoding() {
+        let r = WorkflowRoutes::new("https://h");
+        assert_eq!(r.processes_request(None).url, "https://h/foundgine/workflows");
+        let s = r.status_request("order approval", "k 1/2", Some("t"));
+        assert_eq!(s.url, "https://h/foundgine/workflows/order%20approval/k%201%2F2");
+        assert_eq!((s.method, header(&s, "authorization")), ("GET", Some("Bearer t")));
+        assert!(s.body.is_none() && header(&s, "content-type").is_none());
+        assert_eq!(r.describe_request("p", None).url, "https://h/foundgine/workflows/p");
+        assert_eq!(r.cancel_request("p", "k", None).url, "https://h/foundgine/workflows/p/k/cancel");
+        assert!(r.cancel_request("p", "k", None).body.is_none());
+    }
+
+    #[test]
+    fn start_body_defaults_payload() {
+        let r = WorkflowRoutes::new("https://h");
+        let req = r.start_request("p", "k 1", None, None);
+        assert_eq!(req.method, "POST");
+        assert_eq!(header(&req, "content-type"), Some("application/json"));
+        let v: Value = serde_json::from_str(&req.body.unwrap()).unwrap();
+        assert_eq!(v, json!({"businessKey": "k 1", "payload": {}}));
+    }
+
+    #[test]
+    fn decision_body_has_no_identity_and_omits_missing_reason() {
+        let r = WorkflowRoutes::new("https://h");
+        let a = r.decision_request("p", "k", "approve", true, None, None);
+        assert_eq!(a.url, "https://h/foundgine/workflows/p/k/decision");
+        assert_eq!(serde_json::from_str::<Value>(&a.body.unwrap()).unwrap(), json!({"step": "approve", "approved": true}));
+        let b = r.decision_request("p", "k", "approve", false, Some("too risky"), None);
+        assert_eq!(serde_json::from_str::<Value>(&b.body.unwrap()).unwrap(), json!({"step": "approve", "approved": false, "reason": "too risky"}));
+    }
+
+    #[test]
+    fn object_response_rules() {
+        assert!(parse_object_response(&resp(204, "")).unwrap().is_empty());
+        assert!(parse_object_response(&resp(200, "  \n")).unwrap().is_empty());
+        assert_eq!(parse_object_response(&resp(200, r#"{"a":1}"#)).unwrap()["a"], 1);
+        assert!(matches!(parse_object_response(&resp(200, "[1]")), Err(FoundgineError::Other { .. })));
+        assert!(matches!(parse_object_response(&resp(200, "{")), Err(FoundgineError::Other { .. })));
+        assert_eq!(parse_object_response(&resp(404, r#"{"error":"nope"}"#)).unwrap_err().status(), Some(404));
+        assert!(parse_empty_response(&resp(202, "")).is_ok());
+        assert_eq!(parse_empty_response(&resp(403, "")).unwrap_err().status(), Some(403));
+    }
+
+    #[test]
+    fn catalog_and_description() {
+        let m = json!({"processes": ["a", "b"]});
+        assert_eq!(parse_processes(m.as_object().unwrap()).unwrap(), vec!["a", "b"]);
+        assert!(parse_processes(json!({"processes": ["a", 1]}).as_object().unwrap()).is_err());
+        assert!(parse_processes(&Map::new()).is_err());
+        let d = json!({"name": "order", "steps": [
+            {"name": "s1", "requiresApproval": true, "approvalTimeoutSeconds": 30},
+            {"name": "s2", "hasCompensation": true, "operation": "ignored"}
+        ]});
+        let d = parse_description(d.as_object().unwrap()).unwrap();
+        assert_eq!(d.name, "order");
+        assert_eq!((d.steps[0].requires_approval, d.steps[0].approval_timeout_seconds), (true, Some(30.0)));
+        assert_eq!((d.steps[1].has_compensation, d.steps[1].approval_timeout_seconds), (true, None));
+        assert!(parse_description(json!({"name": "x", "steps": [1]}).as_object().unwrap()).is_err());
+        assert!(parse_description(json!({"name": "x", "steps": [{}]}).as_object().unwrap()).is_err());
+        assert!(parse_description(json!({"steps": []}).as_object().unwrap()).is_err());
+    }
+
+    #[test]
+    fn start_and_status_parsing() {
+        let s = parse_start(json!({"workflowId": "w", "alreadyExisted": true}).as_object().unwrap().clone()).unwrap();
+        assert_eq!((s.workflow_id.as_str(), s.status.as_str(), s.already_existed), ("w", "Started", true));
+        assert!(parse_start(Map::new()).is_err());
+        let w = parse_status(json!({"workflowId": "w", "temporalStatus": "Running", "process": {"k": 1}}).as_object().unwrap().clone()).unwrap();
+        assert_eq!(w.process, Some(json!({"k": 1})));
+        assert!(!w.is_finished());
+        assert!(parse_status(json!({"workflowId": "w"}).as_object().unwrap().clone()).is_err());
+    }
+
+    #[test]
+    fn watch_dedups_and_finishes() {
+        let mut p = WatchPoller::new(WatchOptions::default(), 0);
+        let a = p.observe_status(&st("RUNNING", 1), 10);
+        assert!(a.is_new && a.step == PollStep::Sleep(1000));
+        let same = p.observe_status(&st("RUNNING", 1), 1010);
+        assert!(!same.is_new);
+        let changed = p.observe_status(&st("RUNNING", 2), 2010);
+        assert!(changed.is_new);
+        let done = p.observe_status(&st("completed", 3), 3010);
+        assert!(done.is_new && done.step == PollStep::Finished);
+    }
+
+    #[test]
+    fn watch_timeout_carries_the_last_status() {
+        let opts = WatchOptions { timeout_ms: Some(1500), ..WatchOptions::default() };
+        let mut p = WatchPoller::new(opts, 0);
+        assert_eq!(p.observe_status(&st("RUNNING", 1), 1000).step, PollStep::Sleep(1000));
+        match p.observe_status(&st("RUNNING", 1), 2000).step {
+            PollStep::Fail(FoundgineError::WatchTimeout { last_status, .. }) => {
+                assert_eq!(last_status.unwrap()["temporalStatus"], "RUNNING");
+            }
+            other => panic!("expected timeout, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn watch_401_is_fatal_at_once() {
+        let mut p = WatchPoller::new(WatchOptions::default(), 0);
+        let o = p.observe_error(FoundgineError::http(401, None, None), 10);
+        assert_eq!(o.notify_error, None);
+        assert!(matches!(o.step, PollStep::Fail(FoundgineError::Http { status: 401, .. })));
+    }
+
+    #[test]
+    fn watch_404_has_a_grace_window_and_is_not_counted() {
+        let mut p = WatchPoller::new(WatchOptions::default(), 0);
+        let inside = p.observe_error(FoundgineError::http(404, None, None), 4000);
+        assert_eq!((inside.notify_error, inside.step), (None, PollStep::Sleep(1000)));
+        let outside = p.observe_error(FoundgineError::http(404, None, None), 5001);
+        assert!(matches!(outside.step, PollStep::Fail(FoundgineError::Http { status: 404, .. })));
+        // exactly at the grace limit is still tolerated (TS: strictly greater fails)
+        let mut q = WatchPoller::new(WatchOptions::default(), 0);
+        assert!(matches!(q.observe_error(FoundgineError::http(404, None, None), 5000).step, PollStep::Sleep(_)));
+    }
+
+    #[test]
+    fn watch_error_streak_resets_on_success_and_fails_past_the_limit() {
+        let opts = WatchOptions { max_consecutive_errors: 2, ..WatchOptions::default() };
+        let mut p = WatchPoller::new(opts, 0);
+        let boom = || FoundgineError::http(500, None, None);
+        assert_eq!(p.observe_error(boom(), 1).notify_error, Some(1));
+        assert_eq!(p.observe_error(boom(), 2).notify_error, Some(2));
+        p.observe_status(&st("RUNNING", 1), 3);
+        let after_reset = p.observe_error(boom(), 4);
+        assert_eq!((after_reset.notify_error, after_reset.step), (Some(1), PollStep::Sleep(1000)));
+        p.observe_error(boom(), 5);
+        let third = p.observe_error(boom(), 6);
+        assert_eq!(third.notify_error, Some(3));
+        assert!(matches!(third.step, PollStep::Fail(FoundgineError::Http { status: 500, .. })));
+    }
+
+    #[test]
+    fn wait_poller() {
+        let w = WaitPoller::new(Some(250), Some(1000), 0);
+        assert_eq!(w.observe(&st("RUNNING", 1), 100), PollStep::Sleep(250));
+        assert_eq!(w.observe(&st("FAILED", 1), 100), PollStep::Finished);
+        match w.observe(&st("RUNNING", 1), 1000) {
+            PollStep::Fail(FoundgineError::WatchTimeout { last_status: Some(_), .. }) => {}
+            other => panic!("expected timeout, got {other:?}"),
+        }
+        assert_eq!(WaitPoller::new(None, None, 0).observe(&st("RUNNING", 1), 9_999_999), PollStep::Sleep(1000));
+    }
+}
+</file>
+
+<file path="src/wasm/test/mcp.test.mjs">
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { FoundgineClient, FoundgineAbortError, FoundgineHttpError, FoundgineRpcError, FoundgineSessionExpiredError, FoundgineResyncRequiredError, init } from "../js/index.js";
+import { startServer } from "./server.mjs";
+
+await init();
+
+let server;
+before(async () => {
+  server = await startServer();
+});
+after(() => server.close());
+
+const reset = () => {
+  server.state.requests.length = 0;
+  server.state.streamRuns = 0;
+  server.state.streamStatus = undefined;
+  server.state.keepOpen = false;
+};
+const client = (extra = {}) => new FoundgineClient({ baseUrl: server.baseUrl, ...extra });
+const posts = () => server.state.requests.filter((r) => r.method === "POST").map((r) => r.body.method);
+
+test("base URL must be http(s)", () => {
+  assert.throws(() => new FoundgineClient({ baseUrl: "ftp://x" }), /baseUrl must start with http/);
+});
+
+test("concurrent first calls share one initialize; later calls carry session and protocol headers", async () => {
+  reset();
+  const c = client({ token: "secret" });
+  const [a, b] = await Promise.all([c.callTool("echo", { n: 1 }), c.callTool("echo", { n: 2 })]);
+  assert.deepEqual(a.structuredContent, { echoed: { n: 1 } });
+  assert.deepEqual(b.structuredContent, { echoed: { n: 2 } });
+  assert.equal(posts().filter((m) => m === "initialize").length, 1);
+  assert.deepEqual(posts().slice(0, 2), ["initialize", "notifications/initialized"]);
+  const call = server.state.requests.find((r) => r.body?.method === "tools/call");
+  assert.match(call.headers["mcp-session-id"], /^sess-/);
+  assert.equal(call.headers["mcp-protocol-version"], "2025-06-18");
+  assert.equal(call.headers.authorization, "Bearer secret");
+  assert.equal(server.state.requests[0].headers["mcp-session-id"], undefined, "initialize carries no session");
+  assert.equal(c.mcp.sessionId, call.headers["mcp-session-id"]);
+  await c.close();
+});
+
+test("token function is resolved per request; blank means no Authorization header", async () => {
+  reset();
+  let n = 0;
+  const c = client({ token: async () => (++n === 1 ? "" : `t${n}`) });
+  await c.callTool("echo", {});
+  const auth = server.state.requests.map((r) => r.headers.authorization);
+  assert.equal(auth[0], undefined, "first resolution was blank");
+  assert.ok(auth.slice(1).some((a) => a?.startsWith("Bearer t")));
+  assert.equal(n, 3, "initialize, initialized and the call each resolve the token");
+  await c.close();
+});
+
+test("canonical client aliases match the TypeScript and Python public surface", async () => {
+  reset();
+  const c = client();
+  const tools = await c.listCapabilities();
+  assert.deepEqual(tools.map((t) => t.name), ["echo", "add"]);
+  const result = await c.execute("echo", { value: 7 });
+  assert.equal(result.structuredContent.echoed.value, 7);
+  assert.equal(typeof c.notifications, "function");
+  await c.close();
+});
+
+test("listTools follows nextCursor and skips entries without a name", async () => {
+  reset();
+  const c = client();
+  const tools = await c.listTools();
+  assert.deepEqual(tools.map((t) => t.name), ["echo", "add"]);
+  assert.equal(tools[0].description, "Echo");
+  const lists = server.state.requests.filter((r) => r.body?.method === "tools/list");
+  assert.deepEqual(lists.map((r) => r.body.params), [{}, { cursor: "p2" }]);
+  await c.close();
+});
+
+test("a failing tool is data; an RPC error and an HTTP error are thrown", async () => {
+  reset();
+  const c = client();
+  const failed = await c.callTool("boom", {});
+  assert.equal(failed.isError, true);
+  assert.equal(failed.content[0].text, "failed");
+  assert.equal("structuredContent" in failed, false, "structuredContent only when the server sent it");
+  await assert.rejects(c.mcp.request("does/not/exist"), (e) => e instanceof FoundgineRpcError && e.code === -32601 && /JSON-RPC error -32601: Method not found/.test(e.message) && e.data.method === "does/not/exist");
+  await c.close();
+});
+
+test("404 expires the session; the next call initializes again", async () => {
+  reset();
+  const c = client();
+  await c.callTool("echo", {});
+  const first = c.mcp.sessionId;
+  server.state.expireNext = true;
+  await assert.rejects(c.callTool("echo", {}), (e) => e instanceof FoundgineSessionExpiredError && e instanceof FoundgineHttpError && e.status === 404);
+  assert.equal(c.mcp.isReady, false);
+  await c.callTool("echo", {});
+  assert.notEqual(c.mcp.sessionId, first);
+  assert.equal(posts().filter((m) => m === "initialize").length, 2);
+  await c.close();
+});
+
+test("abort sends notifications/cancelled and throws FoundgineAbortError", async () => {
+  reset();
+  const c = client();
+  const ctl = new AbortController();
+  const pending = c.callTool("slow", {}, { signal: ctl.signal });
+  setTimeout(() => ctl.abort(), 50);
+  await assert.rejects(pending, FoundgineAbortError);
+  await new Promise((r) => setTimeout(r, 50));
+  const cancelled = server.state.requests.find((r) => r.body?.method === "notifications/cancelled");
+  assert.ok(cancelled, "cancel notification reached the server");
+  assert.equal(cancelled.body.params.reason, "cancelled by client");
+  await assert.rejects(c.callTool("echo", {}, { signal: ctl.signal }), FoundgineAbortError, "an already-aborted signal fails fast");
+  await c.close();
+});
+
+test("notifications: decodes split multi-byte chunks, reconnects with Last-Event-ID after the server's retry", async () => {
+  reset();
+  const c = client();
+  const seen = [];
+  const ctl = new AbortController();
+  server.state.keepOpen = true;
+  try {
+    for await (const m of c.mcp.notifications({ signal: ctl.signal })) {
+      seen.push(m.params.text);
+      if (seen.length === 3) ctl.abort();
+    }
+    assert.fail("abort should end the iterator with an error");
+  } catch (e) {
+    assert.ok(e instanceof FoundgineAbortError, String(e));
+  }
+  assert.deepEqual(seen, ["héllo ✓", "second", "third"]);
+  assert.equal(server.state.resumedWith, "2", "resumed after the last delivered event");
+  assert.equal(c.mcp.lastEventId, "3");
+  await c.close();
+});
+
+test("notifications: reconnect:false ends after the first stream", async () => {
+  reset();
+  const c = client();
+  const seen = [];
+  for await (const m of c.mcp.notifications({ reconnect: false })) seen.push(m.params.text);
+  assert.deepEqual(seen, ["héllo ✓", "second"]);
+  assert.equal(server.state.streamRuns, 1);
+  await c.close();
+});
+
+test("notifications: 410 is FoundgineResyncRequiredError; a stream 404 expires the session", async () => {
+  reset();
+  const c = client();
+  server.state.streamStatus = 410;
+  await assert.rejects(async () => { for await (const _ of c.mcp.notifications()) { /* none */ } }, FoundgineResyncRequiredError);
+  assert.equal(c.mcp.isReady, true, "410 keeps the session");
+  server.state.streamStatus = 404;
+  await assert.rejects(async () => { for await (const _ of c.mcp.notifications()) { /* none */ } }, FoundgineSessionExpiredError);
+  assert.equal(c.mcp.isReady, false, "404 clears it");
+});
+
+test("close sends DELETE once and is idempotent", async () => {
+  reset();
+  const c = client();
+  await c.callTool("echo", {});
+  await c.close();
+  await c.close();
+  await c.mcp.close();
+  const deletes = server.state.requests.filter((r) => r.method === "DELETE");
+  assert.equal(deletes.length, 1);
+  assert.ok(deletes[0].headers["mcp-session-id"]);
+  assert.equal(deletes[0].headers["mcp-protocol-version"], undefined, "DELETE has no protocol header, as in the TS SDK");
+});
+</file>
+
+<file path="src/wasm/test/server.mjs">
+// A small in-process Foundgine server for the tests: MCP over HTTP (JSON-RPC, session header, paged tools/list,
+// SSE notification stream with Last-Event-ID) and the workflow routes. Every request is recorded.
+
+import http from "node:http";
+
+export async function startServer(opts = {}) {
+  const state = {
+    requests: [],
+    sessions: new Set(),
+    nextSession: 1,
+    toolPages: opts.toolPages ?? [
+      { tools: [{ name: "echo", description: "Echo", inputSchema: { type: "object" } }, { nope: true }], nextCursor: "p2" },
+      { tools: [{ name: "add", inputSchema: { type: "object" } }] },
+    ],
+    streamRuns: 0,
+    expireNext: false,
+    workflows: new Map(), // key -> { statuses: [...], polls: 0 }
+    workflowBehaviour: opts.workflowBehaviour ?? (() => undefined),
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks).toString("utf8");
+    const body = raw ? JSON.parse(raw) : undefined;
+    const rec = { method: req.method, url: req.url, headers: req.headers, body };
+    state.requests.push(rec);
+    const json = (status, value, headers = {}) => {
+      res.writeHead(status, { "content-type": "application/json", ...headers });
+      res.end(JSON.stringify(value));
+    };
+
+    if (req.url === "/mcp") return mcp(req, res, rec, state, json);
+    if (req.url.startsWith("/foundgine/workflows")) return workflows(req, res, rec, state, json);
+    json(404, { error: "no such route" });
+  });
+
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const { port } = server.address();
+  return {
+    state,
+    baseUrl: `http://127.0.0.1:${port}`,
+    close: () => new Promise((r) => (server.closeAllConnections?.(), server.close(r))),
+  };
+}
+
+function mcp(req, res, rec, state, json) {
+  const sid = req.headers["mcp-session-id"];
+  if (req.method === "POST" && rec.body?.method === "initialize") {
+    const id = `sess-${state.nextSession++}`;
+    state.sessions.add(id);
+    return json(200, { jsonrpc: "2.0", id: rec.body.id, result: { protocolVersion: "2025-06-18", capabilities: {} } }, { "mcp-session-id": id });
+  }
+  if (sid && !state.sessions.has(sid)) return json(404, { error: "unknown session" });
+  if (state.expireNext) {
+    state.expireNext = false;
+    state.sessions.delete(sid);
+    return json(404, { error: "session expired" });
+  }
+  if (req.method === "DELETE") {
+    state.sessions.delete(sid);
+    res.writeHead(204);
+    return res.end();
+  }
+  if (req.method === "GET") {
+    const run = ++state.streamRuns;
+    const last = req.headers["last-event-id"];
+    if (state.streamStatus) return json(state.streamStatus, { error: "nope" });
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    // Run 1 sends events 1 and 2 (with a split multi-byte character), run 2 resumes after Last-Event-ID.
+    const frame = (id, msg) => `id: ${id}\ndata: ${JSON.stringify(msg)}\n\n`;
+    if (run === 1) {
+      res.write("retry: 20\n\n");
+      res.write(frame(1, { jsonrpc: "2.0", method: "notifications/message", params: { text: "héllo ✓" } }));
+      const second = Buffer.from(frame(2, { jsonrpc: "2.0", method: "notifications/message", params: { text: "second" } }));
+      res.write(second.subarray(0, 7));
+      setTimeout(() => res.end(second.subarray(7)), 10);
+    } else {
+      state.resumedWith = last;
+      res.write(frame(3, { jsonrpc: "2.0", method: "notifications/message", params: { text: "third" } }));
+      if (!state.keepOpen) res.end();
+    }
+    return;
+  }
+  const m = rec.body;
+  if (m.method === "notifications/initialized" || m.method === "notifications/cancelled") {
+    res.writeHead(202);
+    return res.end();
+  }
+  const reply = (result) => json(200, { jsonrpc: "2.0", id: m.id, result });
+  if (m.method === "tools/list") {
+    const page = m.params?.cursor === "p2" ? state.toolPages[1] : state.toolPages[0];
+    return reply(page);
+  }
+  if (m.method === "tools/call") {
+    if (m.params.name === "boom") return reply({ content: [{ type: "text", text: "failed" }], isError: true });
+    if (m.params.name === "slow") return; // never answers: used for abort
+    return reply({ content: [{ type: "text", text: JSON.stringify(m.params.arguments) }], structuredContent: { echoed: m.params.arguments } });
+  }
+  return json(200, { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found", data: { method: m.method } } });
+}
+
+function workflows(req, res, rec, state, json) {
+  const parts = req.url.split("?")[0].split("/").slice(3).map(decodeURIComponent); // after /foundgine/workflows
+  const override = state.workflowBehaviour(req, parts, state);
+  if (override) return json(override.status, override.body ?? {});
+  if (parts.length === 0) return json(200, { processes: ["order", "refund"] });
+  if (parts.length === 1 && req.method === "GET") {
+    return json(200, { name: parts[0], steps: [{ name: "review", requiresApproval: true, hasCompensation: false, approvalTimeoutSeconds: 3600 }, { name: "ship" }] });
+  }
+  if (parts.length === 1 && req.method === "POST") {
+    return json(200, { workflowId: `wf-${rec.body.businessKey}`, status: "Started", alreadyExisted: false });
+  }
+  const [process, key, action] = parts;
+  if (action === "decision" || action === "cancel") {
+    res.writeHead(204);
+    return res.end();
+  }
+  const wf = state.workflows.get(key);
+  if (!wf) return json(404, { error: "workflow not found" });
+  const status = wf.statuses[Math.min(wf.polls++, wf.statuses.length - 1)];
+  return json(200, { workflowId: `wf-${key}`, temporalStatus: status, process: { name: process } });
+}
+</file>
+
+<file path="src/wasm/test/sse.test.mjs">
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { init } from "../js/index.js";
+import { core } from "../js/runtime.js";
+
+await init();
+const { SseCore } = core();
+
+const parse = (chunks) => {
+  const sse = new SseCore();
+  const out = [];
+  for (const c of chunks) out.push(...JSON.parse(typeof c === "string" ? sse.pushStr(c) : sse.pushBytes(c)));
+  sse.free();
+  return out;
+};
+
+test("CRLF, CR and LF all end lines; event and id fields are read; comments are ignored", () => {
+  const events = parse(["id: 7\r\nevent: ping\r\ndata: a\rdata: b\n: comment\n\n"]);
+  assert.deepEqual(events, [{ id: "7", event: "ping", data: "a\nb" }]);
+});
+
+test("a multi-byte character split across byte chunks is reassembled", () => {
+  const bytes = new TextEncoder().encode("data: héllo ✓ 🎉\n\n");
+  const events = parse([...bytes].map((b) => new Uint8Array([b])));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].data, "héllo ✓ 🎉");
+});
+
+test("invalid UTF-8 is fatal", () => {
+  const sse = new SseCore();
+  assert.throws(() => sse.pushBytes(new Uint8Array([0x64, 0x61, 0x74, 0x61, 0x3a, 0x20, 0xff, 0x0a, 0x0a])), /invalid UTF-8/);
+});
+
+test("retry: is exposed in milliseconds", () => {
+  const sse = new SseCore();
+  sse.pushStr("retry: 250\n\n");
+  assert.equal(sse.retryMs, 250);
+});
+
+// The shared vectors (src/conformance) are the same ones the TypeScript, Python and Rust tests run.
+const dir = process.env.FOUNDGINE_CONFORMANCE_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../conformance");
+const file = path.join(dir, "mcp-sse-scenarios.json");
+const normalised = (d) => d.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+test("shared conformance vectors: whole frame, one byte at a time, one stream", { skip: existsSync(file) ? false : `no vectors at ${file}` }, () => {
+  const v = JSON.parse(readFileSync(file, "utf8"));
+  const cases = v.scenarios.flatMap((s) => s.steps.filter((x) => x.op === "format")).map((x) => ({ seq: x.sequence, data: x.data, frame: x.expect }));
+  assert.ok(cases.length > 0, "no format vectors found: the test would pass silently");
+  const enc = new TextEncoder();
+  for (const c of cases) {
+    const whole = parse([c.frame]);
+    assert.equal(whole.length, 1, `seq ${c.seq}`);
+    assert.equal(whole[0].id, c.seq);
+    assert.equal(whole[0].event, null, `seq ${c.seq}: injected event: must stay payload`);
+    assert.equal(whole[0].data, normalised(c.data));
+    const bytewise = parse([...enc.encode(c.frame)].map((b) => new Uint8Array([b])));
+    assert.deepEqual(bytewise, whole, `seq ${c.seq} one byte at a time`);
+  }
+  const all = parse([enc.encode(cases.map((c) => c.frame).join(""))]);
+  assert.equal(all.length, cases.length);
+  all.forEach((e, i) => assert.equal(e.data, normalised(cases[i].data)));
+});
+</file>
+
+<file path="src/wasm/test/workflows.test.mjs">
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { FoundgineClient, FoundgineAbortError, FoundgineHttpError, FoundgineWatchTimeoutError, init } from "../js/index.js";
+import { startServer } from "./server.mjs";
+
+await init();
+
+let server;
+let overrides = () => undefined;
+before(async () => {
+  server = await startServer({ workflowBehaviour: (...a) => overrides(...a) });
+});
+after(() => server.close());
+
+const client = (extra = {}) => new FoundgineClient({ baseUrl: server.baseUrl, token: "tok", ...extra });
+const script = (key, statuses) => server.state.workflows.set(key, { statuses, polls: 0 });
+const fast = { intervalMs: 5 };
+
+test("processes, describe, start, decide, cancel use the right routes and bodies", async () => {
+  server.state.requests.length = 0;
+  const wf = client().workflows;
+  assert.deepEqual(await wf.processes(), ["order", "refund"]);
+  const d = await wf.describe("order/x y");
+  assert.equal(d.name, "order/x y");
+  assert.deepEqual(d.steps[0], { name: "review", requiresApproval: true, hasCompensation: false, approvalTimeoutSeconds: 3600 });
+  assert.deepEqual(d.steps[1], { name: "ship", requiresApproval: false, hasCompensation: false, approvalTimeoutSeconds: null });
+  const started = await wf.start("order", "k 1", { sku: 1 });
+  assert.equal(started.workflowId, "wf-k 1");
+  assert.equal(started.alreadyExisted, false);
+  await wf.start("order", "k2");
+  await wf.decide("order", "k1", "review", false, { reason: "too risky" });
+  await wf.decide("order", "k1", "review", true);
+  await wf.cancel("order", "k1");
+
+  const by = (pred) => server.state.requests.filter(pred);
+  assert.ok(by((r) => r.url === "/foundgine/workflows/order%2Fx%20y").length === 1, "path segment is percent-encoded");
+  const startBodies = by((r) => r.method === "POST" && r.body?.businessKey).map((r) => r.body);
+  assert.deepEqual(startBodies, [{ businessKey: "k 1", payload: { sku: 1 } }, { businessKey: "k2", payload: {} }]);
+  const decisions = by((r) => r.url.endsWith("/decision")).map((r) => r.body);
+  assert.deepEqual(decisions, [{ step: "review", approved: false, reason: "too risky" }, { step: "review", approved: true }]);
+  const cancel = by((r) => r.url.endsWith("/cancel"))[0];
+  assert.equal(cancel.body, undefined);
+  assert.equal(cancel.headers.authorization, "Bearer tok");
+});
+
+test("an HTTP failure carries the server's message", async () => {
+  await assert.rejects(client().workflows.status("order", "missing"), (e) => e instanceof FoundgineHttpError && e.status === 404 && e.message === "HTTP 404: workflow not found");
+});
+
+test("watch: distinct statuses only, updates() replays history, done resolves with the final status", async () => {
+  script("w1", ["RUNNING", "RUNNING", "RUNNING", "COMPLETED"]);
+  const seenByCallback = [];
+  const watch = client().workflows.watch("order", "w1", { ...fast, onUpdate: (s) => { seenByCallback.push(s.temporalStatus); throw new Error("callback failure is swallowed"); } });
+  const final = await watch.done;
+  assert.equal(final.temporalStatus, "COMPLETED");
+  assert.equal(final.isFinished, true);
+  assert.deepEqual(seenByCallback, ["RUNNING", "COMPLETED"]);
+  const replay = [];
+  for await (const s of watch.updates()) replay.push(s.temporalStatus);
+  assert.deepEqual(replay, ["RUNNING", "COMPLETED"], "history replays after the watch has finished");
+  assert.equal(watch.latest.temporalStatus, "COMPLETED");
+});
+
+test("watch: updates() follows live and ends when the workflow finishes", async () => {
+  script("w2", ["RUNNING", "RUNNING", "FAILED"]);
+  const watch = client().workflows.watch("order", "w2", fast);
+  const seen = [];
+  for await (const s of watch.updates()) seen.push(s.temporalStatus);
+  assert.deepEqual(seen, ["RUNNING", "FAILED"], "FAILED is terminal: it is a final status, not an error");
+});
+
+test("watch: a 404 inside the grace window is tolerated, after it the watch fails", async () => {
+  const c = client();
+  setTimeout(() => script("late", ["COMPLETED"]), 40);
+  const ok = await c.workflows.watch("order", "late", { ...fast, notFoundGraceMs: 2000 }).done;
+  assert.equal(ok.temporalStatus, "COMPLETED");
+  await assert.rejects(c.workflows.watch("order", "never", { ...fast, notFoundGraceMs: 30 }).done, (e) => e instanceof FoundgineHttpError && e.status === 404);
+});
+
+test("watch: 401 is fatal at once and is not reported to onError", async () => {
+  overrides = (req, parts) => (parts[1] === "denied" ? { status: 401, body: { error: "bad token" } } : undefined);
+  const errors = [];
+  const t0 = Date.now();
+  await assert.rejects(client().workflows.watch("order", "denied", { intervalMs: 1000, onError: (e, n) => errors.push([e.status, n]) }).done, (e) => e.status === 401 && e.message === "HTTP 401: bad token");
+  assert.ok(Date.now() - t0 < 500, "failed without waiting an interval");
+  assert.deepEqual(errors, []);
+  overrides = () => undefined;
+});
+
+test("watch: errors are counted, reported, reset by a success, and fatal past maxConsecutiveErrors", async () => {
+  let hits = 0;
+  overrides = (req, parts) => (parts[1] === "flaky" ? (++hits % 3 === 0 ? undefined : { status: 503, body: { error: "unavailable" } }) : undefined);
+  script("flaky", ["RUNNING", "COMPLETED"]);
+  const reported = [];
+  const ok = await client().workflows.watch("order", "flaky", { ...fast, maxConsecutiveErrors: 5, onError: (e, n) => reported.push(n) }).done;
+  assert.equal(ok.temporalStatus, "COMPLETED");
+  assert.deepEqual(reported, [1, 2, 1, 2], "the streak restarts after a successful poll");
+
+  overrides = (req, parts) => (parts[1] === "down" ? { status: 503, body: { error: "unavailable" } } : undefined);
+  const counts = [];
+  await assert.rejects(client().workflows.watch("order", "down", { ...fast, maxConsecutiveErrors: 2, onError: (e, n) => counts.push(n) }).done, (e) => e.status === 503);
+  assert.deepEqual(counts, [1, 2, 3], "the count that tips it over is reported before the failure");
+  overrides = () => undefined;
+});
+
+test("watch: timeout error carries the last status", async () => {
+  script("slowwf", ["RUNNING"]);
+  await assert.rejects(client().workflows.watch("order", "slowwf", { ...fast, timeoutMs: 60 }).done, (e) => e instanceof FoundgineWatchTimeoutError && e.lastStatus?.temporalStatus === "RUNNING" && /Timed out/.test(e.message));
+});
+
+test("watch: stop() rejects done with FoundgineAbortError and updates() surfaces it; a failed watch needs no listener", async () => {
+  script("stopme", ["RUNNING"]);
+  const watch = client().workflows.watch("order", "stopme", fast);
+  await new Promise((r) => setTimeout(r, 30));
+  watch.stop();
+  await assert.rejects(watch.done, FoundgineAbortError);
+  await assert.rejects(async () => { for await (const _ of watch.updates()) { /* history */ } }, FoundgineAbortError);
+  // No one awaits `done` here: this must not crash the process with an unhandled rejection.
+  client().workflows.watch("order", "absent", { ...fast, notFoundGraceMs: 0 });
+  await new Promise((r) => setTimeout(r, 100));
+});
+
+test("watch honours an external AbortSignal", async () => {
+  script("sig", ["RUNNING"]);
+  const ctl = new AbortController();
+  const watch = client().workflows.watch("order", "sig", { ...fast, signal: ctl.signal });
+  setTimeout(() => ctl.abort(), 30);
+  await assert.rejects(watch.done, FoundgineAbortError);
+});
+
+test("waitForCompletion returns the final status, throws on timeout, and propagates errors", async () => {
+  script("wc1", ["RUNNING", "CANCELLED"]);
+  const done = await client().workflows.waitForCompletion("order", "wc1", fast);
+  assert.equal(done.temporalStatus, "CANCELLED");
+  script("wc2", ["RUNNING"]);
+  await assert.rejects(client().workflows.waitForCompletion("order", "wc2", { ...fast, timeoutMs: 40 }), (e) => e instanceof FoundgineWatchTimeoutError && e.lastStatus.temporalStatus === "RUNNING");
+  await assert.rejects(client().workflows.waitForCompletion("order", "nope", fast), (e) => e.status === 404);
+});
+
+test("startAndWatch starts, then watches", async () => {
+  script("wf-sw", ["COMPLETED"]);
+  script("sw", ["RUNNING", "COMPLETED"]);
+  const { start, watch } = await client().workflows.startAndWatch("order", "sw", { a: 1 }, fast);
+  assert.equal(start.workflowId, "wf-sw");
+  assert.equal((await watch.done).temporalStatus, "COMPLETED");
+});
+
+test("status parsing rejects a body without temporalStatus", async () => {
+  overrides = (req, parts) => (parts[1] === "bad" ? { status: 200, body: { workflowId: "x" } } : undefined);
+  await assert.rejects(client().workflows.status("order", "bad"), /missing workflowId or temporalStatus/);
+  overrides = () => undefined;
+});
+</file>
+
+<file path="src/wasm/tests/sse_conformance.rs">
+//! Runs the shared `format` vectors from `src/conformance/mcp-sse-scenarios.json` through the parser:
+//! whole frame, one byte at a time, and all frames in one stream. Injected `id:`/`event:` text inside
+//! a payload must stay payload. Set FOUNDGINE_CONFORMANCE_DIR to override the vector directory.
+//! The replay-buffer vectors are server state machines and are not driven from a client.
+
+use foundgine_wasm::SseParser;
+use serde_json::Value;
+use std::path::PathBuf;
+
+fn vectors() -> Value {
+    let dir = std::env::var("FOUNDGINE_CONFORMANCE_DIR").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../conformance"));
+    let path = dir.join("mcp-sse-scenarios.json");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("shared vectors not found at {}: {e}", path.display()));
+    serde_json::from_str(&text).expect("vectors are valid JSON")
+}
+
+/// (sequence, original data, frame) for every `format` step.
+fn format_cases() -> Vec<(String, String, String)> {
+    let v = vectors();
+    let mut cases = Vec::new();
+    for scenario in v["scenarios"].as_array().expect("scenarios") {
+        for step in scenario["steps"].as_array().expect("steps") {
+            if step["op"] == "format" {
+                cases.push((step["sequence"].as_str().unwrap().to_string(), step["data"].as_str().unwrap().to_string(), step["expect"].as_str().unwrap().to_string()));
+            }
+        }
+    }
+    assert!(!cases.is_empty(), "no format vectors found: the test would pass silently");
+    cases
+}
+
+/// What the client must see: the payload with every line break normalised to `\n`.
+fn normalised(data: &str) -> String {
+    data.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+#[test]
+fn whole_frame() {
+    for (seq, data, frame) in format_cases() {
+        let mut p = SseParser::new();
+        let out = p.push_str(&frame);
+        assert_eq!(out.len(), 1, "seq {seq}");
+        assert_eq!(out[0].id.as_deref(), Some(seq.as_str()));
+        assert_eq!(out[0].event, None, "seq {seq}: injected event: must stay payload");
+        assert_eq!(out[0].data, normalised(&data), "seq {seq}");
+    }
+}
+
+#[test]
+fn one_byte_chunks() {
+    for (seq, data, frame) in format_cases() {
+        let mut p = SseParser::new();
+        let mut out = Vec::new();
+        for b in frame.as_bytes() {
+            out.extend(p.push_bytes(&[*b]).unwrap());
+        }
+        assert_eq!(out.len(), 1, "seq {seq}");
+        assert_eq!(out[0].id.as_deref(), Some(seq.as_str()));
+        assert_eq!(out[0].data, normalised(&data), "seq {seq}");
+    }
+}
+
+#[test]
+fn all_frames_in_one_stream() {
+    let cases = format_cases();
+    let stream: String = cases.iter().map(|c| c.2.as_str()).collect();
+    let mut p = SseParser::new();
+    let out = p.push_bytes(stream.as_bytes()).unwrap();
+    assert_eq!(out.len(), cases.len());
+    for (e, (seq, data, _)) in out.iter().zip(cases.iter()) {
+        assert_eq!(e.id.as_deref(), Some(seq.as_str()));
+        assert_eq!(e.event, None);
+        assert_eq!(e.data, normalised(data));
+    }
+}
+</file>
+
+</files>

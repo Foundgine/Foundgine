@@ -22,6 +22,7 @@ The raw benchmark JSON files are large (up to about 30 MB each). Agents should s
 |---|---|
 | [`llms.txt`](../llms.txt), [`llms-full.md`](../llms-full.md) | Concise and extended project context. GitMCP serves `llms.txt` first. Site copies: `docs-site/llms.txt`, `docs-site/llms-full.md`. |
 | [`AGENTS.md`](../AGENTS.md) | Build and test commands and architectural rules for coding agents. `CLAUDE.md` and `.github/copilot-instructions.md` point to it. |
+| [`docs-site/repomix/`](../docs-site/repomix/README.md) | Packed single-file bundles of the C# samples, Java samples and the Python, TypeScript and WebAssembly SDKs (also served at https://foundgine.io/repomix/). Listed in `llms.txt`, `llms-full.md`, `robots.txt` and the sitemap; `manifest.json` lists them with sizes. Regenerate with `python tools/pack-repomix.py`. |
 | [`robots.txt`](../robots.txt), [`docs-site/robots.txt`](../docs-site/robots.txt) | Explicit allow rules for search, AI-search, assistant and training crawlers, plus the sitemap. |
 | [`docs-site/sitemap.xml`](../docs-site/sitemap.xml) | Website URLs. |
 | [`context7.json`](../context7.json) | Context7 indexing rules (title, description, excluded build and raw-data folders, agent rules). |
