@@ -1,5 +1,37 @@
 (function () {
   "use strict";
+  var REPOMIX_SITE = "https://foundgine.io/repomix/";
+  var REPOMIX_RAW = "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/";
+  var SAMPLE_BUNDLES = {
+    dotnet: { file: "samples-csharp.xml", text: ".NET samples (SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, Providers Gateway.MinimalApi)" },
+    java: { file: "samples-java.xml", text: "Java samples (foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, Providers gateway samples)" }
+  };
+  var SDK_BUNDLES = [
+    { file: "sdk-python.xml", text: "Python client SDK" },
+    { file: "sdk-typescript.xml", text: "TypeScript client SDK (@foundgine/typescript)" },
+    { file: "sdk-webassembly.xml", text: "WebAssembly client SDK (@foundgine/wasm)" }
+  ];
+  function bundleLine(b) { return "- " + b.text + ": " + REPOMIX_SITE + b.file + " (raw: " + REPOMIX_RAW + b.file + ")"; }
+  function repomixSection(stack) {
+    var wantsDotnet = /\.NET/i.test(stack), wantsJava = /Java/i.test(stack), picked = [], note = "";
+    if (wantsDotnet) picked.push(SAMPLE_BUNDLES.dotnet);
+    if (wantsJava) picked.push(SAMPLE_BUNDLES.java);
+    if (!picked.length) {
+      picked.push(SAMPLE_BUNDLES.dotnet, SAMPLE_BUNDLES.java);
+      note = "The server runtime is implemented for .NET and Java only. Choose one of them, state the choice and why, then use the matching bundle.\n";
+    }
+    return "## Reference code: packed Repomix bundles\n" +
+      "Foundgine publishes single-file Repomix XML bundles of its working samples and client SDKs. Use them as read-only reference implementations. They are snapshots; the repository remains authoritative.\n\n" +
+      "Sample bundle(s) for this application:\n" + picked.map(bundleLine).join("\n") + "\n" + note + "\n" +
+      "Client SDK bundles, only if the application needs a client of that kind. The SDKs are thin clients of a running Foundgine server, not server runtimes:\n" + SDK_BUNDLES.map(bundleLine).join("\n") + "\n\n" +
+      "Index: " + REPOMIX_SITE + "README.md. Current file counts and sizes: " + REPOMIX_SITE + "manifest.json.\n\n" +
+      "How to use the bundles:\n" +
+      "- Each sample bundle is about 1 MB (roughly 230k to 250k tokens), larger than most context windows. Do not load one whole. Read its `directory_structure` section first, then fetch only the files you need, such as the semantic model configuration, authorization, intent endpoint, mutations, persistence mapping and tests of the closest sample.\n" +
+      "- Every file is wrapped in `<file path=\"...\">` with a repository-relative path. Use that path to find the same file in the repository.\n" +
+      "- The bundles contain samples and SDKs only. They do not include the core, runtime, provider and extension libraries (for example Foundgine.Core in .NET or foundgine-core in Java) or the documentation. Take real API signatures from the repository source, the packages and https://foundgine.io/llms-full.md. Any repository file is available at https://raw.githubusercontent.com/Foundgine/Foundgine/main/<path>, and REPO-MAP.md lists every directory.\n" +
+      "- If a bundle and the repository disagree, follow the repository.\n" +
+      "- Learn the patterns from the samples (model configuration, claims-based authorization, intent handling, test layout). Do not copy their domain entities into this application.\n\n";
+  }
   function init() {
     var root = document.getElementById("foundgine-spec-form");
     if (!root) return;
@@ -19,7 +51,7 @@
       </style>
       <div class="fsf-card">
         <h2>Describe your application</h2>
-        <p class="fsf-help">Fill in what you know. Generate a structured implementation brief you can give to an AI coding assistant together with the Foundgine repository. You can leave optional fields blank.</p>
+        <p class="fsf-help">Fill in what you know. Generate a structured implementation brief you can give to an AI coding assistant together with the Foundgine repository. The brief also links the packed Repomix code bundles of the samples that match your stack. You can leave optional fields blank.</p>
         <form id="fsf-form">
           <div class="fsf-grid">
             <div class="fsf-field"><label for="fsf-name">Application name</label><input id="fsf-name" name="name" placeholder="e.g. Supply Chain ERP" required></div>
@@ -39,7 +71,7 @@
       </div>
       <div class="fsf-card" id="fsf-result-card" hidden>
         <h2>Your Foundgine implementation brief</h2>
-        <p class="fsf-help">Review the generated brief, then copy it into your AI coding assistant. Include the Foundgine repository and ask it to implement and test the application.</p>
+        <p class="fsf-help">Review the generated brief, then copy it into your AI coding assistant. Include the Foundgine repository and ask it to implement and test the application. If the assistant cannot browse the web or clone the repository, download the bundle files listed in the brief and attach them.</p>
         <textarea class="fsf-output" id="fsf-output" aria-label="Generated implementation brief" spellcheck="false"></textarea>
         <div class="fsf-actions"><button type="button" id="fsf-copy">Copy brief</button><button type="button" class="secondary" id="fsf-download">Download .md</button></div>
         <div class="fsf-status" id="fsf-status" role="status" aria-live="polite"></div>
@@ -49,7 +81,7 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       if (!form.reportValidity()) return;
-      var prompt = `# Foundgine application implementation brief\n\nBuild **${value("name")}** using Foundgine. Treat the repository's current source and documentation as authoritative; inspect the actual APIs before implementing. Do not invent APIs.\n\n## Application context\n- **Stack:** ${value("stack")}\n- **Business domain:** ${value("domain")}\n- **Persistence:** ${value("database")}\n\n## Domain model\n### Entities\n${value("entities")}\n\n### Relationships and joins\n${value("relationships")}\n\n## Identity and authorization\n${value("roles")}\n\n## Business intents and operations\n${value("intents")}\n\n## Protocols and interfaces\n${value("protocols")}\n\n## Integrations\n${value("integrations")}\n\n## Additional requirements\n${value("notes")}\n\n## Implementation expectations\n1. Start with a concise architecture and implementation plan based on the repository's real APIs.\n2. Configure semantic entities, fields, aliases, dimensions, relationships and capabilities using Foundgine's fluent configuration where appropriate.\n3. Keep authentication and authorization decisions in the host application. Semantic discovery must never grant execution authority.\n4. Reuse the selected persistence technology; do not create a parallel data-access layer.\n5. Add only the requested protocol adapters and integrations.\n6. Implement validation, error handling, observability and audit evidence appropriate to the requirements.\n7. Add meaningful automated tests, including denied and cross-tenant operations where applicable.\n8. Build and run the tests; report exact commands, results, assumptions and any unsupported requirements.\n9. Prefer a simple direct API integration when a full semantic execution layer is not needed; explain the trade-offs.\n`;
+      var prompt = `# Foundgine application implementation brief\n\nBuild **${value("name")}** using Foundgine. Treat the repository's current source and documentation as authoritative; inspect the actual APIs before implementing. Do not invent APIs.\n\n## Application context\n- **Stack:** ${value("stack")}\n- **Business domain:** ${value("domain")}\n- **Persistence:** ${value("database")}\n\n## Domain model\n### Entities\n${value("entities")}\n\n### Relationships and joins\n${value("relationships")}\n\n## Identity and authorization\n${value("roles")}\n\n## Business intents and operations\n${value("intents")}\n\n## Protocols and interfaces\n${value("protocols")}\n\n## Integrations\n${value("integrations")}\n\n## Additional requirements\n${value("notes")}\n\n${repomixSection(value("stack"))}## Implementation expectations\n1. Start with a concise architecture and implementation plan based on the repository's real APIs. Name which sample files from the bundles you used as reference.\n2. Configure semantic entities, fields, aliases, dimensions, relationships and capabilities using Foundgine's fluent configuration where appropriate.\n3. Keep authentication and authorization decisions in the host application. Semantic discovery must never grant execution authority.\n4. Reuse the selected persistence technology; do not create a parallel data-access layer.\n5. Add only the requested protocol adapters and integrations.\n6. Implement validation, error handling, observability and audit evidence appropriate to the requirements.\n7. Add meaningful automated tests, including denied and cross-tenant operations where applicable.\n8. Build and run the tests; report exact commands, results, assumptions and any unsupported requirements.\n9. Prefer a simple direct API integration when a full semantic execution layer is not needed; explain the trade-offs.\n`;
       output.value = prompt; result.hidden = false; status.textContent = "Brief generated. Review it before copying or downloading."; result.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     form.addEventListener("reset", function () { result.hidden = true; status.textContent = ""; });
