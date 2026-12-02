@@ -10,6 +10,8 @@ using Foundgine.Core.Semantic.IR;
 using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
 using Foundgine.Providers.Storage.Sql.Mutation.Postgres;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
@@ -19,8 +21,8 @@ var connectionString =
     ?? throw new InvalidOperationException(
         "Connection string 'BankingConnectionString' is not configured.");
 
-var model = CoffeeBeanerySemanticModel.Build();
-var metadata = CoffeeBeaneryMetadata.Build();
+var metadata = new CoffeeBeaneryModel().Build();
+var model = metadata.Discover();
 var policy = new AllowAllSemanticAuthorizationPolicy();
 var contract = model.Freeze().CreateSnapshot();
 var resolver = new SemanticRequestResolver(contract);
@@ -34,9 +36,37 @@ var mutationPlanner = new MutationPlanner(metadata);
 var mutationAuthorizer = new MutationAuthorizer(metadata, policy);
 var mutationMaterializer = new MutationResultMaterializer(model);
 
-var app = builder.Build();
+// Keycloak bearer validation, identical to the Hot Chocolate arm: the same issuer and audience of the SAME Keycloak instance
+// (compose/keycloak.yml, realm coffeebeanery). Unset Keycloak:Authority keeps the host anonymous, as before. Both arms do the
+// same per-request token work (signature, expiry, issuer, audience); authorization stays the allow-all policy above.
+var keycloakAuthority = builder.Configuration["Keycloak:Authority"];
+var authEnabled = !string.IsNullOrWhiteSpace(keycloakAuthority);
+if (authEnabled)
+{
+    var keycloakAudience = builder.Configuration["Keycloak:Audience"] ?? "coffeebeanery-api";
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+    {
+        o.Authority = keycloakAuthority;
+        o.RequireHttpsMetadata = builder.Configuration.GetValue("Keycloak:RequireHttpsMetadata", true);
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true, ValidIssuer = keycloakAuthority,
+            ValidateAudience = true, ValidAudience = keycloakAudience,
+            ValidateLifetime = true, ValidateIssuerSigningKey = true,
+            NameClaimType = "preferred_username"
+        };
+    });
+    builder.Services.AddAuthorization();
+}
 
-app.MapPost("/graphql/{mode}", async (
+var app = builder.Build();
+if (authEnabled)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+}
+
+var graphQl = app.MapPost("/graphql/{mode}", async (
     string mode,
     GraphQLRequest request,
     CancellationToken cancellationToken) =>
@@ -107,9 +137,17 @@ app.MapPost("/graphql/{mode}", async (
             : NoOpProviderPlanCache.Instance;
 
         var cacheKey = SemanticPlanFingerprint.CreateShapeKey(planQuery);
+        CacheStats.RecordRequest();
         var providerPlanQuery = cache.GetOrAdd(
             cacheKey,
-            () => compiler.Compile(planQuery));
+            () =>
+            {
+                // The factory only runs on a miss (single-flight: concurrent requests for the same uncached
+                // plan share one compile), so this is the true provider-compile count. In cold mode the
+                // no-op cache always invokes it, so every request is a miss.
+                CacheStats.RecordMiss();
+                return compiler.Compile(planQuery);
+            });
 
         var executionContext = BuildExecutionContext(planQuery);
         var execution = await new SqlExecutionProvider(connection)
@@ -143,8 +181,21 @@ app.MapPost("/graphql/{mode}", async (
             statusCode: 400);
     }
 });
+if (authEnabled) graphQl.RequireAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+// Provider-plan cache statistics for the repeated-query benchmark. Not behind authorization (like /health):
+// it exposes only counters. clearCache=true swaps in an empty warm cache so each measurement can start from the
+// same state; it affects the warm arm only (cold mode never reads the cache).
+app.MapGet("/stats", () => Results.Json(CacheStats.Snapshot()));
+app.MapPost("/stats/reset", (bool? clearCache) =>
+{
+    CacheStats.Reset();
+    if (clearCache == true)
+        warmQueryCache = new MemoryProviderPlanCache();
+    return Results.Ok(new { reset = true, cacheCleared = clearCache == true });
+});
 app.MapGet("/health/ready", async (CancellationToken cancellationToken) =>
 {
     try
@@ -186,6 +237,35 @@ static async Task SetSearchPathAsync(NpgsqlConnection connection, CancellationTo
     await using var command = connection.CreateCommand();
     command.CommandText = "SET search_path TO \"Banking\", \"Lending\", \"Accounting\";";
     await command.ExecuteNonQueryAsync(cancellationToken);
+}
+
+internal static class CacheStats
+{
+    private static long _requests;
+    private static long _misses;
+
+    internal static void RecordRequest() => Interlocked.Increment(ref _requests);
+    internal static void RecordMiss() => Interlocked.Increment(ref _misses);
+
+    internal static void Reset()
+    {
+        Interlocked.Exchange(ref _requests, 0);
+        Interlocked.Exchange(ref _misses, 0);
+    }
+
+    internal static object Snapshot()
+    {
+        var requests = Interlocked.Read(ref _requests);
+        var misses = Interlocked.Read(ref _misses);
+        var hits = Math.Max(0, requests - misses);
+        return new
+        {
+            requests,
+            misses,
+            hits,
+            hitRate = requests == 0 ? 0.0 : (double)hits / requests
+        };
+    }
 }
 
 internal sealed record GraphQLRequest(

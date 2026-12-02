@@ -68,6 +68,34 @@ var batchSizes = (Environment.GetEnvironmentVariable("BENCHMARK_BATCH_SIZES") ??
 if (batchSizes.Length == 0)
     throw new InvalidOperationException("BENCHMARK_BATCH_SIZES must contain at least one positive integer.");
 
+// Operations to run. Default is unchanged. Add QueryRepeatedPool for the seeded repeated-query cache workload
+// (Foundgine cold vs warm only: the Hot Chocolate arm has no 'where' filter, so it cannot serve the pool queries).
+var operations = (Environment.GetEnvironmentVariable("BENCHMARK_OPERATIONS") ??
+                  "QueryTop50,MutationWholeGraph,MutationThenQuery")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(x => Enum.Parse<BenchmarkOperation>(x, ignoreCase: true))
+    .Distinct()
+    .ToArray();
+
+if (operations.Length == 0)
+    throw new InvalidOperationException("BENCHMARK_OPERATIONS must name at least one operation.");
+
+var poolSize = GetInt("BENCHMARK_POOL_SIZE", 500);
+var poolCustomers = GetInt("BENCHMARK_POOL_CUSTOMERS", 1000); // must not exceed COFFEEBEANERY_CUSTOMERS of the fixture
+var poolSeed = GetInt("BENCHMARK_POOL_SEED", 20261202);
+var poolZipfS = double.TryParse(
+    Environment.GetEnvironmentVariable("BENCHMARK_POOL_ZIPF_S"),
+    NumberStyles.Float,
+    CultureInfo.InvariantCulture,
+    out var parsedZipf) && parsedZipf >= 0
+    ? parsedZipf
+    : 1.0;
+
+QueryPool? queryPool = operations.Contains(BenchmarkOperation.QueryRepeatedPool)
+    ? new QueryPool(poolSize, poolZipfS, poolSeed, poolCustomers,
+        i => $"Customer{i}") // fixture FirstName; unique per customer
+    : null;
+
 var dockerMetricsContainer = Environment.GetEnvironmentVariable("BENCHMARK_DOCKER_CONTAINER");
 var failOnErrors = string.Equals(
     Environment.GetEnvironmentVariable("BENCHMARK_FAIL_ON_ERRORS"),
@@ -87,11 +115,14 @@ var targets = new[]
     new Target(targetName, targetUrl)
 };
 
-using var client = new HttpClient
-{
-    // Request cancellation is controlled explicitly below.
-    Timeout = Timeout.InfiniteTimeSpan
-};
+// When BENCHMARK_KEYCLOAK_TOKEN_URL is set, every request carries a bearer token from the Keycloak instance that BOTH API arms
+// validate against (see KeycloakTokenHandler). Otherwise the client is anonymous, as before.
+var tokenHandler = KeycloakTokenHandler.FromEnvironment();
+if (tokenHandler is not null) await tokenHandler.PrefetchAsync(CancellationToken.None);
+
+using var client = tokenHandler is null
+    ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }   // request cancellation is controlled explicitly below
+    : new HttpClient(tokenHandler) { Timeout = Timeout.InfiniteTimeSpan };
 
 client.DefaultRequestHeaders.UserAgent.ParseAdd(
     "Foundgine-CoffeeBeanery-Benchmark/3.0");
@@ -107,18 +138,16 @@ Console.WriteLine($"Drain timeout:        {drainTimeoutSeconds}s");
 Console.WriteLine($"Concurrency:          {string.Join(", ", concurrency)}");
 Console.WriteLine($"Batch sizes:           {string.Join(", ", batchSizes)}");
 Console.WriteLine($"Docker metrics:        {dockerMetricsContainer ?? "disabled"}");
+Console.WriteLine($"Operations:           {string.Join(", ", operations)}");
+if (queryPool is not null)
+    Console.WriteLine($"Query pool:           {queryPool.Describe()}");
 Console.WriteLine();
 
 await WaitForTargetsAsync(targets, client, readinessTimeoutSeconds);
 
 var results = new List<BenchmarkResult>();
 
-foreach (var operation in new[]
-         {
-             BenchmarkOperation.QueryTop50,
-             BenchmarkOperation.MutationWholeGraph,
-             BenchmarkOperation.MutationThenQuery
-         })
+foreach (var operation in operations)
 {
     Console.WriteLine($"== {BenchmarkOperationExtensions.DisplayName(operation)} ==");
 
@@ -139,6 +168,12 @@ foreach (var operation in new[]
                 Console.WriteLine(
                     $"  {target.Name} C={c} batch={batchSize}: warm-up...");
 
+                // Pool workload: every concurrency level starts from an EMPTY warm cache (the API swaps in a fresh
+                // one) so levels are independent and the warm-up fills it exactly like a real ramp-up.
+                var isPool = operation == BenchmarkOperation.QueryRepeatedPool;
+                if (isPool)
+                    await CacheStatsClient.ResetAsync(client, target.Url, clearCache: true);
+
                 var warmupResult =
                     await Run(
                         target,
@@ -149,7 +184,9 @@ foreach (var operation in new[]
                         requestTimeoutSeconds,
                         drainTimeoutSeconds,
                         client,
-                        dockerMetricsContainer);
+                        dockerMetricsContainer,
+                        queryPool,
+                        phase: 0);
 
                 Console.WriteLine(
                     $"    warm-up completed={warmupResult.Requests}, " +
@@ -178,6 +215,11 @@ foreach (var operation in new[]
                 Console.WriteLine(
                     $"  {target.Name} C={c} batch={batchSize}: measuring...");
 
+                // Counters only (cache keeps what warm-up put in it): the reported hit rate covers the
+                // measurement phase alone, with the cache in steady state.
+                if (isPool)
+                    await CacheStatsClient.ResetAsync(client, target.Url, clearCache: false);
+
                 var result =
                     await Run(
                         target,
@@ -188,7 +230,13 @@ foreach (var operation in new[]
                         requestTimeoutSeconds,
                         drainTimeoutSeconds,
                         client,
-                        dockerMetricsContainer);
+                        dockerMetricsContainer,
+                        queryPool,
+                        phase: 1);
+
+                var cacheStats = isPool
+                    ? await CacheStatsClient.ReadAsync(client, target.Url)
+                    : null;
 
                 var benchmark = new BenchmarkResult(
                     operation,
@@ -206,7 +254,9 @@ foreach (var operation in new[]
                     result.MemoryAverageMb,
                     result.MemoryMaxMb,
                     result.MemoryEndMb,
-                    result.Requests > 0 && result.Errors == 0 && result.Timeouts == 0);
+                    result.Requests > 0 && result.Errors == 0 && result.Timeouts == 0,
+                    cacheStats?.HitRate,
+                    cacheStats?.Requests ?? 0);
 
                 results.Add(benchmark);
 
@@ -218,7 +268,10 @@ foreach (var operation in new[]
                     $"p99={benchmark.P99Ms:F1}ms " +
                     $"CPU avg/max={benchmark.CpuAveragePercent:F1}%/{benchmark.CpuMaxPercent:F1}% " +
                     $"MEM avg/max/end={benchmark.MemoryAverageMb:F1}/{benchmark.MemoryMaxMb:F1}/{benchmark.MemoryEndMb:F1}MB " +
-                    $"completed={result.Requests} errors={result.Errors} timeouts={result.Timeouts}");
+                    $"completed={result.Requests} errors={result.Errors} timeouts={result.Timeouts}" +
+                    (benchmark.CacheHitRate is { } hitRate
+                        ? $" cacheHitRate={hitRate:P1} (server requests={benchmark.CacheRequests})"
+                        : string.Empty));
 
                 if (result.Errors != 0 || result.Timeouts != 0)
                     Console.WriteLine($"    First error: {DescribeFirstError(result)}");
@@ -275,7 +328,7 @@ var csv = new StringBuilder();
 
 csv.AppendLine(
     "operation,target,concurrency,batch_size,requests_per_second,logical_requests_per_second," +
-    "p50_ms,p95_ms,p99_ms,cpu_avg_percent,cpu_max_percent,memory_avg_mb,memory_max_mb,memory_end_mb,errors,successful");
+    "p50_ms,p95_ms,p99_ms,cpu_avg_percent,cpu_max_percent,memory_avg_mb,memory_max_mb,memory_end_mb,errors,successful,cache_hit_rate");
 
 foreach (var r in results)
 {
@@ -296,7 +349,8 @@ foreach (var r in results)
             Number(r.MemoryMaxMb),
             Number(r.MemoryEndMb),
             r.Errors,
-            r.Successful));
+            r.Successful,
+            r.CacheHitRate is { } hr ? Number(hr * 100) : ""));
 }
 
 await File.WriteAllTextAsync(csvPath, csv.ToString());
@@ -374,7 +428,9 @@ static async Task<RunResult> Run(
     int requestTimeoutSeconds,
     int drainTimeoutSeconds,
     HttpClient client,
-    string? dockerContainer)
+    string? dockerContainer,
+    QueryPool? pool = null,
+    int phase = 0)
 {
     var latencies = new ConcurrentBag<double>();
     var errors = 0;
@@ -400,7 +456,7 @@ static async Task<RunResult> Run(
         : SampleDockerMetricsAsync(dockerContainer, metricsCts.Token, deadline, TimeSpan.FromSeconds(seconds));
 
     var workers = Enumerable.Range(0, concurrency)
-        .Select(_ => WorkerAsync())
+        .Select(workerId => WorkerAsync(workerId))
         .ToArray();
 
     // Wait until every worker has stopped naturally.
@@ -451,8 +507,14 @@ static async Task<RunResult> Run(
         metrics.MemoryMaxMb,
         metrics.MemoryEndMb);
 
-    async Task WorkerAsync()
+    async Task WorkerAsync(int workerId)
     {
+        // Seeded per (pool seed, phase, worker): the same worker index draws the same query sequence in the cold
+        // and warm runs. Warm-up and measurement use different streams so measurement is not a replay of warm-up.
+        var rng = pool is null
+            ? null
+            : new Random(unchecked(pool.Seed * 1000003 + phase * 7919 + workerId));
+
         while (deadline.Elapsed < TimeSpan.FromSeconds(seconds))
         {
             if (operation == BenchmarkOperation.MutationThenQuery)
@@ -461,9 +523,12 @@ static async Task<RunResult> Run(
                 continue;
             }
 
-            var body = operation == BenchmarkOperation.QueryTop50
-                ? JsonSerializer.Serialize(new { query })
-                : JsonSerializer.Serialize(BuildMutationBatch(batchSize));
+            var body = operation switch
+            {
+                BenchmarkOperation.QueryTop50 => JsonSerializer.Serialize(new { query }),
+                BenchmarkOperation.QueryRepeatedPool => pool!.PickBody(rng!),
+                _ => JsonSerializer.Serialize(BuildMutationBatch(batchSize))
+            };
 
             using var content = new StringContent(
                 body,
@@ -793,8 +858,8 @@ static string BuildMarkdownReport(
     sb.AppendLine("## Results");
     sb.AppendLine();
     sb.AppendLine(
-        "| Operation | Target | Concurrency | Batch | RPS | Logical/s | p50 | p95 | p99 | CPU avg/max | MEM avg/max/end | Errors |");
-    sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        "| Operation | Target | Concurrency | Batch | RPS | Logical/s | p50 | p95 | p99 | CPU avg/max | MEM avg/max/end | Errors | Cache hit % |");
+    sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 
     foreach (var r in report.Results)
     {
@@ -810,7 +875,8 @@ static string BuildMarkdownReport(
             $"{Number(r.P99Ms)} ms | " +
             $"{Number(r.CpuAveragePercent)}/{Number(r.CpuMaxPercent)}% | " +
             $"{Number(r.MemoryAverageMb)}/{Number(r.MemoryMaxMb)}/{Number(r.MemoryEndMb)} MB | " +
-            $"{r.Errors} |");
+            $"{r.Errors} | " +
+            $"{(r.CacheHitRate is { } hr ? Number(hr * 100) : "-")} |");
     }
 
     sb.AppendLine();
@@ -824,6 +890,12 @@ static string BuildMarkdownReport(
     sb.AppendLine(
         "**QueryTop50** selects the first 50 customers and traverses " +
         "Customer -> CustomerBankingRelationship -> Contract -> Transaction.");
+    sb.AppendLine();
+    sb.AppendLine(
+        "**QueryRepeatedPool** draws single-customer graph queries from a fixed, seeded pool with a Zipf-skewed " +
+        "distribution. Each (customer, selection set) pair is a distinct provider-plan cache key, so pool size " +
+        "and skew decide the hit rate. The cold and warm runs receive the same per-worker request sequence. " +
+        "'Cache hit %' is read from the API's /stats endpoint for the measurement phase only.");
     sb.AppendLine();
     sb.AppendLine(
         "The Foundgine warm cache applies to the provider execution plan for the " +

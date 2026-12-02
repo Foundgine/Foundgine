@@ -1,0 +1,50 @@
+# CoffeeBeanery foundgine API: horizontally scalable Deployment (stateless; every replica validates the same Keycloak realm).
+# The image name is a PLACEHOLDER: build it from the Dockerfile of the project and push it to your registry.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffeebeanery-foundgine
+  labels: {app: coffeebeanery-foundgine}
+spec:
+  # KEDA (through the HPA it manages) owns the replica count once the ScaledObject exists.
+  # Do not set spec.replicas in the live manifest if you want GitOps tools to leave it alone.
+  selector:
+    matchLabels: {app: coffeebeanery-foundgine}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: coffeebeanery-foundgine}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          image: ghcr.io/example/coffeebeanery-foundgine:3.4.3
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - configMapRef: {name: coffeebeanery-keycloak}     # shared Keycloak settings: same issuer and audience for both arms
+          env:
+            - {name: ASPNETCORE_ENVIRONMENT, value: Production}
+            - {name: ASPNETCORE_URLS, value: "http://+:8080"}
+            - name: ConnectionStrings__BankingConnectionString
+              valueFrom:
+                secretKeyRef: {name: coffeebeanery-db, key: connection-string}
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}   # the KEDA cpu trigger needs a CPU request
+            limits: {memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}   # checks the database; stays anonymous (no token needed)
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "5"]}      # let the Service drop the pod before it stops

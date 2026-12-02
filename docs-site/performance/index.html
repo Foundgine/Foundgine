@@ -263,13 +263,127 @@
           <h2>CoffeeBeanery API and database performance</h2>
           <p>
             This separate benchmark compares Hot Chocolate + EF Core with Foundgine against the
-            same PostgreSQL-backed CoffeeBeanery graph fixture. The checked-in report set dated
-            15 August 2026 includes query, whole-graph mutation and upsert + select measurements.
-            Separate update-suite artifacts are not present in this snapshot. These are historical,
-            workload-specific measurements, not a live performance feed. The report JSON records
-            zero for Docker CPU and memory, so it does not support comparative resource-usage claims.
+            same PostgreSQL-backed CoffeeBeanery graph fixture. The latest report set was recorded on
+            2 December 2026. Each API ran alone against its own freshly created PostgreSQL volume,
+            all three behind the same Keycloak instance, and every run covered query, whole-graph
+            mutation and upsert + select. The set is one session per target, so it is a snapshot of
+            a single workload, fixture and host, not a live performance feed. Earlier reports from
+            15 August 2026 remain published for history; they used a different fixture and harness
+            version and must not be compared with this set.
+          </p>
+          <p>
+            All 105 measured rows of the 2 December set report zero errors, and that count includes
+            request timeouts. The report JSON records zero for Docker CPU and memory, so this set
+            supports no CPU or memory comparison.
           </p>
           <p class="link-row"><a href="https://github.com/Foundgine/Foundgine/tree/main/src/csharp/benchmarks/CoffeeBeanery.Performance">Benchmark source and run instructions</a> <a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/CoffeeBeanery.Performance/README.md">Methodology and findings</a></p>
+          <h3 id="coffeebeanery-2026-12-02">2 December 2026 results at concurrency 32</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Workload</th><th>Hot Chocolate + EF Core</th><th>Foundgine, no cache</th><th>Foundgine, provider-plan cache</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Query top 50 graph</td><td>921.3 RPS · p95 53.2 ms</td><td>2,613.9 RPS · p95 21.0 ms</td><td>2,473.1 RPS · p95 23.4 ms</td></tr>
+                <tr><td>Whole-graph mutation, batch 1</td><td>800.6 RPS · p95 127.2 ms</td><td>784.5 RPS · p95 57.8 ms</td><td>815.7 RPS · p95 45.7 ms</td></tr>
+                <tr><td>Whole-graph mutation, batch 50</td><td>4,850 logical/s (97.0 RPS)</td><td>14,040 logical/s (280.8 RPS)</td><td>13,610 logical/s (272.2 RPS)</td></tr>
+                <tr><td>Upsert + select, batch 1</td><td>574.0 RPS · p95 119.5 ms</td><td>725.0 RPS · p95 54.0 ms</td><td>571.2 RPS · p95 81.2 ms</td></tr>
+                <tr><td>Upsert + select, batch 50</td><td>5,205 logical/s (104.1 RPS)</td><td>11,640 logical/s (232.8 RPS)</td><td>13,160 logical/s (263.2 RPS)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="caption">
+            RPS is completed HTTP requests per second. A batch of 50 is one request carrying 50
+            independent logical mutations, so logical/s is the comparable figure across batch sizes.
+            The other concurrency levels (1, 8, 16 and 64) are in the report files.
+          </p>
+          <p><strong>What this set shows</strong></p>
+          <ul>
+            <li>
+              <strong>Query:</strong> Foundgine reached 2.1 to 2.9 times the Hot Chocolate + EF Core
+              throughput at every concurrency level from 1 to 64, with lower p95 latency. The size of
+              the gap depends on how the EF Core query is written, so read it together with the
+              benchmark source.
+            </li>
+            <li>
+              <strong>Single mutations:</strong> the three targets are within about 13% of each other
+              (0.87 to 1.02 times Hot Chocolate) and all plateau near 800 requests per second from
+              concurrency 8 upward. That is consistent with a shared limit outside the API layer, which has
+              not been diagnosed, so this row says little about API efficiency.
+            </li>
+            <li>
+              <strong>Batched mutations and upsert + select:</strong> Foundgine reached 1.2 to 3.8
+              times the Hot Chocolate logical throughput at batch sizes 10 and 50, with one exception:
+              the warm Foundgine arm matched Hot Chocolate (0.95 to 1.02 times) in upsert + select at batch 1 above
+              concurrency 8.
+            </li>
+            <li>
+              <strong>Provider-plan cache:</strong> this set shows no measurable benefit. Warm versus
+              cold query throughput ranged from 0.87 to 1.03 times, and warm upsert + select at batch 1 was
+              slower than cold from concurrency 16 upward (0.72 to 0.83 times). With one session per target
+              the cause has not been investigated, so it is not evidence either way about the cache. A separate
+              <a href="#coffeebeanery-repeated-query-cache">repeated-query workload</a> with misses and evictions is
+              described below.
+            </li>
+          </ul>
+          <p><strong>Limits</strong></p>
+          <ul>
+            <li>One 10-second measurement window per data point, one session per target, run in the order Hot Chocolate, Foundgine no cache, Foundgine provider-plan cache. Repeated sessions with rotated order have not been run.</li>
+            <li>The load generator, the API under test and PostgreSQL share one host. Host hardware is not recorded in the report files.</li>
+            <li>The fixture is 1,000 customers with seeded, heavy-tailed fan-out (seed 20261202). The target customer has the full 4 relationship, 12 contract, 48 transaction graph.</li>
+            <li>Targets that complete more mutations leave a larger database for the later upsert + select workload.</li>
+          </ul>
+          <h3 id="coffeebeanery-repeated-query-cache">Repeated-query cache workload (2 December 2026, quick run)</h3>
+          <p>
+            The top-50 query repeats one identical query, so every warm request is a provider-plan cache hit.
+            To test the cache where it can also miss and evict, a second workload draws single-customer graph
+            queries from a seeded pool with a Zipf-skewed distribution. Each (customer, selection set) pair is a
+            distinct cache key, the cold and warm Foundgine arms receive the same per-worker request sequence, each
+            concurrency level starts from an empty warm cache, and the hit rate is counted on the server for the
+            measurement phase. Hot Chocolate is not part of this workload because its schema has no
+            <code>where</code> filter.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Pool</th><th>Zipf s</th><th>Warm hit rate</th><th>C=1</th><th>C=8</th><th>C=16</th><th>C=32</th><th>C=64</th><th>RPS at C=32, cold / warm</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>0</td><td>100%</td><td>1.00</td><td>0.93</td><td>0.91</td><td>1.01</td><td>1.00</td><td>3,798 / 3,844</td></tr>
+                <tr><td>1</td><td>1.0</td><td>100%</td><td>1.01</td><td>0.95</td><td>1.01</td><td>0.95</td><td>1.19</td><td>4,135 / 3,923</td></tr>
+                <tr><td>500</td><td>0</td><td>50.1 to 51.2%</td><td>0.99</td><td>1.00</td><td>1.07</td><td>1.04</td><td>1.09</td><td>4,190 / 4,339</td></tr>
+                <tr><td>500</td><td>1.0</td><td>82.0 to 82.4%</td><td>1.00</td><td>1.00</td><td>1.03</td><td>0.97</td><td>1.02</td><td>4,504 / 4,374</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="caption">
+            Columns C=1 to C=64 are the warm-to-cold throughput ratio (warm RPS divided by cold RPS) at that
+            concurrency. One 10-second window per cell and one repeat.
+          </p>
+          <ul>
+            <li>
+              <strong>The hit rate behaves as designed:</strong> 100% for a pool of 1, about 51% for a uniform pool of
+              500 against the 256-entry FIFO cache, and about 82% for a Zipf pool of 500.
+            </li>
+            <li>
+              <strong>No consistent throughput effect:</strong> across the 20 warm/cold pairs the ratio ranged from 0.91
+              to 1.19 with a median of 1.00, and the warm arm was slower in 8 of them, including at a 100% hit rate. The
+              1.19 comes from a cold row that was itself unusually slow, so it is more likely run noise than a cache
+              effect. At this sample size the differences cannot be separated from noise.
+            </li>
+            <li>
+              <strong>Interpretation:</strong> a hit skips only provider compilation; resolution, authorization,
+              planning, the PostgreSQL round trip and result shaping still run on every request. The result is
+              consistent with compilation being a small share of the cost of these queries, but this run does not
+              measure that share, so it does not establish the cause.
+            </li>
+          </ul>
+          <p><strong>Limits of this run</strong></p>
+          <ul>
+            <li>Quick run only: pool sizes 1 and 500, one repeat. Pool sizes 50 and 5000 and repeated runs have not been run, and the cold arm always ran before the warm arm.</li>
+            <li>The published <a href="../assets/coffee-beanery-benchmark/reports/query-pool/20261202-220657/summary.csv">summary.csv</a> was re-entered from the console summary because the raw reports of this run were not retained. It does not include error counts, so this run supports no zero-error statement.</li>
+            <li>Docker CPU and memory were zero, so there is no CPU or memory comparison. The workload differs from the top-50 query above and the two must not be compared.</li>
+          </ul>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Report</th><th>Recorded</th><th>Artifacts</th></tr></thead>
@@ -329,7 +443,8 @@
           const response = await fetch("../assets/coffee-beanery-benchmark/reports-index.json", { cache: "no-store" });
           if (!response.ok) throw new Error("HTTP " + response.status);
           const index = await response.json();
-          const jsonReports = (index.reports || []).filter(x => x.format === "json");
+          const jsonReports = (index.reports || []).filter(x => x.format === "json")
+            .sort((a, b) => String(b.generatedAt || "").localeCompare(String(a.generatedAt || "")));
           if (!jsonReports.length) { body.innerHTML = '<tr><td colspan="3">No published report artifacts yet.</td></tr>'; return; }
           body.innerHTML = jsonReports.map(report => {
             const base = report.path.replace(/\.json$/i, "");
@@ -340,7 +455,7 @@
             }).filter(Boolean).join(" · ");
             return '<tr><td>' + label + '</td><td>' + (report.generatedAt || "Not recorded") + '</td><td>' + links + '</td></tr>';
           }).join("");
-          status.textContent = "Published " + jsonReports.length + " query report snapshots. See each JSON, CSV or Markdown artifact for full measurements.";
+          status.textContent = "Published " + jsonReports.length + " report snapshots, newest first. See each JSON, CSV or Markdown artifact for full measurements.";
         } catch (error) {
           body.innerHTML = '<tr><td colspan="3">Report index unavailable. Check the benchmark source repository.</td></tr>';
           status.textContent = "Could not load the report index: " + error.message;
