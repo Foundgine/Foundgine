@@ -1,0 +1,36 @@
+operation,target,concurrency,batch_size,requests_per_second,logical_requests_per_second,p50_ms,p95_ms,p99_ms,cpu_avg_percent,cpu_max_percent,memory_avg_mb,memory_max_mb,memory_end_mb,errors,successful
+"Query top 50 graph","Foundgine - provider-plan cache",1,1,368.50,368.50,2.42,4.04,4.88,0.00,0.00,0.00,0.00,0.00,0,True
+"Query top 50 graph","Foundgine - provider-plan cache",8,1,2010.50,2010.50,3.71,6.23,8.15,0.00,0.00,0.00,0.00,0.00,0,True
+"Query top 50 graph","Foundgine - provider-plan cache",16,1,1864.10,1864.10,7.22,17.59,31.54,0.00,0.00,0.00,0.00,0.00,0,True
+"Query top 50 graph","Foundgine - provider-plan cache",32,1,2473.10,2473.10,12.11,23.41,29.71,0.00,0.00,0.00,0.00,0.00,0,True
+"Query top 50 graph","Foundgine - provider-plan cache",64,1,2666.20,2666.20,22.44,42.61,54.78,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",1,1,252.30,252.30,3.73,5.09,5.99,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",8,1,793.60,793.60,10.31,12.72,14.40,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",16,1,796.90,796.90,20.75,24.90,27.58,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",32,1,815.70,815.70,40.05,45.70,50.36,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",64,1,817.60,817.60,78.46,92.37,104.41,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",1,10,22.30,223.00,44.41,47.92,48.37,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",8,10,177.30,1773.00,44.33,48.89,51.21,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",16,10,349.20,3492.00,45.53,50.47,55.01,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",32,10,559.30,5593.00,53.84,87.21,123.47,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",64,10,607.20,6072.00,105.37,120.71,139.39,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",1,50,21.30,1065.00,46.92,50.67,52.79,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",8,50,167.30,8365.00,47.39,53.52,56.72,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",16,50,271.50,13575.00,58.20,67.17,81.00,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",32,50,272.20,13610.00,116.09,143.96,156.59,0.00,0.00,0.00,0.00,0.00,0,True
+"Mutation whole graph","Foundgine - provider-plan cache",64,50,277.70,13885.00,234.28,251.67,269.12,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",1,1,147.60,147.60,6.56,8.26,9.27,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",8,1,703.00,703.00,11.26,14.60,16.97,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",16,1,579.10,579.10,23.87,50.43,53.68,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",32,1,571.20,571.20,50.24,81.21,92.00,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",64,1,508.10,508.10,117.57,182.08,431.30,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",1,10,20.40,204.00,48.17,54.33,62.96,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",8,10,164.80,1648.00,48.21,53.12,56.26,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",16,10,328.80,3288.00,48.44,53.86,57.48,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",32,10,486.40,4864.00,64.67,81.91,102.46,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",64,10,528.60,5286.00,118.94,158.74,176.69,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",1,50,19.70,985.00,50.55,54.76,55.98,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",8,50,151.90,7595.00,51.31,63.57,76.64,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",16,50,253.80,12690.00,61.91,74.56,84.53,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",32,50,263.20,13160.00,119.61,161.14,177.58,0.00,0.00,0.00,0.00,0.00,0,True
+"Upsert + select (upsert then query top 50 full graph)","Foundgine - provider-plan cache",64,50,266.20,13310.00,222.67,353.28,387.73,0.00,0.00,0.00,0.00,0.00,0,True
