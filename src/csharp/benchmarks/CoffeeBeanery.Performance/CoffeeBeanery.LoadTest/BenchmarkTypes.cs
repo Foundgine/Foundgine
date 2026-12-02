@@ -90,7 +90,9 @@ record DockerMetrics(
     double CpuMaxPercent = 0,
     double MemoryAverageMb = 0,
     double MemoryMaxMb = 0,
-    double MemoryEndMb = 0);
+    double MemoryEndMb = 0,
+    int Samples = 0,
+    string? FirstError = null);
 
 record BenchmarkResult(
     BenchmarkOperation Operation,

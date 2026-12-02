@@ -31,6 +31,17 @@ Limits of this set:
 
 The reports from **15 August 2026** remain published for history. They used the uniform fixture and an earlier harness version, so they must not be compared with the December set. The full artifacts are in the [checked-in benchmark reports](../../../../docs-site/assets/coffee-beanery-benchmark/reports/query/) and on the [public performance evidence page](https://foundgine.io/performance/#coffeebeanery-performance) (also served at <https://foundgine.github.io/Foundgine/docs-site/performance/#coffeebeanery-performance>).
 
+### Local scale-out experiment
+
+`run-scale-test.ps1` runs the whole scale-out experiment on one machine with Docker Desktop: it builds the images, starts PostgreSQL (seeded once), Redis, N API replicas and an nginx load balancer, then runs the load generator for each replica count, cache mode (`local` or `shared`) and concurrency level, samples Docker CPU and memory of all replicas on the host, and writes `reports/scale/<timestamp>/scale-summary.md` and `.csv`. `.\run-scale-test.ps1 -Quick` is a short smoke run (1 and 2 replicas). Everything shares one machine and replica counts are fixed, so it shows relative behaviour (local vs shared, 1 vs N replicas), not absolute capacity and not KEDA autoscaling. For the Kubernetes version see `deploy/keda/`.
+
+#### Result-cache request path and batches (`Foundgine.CoffeeBeanery.BenchmarkApi`)
+
+- **Cache read in parallel with authentication and authorization.** For a request body that an authorized caller has run before, the API starts the cache read before authentication. The rows are used only if this caller then passes authentication and authorization and produces exactly the same result keys; otherwise they are discarded. `/stats` reports `prefetchReused` (HTTP requests). Disable with `ResultCache__Prefetch=false` (`-NoPrefetch`).
+- **A fully cached request never opens a PostgreSQL connection**, and Redis calls do not block threads.
+- **Batches.** A query may carry N aliased root fields (`query { q1: customer(...) {...} q2: customer(...) {...} }`). Each field is authorized and cached on its own; the cache is read in one round trip (100 keys per Redis script), identical fields are executed once, and only misses go to PostgreSQL. `BENCHMARK_BATCH_SIZES` (or `-BatchSizes`) drives both the mutation workloads and `QueryRepeatedPool`. Limits: `GraphQL__MaxBatchSize` (1000), `GraphQL__MaxAllowedFields` (50000), `GraphQL__MaxRequestBytes` (4 MiB).
+- Hit rate and cache statistics count logical queries; RPS counts HTTP requests (queries/s = RPS x batch). Large batches at high concurrency queue a lot of work per replica (500 x 128 = 64,000 queries in flight), so lower the concurrency or raise `-RequestTimeoutSeconds`.
+
 ### Repeated-query cache workload (`QueryRepeatedPool`), 2 December 2026
 
 The top-50 query sends one identical query, so every warm request is a cache hit. To test the provider-plan cache where it can also miss and evict, a second workload draws single-customer graph queries from a seeded pool with a Zipf-skewed distribution. Each (customer, selection set) pair is a distinct cache key, the cold and warm arms receive the same per-worker request sequence, and each concurrency level starts from an empty warm cache. The hit rate is counted on the server for the measurement phase. This workload runs Foundgine cold against warm only: the Hot Chocolate arm has no `where` filter. Method and run instructions: [`docs/REPEATED-QUERY-CACHE-BENCHMARK.md`](docs/REPEATED-QUERY-CACHE-BENCHMARK.md).
@@ -72,7 +83,7 @@ Limits of this set:
 - Request timeout: 5 seconds.
 - Latency: p50, p95, p99.
 - Throughput: HTTP RPS and logical/s where batching applies.
-- Docker metrics: API-container CPU and memory are collected through `docker stats` when `BENCHMARK_DOCKER_CONTAINER` is set, which the query pipeline does. The current reports still contain zeros, so treat these fields as not measured until that is fixed.
+- Docker metrics: API-container CPU and memory are collected through `docker stats` when `BENCHMARK_DOCKER_CONTAINER` is set, which the query pipeline does. The checked-in reports up to 2 December 2026 contain zeros because of a harness bug (fixed, see the CHANGELOG), so they do not support a CPU or memory comparison; re-run to get real values. The collector now prints a warning with the first error when it gets no samples. It needs the `docker` CLI and socket, so it works for the host-run query pipeline but not inside the containerised loaders (mutation, update, `docker-compose.benchmark.yml`), where the fields stay unmeasured.
 
 ## Important workload semantics
 

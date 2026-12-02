@@ -45,6 +45,7 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
     private readonly IMutationExecutionLedger? _ledger;
     private readonly TimeSpan _leaseDuration;
     private readonly MutationRecovery? _recovery;
+    private readonly IResultCacheInvalidator? _resultCacheInvalidator;
 
     /// <summary>Creates the mutation engine.</summary>
     /// <remarks>
@@ -68,8 +69,10 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         IAuditLog? auditLog = null,
         IMutationExecutionLedger? ledger = null,
         IMutationReconciler? reconciler = null,
-        TimeSpan? leaseDuration = null)
+        TimeSpan? leaseDuration = null,
+        IResultCacheInvalidator? resultCacheInvalidator = null)
     {
+        _resultCacheInvalidator = resultCacheInvalidator;
         _schema = schema ?? throw new ArgumentNullException(nameof(schema));
         _model = model;
         _policy = policy ?? throw new ArgumentNullException(nameof(policy));
@@ -310,9 +313,13 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         try
         {
             result = _provider.ExecuteBatch(ir, dispatchContext, deadlineCts.Token);
+            // Dropped before ledger/audit steps can fail, so a committed write never leaves stale rows.
+            _resultCacheInvalidator?.InvalidateAll();
         }
         catch (Exception failure)
         {
+            // A failed or in-doubt dispatch may still have written; treat cached rows as suspect.
+            _resultCacheInvalidator?.InvalidateAll();
             var surfaced = await SettleFailureAsync(active, failure).ConfigureAwait(false);
             try
             {

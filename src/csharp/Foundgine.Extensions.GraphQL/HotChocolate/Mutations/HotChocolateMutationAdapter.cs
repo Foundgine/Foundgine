@@ -27,6 +27,16 @@ public sealed class HotChocolateMutationAdapter
         _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
     }
 
+    /// <summary>
+    /// Parser limits. Null keeps HotChocolate's defaults, which allow 2048 fields per document; large batched
+    /// documents need a higher <c>maxAllowedFields</c>.
+    /// </summary>
+    public ParserOptions? ParserOptions { get; init; }
+
+    private DocumentNode ParseDocument(string graphql) => ParserOptions is { } options
+        ? Utf8GraphQLParser.Parse(graphql, options)
+        : Utf8GraphQLParser.Parse(graphql);
+
     public NestedMutationIntent Adapt(string graphql) =>
         AdaptResultShape(graphql).Intent;
 
@@ -55,7 +65,7 @@ public sealed class HotChocolateMutationAdapter
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(graphql);
 
-        var document = Utf8GraphQLParser.Parse(graphql);
+        var document = ParseDocument(graphql);
         var operation = SelectOperation(document, OperationType.Mutation, operationName);
         var variableDefinitions = operation.VariableDefinitions
             .ToDictionary(x => x.Variable.Name.Value, x => x, StringComparer.Ordinal);
@@ -103,7 +113,7 @@ public sealed class HotChocolateMutationAdapter
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(graphql);
 
-        var document = Utf8GraphQLParser.Parse(graphql);
+        var document = ParseDocument(graphql);
         var operation = SelectOperation(document, OperationType.Mutation, operationName);
         var variableDefinitions = operation.VariableDefinitions
             .ToDictionary(x => x.Variable.Name.Value, x => x, StringComparer.Ordinal);

@@ -8,6 +8,8 @@ using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Core.Semantic.Security;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
@@ -23,7 +25,7 @@ public interface IProviderPlanCacheLifecycle
     void InvalidateProviderPlanCache();
 }
 
-public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
+public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, IFoundgineResultHandles
 {
     private readonly SemanticModel _model;
     private readonly SemanticContractSnapshot _contract;
@@ -47,7 +49,18 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
         Func<SemanticAuthorizationEvidence, CancellationToken, ValueTask<ExecutionAuthorizationAuthorityState?>>?
         _executionAuthorizationAuthorityResolver;
 
-    private readonly string _cacheNamespace = Guid.NewGuid().ToString("N");
+    private readonly string _cacheNamespace;
+
+    private readonly IResultCache? _resultCache;
+    private readonly TimeSpan _resultCacheTtl = TimeSpan.FromSeconds(30);
+    private readonly int _resultCacheMaxRows = 1000;
+
+    // Process-local secret: handles are HMACs over authority partition + exact plan, so they are unguessable
+    // and reveal nothing about schema or filter values.
+    private readonly byte[] _handleSecret;
+
+    private const string HandlePrefix = "fgr1.";
+    private const string HandleDenied = "The result handle is invalid or has expired.";
 
     internal FoundgineEngine(
         FoundgineOptions options,
@@ -79,6 +92,15 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
                                              new SemanticExecutionAuthorizationRevalidator();
         _executionAuthorizationAuthorityResolver = options.ExecutionAuthorizationAuthorityResolver;
         _securityResourceLimits.Validate();
+        _resultCache = options.ResultCache;
+        _resultCacheTtl = options.ResultCacheTtl;
+        _resultCacheMaxRows = options.ResultCacheMaxRows;
+        if (options.ResultCacheNamespace is not null && string.IsNullOrWhiteSpace(options.ResultCacheNamespace))
+            throw new ArgumentException("ResultCacheNamespace must not be blank.", nameof(options));
+        _cacheNamespace = options.ResultCacheNamespace ?? Guid.NewGuid().ToString("N");
+        _handleSecret = options.ResultCacheHandleSecret?.ToArray() ?? RandomNumberGenerator.GetBytes(32);
+        if (_handleSecret.Length < 32)
+            throw new ArgumentException("ResultCacheHandleSecret must contain at least 32 random bytes.", nameof(options));
     }
 
     /// <summary>
@@ -124,6 +146,8 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
         _compiler = compiler ?? throw new ArgumentNullException(nameof(compiler));
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _planCache = planCache ?? new MemoryProviderPlanCache();
+        _cacheNamespace = Guid.NewGuid().ToString("N");
+        _handleSecret = RandomNumberGenerator.GetBytes(32);
         _versions = SemanticVersionSet.For(_model);
         _securityContract = SemanticCapabilityContractDiscovery.Describe(_model, _authorizationPolicy);
         SecurityInvariantContractValidator.EnsureContractValid(_securityContract);
@@ -288,7 +312,38 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
     public Task<ExecutionResult> ExecuteAsync(
         SemanticRequest request,
         ExecutionContext? context = null,
+        CancellationToken cancellationToken = default) =>
+        ExecuteCoreAsync(request, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ExecutionResult> ExecuteByHandleAsync(
+        string handle,
+        SecurityExecutionContext? security,
+        ExecutionContext? context = null,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(handle);
+        if (_resultCache is null)
+            throw new NotSupportedException("Result handles require FoundgineOptions.ResultCache to be configured.");
+
+        // Authenticate first so an unauthenticated caller learns nothing about which handles exist.
+        AuthenticateBeforeDiscovery(security);
+
+        if (!_resultCache.TryGetHandle(handle, out var stored) ||
+            !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(stored.Partition),
+                Encoding.UTF8.GetBytes(AuthorityPartitionOf(security))))
+            throw new UnauthorizedAccessException(HandleDenied);
+
+        // The stored request never carries a warrant. The caller's freshly verified context is attached and the
+        // full pipeline re-authorizes it exactly like a first-time read.
+        return ExecuteCoreAsync(stored.Request with { Security = security }, context, cancellationToken);
+    }
+
+    private Task<ExecutionResult> ExecuteCoreAsync(
+        SemanticRequest request,
+        ExecutionContext? context,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         SecurityResourceLimitValidator.Validate(request, _securityResourceLimits);
@@ -318,7 +373,8 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
             executionContext,
             executionIr,
             cancellationToken,
-            authorizationEvidence: authorization.Evidence);
+            authorizationEvidence: authorization.Evidence,
+            allowResultCache: true);
     }
 
     private string BuildProviderPlanCacheKey(
@@ -503,7 +559,8 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
         ExecutionIR executionIr,
         CancellationToken cancellationToken,
         PlanApproval? approval = null,
-        SemanticAuthorizationEvidence? authorizationEvidence = null)
+        SemanticAuthorizationEvidence? authorizationEvidence = null,
+        bool allowResultCache = false)
     {
         SecurityInvariantExecutionGate.EnsureExecutable(providerPlan, executionIr);
 
@@ -535,6 +592,28 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
             // One validation both enforces revocation (and throws when no store is configured) and captures the snapshot.
             revocationSnapshot = ValidateWarrantRevocation(security, startedAt);
         }
+
+        // Result cache: consulted only here, after authentication, warrant trust and revocation, resolution,
+        // authorization, execution-time revalidation and plan-cache lookup have all passed for this caller.
+        string? resultKey = null;
+        string? handle = null;
+        long observedGeneration = 0;
+        if (allowResultCache && _resultCache is not null)
+        {
+            var partition = AuthorityPartitionOf(request.Security);
+            resultKey = TryBuildResultKey(partition, binding.AuthorizationFingerprint, plan, context);
+            if (resultKey is not null)
+            {
+                handle = EnsureHandle(request, partition, plan, binding.AuthorizationFingerprint);
+                if (_resultCache.TryGetResult(resultKey, out var hit))
+                    return hit.Result with
+                    {
+                        Cache = new ResultCacheInfo(handle, true, hit.CachedAt, HandleExpiry())
+                    };
+                observedGeneration = _resultCache.Generation;
+            }
+        }
+
         using var deadlineCts = context.CreateDeadlineCancellationSource(cancellationToken);
         var result = await _provider.ExecuteAsync(providerPlan, context, deadlineCts.Token);
         context.EnsureWithinDeadline();
@@ -547,7 +626,7 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
         }
         var completedAt = DateTimeOffset.UtcNow;
         if (result.Evidence is null)
-            return result;
+            return StoreResult(result, resultKey, handle, observedGeneration);
 
         var intentFingerprint = ExecutionEvidenceFactory.Hash(
             $"intent-v{_versions.IntentVersion}|{JsonSerializer.Serialize(request)}");
@@ -580,11 +659,78 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle
             approval?.ApprovedBy,
             approval?.ApprovedAt);
 
-        return result with
+        return StoreResult(
+            result with { Evidence = evidence, Receipt = receipt },
+            resultKey, handle, observedGeneration);
+    }
+
+    private ExecutionResult StoreResult(ExecutionResult result, string? resultKey, string? handle, long observedGeneration)
+    {
+        if (resultKey is null || handle is null || _resultCache is null ||
+            result.Rows.Count > _resultCacheMaxRows)
+            return result;
+
+        _resultCache.TrySetResult(resultKey, result, _resultCacheTtl, observedGeneration);
+        return result with { Cache = new ResultCacheInfo(handle, false, null, HandleExpiry()) };
+    }
+
+    private DateTimeOffset HandleExpiry() => DateTimeOffset.UtcNow + _resultCacheTtl;
+
+    /// <summary>Digest of who is asking: subject, audience, tenant, resource scope. Never the single-use warrant itself.</summary>
+    private static string AuthorityPartitionOf(SecurityExecutionContext? security) =>
+        security is null
+            ? "anonymous"
+            : HashParts("authority", security.Subject, security.Audience, security.Tenant ?? "-",
+                security.ResourceScope ?? "-");
+
+    private string? TryBuildResultKey(
+        string partition, string authorizationFingerprint, SemanticPlan plan, ExecutionContext context)
+    {
+        // Runtime context values can drive authorization predicates, so they are part of the key. A value that
+        // cannot be serialized makes the request uncacheable rather than risking a shared key.
+        string contextDigest;
+        try
         {
-            Evidence = evidence,
-            Receipt = receipt
-        };
+            var builder = new StringBuilder();
+            foreach (var pair in context.EffectiveValues.OrderBy(p => p.Key, StringComparer.Ordinal))
+                builder.Append(pair.Key.Length).Append(':').Append(pair.Key).Append('=')
+                    .Append(JsonSerializer.Serialize(pair.Value)).Append(';');
+            contextDigest = builder.ToString();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+
+        return HashParts("result", _cacheNamespace, partition, authorizationFingerprint,
+            SemanticPlanFingerprint.Create(plan), contextDigest);
+    }
+
+    private string EnsureHandle(SemanticRequest request, string partition, SemanticPlan plan, string authorizationFingerprint)
+    {
+        var mac = HMACSHA256.HashData(
+            _handleSecret,
+            Encoding.UTF8.GetBytes(HashParts(partition, authorizationFingerprint, SemanticPlanFingerprint.Create(plan))));
+        var token = HandlePrefix + Base64UrlEncode(mac.AsSpan(0, 16));
+
+        if (!_resultCache!.TryGetHandle(token, out _))
+            _resultCache.SetHandle(
+                token,
+                new ResultHandle(request with { Security = null }, partition, DateTimeOffset.MinValue),
+                _resultCacheTtl);
+        return token;
+    }
+
+    private static string Base64UrlEncode(ReadOnlySpan<byte> bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>Length-prefixed SHA-256 so field boundaries cannot be forged by field content.</summary>
+    private static string HashParts(params string[] parts)
+    {
+        var builder = new StringBuilder();
+        foreach (var part in parts)
+            builder.Append(part.Length).Append(':').Append(part).Append('|');
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
     }
 
     private static IEnumerable<SemanticPlanNode> EnumerateNodes(SemanticPlanNode node)
