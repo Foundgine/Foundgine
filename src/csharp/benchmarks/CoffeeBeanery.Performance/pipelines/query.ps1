@@ -31,6 +31,9 @@ $HcContainer = "${ProjectName}-hotchocolate"
 $FgColdContainer = "${ProjectName}-foundgine-cold"
 $FgWarmContainer = "${ProjectName}-foundgine-warm"
 
+# Opt-in repeated-query cache workload: BENCHMARK_OPERATIONS=QueryRepeatedPool (see README "Repeated-query cache workload").
+# Hot Chocolate has no 'where' filter, so pool-only runs measure Foundgine cold vs warm only and write to separate report folders.
+$PoolOnly = ($env:BENCHMARK_OPERATIONS -eq "QueryRepeatedPool")
 $ReportRoot = Join-Path $BenchmarkRoot "reports/query"
 New-Item -ItemType Directory -Force -Path $ReportRoot | Out-Null
 
@@ -271,19 +274,21 @@ try {
 
     # Exactly one API and one freshly-created PostgreSQL volume are alive
     # during each measurement.
-    Reset-Database
-    Start-Api $HcContainer $HcImage 4300
-    try {
-        Run-LoadTest "Hot Chocolate + EF Core" "http://localhost:4300/graphql" "hotchocolate"
-    }
-    finally {
-        Stop-Api $HcContainer
+    if (-not $PoolOnly) {
+        Reset-Database
+        Start-Api $HcContainer $HcImage 4300
+        try {
+            Run-LoadTest "Hot Chocolate + EF Core" "http://localhost:4300/graphql" "hotchocolate"
+        }
+        finally {
+            Stop-Api $HcContainer
+        }
     }
 
     Reset-Database
     Start-Api $FgColdContainer $FgImage 4301
     try {
-        Run-LoadTest "Foundgine - no cache" "http://localhost:4301/graphql/cold" "foundgine-cold"
+        Run-LoadTest "Foundgine - no cache" "http://localhost:4301/graphql/cold" $(if ($PoolOnly) { "foundgine-cold-pool" } else { "foundgine-cold" })
     }
     finally {
         Stop-Api $FgColdContainer
@@ -292,7 +297,7 @@ try {
     Reset-Database
     Start-Api $FgWarmContainer $FgImage 4302
     try {
-        Run-LoadTest "Foundgine - provider-plan cache" "http://localhost:4302/graphql/warm" "foundgine-warm"
+        Run-LoadTest "Foundgine - provider-plan cache" "http://localhost:4302/graphql/warm" $(if ($PoolOnly) { "foundgine-warm-pool" } else { "foundgine-warm" })
     }
     finally {
         Stop-Api $FgWarmContainer

@@ -137,9 +137,17 @@ var graphQl = app.MapPost("/graphql/{mode}", async (
             : NoOpProviderPlanCache.Instance;
 
         var cacheKey = SemanticPlanFingerprint.CreateShapeKey(planQuery);
+        CacheStats.RecordRequest();
         var providerPlanQuery = cache.GetOrAdd(
             cacheKey,
-            () => compiler.Compile(planQuery));
+            () =>
+            {
+                // The factory only runs on a miss (single-flight: concurrent requests for the same uncached
+                // plan share one compile), so this is the true provider-compile count. In cold mode the
+                // no-op cache always invokes it, so every request is a miss.
+                CacheStats.RecordMiss();
+                return compiler.Compile(planQuery);
+            });
 
         var executionContext = BuildExecutionContext(planQuery);
         var execution = await new SqlExecutionProvider(connection)
@@ -176,6 +184,18 @@ var graphQl = app.MapPost("/graphql/{mode}", async (
 if (authEnabled) graphQl.RequireAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+// Provider-plan cache statistics for the repeated-query benchmark. Not behind authorization (like /health):
+// it exposes only counters. clearCache=true swaps in an empty warm cache so each measurement can start from the
+// same state; it affects the warm arm only (cold mode never reads the cache).
+app.MapGet("/stats", () => Results.Json(CacheStats.Snapshot()));
+app.MapPost("/stats/reset", (bool? clearCache) =>
+{
+    CacheStats.Reset();
+    if (clearCache == true)
+        warmQueryCache = new MemoryProviderPlanCache();
+    return Results.Ok(new { reset = true, cacheCleared = clearCache == true });
+});
 app.MapGet("/health/ready", async (CancellationToken cancellationToken) =>
 {
     try
@@ -217,6 +237,35 @@ static async Task SetSearchPathAsync(NpgsqlConnection connection, CancellationTo
     await using var command = connection.CreateCommand();
     command.CommandText = "SET search_path TO \"Banking\", \"Lending\", \"Accounting\";";
     await command.ExecuteNonQueryAsync(cancellationToken);
+}
+
+internal static class CacheStats
+{
+    private static long _requests;
+    private static long _misses;
+
+    internal static void RecordRequest() => Interlocked.Increment(ref _requests);
+    internal static void RecordMiss() => Interlocked.Increment(ref _misses);
+
+    internal static void Reset()
+    {
+        Interlocked.Exchange(ref _requests, 0);
+        Interlocked.Exchange(ref _misses, 0);
+    }
+
+    internal static object Snapshot()
+    {
+        var requests = Interlocked.Read(ref _requests);
+        var misses = Interlocked.Read(ref _misses);
+        var hits = Math.Max(0, requests - misses);
+        return new
+        {
+            requests,
+            misses,
+            hits,
+            hitRate = requests == 0 ? 0.0 : (double)hits / requests
+        };
+    }
 }
 
 internal sealed record GraphQLRequest(
