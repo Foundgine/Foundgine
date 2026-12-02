@@ -12,3 +12,10 @@ public interface IRedisScriptBackend
 {
     IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args);
 }
+
+/// <summary>A backend that can run a script without blocking the calling thread.</summary>
+public interface IAsyncRedisScriptBackend : IRedisScriptBackend
+{
+    Task<IReadOnlyList<string>> EvalAsync(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args,
+        CancellationToken cancellationToken = default);
+}

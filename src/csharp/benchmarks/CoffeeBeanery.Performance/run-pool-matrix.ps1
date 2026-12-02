@@ -5,11 +5,12 @@
 .EXAMPLE
   .\run-pool-matrix.ps1                      # full matrix: sizes 1,50,500,5000 x skew 0,1.0 x 3 repeats
   .\run-pool-matrix.ps1 -Quick               # 1 repeat, sizes 1 and 500 only
-  .\run-pool-matrix.ps1 -Sizes 100,1000 -Skews 1.0 -Repeats 5 -SkipBuild
+  .\run-pool-matrix.ps1 -Sizes 100,1000 -BatchSizes 1,10,50,100,500,1000 -Skews 1.0 -Repeats 5 -SkipBuild
 #>
 [CmdletBinding()]
 param(
     [int[]]$Sizes = @(1, 50, 500, 5000),
+    [int[]]$BatchSizes = @(1, 10, 50),
     [string[]]$Skews = @("0", "1.0"),
     [int]$Repeats = 3,
     [int]$Seed = 20261202,
@@ -28,7 +29,7 @@ Set-Location $PSScriptRoot
 $out = Join-Path $PSScriptRoot ("reports/pool-matrix/" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-$poolVars = "BENCHMARK_OPERATIONS", "BENCHMARK_POOL_SIZE", "BENCHMARK_POOL_ZIPF_S", "BENCHMARK_POOL_SEED", "BENCHMARK_POOL_CUSTOMERS"
+$poolVars = "BENCHMARK_OPERATIONS", "BENCHMARK_POOL_SIZE", "BENCHMARK_POOL_ZIPF_S", "BENCHMARK_POOL_SEED", "BENCHMARK_POOL_CUSTOMERS", "BENCHMARK_BATCH_SIZES"
 $saved = @{}
 foreach ($v in $poolVars) { $saved[$v] = [Environment]::GetEnvironmentVariable($v) }
 
@@ -53,6 +54,8 @@ try {
     $env:BENCHMARK_OPERATIONS     = "QueryRepeatedPool"
     $env:BENCHMARK_POOL_SEED      = "$Seed"
     $env:BENCHMARK_POOL_CUSTOMERS = "$Customers"
+    $env:BENCHMARK_BATCH_SIZES = ($BatchSizes -join ",")
+    Write-Host "Batch sizes: $($env:BENCHMARK_BATCH_SIZES)" -ForegroundColor Yellow
 
     $total = $Repeats * $Sizes.Count * $Skews.Count
     $n = 0
@@ -91,7 +94,7 @@ try {
             foreach ($r in Import-Csv $csv.FullName) {
                 [pscustomobject]@{
                     Size = [int]$Matches[2]; Skew = $Matches[3]; Target = $r.target
-                    C = [int]$r.concurrency; RPS = [double]$r.requests_per_second
+                    C = [int]$r.concurrency; Batch = [int]$r.batch_size; RPS = [double]$r.requests_per_second
                     P50 = [double]$r.p50_ms; P95 = [double]$r.p95_ms; P99 = [double]$r.p99_ms
                     Hit = if ($r.cache_hit_rate -ne "") { [double]$r.cache_hit_rate } else { $null }
                     Errors = [int]$r.errors
@@ -100,10 +103,10 @@ try {
         }
     }
 
-    $summary = $rows | Group-Object Size, Skew, Target, C | ForEach-Object {
+    $summary = $rows | Group-Object Size, Skew, Target, C, Batch | ForEach-Object {
         $g = $_.Group
         [pscustomobject]@{
-            Pool = $g[0].Size; Zipf = $g[0].Skew; Target = $g[0].Target; C = $g[0].C
+            Pool = $g[0].Size; Zipf = $g[0].Skew; Target = $g[0].Target; C = $g[0].C; Batch = $g[0].Batch
             Runs = $g.Count
             RPS = [math]::Round((Get-Median ($g.RPS)), 1)
             P50ms = [math]::Round((Get-Median ($g.P50)), 2)
@@ -112,7 +115,7 @@ try {
             HitPct = if ($g.Hit | Where-Object { $null -ne $_ }) { [math]::Round((Get-Median ([double[]]($g.Hit | Where-Object { $null -ne $_ }))), 1) } else { $null }
             Errors = ($g | Measure-Object Errors -Sum).Sum
         }
-    } | Sort-Object Pool, Zipf, C, Target
+    } | Sort-Object Pool, Zipf, C, Batch, Target
 
     $summaryPath = Join-Path $out "summary.csv"
     $summary | Export-Csv $summaryPath -NoTypeInformation
@@ -125,5 +128,11 @@ try {
     }
 }
 finally {
-    foreach ($v in $poolVars) { [Environment]::SetEnvironmentVariable($v, $saved[$v]) }
+    foreach ($v in $poolVars) {
+        if ($null -eq $saved[$v]) {
+            Remove-Item "Env:$v" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($v, $saved[$v])
+        }
+    }
 }

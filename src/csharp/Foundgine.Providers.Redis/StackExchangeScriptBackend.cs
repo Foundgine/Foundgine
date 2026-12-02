@@ -13,7 +13,7 @@ namespace Foundgine.Providers.Redis;
 /// Scripts are invoked by SHA1 (EVALSHA) so the script text is not re-sent on every call. If the server does not have the
 /// script cached (first use, restart, SCRIPT FLUSH, failover), the call falls back to EVAL, which also caches it.
 /// </remarks>
-public sealed class StackExchangeScriptBackend : IRedisScriptBackend
+public sealed class StackExchangeScriptBackend : IAsyncRedisScriptBackend
 {
     private static readonly ConcurrentDictionary<string, byte[]> ScriptHashes = new(StringComparer.Ordinal);
 
@@ -24,6 +24,30 @@ public sealed class StackExchangeScriptBackend : IRedisScriptBackend
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _database = database;
+    }
+
+    public async Task<IReadOnlyList<string>> EvalAsync(string script, IReadOnlyList<string> keys,
+        IReadOnlyList<string> args, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var database = _connection.GetDatabase(_database);
+        var redisKeys = keys.Select(k => (RedisKey)k).ToArray();
+        var redisArgs = args.Select(a => (RedisValue)a).ToArray();
+        var hash = ScriptHashes.GetOrAdd(script, static s => SHA1.HashData(Encoding.UTF8.GetBytes(s)));
+
+        RedisResult result;
+        try
+        {
+            result = await database.ScriptEvaluateAsync(hash, redisKeys, redisArgs)
+                .WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (RedisServerException ex) when (ex.Message.StartsWith("NOSCRIPT", StringComparison.OrdinalIgnoreCase))
+        {
+            result = await database.ScriptEvaluateAsync(script, redisKeys, redisArgs)
+                .WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return ToStrings(result);
     }
 
     public IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args)
@@ -43,6 +67,11 @@ public sealed class StackExchangeScriptBackend : IRedisScriptBackend
             result = database.ScriptEvaluate(script, redisKeys, redisArgs);
         }
 
+        return ToStrings(result);
+    }
+
+    private static IReadOnlyList<string> ToStrings(RedisResult result)
+    {
         var items = (RedisResult[]?)result ?? Array.Empty<RedisResult>();
         return items.Select(i => (string?)i ?? string.Empty).ToArray();
     }

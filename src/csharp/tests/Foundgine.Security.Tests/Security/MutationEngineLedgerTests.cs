@@ -44,7 +44,8 @@ public sealed class MutationEngineLedgerTests
     }
 
     private static FoundgineMutationEngine Engine(
-        FakeProvider provider, IMutationExecutionLedger? ledger, IAuditLog? audit = null)
+        FakeProvider provider, IMutationExecutionLedger? ledger, IAuditLog? audit = null,
+        IResultCacheInvalidator? invalidator = null)
     {
         var columns = new Dictionary<FieldId, ColumnId?>
         {
@@ -55,7 +56,7 @@ public sealed class MutationEngineLedgerTests
             Customer, "Customer", columns.Values.Select(x => x!.Value).ToHashSet(), columns, new ColumnId(11));
         return new FoundgineMutationEngine(
             new FakeSchema(entity), new AllowAllSemanticAuthorizationPolicy(), provider, Model,
-            auditLog: audit, ledger: ledger);
+            auditLog: audit, ledger: ledger, resultCacheInvalidator: invalidator);
     }
 
     [Fact]
@@ -103,6 +104,39 @@ public sealed class MutationEngineLedgerTests
 
         Assert.Equal(2, provider.Calls);
         Assert.Null(engine.Recovery);
+    }
+
+    [Fact]
+    public async Task Committed_mutation_invalidates_the_result_cache_before_returning()
+    {
+        var invalidator = new CountingInvalidator();
+        var engine = Engine(new FakeProvider(), null, invalidator: invalidator);
+
+        await engine.ExecuteAsync(Request("a"), Context());
+
+        Assert.Equal(1, invalidator.Calls);
+    }
+
+    [Fact]
+    public async Task Failed_dispatch_still_invalidates_the_result_cache()
+    {
+        var invalidator = new CountingInvalidator();
+        var provider = new FakeProvider { Fail = () => new InvalidOperationException("provider down") };
+        var engine = Engine(provider, null, invalidator: invalidator);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => engine.ExecuteAsync(Request("a"), Context()));
+
+        Assert.Equal(1, invalidator.Calls);
+    }
+
+    [Fact]
+    public async Task Mutation_without_an_invalidator_still_succeeds()
+    {
+        var engine = Engine(new FakeProvider(), null);
+
+        var result = await engine.ExecuteAsync(Request("a"), Context());
+
+        Assert.Equal(1, result.Result.TotalAffectedRows);
     }
 
     [Fact]
@@ -253,6 +287,13 @@ public sealed class MutationEngineLedgerTests
 
         public MutationSecurityConformanceResult Evaluate(ExecutionMutationIR ir) =>
             new(GetType().FullName!, ir.RequiredSecurityInvariants, []);
+    }
+
+    private sealed class CountingInvalidator : IResultCacheInvalidator
+    {
+        private int _calls;
+        public int Calls => Volatile.Read(ref _calls);
+        public void InvalidateAll() => Interlocked.Increment(ref _calls);
     }
 
     private sealed class SuccessFailingAuditLog : IAuditLog

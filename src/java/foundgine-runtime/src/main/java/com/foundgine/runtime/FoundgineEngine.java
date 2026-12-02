@@ -1,5 +1,7 @@
 package com.foundgine.runtime;
 
+import com.foundgine.runtime.execution.IResultCache;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionAuthorizationAuthorityState;
@@ -14,6 +16,7 @@ import com.foundgine.core.execution.ExecutionReceiptFactory;
 import com.foundgine.core.execution.ExecutionResult;
 import com.foundgine.core.execution.IExecutionAuthorizationRevalidator;
 import com.foundgine.core.execution.IExecutionProvider;
+import com.foundgine.core.execution.ResultCacheInfo;
 import com.foundgine.core.execution.IProviderPlanCache;
 import com.foundgine.core.execution.IProviderPlanCompiler;
 import com.foundgine.core.execution.MemoryProviderPlanCache;
@@ -72,6 +75,13 @@ import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
 
 import java.time.Instant;
+import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.util.Base64;
+import java.util.TreeMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -111,9 +121,11 @@ import java.util.function.BiFunction;
  *       across languages.
  * </ul>
  */
-public final class FoundgineEngine implements IFoundgine {
+public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandles {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper CANONICAL_MAPPER = new ObjectMapper()
+            .enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
 
     private final SemanticModel model;
     private final SemanticContractSnapshot contract;
@@ -138,7 +150,13 @@ public final class FoundgineEngine implements IFoundgine {
                     CancellationToken,
                     ExecutionAuthorizationAuthorityState>
             executionAuthorizationAuthorityResolver;
-    private final String cacheNamespace = UUID.randomUUID().toString().replace("-", "");
+    private final String cacheNamespace;
+    private final IResultCache resultCache;
+    private final Duration resultCacheTtl;
+    private final int resultCacheMaxRows;
+    private final byte[] handleSecret;
+    private static final String HANDLE_PREFIX = "fgr1.";
+    private static final String HANDLE_DENIED = "The result handle is invalid or has expired.";
 
     FoundgineEngine(
             FoundgineOptions options,
@@ -158,8 +176,18 @@ public final class FoundgineEngine implements IFoundgine {
         this.planOptimizer = new SemanticPlanOptimizer();
         this.compiler = Objects.requireNonNull(compiler, "compiler");
         this.provider = Objects.requireNonNull(provider, "provider");
-        this.planCache =
-                options.planCache() != null ? options.planCache() : new MemoryProviderPlanCache();
+        this.planCache = options.planCache() != null ? options.planCache() : new MemoryProviderPlanCache();
+        this.resultCache = options.resultCache();
+        this.resultCacheTtl = options.resultCacheTtl();
+        this.resultCacheMaxRows = options.resultCacheMaxRows();
+        this.cacheNamespace = options.resultCacheNamespace() != null
+                ? options.resultCacheNamespace()
+                : UUID.randomUUID().toString().replace("-", "");
+        byte[] configuredHandleSecret = options.resultCacheHandleSecret();
+        this.handleSecret = configuredHandleSecret != null ? configuredHandleSecret : new byte[32];
+        if (configuredHandleSecret == null) new java.security.SecureRandom().nextBytes(this.handleSecret);
+        if (this.handleSecret.length < 32)
+            throw new IllegalArgumentException("resultCacheHandleSecret must contain at least 32 random bytes");
         this.versions = SemanticVersionSet.forModel(this.model);
         this.securityContract =
                 SemanticCapabilityContractDiscovery.describe(this.model, this.authorizationPolicy);
@@ -221,6 +249,12 @@ public final class FoundgineEngine implements IFoundgine {
         this.compiler = Objects.requireNonNull(compiler, "compiler");
         this.provider = Objects.requireNonNull(provider, "provider");
         this.planCache = planCache != null ? planCache : new MemoryProviderPlanCache();
+        this.cacheNamespace = UUID.randomUUID().toString().replace("-", "");
+        this.handleSecret = new byte[32];
+        new java.security.SecureRandom().nextBytes(this.handleSecret);
+        this.resultCache = null;
+        this.resultCacheTtl = Duration.ofSeconds(30);
+        this.resultCacheMaxRows = 1000;
         this.versions = SemanticVersionSet.forModel(this.model);
         this.securityContract =
                 SemanticCapabilityContractDiscovery.describe(this.model, this.authorizationPolicy);
@@ -294,6 +328,56 @@ public final class FoundgineEngine implements IFoundgine {
     @Override
     public SemanticVersionSet describeVersionSet() {
         return versions;
+    }
+
+    @Override
+    public CompletionStage<ExecutionResult> executeByHandleAsync(String handle, SecurityExecutionContext security,
+            ExecutionContext context, CancellationToken cancellationToken) {
+        if (handle == null || handle.isBlank()) throw new IllegalArgumentException("handle must not be blank");
+        if (resultCache == null) throw new UnsupportedOperationException("Result handles require FoundgineOptions.resultCache() to be configured.");
+        authenticateBeforeDiscovery(security);
+        var stored = resultCache.tryGetHandle(handle);
+        if (stored == null || !constantTimeEquals(stored.partition(), authorityPartition(security)))
+            throw new SecurityException(HANDLE_DENIED);
+        SemanticRequest saved = stored.request();
+        SemanticRequest replay = new SemanticRequest(saved.root(), saved.selections(), saved.options(), security);
+        return executeAsync(replay, context, cancellationToken);
+    }
+
+    private static boolean constantTimeEquals(String left, String right) {
+        return java.security.MessageDigest.isEqual(left.getBytes(StandardCharsets.UTF_8), right.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String authorityPartition(SecurityExecutionContext security) {
+        if (security == null) return "anonymous";
+        return hashParts("authority", security.subject(), security.audience(),
+                security.tenant() == null ? "-" : security.tenant(),
+                security.resourceScope() == null ? "-" : security.resourceScope());
+    }
+
+    private String ensureHandle(SemanticRequest request, String partition, SemanticPlan plan, String authorizationFingerprint) {
+        byte[] mac = hmac(hashParts(partition, authorizationFingerprint, SemanticPlanFingerprint.create(plan)));
+        byte[] truncated = java.util.Arrays.copyOf(mac, 16);
+        String token = HANDLE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(truncated);
+        if (resultCache.tryGetHandle(token) == null) {
+            SemanticRequest withoutSecurity = new SemanticRequest(request.root(), request.selections(), request.options(), null);
+            resultCache.setHandle(token, new IResultCache.ResultHandle(withoutSecurity, partition, Instant.EPOCH), resultCacheTtl);
+        }
+        return token;
+    }
+
+    private byte[] hmac(String value) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(handleSecret, "HmacSHA256"));
+            return mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException e) { throw new IllegalStateException("Unable to create result handle.", e); }
+    }
+
+    private static String hashParts(String... parts) {
+        StringBuilder value = new StringBuilder();
+        for (String part : parts) value.append(part.length()).append(':').append(part).append('|');
+        return ExecutionEvidenceFactory.hash(value.toString());
     }
 
     @Override
@@ -715,6 +799,23 @@ public final class FoundgineEngine implements IFoundgine {
             revocationSnapshot = validateWarrantRevocation(request.security(), startedAt);
         }
         final SecurityWarrantRevocationSnapshot dispatchRevocationSnapshot = revocationSnapshot;
+        String resultKey = null;
+        String resultHandle = null;
+        long observedGeneration = 0;
+        if (approval == null && resultCache != null) {
+            String partition = authorityPartition(request.security());
+            resultKey = tryBuildResultKey(partition, binding.authorizationFingerprint(), plan, context);
+            if (resultKey != null) {
+                resultHandle = ensureHandle(request, partition, plan, binding.authorizationFingerprint());
+                var hit = resultCache.tryGetResult(resultKey);
+                if (hit != null) return java.util.concurrent.CompletableFuture.completedFuture(
+                        withCacheInfo(hit.result(), new ResultCacheInfo(resultHandle, true, hit.cachedAt(), Instant.now().plus(resultCacheTtl))));
+                observedGeneration = resultCache.generation();
+            }
+        }
+        final String cacheKeyForResult = resultKey;
+        final String handleForResult = resultHandle;
+        final long generationForResult = observedGeneration;
         var deadlineCts = context.createDeadlineCancellationSource(cancellationToken);
         return provider.executeAsync(providerPlan, context, deadlineCts.token())
                 .whenComplete((ignored, error) -> {
@@ -744,7 +845,7 @@ public final class FoundgineEngine implements IFoundgine {
                                         request.security() == null ? null : request.security().tenant(),
                                         ExecutionEvidenceFactory.hash("completed-without-provider-evidence"),
                                         "Read provider completed without receipt evidence", correlationId(context)));
-                                return result;
+                                return storeResult(result, cacheKeyForResult, handleForResult, generationForResult);
                             }
 
                             String intentFingerprint;
@@ -814,9 +915,28 @@ public final class FoundgineEngine implements IFoundgine {
                                     request.security() == null ? null : request.security().tenant(),
                                     receipt.resultFingerprint(), "Read execution completed; receipt=" + receipt.requestId(),
                                     correlationId));
-                            return new ExecutionResult(
-                                    result.rows(), result.pageInfo(), evidence, receipt);
+                            return storeResult(new ExecutionResult(
+                                    result.rows(), result.pageInfo(), evidence, receipt),
+                                    cacheKeyForResult, handleForResult, generationForResult);
                         });
+    }
+
+    private ExecutionResult storeResult(ExecutionResult result, String key, String handle, long generation) {
+        if (key == null || handle == null || resultCache == null || result.rows().size() > resultCacheMaxRows) return result;
+        resultCache.trySetResult(key, result, resultCacheTtl, generation);
+        return withCacheInfo(result, new ResultCacheInfo(handle, false, null, Instant.now().plus(resultCacheTtl)));
+    }
+
+    private static ExecutionResult withCacheInfo(ExecutionResult result, ResultCacheInfo info) {
+        return new ExecutionResult(result.rows(), result.pageInfo(), result.evidence(), result.receipt(), info);
+    }
+
+    private String tryBuildResultKey(String partition, String authorizationFingerprint, SemanticPlan plan, ExecutionContext context) {
+        try {
+            String contextJson = CANONICAL_MAPPER.writeValueAsString(new TreeMap<>(context.effectiveValues()));
+            return hashParts("result", cacheNamespace, partition, authorizationFingerprint,
+                    SemanticPlanFingerprint.create(plan), contextJson);
+        } catch (Exception unsupportedValue) { return null; }
     }
 
     private static List<SemanticPlanNode> enumerateNodes(SemanticPlanNode node) {

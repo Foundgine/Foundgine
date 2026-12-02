@@ -41,6 +41,19 @@ static class CacheStatsClient
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cts.Token));
             var root = doc.RootElement;
+
+            // Result-cache modes (local / shared) report result hits; prefer them whenever any lookup happened,
+            // otherwise fall back to the provider-plan cache numbers (cold / warm), as before.
+            if (root.TryGetProperty("resultHits", out var resultHits) &&
+                root.TryGetProperty("resultMisses", out var resultMisses) &&
+                resultHits.GetInt64() + resultMisses.GetInt64() > 0)
+            {
+                return new CacheStatsSnapshot(
+                    resultHits.GetInt64() + resultMisses.GetInt64(),
+                    resultMisses.GetInt64(),
+                    root.GetProperty("resultHitRate").GetDouble());
+            }
+
             return new CacheStatsSnapshot(
                 root.GetProperty("requests").GetInt64(),
                 root.GetProperty("misses").GetInt64(),

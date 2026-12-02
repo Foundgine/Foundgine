@@ -29,7 +29,12 @@ sealed class QueryPool
     ];
 
     private readonly string[] _bodies;
+    private readonly string[] _fields;
     private readonly double[] _cdf;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, Lazy<string[]>> _batches = new();
+
+    /// <summary>Distinct batched documents generated per batch size above 1.</summary>
+    public int BatchDocuments { get; init; } = 50;
 
     public int Size => _bodies.Length;
     public int Seed { get; }
@@ -63,12 +68,14 @@ sealed class QueryPool
 
         var take = Math.Min(size, combos.Length);
         _bodies = new string[take];
+        _fields = new string[take];
         for (var i = 0; i < take; i++)
         {
             var (customer, selection) = combos[i];
-            var query =
-                $"query Q {{ customer(first: 1, where: {{ firstName: {{ eq: \"{customerFirstName(customer)}\" }} }}) " +
-                $"{{ {Selections[selection]} }} }}";
+            _fields[i] =
+                $"customer(first: 1, where: {{ firstName: {{ eq: \"{customerFirstName(customer)}\" }} }}) " +
+                $"{{ {Selections[selection]} }}";
+            var query = $"query Q {{ {_fields[i]} }}";
             // Serialized once so JSON cost is not charged per request to either arm.
             _bodies[i] = JsonSerializer.Serialize(new { query });
         }
@@ -93,10 +100,40 @@ sealed class QueryPool
         _cdf[take - 1] = 1.0;
     }
 
-    public string PickBody(Random rng)
+    public string PickBody(Random rng) => _bodies[PickIndex(rng)];
+
+    /// <summary>
+    /// A request body asking for <paramref name="batchSize"/> pool queries as aliased root fields (q1..qN). Batch 1 is
+    /// the single-query body. For larger batches a fixed, seeded set of <see cref="BatchDocuments"/> documents is
+    /// generated once (each field drawn with the pool's skew) and requests pick among them, so that, like a real client,
+    /// the same document is sent repeatedly.
+    /// </summary>
+    public string PickBody(Random rng, int batchSize)
+    {
+        if (batchSize == 1) return PickBody(rng);
+        var documents = _batches.GetOrAdd(batchSize, size => new Lazy<string[]>(() => BuildBatches(size))).Value;
+        return documents[rng.Next(documents.Length)];
+    }
+
+    private int PickIndex(Random rng)
     {
         var index = Array.BinarySearch(_cdf, rng.NextDouble());
-        return _bodies[index < 0 ? ~index : index];
+        return index < 0 ? ~index : index;
+    }
+
+    private string[] BuildBatches(int batchSize)
+    {
+        var rng = new Random(unchecked(Seed * 31 + batchSize));
+        var documents = new string[Math.Max(1, BatchDocuments)];
+        for (var d = 0; d < documents.Length; d++)
+        {
+            var query = new System.Text.StringBuilder("query Batch {");
+            for (var i = 1; i <= batchSize; i++)
+                query.Append(" q").Append(i).Append(": ").Append(_fields[PickIndex(rng)]);
+            documents[d] = JsonSerializer.Serialize(new { query = query.Append(" }").ToString() });
+        }
+
+        return documents;
     }
 
     public string Describe() =>
