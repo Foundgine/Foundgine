@@ -10,6 +10,8 @@ using Foundgine.Core.Semantic.IR;
 using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
 using Foundgine.Providers.Storage.Sql.Mutation.Postgres;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
@@ -19,8 +21,8 @@ var connectionString =
     ?? throw new InvalidOperationException(
         "Connection string 'BankingConnectionString' is not configured.");
 
-var model = CoffeeBeanerySemanticModel.Build();
-var metadata = CoffeeBeaneryMetadata.Build();
+var metadata = new CoffeeBeaneryModel().Build();
+var model = metadata.Discover();
 var policy = new AllowAllSemanticAuthorizationPolicy();
 var contract = model.Freeze().CreateSnapshot();
 var resolver = new SemanticRequestResolver(contract);
@@ -34,9 +36,37 @@ var mutationPlanner = new MutationPlanner(metadata);
 var mutationAuthorizer = new MutationAuthorizer(metadata, policy);
 var mutationMaterializer = new MutationResultMaterializer(model);
 
-var app = builder.Build();
+// Keycloak bearer validation, identical to the Hot Chocolate arm: the same issuer and audience of the SAME Keycloak instance
+// (compose/keycloak.yml, realm coffeebeanery). Unset Keycloak:Authority keeps the host anonymous, as before. Both arms do the
+// same per-request token work (signature, expiry, issuer, audience); authorization stays the allow-all policy above.
+var keycloakAuthority = builder.Configuration["Keycloak:Authority"];
+var authEnabled = !string.IsNullOrWhiteSpace(keycloakAuthority);
+if (authEnabled)
+{
+    var keycloakAudience = builder.Configuration["Keycloak:Audience"] ?? "coffeebeanery-api";
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+    {
+        o.Authority = keycloakAuthority;
+        o.RequireHttpsMetadata = builder.Configuration.GetValue("Keycloak:RequireHttpsMetadata", true);
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true, ValidIssuer = keycloakAuthority,
+            ValidateAudience = true, ValidAudience = keycloakAudience,
+            ValidateLifetime = true, ValidateIssuerSigningKey = true,
+            NameClaimType = "preferred_username"
+        };
+    });
+    builder.Services.AddAuthorization();
+}
 
-app.MapPost("/graphql/{mode}", async (
+var app = builder.Build();
+if (authEnabled)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+}
+
+var graphQl = app.MapPost("/graphql/{mode}", async (
     string mode,
     GraphQLRequest request,
     CancellationToken cancellationToken) =>
@@ -143,6 +173,7 @@ app.MapPost("/graphql/{mode}", async (
             statusCode: 400);
     }
 });
+if (authEnabled) graphQl.RequireAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/health/ready", async (CancellationToken cancellationToken) =>

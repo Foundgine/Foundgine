@@ -87,11 +87,14 @@ var targets = new[]
     new Target(targetName, targetUrl)
 };
 
-using var client = new HttpClient
-{
-    // Request cancellation is controlled explicitly below.
-    Timeout = Timeout.InfiniteTimeSpan
-};
+// When BENCHMARK_KEYCLOAK_TOKEN_URL is set, every request carries a bearer token from the Keycloak instance that BOTH API arms
+// validate against (see KeycloakTokenHandler). Otherwise the client is anonymous, as before.
+var tokenHandler = KeycloakTokenHandler.FromEnvironment();
+if (tokenHandler is not null) await tokenHandler.PrefetchAsync(CancellationToken.None);
+
+using var client = tokenHandler is null
+    ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }   // request cancellation is controlled explicitly below
+    : new HttpClient(tokenHandler) { Timeout = Timeout.InfiniteTimeSpan };
 
 client.DefaultRequestHeaders.UserAgent.ParseAdd(
     "Foundgine-CoffeeBeanery-Benchmark/3.0");
