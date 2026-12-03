@@ -38,19 +38,19 @@ Coordinates semantic requests, authorization, plans, execution lifecycle, contro
 
 ### Providers
 
-Implements physical execution and infrastructure adapters, including the SQL, **EF Core** and **JPA** execution providers (see [ORM providers](orm-providers) and the [Provider catalogue](providers)). Provider capabilities must be declared and validated; provider-specific semantics must not leak into core contracts.
+Implements physical execution and infrastructure adapters, including the SQL, **EF Core** and **JPA** execution providers (see [ORM providers](orm-providers.md) and the [Provider catalogue](providers.md)). Provider capabilities must be declared and validated; provider-specific semantics must not leak into core contracts.
 
 ### Extensions
 
-See [Extensions](extensions) for the single catalogue. Adapts third-party frameworks and services. Extensions should translate to/from Foundgine contracts and delegate the actual semantic and security decisions to the appropriate core/runtime services. Spring Boot and LangChain4j adapter source is included in the Java `foundgine-providers` module; separate module directories exist but are not included in the parent Maven reactor. The C# Microsoft Agent Framework source project and test project are included in `Foundgine.sln`. This audit did not build either integration; source presence is not verification.
+See [Extensions](extensions.md) for the single catalogue. Adapts third-party frameworks and services. Extensions should translate to/from Foundgine contracts and delegate the actual semantic and security decisions to the appropriate core/runtime services. Spring Boot and LangChain4j adapter source is included in the Java `foundgine-providers` module; separate module directories exist but are not included in the parent Maven reactor. The C# Microsoft Agent Framework source project and test project are included in `Foundgine.sln`. This audit did not build either integration; source presence is not verification.
 
 ### Framework integrations
 
-Microsoft Agent Framework (C#), LangChain4j and Spring Boot (Java) are optional adapters included in their respective provider packages; see [Agent and framework integrations](agent-framework-integrations) for scope and verification status.
+Microsoft Agent Framework (C#), LangChain4j and Spring Boot (Java) are optional adapters included in their respective provider packages; see [Agent and framework integrations](agent-framework-integrations.md) for scope and verification status.
 
 ### Client SDKs
 
-`src/typescript/`, `src/python/` and `src/wasm/` are not implementations of the semantic runtime and have no C#/Java feature parity to track. They are transport clients for the MCP endpoint and the Temporal workflow routes that the C# and Java servers expose. See [Client SDKs](client-sdks).
+`src/typescript/`, `src/python/` and `src/wasm/` are not implementations of the semantic runtime and have no C#/Java feature parity to track. They are transport clients for the MCP endpoint and the Temporal workflow routes that the C# and Java servers expose. See [Client SDKs](client-sdks.md).
 
 ### Migrations
 

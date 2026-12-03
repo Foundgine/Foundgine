@@ -54,4 +54,4 @@ How to use this: the set gives no evidence that a shared cache raises throughput
 - Java tests and samples: modules under `src/java`, `src/java/samples`, and `src/java/security`.
 - Existing guides: [Testing](../TESTING.md), [Source coverage](../SOURCE-COVERAGE.md), and the automated workflows in [`.github/workflows/`](https://github.com/Foundgine/Foundgine/blob/main/.github/workflows).
 
-See also: [Insights, evidence and auditing](insights-evidence-auditing), [ORM providers](orm-providers), [Extensions](extensions).
+See also: [Insights, evidence and auditing](insights-evidence-auditing.md), [ORM providers](orm-providers.md), [Extensions](extensions.md).

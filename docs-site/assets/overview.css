@@ -73,3 +73,13 @@ main .ov-part h2 { margin:.15rem 0; font-size:1.75rem; border:0; padding:0; }
 .ov-all { display:flex; justify-content:flex-end; gap:.5rem; margin:1rem 0; }
 .ov-sketch { border-left:4px solid #c98a00; background:rgba(201,138,0,.1); padding:.65rem .85rem; border-radius:6px; font-size:.9rem; }
 @media print { .ov-more[hidden] { display:block !important; content-visibility:visible !important; } .ov-toggle, .ov-all { display:none !important; } }
+
+/* Topic pages: the part heading is the page's h1, and each page ends with previous/next links. */
+main .ov-part h1 { margin:.15rem 0; font-size:1.75rem; border:0; padding:0; }
+.ov-part p a { color:inherit; text-decoration:underline; text-underline-offset:.2em; }
+main .ov-part:first-child { margin-top:0; }
+.ov-pager { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.6rem; margin:3rem 0 1rem; }
+.ov-pager a { display:block; padding:.85rem 1rem; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); text-decoration:none; }
+.ov-pager a:hover { border-color:var(--signal); text-decoration:none; }
+.ov-pager a[rel="next"] { text-align:right; }
+.ov-pager span { display:block; color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }

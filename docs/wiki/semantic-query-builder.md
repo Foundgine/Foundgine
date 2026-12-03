@@ -211,7 +211,7 @@ field handles and the `Eq/Neq/In` operators, as above.
 
 ## Related pages
 
-- [ORM providers (EF Core and JPA)](orm-providers)
+- [ORM providers (EF Core and JPA)](orm-providers.md)
 - [Semantic model and metadata](semantic-model.md)
 - [Planning and execution](planning-execution.md)
 - [Conformance and hardening](conformance-hardening.md)

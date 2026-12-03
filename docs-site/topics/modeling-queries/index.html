@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modeling &amp; queries | Foundgine Technical Overview</title>
+  <meta name="description" content="Foundgine 3.4.4 technical reference for .NET and Java: Fluent Model &amp; Queries, Convention Mapping &amp; Child Rows, Canonical Type System and more." />
+  <meta
+    name="keywords"
+    content="Foundgine, semantic execution boundary, .NET 10, Java 27, Hot Chocolate GraphQL, GraphQL Java, EF Core, JPA, Model Context Protocol, MCP, Temporal, Keycloak, AI agent security, warrant authorization, lexical grounding, AOT, Spring Boot, LangChain4j, Microsoft Agent Framework"
+  />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <link href="https://foundgine.io/topics/modeling-queries/" rel="canonical" />
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="https://foundgine.io/sitemap.xml" />
+  <link rel="alternate" hreflang="en" href="https://foundgine.io/topics/modeling-queries/" />
+  <link rel="alternate" hreflang="x-default" href="https://foundgine.io/topics/modeling-queries/" />
+  <meta name="author" content="Foundgine Contributors" />
+  <meta name="publisher" content="Foundgine" />
+  <meta name="application-name" content="Foundgine" />
+  <meta name="theme-color" content="#2557d6" />
+  <meta name="DC.title" content="Foundgine (v3.4.4) — Modeling &amp; queries: Technical Overview" />
+  <meta name="DC.creator" content="Foundgine" />
+  <meta name="DC.subject" content="Semantic Execution Boundary, .NET 10, Java 27, GraphQL, Model Context Protocol, Warrant Authorization" />
+  <meta name="DC.date" content="2026-11-29" />
+  <meta name="DC.rights" content="Apache-2.0" />
+
+  <!-- AI & Agent Machine-Readable Discovery Links -->
+  <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="Repository llms.txt" />
+  <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="Repository full technical context" />
+  <link rel="sitemap" type="application/xml" href="https://foundgine.io/sitemap.xml" title="Repository sitemap" />
+  <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt — Concise AI Overview" />
+  <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md — Complete Technical Reference" />
+  <link rel="alternate" type="application/json" href="https://raw.githubusercontent.com/Foundgine/Foundgine/main/.well-known/mcp.json" title="MCP Server Manifest" />
+  <link rel="alternate" type="application/json" href="https://raw.githubusercontent.com/Foundgine/Foundgine/main/repo-index.json" title="Repository File Index" />
+  <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Foundgine" />
+  <meta property="og:title" content="Modeling &amp; queries | Foundgine Technical Overview" />
+  <meta property="og:description" content="Foundgine 3.4.4 technical reference for .NET and Java: Fluent Model &amp; Queries, Convention Mapping &amp; Child Rows, Canonical Type System and more." />
+  <meta property="og:url" content="https://foundgine.io/topics/modeling-queries/" />
+  <meta property="og:image" content="https://foundgine.io/assets/og-image.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Modeling &amp; queries | Foundgine Technical Overview" />
+  <meta name="twitter:description" content="Foundgine 3.4.4 technical reference for .NET and Java: Fluent Model &amp; Queries, Convention Mapping &amp; Child Rows, Canonical Type System and more." />
+  <meta name="twitter:image" content="https://foundgine.io/assets/og-image.png" />
+
+  <!-- Structured Data for Search Engines & Knowledge Graphs -->
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/Foundgine/Foundgine#software",
+      "name": "Foundgine",
+      "version": "3.4.4",
+      "description": "Configurable semantic and execution boundary for application capabilities in .NET 10 and Java 27. Separates application meaning, persistence mapping, authorization, lexical grounding, and provider execution from GraphQL, MCP, Temporal, and AI agent consumers.",
+      "codeRepository": "https://github.com/Foundgine/Foundgine",
+      "programmingLanguage": [
+        "C#",
+        "Java",
+        "TypeScript",
+        "Python",
+        "Rust (WebAssembly client)"
+      ],
+      "runtimePlatform": [
+        ".NET 10",
+        "Java 27",
+        "WebAssembly"
+      ],
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {
+        "@type": "Organization",
+        "name": "Foundgine",
+        "url": "https://github.com/Foundgine"
+      }
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Foundgine technical overview: Modeling & queries",
+      "description": "Foundgine 3.4.4 technical reference for .NET and Java: Fluent Model & Queries, Convention Mapping & Child Rows, Canonical Type System and more.",
+      "dateModified": "2026-12-03",
+      "author": {
+        "@type": "Organization",
+        "name": "Foundgine"
+      },
+      "mainEntity": {
+        "@id": "https://github.com/Foundgine/Foundgine#software"
+      },
+      "url": "https://foundgine.io/topics/modeling-queries/",
+      "image": "https://foundgine.io/assets/og-image.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Foundgine Documentation",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Technical overview",
+          "item": "https://foundgine.io/foundgine-overview"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Modeling & queries",
+          "item": "https://foundgine.io/topics/modeling-queries/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+
+  <link href="/assets/overview-content.css" rel="stylesheet" />
+  <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />
+  <link href="/assets/overview.css" rel="stylesheet" />
+  <link href="/assets/site-chrome.css" rel="stylesheet" />
+  <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Foundgine Documentation",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Technical overview",
+          "item": "https://foundgine.io/foundgine-overview"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Modeling & queries",
+          "item": "https://foundgine.io/topics/modeling-queries/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+        <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+          <div class="nav-item has-submenu ov-item has-current">
+            <div class="ov-split"><a class="nav-feature" href="/foundgine-overview">Technical overview</a><button class="submenu-toggle" type="button" aria-controls="submenu-overview" aria-expanded="false" aria-label="Show technical overview topics"><svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div class="submenu ovm" id="submenu-overview">
+              <a class="ovm-all" href="/foundgine-overview">Open the technical overview →</a>
+              <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>8</span></button>
+                <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#whats-new">What&#8217;s New in 3.4.4</a></li><li><a href="/foundgine-overview#product-architecture">Why Foundgine</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>7</span></button>
+                <ul class="ovm-list" id="ovm-1" hidden><li class="ovm-topic"><a href="/topics/modeling-queries/" aria-current="page">All Modeling &amp; queries →</a></li><li><a href="/topics/modeling-queries/#modeling">Fluent Model &amp; Queries</a></li><li><a href="/topics/modeling-queries/#convention-mapping">Convention Mapping &amp; Child Rows</a></li><li><a href="/topics/modeling-queries/#type-system-spec">Canonical Type System</a></li><li><a href="/topics/modeling-queries/#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li><li><a href="/topics/modeling-queries/#json-intent-ast">Canonical JSON Intent AST</a></li><li><a href="/topics/modeling-queries/#keyset-cursor-internals">Keyset Cursor Internals</a></li><li><a href="/topics/modeling-queries/#query-optimizer-internals">Query Optimizer Passes</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-2">Mutations &amp; workflows <span>5</span></button>
+                <ul class="ovm-list" id="ovm-2" hidden><li class="ovm-topic"><a href="/topics/mutations-workflows/">All Mutations &amp; workflows →</a></li><li><a href="/topics/mutations-workflows/#mutations">Controlled Mutations</a></li><li><a href="/topics/mutations-workflows/#mutation-ledger">Mutation Ledger &amp; Recovery</a></li><li><a href="/topics/mutations-workflows/#temporal-sagas">Temporal Sagas</a></li><li><a href="/topics/mutations-workflows/#idempotency-exactly-once">Idempotency &amp; Retries</a></li><li><a href="/topics/mutations-workflows/#temporal-compensation-playbook">Temporal Saga Compensation</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-3">Grounding &amp; retrieval <span>2</span></button>
+                <ul class="ovm-list" id="ovm-3" hidden><li class="ovm-topic"><a href="/topics/grounding-retrieval/">All Grounding &amp; retrieval →</a></li><li><a href="/topics/grounding-retrieval/#grounding">Lexical Grounding</a></li><li><a href="/topics/grounding-retrieval/#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-4">Security &amp; identity <span>9</span></button>
+                <ul class="ovm-list" id="ovm-4" hidden><li class="ovm-topic"><a href="/topics/security-identity/">All Security &amp; identity →</a></li><li><a href="/topics/security-identity/#security">Security &amp; Warrants</a></li><li><a href="/topics/security-identity/#query-option-authorization">Filter &amp; Ordering Policy</a></li><li><a href="/topics/security-identity/#kms-key-rotation">KMS &amp; Key Rotation</a></li><li><a href="/topics/security-identity/#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li><li><a href="/topics/security-identity/#security-supply-chain">Security &amp; Supply Chain</a></li><li><a href="/topics/security-identity/#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li><li><a href="/topics/security-identity/#audit-verification">Audit Receipt Verification</a></li><li><a href="/topics/security-identity/#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li><li><a href="/topics/security-identity/#attachment-blob-governance">Binary Attachment Governance</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-5">Providers &amp; integrations <span>11</span></button>
+                <ul class="ovm-list" id="ovm-5" hidden><li class="ovm-topic"><a href="/topics/providers-integrations/">All Providers &amp; integrations →</a></li><li><a href="/topics/providers-integrations/#orm-sql">ORM, SQL &amp; AOT</a></li><li><a href="/topics/providers-integrations/#extensions">GraphQL, Keycloak &amp; Temporal</a></li><li><a href="/topics/providers-integrations/#open-intent-adapters">Open-Intent Adapters</a></li><li><a href="/topics/providers-integrations/#custom-providers-spi">Custom Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-internals">GraphQL &amp; Federation</a></li><li><a href="/topics/providers-integrations/#graphql-executors-deep">GraphQL Boundary Executors</a></li><li><a href="/topics/providers-integrations/#aot-generator-internals">AOT Compiler Diagnostics</a></li><li><a href="/topics/providers-integrations/#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li><li><a href="/topics/providers-integrations/#custom-storage-provider-spi">Custom Storage Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-schema-stitching">GraphQL Federation Roots</a></li><li><a href="/topics/providers-integrations/#ddl-migrations">Database Schema &amp; DDL</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-6">AI agents, MCP &amp; SDKs <span>6</span></button>
+                <ul class="ovm-list" id="ovm-6" hidden><li class="ovm-topic"><a href="/topics/ai-agents-mcp-sdks/">All AI agents, MCP &amp; SDKs →</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agents-sdks">Agents, MCP &amp; SDKs</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li><li><a href="/topics/ai-agents-mcp-sdks/#ai-discovery-spec">AI Discovery Artifacts</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li><li><a href="/topics/ai-agents-mcp-sdks/#sdk-wire-framing">Multi-Language SDK Wire</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-7">Operations &amp; scale <span>20</span></button>
+                <ul class="ovm-list" id="ovm-7" hidden><li class="ovm-topic"><a href="/topics/operations-scale/">All Operations &amp; scale →</a></li><li><a href="/topics/operations-scale/#deployments-wire">Topologies &amp; Wire</a></li><li><a href="/topics/operations-scale/#events-observability">Events, Outbox &amp; Telemetry</a></li><li><a href="/topics/operations-scale/#config-errors">Config &amp; Error Catalog</a></li><li><a href="/topics/operations-scale/#performance-tuning">Performance &amp; Caching</a></li><li><a href="/topics/operations-scale/#result-cache">Authorized Result Cache</a></li><li><a href="/topics/operations-scale/#result-cache-invalidation">Invalidation &amp; Batching</a></li><li><a href="/topics/operations-scale/#prod-ops-runbook">Production Ops &amp; Probes</a></li><li><a href="/topics/operations-scale/#multi-tenancy-models">Multi-Tenancy Models</a></li><li><a href="/topics/operations-scale/#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li><li><a href="/topics/operations-scale/#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li><li><a href="/topics/operations-scale/#multi-region-dr">Multi-Region &amp; DR</a></li><li><a href="/topics/operations-scale/#runtime-footprint-profiles">Runtime Footprint Profiles</a></li><li><a href="/topics/operations-scale/#rfc9457-problem-details">RFC 9457 Problem Details</a></li><li><a href="/topics/operations-scale/#federated-service-mesh">Multi-Service Federation</a></li><li><a href="/topics/operations-scale/#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li><li><a href="/topics/operations-scale/#diagnostic-decision-tree">Diagnostic Decision Tree</a></li><li><a href="/topics/operations-scale/#otel-semantic-conventions">OpenTelemetry Conventions</a></li><li><a href="/topics/operations-scale/#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li><li><a href="/topics/operations-scale/#active-active-conflict-resolution">Active-Active Merge Rules</a></li><li><a href="/topics/operations-scale/#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-8">Testing, evidence &amp; release <span>13</span></button>
+                <ul class="ovm-list" id="ovm-8" hidden><li class="ovm-topic"><a href="/topics/testing-evidence-release/">All Testing, evidence &amp; release →</a></li><li><a href="/topics/testing-evidence-release/#evidence">Benchmarks &amp; Packages</a></li><li><a href="/topics/testing-evidence-release/#ci-security-gates">CI Security Gates</a></li><li><a href="/topics/testing-evidence-release/#benchmark-data">Full Metrics &amp; Attack Matrix</a></li><li><a href="/topics/testing-evidence-release/#cache-scale-benchmarks">Cache &amp; Scale Evidence</a></li><li><a href="/topics/testing-evidence-release/#compliance-threat-model">Compliance &amp; Threat Model</a></li><li><a href="/topics/testing-evidence-release/#build-release-playbook">Build &amp; Release Playbook</a></li><li><a href="/topics/testing-evidence-release/#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li><li><a href="/topics/testing-evidence-release/#repo-verification-matrix">Monorepo Quality Gates</a></li><li><a href="/topics/testing-evidence-release/#testcontainers-integration">Testcontainers CI Harness</a></li><li><a href="/topics/testing-evidence-release/#release-checklist-matrix">Release Verification Gates</a></li><li><a href="/topics/testing-evidence-release/#production-signoff-matrix">Production Sign-Off Matrix</a></li><li><a href="/topics/testing-evidence-release/#ci-smoke-script">Unified CI Release Gate</a></li><li><a href="/topics/testing-evidence-release/#compliance-framework-mapping">Compliance Control Map</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-9">Reference <span>16</span></button>
+                <ul class="ovm-list" id="ovm-9" hidden><li class="ovm-topic"><a href="/topics/reference/">All Reference →</a></li><li><a href="/topics/reference/#repo-tree">Repo Tree &amp; Classes</a></li><li><a href="/topics/reference/#interactive-explorer">Interactive IR Inspector</a></li><li><a href="/topics/reference/#api-parity-matrix">.NET / Java API Parity</a></li><li><a href="/topics/reference/#ses-standard">SES Standard (001–025)</a></li><li><a href="/topics/reference/#sample-walkthroughs">Samples &amp; E2E Runners</a></li><li><a href="/topics/reference/#version-history">Architecture History</a></li><li><a href="/topics/reference/#full-stack-recipe">Full-Stack Wiring Recipe</a></li><li><a href="/topics/reference/#code-cookbook">Complete Code Cookbook</a></li><li><a href="/topics/reference/#package-topology-deep">Granular Module Topology</a></li><li><a href="/topics/reference/#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li><li><a href="/topics/reference/#control-plane-parity">ControlPlane (.NET vs Java)</a></li><li><a href="/topics/reference/#cross-ref-index">Invariant Cross-Reference</a></li><li><a href="/topics/reference/#ecosystem-packages-index">Package Registry Index</a></li><li><a href="/topics/reference/#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li><li><a href="/topics/reference/#contract-evolution">Contract Evolution Playbook</a></li><li><a href="/topics/reference/#adr-catalog">Architecture Decision Records</a></li></ul>
+              </div>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-learn" aria-expanded="false">Learn <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-learn">
+              <a href="/what-is-foundgine">What is Foundgine<small>The problem and the boundary</small></a>
+              <a href="/getting-started/">Getting started<small>Run the starter sample</small></a>
+              <a href="/how-it-works/">How it works<small>How a request moves</small></a>
+              <a href="/walkthrough/">Walkthrough<small>One request, every layer</small></a>
+              <a href="/architecture/">Architecture<small>The canonical lifecycle</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-build" aria-expanded="false">Build <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-build">
+              <a href="/ai-agents/">AI agents<small>Capabilities without authority</small></a>
+              <a href="/security/">Security<small>Fail-closed invariants</small></a>
+              <a href="/packages/">Packages<small>NuGet, Maven and client SDKs</small></a>
+              <a href="/spec-form/">App generator<small>Describe a domain, get a prompt</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-samples" aria-expanded="false">Samples <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-samples">
+              <a href="/samples/">All samples</a>
+              <a href="/samples/semantic/">Semantic execution</a>
+              <a href="/samples/pentest/">Security PenTest</a>
+              <a href="/case-studies/supply-chain/">Supply Chain case study</a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-evidence" aria-expanded="false">Evidence <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu align-right" id="submenu-evidence">
+              <a href="/agent-benchmark/">Agent benchmark explorer</a>
+              <a href="/agent-benchmark/run-1/">Run 1 · Baseline</a>
+              <a href="/agent-benchmark/run-2/">Run 2 · Scalability</a>
+              <a href="/agent-benchmark/run-3/">Run 3 · Efficiency</a>
+              <a href="/agent-benchmark/run-4/">Run 4 · Graph execution</a>
+              <a href="/agent-benchmark/run-5/">Run 5 · TransferFunds</a>
+              <a href="/agent-benchmark/run-5b/">Run 5b · Individual vs batch</a>
+              <a href="/agent-benchmark/supply-chain/">Supply Chain E2E</a>
+              <a href="/performance/">Performance reports</a>
+            </div>
+          </div>
+          <a class="nav-github" href="https://github.com/Foundgine/Foundgine" rel="noopener" target="_blank">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+    <div class="ov-bar"><button type="button" class="ov-open" aria-controls="ov-side" aria-expanded="false">☰ Contents</button><span class="ov-where" aria-live="off">Modeling &amp; queries</span><a href="#part-modeling-queries">Top ↑</a></div>
+
+  <div class="container">
+  <aside class="ov-side" id="ov-side" aria-label="Contents">
+    <div class="ov-side-head"><strong>Contents</strong><button type="button" class="ov-close">Close ✕</button></div>
+    <input type="search" class="ov-filter" placeholder="Filter 97 topics…" aria-label="Filter topics" autocomplete="off" />
+    <nav aria-label="On this page">
+      <details><summary>Start here</summary><ul>
+        <li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li>
+        <li><a href="/foundgine-overview#whats-new">What&#8217;s New in 3.4.4</a></li>
+        <li><a href="/foundgine-overview#product-architecture">Why Foundgine</a></li>
+        <li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li>
+        <li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li>
+        <li><a href="/foundgine-overview#application-categories">Application Categories</a></li>
+        <li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li>
+        <li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li>
+      </ul></details>
+      <details open><summary>Modeling &amp; queries</summary><ul>
+        <li><a href="#modeling">Fluent Model &amp; Queries</a></li>
+        <li><a href="#convention-mapping">Convention Mapping &amp; Child Rows</a></li>
+        <li><a href="#type-system-spec">Canonical Type System</a></li>
+        <li><a href="#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li>
+        <li><a href="#json-intent-ast">Canonical JSON Intent AST</a></li>
+        <li><a href="#keyset-cursor-internals">Keyset Cursor Internals</a></li>
+        <li><a href="#query-optimizer-internals">Query Optimizer Passes</a></li>
+      </ul></details>
+      <details><summary>Mutations &amp; workflows</summary><ul>
+        <li><a href="/topics/mutations-workflows/#mutations">Controlled Mutations</a></li>
+        <li><a href="/topics/mutations-workflows/#mutation-ledger">Mutation Ledger &amp; Recovery</a></li>
+        <li><a href="/topics/mutations-workflows/#temporal-sagas">Temporal Sagas</a></li>
+        <li><a href="/topics/mutations-workflows/#idempotency-exactly-once">Idempotency &amp; Retries</a></li>
+        <li><a href="/topics/mutations-workflows/#temporal-compensation-playbook">Temporal Saga Compensation</a></li>
+      </ul></details>
+      <details><summary>Grounding &amp; retrieval</summary><ul>
+        <li><a href="/topics/grounding-retrieval/#grounding">Lexical Grounding</a></li>
+        <li><a href="/topics/grounding-retrieval/#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li>
+      </ul></details>
+      <details><summary>Security &amp; identity</summary><ul>
+        <li><a href="/topics/security-identity/#security">Security &amp; Warrants</a></li>
+        <li><a href="/topics/security-identity/#query-option-authorization">Filter &amp; Ordering Policy</a></li>
+        <li><a href="/topics/security-identity/#kms-key-rotation">KMS &amp; Key Rotation</a></li>
+        <li><a href="/topics/security-identity/#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li>
+        <li><a href="/topics/security-identity/#security-supply-chain">Security &amp; Supply Chain</a></li>
+        <li><a href="/topics/security-identity/#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li>
+        <li><a href="/topics/security-identity/#audit-verification">Audit Receipt Verification</a></li>
+        <li><a href="/topics/security-identity/#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li>
+        <li><a href="/topics/security-identity/#attachment-blob-governance">Binary Attachment Governance</a></li>
+      </ul></details>
+      <details><summary>Providers &amp; integrations</summary><ul>
+        <li><a href="/topics/providers-integrations/#orm-sql">ORM, SQL &amp; AOT</a></li>
+        <li><a href="/topics/providers-integrations/#extensions">GraphQL, Keycloak &amp; Temporal</a></li>
+        <li><a href="/topics/providers-integrations/#open-intent-adapters">Open-Intent Adapters</a></li>
+        <li><a href="/topics/providers-integrations/#custom-providers-spi">Custom Provider SPI</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-internals">GraphQL &amp; Federation</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-executors-deep">GraphQL Boundary Executors</a></li>
+        <li><a href="/topics/providers-integrations/#aot-generator-internals">AOT Compiler Diagnostics</a></li>
+        <li><a href="/topics/providers-integrations/#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li>
+        <li><a href="/topics/providers-integrations/#custom-storage-provider-spi">Custom Storage Provider SPI</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-schema-stitching">GraphQL Federation Roots</a></li>
+        <li><a href="/topics/providers-integrations/#ddl-migrations">Database Schema &amp; DDL</a></li>
+      </ul></details>
+      <details><summary>AI agents, MCP &amp; SDKs</summary><ul>
+        <li><a href="/topics/ai-agents-mcp-sdks/#agents-sdks">Agents, MCP &amp; SDKs</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#ai-discovery-spec">AI Discovery Artifacts</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#sdk-wire-framing">Multi-Language SDK Wire</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li>
+      </ul></details>
+      <details><summary>Operations &amp; scale</summary><ul>
+        <li><a href="/topics/operations-scale/#deployments-wire">Topologies &amp; Wire</a></li>
+        <li><a href="/topics/operations-scale/#events-observability">Events, Outbox &amp; Telemetry</a></li>
+        <li><a href="/topics/operations-scale/#config-errors">Config &amp; Error Catalog</a></li>
+        <li><a href="/topics/operations-scale/#performance-tuning">Performance &amp; Caching</a></li>
+        <li><a href="/topics/operations-scale/#result-cache">Authorized Result Cache</a></li>
+        <li><a href="/topics/operations-scale/#result-cache-invalidation">Invalidation &amp; Batching</a></li>
+        <li><a href="/topics/operations-scale/#prod-ops-runbook">Production Ops &amp; Probes</a></li>
+        <li><a href="/topics/operations-scale/#multi-tenancy-models">Multi-Tenancy Models</a></li>
+        <li><a href="/topics/operations-scale/#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li>
+        <li><a href="/topics/operations-scale/#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li>
+        <li><a href="/topics/operations-scale/#multi-region-dr">Multi-Region &amp; DR</a></li>
+        <li><a href="/topics/operations-scale/#runtime-footprint-profiles">Runtime Footprint Profiles</a></li>
+        <li><a href="/topics/operations-scale/#rfc9457-problem-details">RFC 9457 Problem Details</a></li>
+        <li><a href="/topics/operations-scale/#federated-service-mesh">Multi-Service Federation</a></li>
+        <li><a href="/topics/operations-scale/#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li>
+        <li><a href="/topics/operations-scale/#diagnostic-decision-tree">Diagnostic Decision Tree</a></li>
+        <li><a href="/topics/operations-scale/#otel-semantic-conventions">OpenTelemetry Conventions</a></li>
+        <li><a href="/topics/operations-scale/#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li>
+        <li><a href="/topics/operations-scale/#active-active-conflict-resolution">Active-Active Merge Rules</a></li>
+        <li><a href="/topics/operations-scale/#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li>
+      </ul></details>
+      <details><summary>Testing, evidence &amp; release</summary><ul>
+        <li><a href="/topics/testing-evidence-release/#evidence">Benchmarks &amp; Packages</a></li>
+        <li><a href="/topics/testing-evidence-release/#ci-security-gates">CI Security Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#benchmark-data">Full Metrics &amp; Attack Matrix</a></li>
+        <li><a href="/topics/testing-evidence-release/#cache-scale-benchmarks">Cache &amp; Scale Evidence</a></li>
+        <li><a href="/topics/testing-evidence-release/#compliance-threat-model">Compliance &amp; Threat Model</a></li>
+        <li><a href="/topics/testing-evidence-release/#build-release-playbook">Build &amp; Release Playbook</a></li>
+        <li><a href="/topics/testing-evidence-release/#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li>
+        <li><a href="/topics/testing-evidence-release/#repo-verification-matrix">Monorepo Quality Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#testcontainers-integration">Testcontainers CI Harness</a></li>
+        <li><a href="/topics/testing-evidence-release/#release-checklist-matrix">Release Verification Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#production-signoff-matrix">Production Sign-Off Matrix</a></li>
+        <li><a href="/topics/testing-evidence-release/#ci-smoke-script">Unified CI Release Gate</a></li>
+        <li><a href="/topics/testing-evidence-release/#compliance-framework-mapping">Compliance Control Map</a></li>
+      </ul></details>
+      <details><summary>Reference</summary><ul>
+        <li><a href="/topics/reference/#repo-tree">Repo Tree &amp; Classes</a></li>
+        <li><a href="/topics/reference/#interactive-explorer">Interactive IR Inspector</a></li>
+        <li><a href="/topics/reference/#api-parity-matrix">.NET / Java API Parity</a></li>
+        <li><a href="/topics/reference/#ses-standard">SES Standard (001–025)</a></li>
+        <li><a href="/topics/reference/#sample-walkthroughs">Samples &amp; E2E Runners</a></li>
+        <li><a href="/topics/reference/#version-history">Architecture History</a></li>
+        <li><a href="/topics/reference/#full-stack-recipe">Full-Stack Wiring Recipe</a></li>
+        <li><a href="/topics/reference/#code-cookbook">Complete Code Cookbook</a></li>
+        <li><a href="/topics/reference/#package-topology-deep">Granular Module Topology</a></li>
+        <li><a href="/topics/reference/#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li>
+        <li><a href="/topics/reference/#control-plane-parity">ControlPlane (.NET vs Java)</a></li>
+        <li><a href="/topics/reference/#cross-ref-index">Invariant Cross-Reference</a></li>
+        <li><a href="/topics/reference/#ecosystem-packages-index">Package Registry Index</a></li>
+        <li><a href="/topics/reference/#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li>
+        <li><a href="/topics/reference/#contract-evolution">Contract Evolution Playbook</a></li>
+        <li><a href="/topics/reference/#adr-catalog">Architecture Decision Records</a></li>
+      </ul></details>
+      <p class="ov-empty" hidden>No matching topics.</p>
+    </nav>
+  </aside>
+    <div class="ov-scrim" hidden></div>
+    <main id="content">
+      <header class="ov-part" id="part-modeling-queries"><p><a href="/foundgine-overview">Technical overview</a> · Part 1 of 9</p><h1>Modeling &amp; queries</h1><span>Describe your domain and query it.</span></header>
+
+      <section id="modeling">
+        <h2>Fluent Configuration, Mapping &amp; Queries (.NET 10 &amp; Java 27)</h2>
+        <p>
+          Foundgine's primary authoring surface is a five-concern fluent configuration model (<code>FoundgineModel</code>) that keeps domain classes free of persistence attributes and compiles to the exact same <code>MetadataRegistry</code> as build-time AOT generators. Calling <code>Build()</code> / <code>build()</code> validates the entire model in one pass and reports every missing key, unmapped relationship, or type mismatch in a single exception.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Configuration Concern</th>
+                <th>.NET 10 Base Class</th>
+                <th>Java 27 Base Class</th>
+                <th>Responsibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Semantic Entity &amp; Aliases</strong></td>
+                <td><code>FoundgineModelConfiguration&lt;TModel&gt;</code></td>
+                <td><code>FoundgineModelConfiguration&lt;TModel&gt;</code></td>
+                <td>Business identity, fields, weighted aliases, dimensions, logical traversals.</td>
+              </tr>
+              <tr>
+                <td><strong>Persistence Table &amp; Columns</strong></td>
+                <td><code>FoundginePersistenceConfiguration&lt;TEntity&gt;</code></td>
+                <td><code>FoundginePersistenceConfiguration&lt;TEntity&gt;</code></td>
+                <td>Physical table/schema name, column mappings, primary key, indexes, constraints.</td>
+              </tr>
+              <tr>
+                <td><strong>Model-to-Storage Map</strong></td>
+                <td><code>FoundgineEntityMap&lt;TModel, TEntity&gt;</code></td>
+                <td><code>FoundgineEntityMap&lt;TModel, TEntity&gt;</code></td>
+                <td>Maps semantic members to storage members (or <code>FoundgineIdentityEntityMap&lt;T&gt;</code> / <code>Convention()</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Relationship Foreign Keys</strong></td>
+                <td><code>FoundgineConnectionConfiguration</code></td>
+                <td><code>FoundgineConnectionConfiguration</code></td>
+                <td>Binds semantic relationships to physical foreign keys (<code>HasForeignKey</code> / <code>HasForeignKeyOnSource</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Model Connections &amp; Predicates</strong></td>
+                <td><code>FoundgineModelConnectionConfiguration&lt;TModel&gt;</code></td>
+                <td><code>FoundgineModelConnectionConfiguration&lt;TModel&gt;</code></td>
+                <td>Cross-entity visits, explicit conversions, and authorization expressions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tab-bar" data-tabs="modeling-tabs">
+          <button class="tab-btn active" data-tab="mod-cs">C# (.NET 10) Complete Model</button>
+          <button class="tab-btn" data-tab="mod-java">Java 27 Complete Model</button>
+          <button class="tab-btn" data-tab="mod-query">Typed, Dynamic &amp; SemanticQuery</button>
+          <button class="tab-btn" data-tab="mod-di">DI &amp; Startup Registration</button>
+        </div>
+
+        <div id="mod-cs" class="tab-panel active" data-tab-group="modeling-tabs">
+          <div class="code-wrap">
+            <div class="code-head"><span>C# (.NET 10) — Fluent Model, Legacy Table Mapping, Relationships &amp; Logical Traversals</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Core.Semantic.Metadata;
+
+public sealed class SupplyChainModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model)
+    {
+        model.Configure&lt;CustomerSemantics&gt;();
+        model.Configure&lt;OrderSemantics&gt;();
+        model.Configure&lt;OrderLineSemantics&gt;();
+        model.Configure&lt;CustomerTable&gt;();
+        model.Configure&lt;OrderTable&gt;();
+        model.Configure&lt;FoundgineIdentityEntityMap&lt;Customer&gt;&gt;();
+        model.Configure&lt;FoundgineIdentityEntityMap&lt;SalesOrder&gt;&gt;();
+        model.Configure&lt;SupplyChainConnections&gt;();
+    }
+}
+
+internal sealed class CustomerSemantics : FoundgineModelConfiguration&lt;Customer&gt;
+{
+    public override void Configure(FoundgineModelBuilder&lt;Customer&gt; model)
+    {
+        model.HasAlias("Client", weight: 90);
+        model.Property(x =&gt; x.Name).HasAlias("CustomerName", weight: 85);
+    }
+}
+
+internal sealed class OrderTable : FoundginePersistenceConfiguration&lt;SalesOrder&gt;
+{
+    public override void Configure(FoundginePersistenceBuilder&lt;SalesOrder&gt; m)
+    {
+        m.ToTable("tbl_order").HasKey(x =&gt; x.Id);
+        m.Property(x =&gt; x.Id).HasColumnName("ord_id");
+        m.Property(x =&gt; x.CustomerId).HasColumnName("cust_id");
+        m.Property(x =&gt; x.Total).HasColumnName("ord_total");
+    }
+}
+
+internal sealed class SupplyChainConnections : FoundgineConnectionConfiguration
+{
+    public override void Configure(FoundgineConnectionBuilder connections)
+    {
+        connections.HasRelationship&lt;Customer, SalesOrder&gt;()
+            .Using&lt;Customer, SalesOrder&gt;()
+            .HasForeignKey(o =&gt; o.CustomerId)
+            .References(c =&gt; c.Id);
+    }
+}
+
+MetadataRegistry registry = new SupplyChainModel().Build();</code></pre>
+          </div>
+        </div>
+
+        <div id="mod-java" class="tab-panel" data-tab-group="modeling-tabs">
+          <div class="code-wrap">
+            <div class="code-head"><span>Java 27 — Fluent Model, Persistence Mapping &amp; Operand Authorization Builder</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>import com.foundgine.core.semantic.configuration.*;
+import com.foundgine.core.semantic.metadata.MetadataRegistry;
+
+public final class ErpModel extends FoundgineModel {
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
+        model.configure(CustomerSemantics.class);
+        model.configure(CustomerStorage.class);
+        model.configure(CustomerMap.class);
+        model.configure(CustomerOrderConnections.class);
+    }
+}
+
+public final class CustomerOrderConnections extends FoundgineModelConnectionConfiguration&lt;Customer&gt; {
+    @Override
+    public void configure(FoundgineModelConnectionBuilder&lt;Customer&gt; connections) {
+        connections.hasConnection(CustomerErp.class, Customer::customer)
+            .maps(Customer::customerId, CustomerErp::id)
+            .authorize(UserContext.class, "SameTenant", a -&gt;
+                a.context(UserContext::tenantId)
+                 .eq(a.resource(CustomerErp::tenantId)));
+    }
+}
+
+MetadataRegistry registry = new ErpModel().build();</code></pre>
+          </div>
+        </div>
+
+        <div id="mod-query" class="tab-panel" data-tab-group="modeling-tabs">
+          <div class="grid-2">
+            <div class="code-wrap">
+              <div class="code-head"><span>C# (.NET 10) — Typed, Dynamic &amp; SemanticQuery</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>// 1. Typed Query (compile-time checked)
+var typedResult = await foundgine
+    .Query&lt;Customer&gt;()
+    .Select(c =&gt; new { c.Id, c.Name })
+    .Where(c =&gt; c.TenantId == tenantId)
+    .Take(50)
+    .ExecuteAsync(ct);
+
+// 2. Dynamic Query (runtime string names)
+var dynamicResult = await foundgine
+    .Query("Customer")
+    .Select("Id", "Name")
+    .WhereRelated("transactions",
+        SemanticRelationshipQuantifier.Some,
+        tx =&gt; tx.Where("Amount", SemanticFilterOperator.Gt, 100))
+    .ExecuteAsync(ct);
+
+// 3. Parity-Verified SemanticQuery Builder
+var op = SemanticQuery.From(metadata, "Warehouse")
+    .Select("Id", "Name")
+    .WhereEq("Region", "NZ")
+    .Include(warehouseLots, lots =&gt; lots
+        .Select("Sku", "OnHand")
+        .WhereNeq("OnHand", 0)
+        .OrderBy("Sku", SemanticSortDirection.Asc)
+        .Take(50))
+    .Build();</code></pre>
+            </div>
+            <div class="code-wrap">
+              <div class="code-head"><span>Java 27 — SemanticQuery Builder (Parity-Verified)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>// Held to shared vectors in src/conformance/semantic-query-vectors.json
+var op = SemanticQuery.from(metadata, "Warehouse")
+    .select("Id", "Name")
+    .whereEq("Region", "NZ")
+    .include(warehouseLots, lots -&gt; lots
+        .select("Sku", "OnHand")
+        .whereNeq("OnHand", 0)
+        .orderBy("Sku", SemanticSortDirection.ASC)
+        .take(50))
+    .build();
+
+// Execute via IFoundgineExecutor
+ExecutionResult result = executor.executeAsync(request, securityContext).join();</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="mod-di" class="tab-panel" data-tab-group="modeling-tabs">
+          <div class="code-wrap">
+            <div class="code-head"><span>C# (.NET 10) — Dependency Injection &amp; Minimal Application Surface</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>// Startup composition: inject IFoundgineExecutor in application services
+services.AddFoundgine(options =&gt;
+{
+    options
+        .UseMetadata(new SupplyChainModel().Build())
+        .ConfigureSemantics(model =&gt;
+        {
+            // Logical traversal expanded before authorization checks intermediate nodes
+            model.Traversal(
+                "Customer",
+                "transactions",
+                "customerRelationships",
+                "contract",
+                "transactions");
+        })
+        .ConfigureAuthorization(auth =&gt;
+        {
+            // Application-supplied semantic policy
+        });
+});</code></pre>
+          </div>
+        </div>
+      
+
+
+        <h3>Model Validation Rules, Filter Operators &amp; Pagination Semantics</h3>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Single-Pass Model Validation</h4>
+            <p>Calling <code>new MyModel().Build()</code> (.NET) or <code>new MyModel().build()</code> (Java) runs deterministic graph checks before returning a frozen <code>MetadataRegistry</code>:</p>
+            <ul>
+              <li>Every mapped entity must declare a valid primary key (<code>HasKey</code>) and resolve all mapped columns.</li>
+              <li>Every relationship foreign key must match source/target CLR or Java field types exactly.</li>
+              <li>Logical traversals must resolve every intermediate hop across registered relationships without cycles or dangling targets.</li>
+              <li>Produces a deterministic SHA-256 <strong>Contract Fingerprint</strong> embedded in every downstream plan and warrant check.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Supported Filter &amp; Quantifier Operators</h4>
+            <p>All filter trees lower identically across ADO.NET SQL, EF Core, JPA Criteria, and InMemory providers:</p>
+            <ul class="sig-list">
+              <li>Comparison: Eq, Neq, Gt, Gte, Lt, Lte</li>
+              <li>Set &amp; Range: In, NotIn, Between, IsNull, IsNotNull</li>
+              <li>String: Contains, StartsWith, EndsWith (escaped LIKE)</li>
+              <li>Logical: And, Or, Not (bounded by MaxFilterDepth=32)</li>
+              <li>Relational: WhereRelated(Some | Every | None, subFilter)</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Deterministic Keyset &amp; Offset Pagination</h4>
+            <p>To prevent skipped or duplicated rows during cursor pagination across distributed replicas:</p>
+            <ul>
+              <li><code>ExecutionIRCompiler</code> automatically appends the entity primary key as a final deterministic tie-breaker sort column if not already present.</li>
+              <li>Opaque cursors encode sort boundary values bound to the plan fingerprint and are capped at <code>MaxCursorLength = 4,096</code> bytes.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="convention-mapping">
+        <h2>Convention Mapping, Model Defaults &amp; Optional Child Rows</h2>
+        <h3>Convention mapping (C#)</h3>
+        <p><code>FoundgineEntityMapBuilder.Convention(...)</code> maps every unmapped model member to the storage member with the same name and CLR type (value types and <code>string</code>). It is strict and accepts an ignore list. <code>FoundgineIdentityEntityMap&lt;T&gt;</code> is the shorthand for mapping a type onto itself.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>C# &#8212; convention map</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>new FoundgineEntityMapBuilder()
+    .Map&lt;Product&gt;(m =&gt;
+    {
+        m.Tenant(x =&gt; x.TenantId);
+        m.Table("Products", "Id").Convention();
+    });</code></pre>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Model compiler defaults</h4>
+            <ul>
+              <li>An entity map alone defines an entity; missing model or persistence configuration takes the type name.</li>
+              <li>Without <code>HasKey</code>, a mapped member named <code>Id</code> is the primary key.</li>
+              <li>A relationship without a connection takes its foreign key from member names (<code>N + "Id"</code> or <code>T + "Id"</code>, same CLR type).</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Where nothing is inferred</h4>
+            <ul>
+              <li>Explicit connections always win.</li>
+              <li>Self-relationships and models related more than once need explicit connections.</li>
+              <li>An unresolved relationship fails with a &#8220;no foreign key found by convention&#8221; error.</li>
+            </ul>
+          </div>
+        </div>
+        <h3>Optional child relationships (C# and Java SQL providers)</h3>
+        <p>By default child relationships compile to <code>INNER JOIN</code>, so a parent without visible children is dropped. With <code>SqlCompilerOptions.OptionalChildRelationships</code> they compile to <code>LEFT JOIN</code>, each child&#8217;s authorization predicate moves into its own <code>ON</code> clause, and the parent is returned with an empty child list.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>C# and Java</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>// C#
+var compiler = new SqlCompiler(metadata,
+    new SqlCompilerOptions { OptionalChildRelationships = true });
+
+// Java record component: SqlCompilerOptions(boolean optionalChildRelationships)</code></pre>
+        </div>
+        <p>The default is unchanged. Cursor pagination ordered by a child-relationship field can meet NULLs under this option. A C# test covers the join and row counts; there is no new Java test.</p>
+      </section>
+
+      <section id="type-system-spec">
+        <h2>Canonical Type System &amp; Filter/Sort Operator Specification</h2>
+        <p>
+          To guarantee identical query semantics across .NET 10, Java 27, PostgreSQL, EF Core, and JPA, <code>MetadataRegistry</code> and <code>ExecutionIR</code> normalize all scalar values to a strict canonical type system:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Canonical IR Type</th>
+                <th>.NET 10 CLR Type</th>
+                <th>Java 27 Type</th>
+                <th>PostgreSQL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>SemanticType.String</code></td>
+                <td><code>string</code></td>
+                <td><code>java.lang.String</code></td>
+                <td><code>TEXT / VARCHAR</code></td>
+              </tr>
+              <tr>
+                <td><code>SemanticType.Int32 / Int64</code></td>
+                <td><code>int</code> / <code>long</code></td>
+                <td><code>Integer</code> / <code>Long</code></td>
+                <td><code>INT4</code> / <code>INT8</code></td>
+              </tr>
+              <tr>
+                <td><code>SemanticType.Decimal</code></td>
+                <td><code>decimal</code></td>
+                <td><code>java.math.BigDecimal</code></td>
+                <td><code>NUMERIC(p,s)</code></td>
+              </tr>
+              <tr>
+                <td><code>SemanticType.Boolean</code></td>
+                <td><code>bool</code></td>
+                <td><code>java.lang.Boolean</code></td>
+                <td><code>BOOLEAN</code></td>
+              </tr>
+              <tr>
+                <td><code>SemanticType.Uuid</code></td>
+                <td><code>System.Guid</code></td>
+                <td><code>java.util.UUID</code></td>
+                <td><code>UUID</code></td>
+              </tr>
+              <tr>
+                <td><code>SemanticType.TimestampUtc</code></td>
+                <td><code>DateTimeOffset</code></td>
+                <td><code>java.time.Instant</code></td>
+                <td><code>TIMESTAMPTZ</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="graph-traversals-aggregates">
+        <h2>Advanced Graph Traversals, Aggregates &amp; Subquery Quantification</h2>
+        <p>
+          Beyond flat single-table reads, <code>SemanticQuery</code> and <code>ExecutionIRCompiler</code> support multi-hop relationship traversals, relational quantifiers (<code>Some</code>, <code>Every</code>, <code>None</code>), and bounded scalar aggregations—all subject to per-hop authorization and row-level predicate injection:
+        </p>
+
+        <div class="grid-2">
+          <div class="code-wrap">
+            <div class="code-head"><span>C# (.NET 10) — Multi-Hop Traversal + Relational Quantifiers (Some / None)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>// Find customers with at least one overdue order over $1,000 AND no open compliance holds.
+// SemanticOperationGraph expands Customer -> SalesOrder and Customer -> ComplianceHold
+// so both target entities and intermediate FK edges are authorized before SQL lowering.
+var query = SemanticQuery.From(metadata, "Customer")
+    .Select("Id", "Name", "AccountTier")
+    .WhereRelatedSome("orders", order =&gt;
+        order.WhereEq("Status", "OVERDUE")
+             .WhereGt("Total", 1000m))
+    .WhereRelatedNone("complianceHolds", hold =&gt;
+        hold.WhereEq("Resolved", false))
+    .OrderByAsc("Name")
+    .Take(50)
+    .Build();</code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>Lowered Parameterized SQL (EXISTS / NOT EXISTS with Injected Tenant Predicates)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>SELECT c.cust_id, c.cust_name, c.account_tier
+FROM erp.tbl_customer c
+WHERE c.tenant_id = @p_auth_tenant
+  AND EXISTS (
+      SELECT 1 FROM erp.tbl_order o
+      WHERE o.cust_id = c.cust_id
+        AND o.tenant_id = @p_auth_tenant
+        AND o.ord_status = @p_0
+        AND o.ord_total &gt; @p_1
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM erp.tbl_compliance_hold h
+      WHERE h.cust_id = c.cust_id
+        AND h.tenant_id = @p_auth_tenant
+        AND h.is_resolved = @p_2
+  )
+ORDER BY c.cust_name ASC, c.cust_id ASC
+LIMIT @p_take;</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="json-intent-ast">
+        <h2>Canonical JSON Intent AST &amp; Cross-Language Serialization Spec</h2>
+        <p>
+          <code>Foundgine.Core.Serialization</code> (.NET 10) and <code>com.foundgine.core.serialization</code> (Java 27) define a deterministic, schema-validated JSON wire representation for <code>SemanticOperation</code> and <code>SemanticMutationIntent</code>. Both runtimes produce identical canonical JSON bytes and SHA-256 digests for equivalent queries:
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-head"><span>Canonical JSON Intent AST (Shared Across .NET 10, Java 27 &amp; Conformance Vectors)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>{
+  "schemaVersion": "3.4",
+  "kind": "Query",
+  "rootEntity": "SalesOrder",
+  "selections": ["Id", "OrderNumber", "Status", "Total"],
+  "filter": {
+    "op": "And",
+    "clauses": [
+      { "field": "Status", "op": "In", "values": ["PENDING", "APPROVED"] },
+      { "field": "Total", "op": "Between", "min": 100.00, "max": 25000.00 }
+    ]
+  },
+  "includes": [
+    {
+      "relationship": "lines",
+      "selections": ["Sku", "Quantity"],
+      "take": 20
+    }
+  ],
+  "orderBy": [
+    { "field": "Total", "direction": "Desc" }
+  ],
+  "take": 50
+}</code></pre>
+        </div>
+      </section>
+
+
+
+
+
+      <section id="keyset-cursor-internals">
+        <h2>Keyset Cursor Pagination &amp; Deterministic Tuple Ordering Internals</h2>
+        <p>
+          Offset pagination (<code>OFFSET N</code>) degrades linearly on large tables and skips or duplicates rows when concurrent writes occur. Foundgine's cursor pagination compiles <code>CursorSliceNode</code> into parameterized lexicographic tuple comparisons anchored by the entity's primary key tie-breaker:
+        </p>
+
+        <div class="grid-2">
+          <div class="code-wrap">
+            <div class="code-head"><span>C# (.NET 10) — Keyset Cursor Query Across High-Volume Ledger</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>// Deterministic ordering: Total DESC, Id ASC (primary key tie-breaker injected automatically)
+var page1 = await executor.ExecuteAsync(
+    SemanticQuery.From(metadata, "SalesOrder")
+        .Select("Id", "OrderNumber", "Total")
+        .OrderByDesc("Total")
+        .Take(50)
+        .Build(),
+    hostContext, ct);
+
+// Resume deterministically from page1.NextCursor without OFFSET drift
+var page2 = await executor.ExecuteAsync(
+    SemanticQuery.From(metadata, "SalesOrder")
+        .Select("Id", "OrderNumber", "Total")
+        .OrderByDesc("Total")
+        .AfterCursor(page1.NextCursor!)
+        .Take(50)
+        .Build(),
+    hostContext, ct);</code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>Lowered Parameterized SQL Tuple Comparison (PostgreSQL)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>-- Cursor encodes { "sort": [2450.00, "0193a8f1-..."], "dir": ["DESC", "ASC"], "fp": "sha256:..." }
+-- Cursor fingerprint is verified against the active query shape before binding!
+SELECT o.ord_id, o.ord_number, o.ord_total
+FROM erp.tbl_order o
+WHERE o.tenant_id = @p_auth_tenant
+  AND (
+      o.ord_total &lt; @p_cursor_0
+      OR (o.ord_total = @p_cursor_0 AND o.ord_id &gt; @p_cursor_1)
+  )
+ORDER BY o.ord_total DESC, o.ord_id ASC
+LIMIT @p_take;</code></pre>
+          </div>
+        </div>
+      </section>
+
+
+
+      <section id="query-optimizer-internals">
+        <h2>Semantic Plan Rewrite Rules &amp; Optimizer</h2>
+        <p>
+          <code>SemanticPlanOptimizer</code> applies a deterministic composition of provider-neutral <code>IPlanRewriteRule</code> implementations. Each rule declares its preconditions, security obligations, ordering constraints (<code>MustRunAfter</code>, <code>MustRunBefore</code>), conflicts, idempotence and cost. Every accepted application is independently checked for semantic and security preservation, and composition enforces ordering, conflicts, idempotence and termination budgets. The C# and Java implementations ship the same rule set.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule</th>
+                <th>Rewrite performed</th>
+                <th>Safety boundary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ProjectionPruningRule</code></td>
+                <td>Keeps required output fields. It does not drop a requested field merely because no predicate references it; full dead-field pruning is not implemented.</td>
+                <td>Never changes the requested result contract.</td>
+              </tr>
+              <tr>
+                <td><code>PredicatePushdownRule</code></td>
+                <td>Distributes a conjunctive predicate into an OR predicate: (A OR B) AND C becomes (A AND C) OR (B AND C).</td>
+                <td>Does not move predicates across relationship, authorization, pagination or cardinality boundaries.</td>
+              </tr>
+              <tr>
+                <td><code>AuthorizationCanonicalizationRule</code></td>
+                <td>Normalizes authorization boolean expressions.</td>
+                <td>Meaning of the policy expression is unchanged.</td>
+              </tr>
+              <tr>
+                <td><code>RelationshipTraversalOptimizationRule</code></td>
+                <td>Adds a hint to relationship nodes: SingleHop for one-to-one, SetBased for collections.</td>
+                <td>Never changes topology, fields, filters, authorization or pagination; providers use the hint only when safe.</td>
+              </tr>
+              <tr>
+                <td><code>RelationshipJoinOrderingRule</code></td>
+                <td>Assigns a deterministic physical traversal order to sibling relationship nodes.</td>
+                <td>Logical child order and requested field order are unchanged.</td>
+              </tr>
+              <tr>
+                <td><code>AggregateRelationshipFilterPushdownRule</code></td>
+                <td>COUNT(R) &gt; 0 AND SOME(R, P) becomes COUNT(R WHERE P) &gt; 0.</td>
+                <td>Applied only to this proven-equivalent shape.</td>
+              </tr>
+              <tr>
+                <td><code>AggregateExistenceCollapseRule</code></td>
+                <td>COUNT(R WHERE P) &gt; 0 becomes SOME(R, P); COUNT(R WHERE P) = 0 becomes NONE(R, P).</td>
+                <td>Fires only when the target provider declares relationship-quantifier support.</td>
+              </tr>
+              <tr>
+                <td><code>AggregateCardinalityOptimizationRule</code></td>
+                <td>Adds a short-circuit hint for count predicates that depend only on whether a collection is empty.</td>
+                <td>The semantic filter is unchanged; COUNT, authorization and null/empty semantics stay in the semantic layer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <!-- ov:pager -->
+      <nav class="ov-pager" aria-label="More topics"><a rel="prev" href="/foundgine-overview"><span>Previous</span><strong>Technical overview</strong></a><a rel="next" href="/topics/mutations-workflows/"><span>Next</span><strong>Mutations &amp; workflows</strong></a></nav>
+      <!-- /ov:pager -->
+    </main>
+  </div>
+
+  <footer class="site-footer">
+      <nav class="footer-grid" aria-label="Footer">
+        <div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/architecture/">Architecture</a><a href="/packages/">Packages</a><a href="/llms.txt">llms.txt</a><a href="/repomix/README.md">Code bundles</a></div>
+        <div><h2>Learn</h2><a href="/what-is-foundgine">What is Foundgine</a><a href="/getting-started/">Getting started</a><a href="/how-it-works/">How it works</a><a href="/walkthrough/">Walkthrough</a></div>
+        <div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a><a href="/spec-form/">App generator</a></div>
+        <div><h2>Project</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
+      </nav>
+      <div class="footer-meta">Foundgine 3.4.4 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+    </footer>
+
+  <script src="/assets/overview-widgets.js" defer></script>
+  <script src="/assets/site-nav.js" defer></script>
+  <script src="/assets/overview.js" defer></script>
+</body>
+</html>
