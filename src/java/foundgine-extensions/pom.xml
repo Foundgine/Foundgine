@@ -6,7 +6,7 @@
 >
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
   </parent>
@@ -30,17 +30,17 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-core</artifactId>
       <version>${revision}</version>
     </dependency>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
     </dependency>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>
