@@ -4,13 +4,14 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Supply Chain Semantic Sample | Foundgine</title>
+    <title>Supply chain semantic sample — Foundgine</title>
+    <meta content="#0a1020" name="theme-color" />
     <meta
       content="Explore semantic execution, recursive traversal, authorization, grounding, retrieval and untrusted claims in the advanced Supply Chain sample."
       name="description"
     />
     <link href="https://foundgine.io/samples/semantic/" rel="canonical" />
-    <meta content="Supply Chain Semantic Sample | Foundgine" property="og:title" />
+    <meta content="Supply chain semantic sample — Foundgine" property="og:title" />
     <meta
       content="Explore semantic execution, recursive traversal, authorization, grounding, retrieval and untrusted claims in the advanced Supply Chain sample."
       property="og:description"
@@ -28,7 +29,7 @@
     <meta content="1200" property="og:image:width" />
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="Supply Chain Semantic Sample | Foundgine" name="twitter:title" />
+    <meta content="Supply chain semantic sample — Foundgine" name="twitter:title" />
     <meta
       content="Explore semantic execution, recursive traversal, authorization, grounding, retrieval and untrusted claims in the advanced Supply Chain sample."
       name="twitter:description"
@@ -43,14 +44,13 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap"
       rel="stylesheet"
     />
-    <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />
     <link href="/assets/style.css" rel="stylesheet" />
     <link href="/assets/foundgine-theme.css" rel="stylesheet" />
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Supply Chain Semantic Sample | Foundgine",
+  "headline": "Supply chain semantic sample — Foundgine",
   "description": "Explore semantic execution, recursive traversal, authorization, grounding, retrieval and untrusted claims in the advanced Supply Chain sample.",
   "url": "https://foundgine.io/samples/semantic/",
   "author": {
@@ -65,6 +65,7 @@
     <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
     <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
     <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <link href="/assets/unified.css" rel="stylesheet" />
     <script type="application/ld+json" id="ld-site">
 {
   "@context": "https://schema.org",
@@ -95,6 +96,10 @@
   ]
 }
     </script>
+      <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />
+    <link href="/favicon.ico" rel="icon" sizes="48x48" />
+    <link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png" />
+    <link href="/apple-touch-icon.png" rel="apple-touch-icon" />
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
@@ -106,28 +111,28 @@
           <div class="nav-item has-submenu ov-item">
             <div class="ov-split"><a class="nav-feature" href="/foundgine-overview">Technical overview</a><button class="submenu-toggle" type="button" aria-controls="submenu-overview" aria-expanded="false" aria-label="Show technical overview topics"><svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
             <div class="submenu ovm" id="submenu-overview">
-              <a class="ovm-all" href="/foundgine-overview">Open the technical overview →</a>
+              <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>8</span></button>
-                <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#whats-new">What&#8217;s New in 3.4.4</a></li><li><a href="/foundgine-overview#product-architecture">Why Foundgine</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>7</span></button>
-                <ul class="ovm-list" id="ovm-1" hidden><li class="ovm-topic"><a href="/topics/modeling-queries/">All Modeling &amp; queries →</a></li><li><a href="/topics/modeling-queries/#modeling">Fluent Model &amp; Queries</a></li><li><a href="/topics/modeling-queries/#convention-mapping">Convention Mapping &amp; Child Rows</a></li><li><a href="/topics/modeling-queries/#type-system-spec">Canonical Type System</a></li><li><a href="/topics/modeling-queries/#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li><li><a href="/topics/modeling-queries/#json-intent-ast">Canonical JSON Intent AST</a></li><li><a href="/topics/modeling-queries/#keyset-cursor-internals">Keyset Cursor Internals</a></li><li><a href="/topics/modeling-queries/#query-optimizer-internals">Query Optimizer Passes</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-2">Mutations &amp; workflows <span>5</span></button>
-                <ul class="ovm-list" id="ovm-2" hidden><li class="ovm-topic"><a href="/topics/mutations-workflows/">All Mutations &amp; workflows →</a></li><li><a href="/topics/mutations-workflows/#mutations">Controlled Mutations</a></li><li><a href="/topics/mutations-workflows/#mutation-ledger">Mutation Ledger &amp; Recovery</a></li><li><a href="/topics/mutations-workflows/#temporal-sagas">Temporal Sagas</a></li><li><a href="/topics/mutations-workflows/#idempotency-exactly-once">Idempotency &amp; Retries</a></li><li><a href="/topics/mutations-workflows/#temporal-compensation-playbook">Temporal Saga Compensation</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-3">Grounding &amp; retrieval <span>2</span></button>
-                <ul class="ovm-list" id="ovm-3" hidden><li class="ovm-topic"><a href="/topics/grounding-retrieval/">All Grounding &amp; retrieval →</a></li><li><a href="/topics/grounding-retrieval/#grounding">Lexical Grounding</a></li><li><a href="/topics/grounding-retrieval/#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-4">Security &amp; identity <span>9</span></button>
-                <ul class="ovm-list" id="ovm-4" hidden><li class="ovm-topic"><a href="/topics/security-identity/">All Security &amp; identity →</a></li><li><a href="/topics/security-identity/#security">Security &amp; Warrants</a></li><li><a href="/topics/security-identity/#query-option-authorization">Filter &amp; Ordering Policy</a></li><li><a href="/topics/security-identity/#kms-key-rotation">KMS &amp; Key Rotation</a></li><li><a href="/topics/security-identity/#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li><li><a href="/topics/security-identity/#security-supply-chain">Security &amp; Supply Chain</a></li><li><a href="/topics/security-identity/#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li><li><a href="/topics/security-identity/#audit-verification">Audit Receipt Verification</a></li><li><a href="/topics/security-identity/#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li><li><a href="/topics/security-identity/#attachment-blob-governance">Binary Attachment Governance</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-5">Providers &amp; integrations <span>11</span></button>
-                <ul class="ovm-list" id="ovm-5" hidden><li class="ovm-topic"><a href="/topics/providers-integrations/">All Providers &amp; integrations →</a></li><li><a href="/topics/providers-integrations/#orm-sql">ORM, SQL &amp; AOT</a></li><li><a href="/topics/providers-integrations/#extensions">GraphQL, Keycloak &amp; Temporal</a></li><li><a href="/topics/providers-integrations/#open-intent-adapters">Open-Intent Adapters</a></li><li><a href="/topics/providers-integrations/#custom-providers-spi">Custom Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-internals">GraphQL &amp; Federation</a></li><li><a href="/topics/providers-integrations/#graphql-executors-deep">GraphQL Boundary Executors</a></li><li><a href="/topics/providers-integrations/#aot-generator-internals">AOT Compiler Diagnostics</a></li><li><a href="/topics/providers-integrations/#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li><li><a href="/topics/providers-integrations/#custom-storage-provider-spi">Custom Storage Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-schema-stitching">GraphQL Federation Roots</a></li><li><a href="/topics/providers-integrations/#ddl-migrations">Database Schema &amp; DDL</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
+                <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
+                <ul class="ovm-list" id="ovm-1" hidden><li><a href="/foundgine-overview#modeling">Fluent Model &amp; Queries</a></li><li><a href="/foundgine-overview#type-system-spec">Canonical Type System</a></li><li><a href="/foundgine-overview#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li><li><a href="/foundgine-overview#json-intent-ast">Canonical JSON Intent AST</a></li><li><a href="/foundgine-overview#value-converters-nulls">Value Converters &amp; Nulls</a></li><li><a href="/foundgine-overview#computed-fields-ast">Computed Virtual Fields</a></li><li><a href="/foundgine-overview#recursive-hierarchies">Recursive CTE Hierarchies</a></li><li><a href="/foundgine-overview#aggregations-grouping">Aggregations &amp; HAVING</a></li><li><a href="/foundgine-overview#keyset-cursor-internals">Keyset Cursor Internals</a></li><li><a href="/foundgine-overview#streaming-backpressure">Cursor Streaming &amp; Flow</a></li><li><a href="/foundgine-overview#domain-invariants-validation">Domain Invariants &amp; Hooks</a></li><li><a href="/foundgine-overview#query-optimizer-internals">Query Optimizer Passes</a></li><li><a href="/foundgine-overview#sql-dialect-matrix">SQL Dialect Matrix</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-2">Mutations &amp; workflows <span>7</span></button>
+                <ul class="ovm-list" id="ovm-2" hidden><li><a href="/foundgine-overview#mutations">Controlled Mutations</a></li><li><a href="/foundgine-overview#temporal-sagas">Temporal Sagas</a></li><li><a href="/foundgine-overview#mutation-graph-internals">Multi-Step Mutation DAGs</a></li><li><a href="/foundgine-overview#idempotency-exactly-once">Idempotency &amp; Retries</a></li><li><a href="/foundgine-overview#temporal-compensation-playbook">Temporal Saga Compensation</a></li><li><a href="/foundgine-overview#batch-mutation-pipelines">Batch &amp; Chunked Mutations</a></li><li><a href="/foundgine-overview#outbox-webhook-signing">Outbox &amp; Webhook Signing</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-3">Grounding &amp; retrieval <span>3</span></button>
+                <ul class="ovm-list" id="ovm-3" hidden><li><a href="/foundgine-overview#grounding">Lexical Grounding</a></li><li><a href="/foundgine-overview#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li><li><a href="/foundgine-overview#cdc-cache-invalidation">CDC &amp; Retrieval Index Sync</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-4">Security &amp; identity <span>12</span></button>
+                <ul class="ovm-list" id="ovm-4" hidden><li><a href="/foundgine-overview#security">Security &amp; Warrants</a></li><li><a href="/foundgine-overview#kms-key-rotation">KMS &amp; Key Rotation</a></li><li><a href="/foundgine-overview#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li><li><a href="/foundgine-overview#security-supply-chain">Security &amp; Supply Chain</a></li><li><a href="/foundgine-overview#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li><li><a href="/foundgine-overview#audit-verification">Audit Receipt Verification</a></li><li><a href="/foundgine-overview#field-masking-redaction">Field Masking &amp; Redaction</a></li><li><a href="/foundgine-overview#policy-combinator-algebra">Policy Combinator Algebra</a></li><li><a href="/foundgine-overview#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li><li><a href="/foundgine-overview#spiffe-mtls-mesh">mTLS &amp; SPIFFE Identity</a></li><li><a href="/foundgine-overview#attachment-blob-governance">Binary Attachment Governance</a></li><li><a href="/foundgine-overview#rate-limiting-quotas">Rate Limiting &amp; Quotas</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-5">Providers &amp; integrations <span>10</span></button>
+                <ul class="ovm-list" id="ovm-5" hidden><li><a href="/foundgine-overview#orm-sql">ORM, SQL &amp; AOT</a></li><li><a href="/foundgine-overview#extensions">GraphQL, Keycloak &amp; Temporal</a></li><li><a href="/foundgine-overview#custom-providers-spi">Custom Provider SPI</a></li><li><a href="/foundgine-overview#graphql-internals">GraphQL &amp; Federation</a></li><li><a href="/foundgine-overview#graphql-executors-deep">GraphQL Boundary Executors</a></li><li><a href="/foundgine-overview#aot-generator-internals">AOT Compiler Diagnostics</a></li><li><a href="/foundgine-overview#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li><li><a href="/foundgine-overview#custom-storage-provider-spi">Custom Storage Provider SPI</a></li><li><a href="/foundgine-overview#graphql-schema-stitching">GraphQL Federation Roots</a></li><li><a href="/foundgine-overview#ddl-migrations">Database Schema &amp; DDL</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-6">AI agents, MCP &amp; SDKs <span>6</span></button>
-                <ul class="ovm-list" id="ovm-6" hidden><li class="ovm-topic"><a href="/topics/ai-agents-mcp-sdks/">All AI agents, MCP &amp; SDKs →</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agents-sdks">Agents, MCP &amp; SDKs</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li><li><a href="/topics/ai-agents-mcp-sdks/#ai-discovery-spec">AI Discovery Artifacts</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li><li><a href="/topics/ai-agents-mcp-sdks/#sdk-wire-framing">Multi-Language SDK Wire</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-7">Operations &amp; scale <span>20</span></button>
-                <ul class="ovm-list" id="ovm-7" hidden><li class="ovm-topic"><a href="/topics/operations-scale/">All Operations &amp; scale →</a></li><li><a href="/topics/operations-scale/#deployments-wire">Topologies &amp; Wire</a></li><li><a href="/topics/operations-scale/#events-observability">Events, Outbox &amp; Telemetry</a></li><li><a href="/topics/operations-scale/#config-errors">Config &amp; Error Catalog</a></li><li><a href="/topics/operations-scale/#performance-tuning">Performance &amp; Caching</a></li><li><a href="/topics/operations-scale/#result-cache">Authorized Result Cache</a></li><li><a href="/topics/operations-scale/#result-cache-invalidation">Invalidation &amp; Batching</a></li><li><a href="/topics/operations-scale/#prod-ops-runbook">Production Ops &amp; Probes</a></li><li><a href="/topics/operations-scale/#multi-tenancy-models">Multi-Tenancy Models</a></li><li><a href="/topics/operations-scale/#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li><li><a href="/topics/operations-scale/#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li><li><a href="/topics/operations-scale/#multi-region-dr">Multi-Region &amp; DR</a></li><li><a href="/topics/operations-scale/#runtime-footprint-profiles">Runtime Footprint Profiles</a></li><li><a href="/topics/operations-scale/#rfc9457-problem-details">RFC 9457 Problem Details</a></li><li><a href="/topics/operations-scale/#federated-service-mesh">Multi-Service Federation</a></li><li><a href="/topics/operations-scale/#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li><li><a href="/topics/operations-scale/#diagnostic-decision-tree">Diagnostic Decision Tree</a></li><li><a href="/topics/operations-scale/#otel-semantic-conventions">OpenTelemetry Conventions</a></li><li><a href="/topics/operations-scale/#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li><li><a href="/topics/operations-scale/#active-active-conflict-resolution">Active-Active Merge Rules</a></li><li><a href="/topics/operations-scale/#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li></ul>
-                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-8">Testing, evidence &amp; release <span>13</span></button>
-                <ul class="ovm-list" id="ovm-8" hidden><li class="ovm-topic"><a href="/topics/testing-evidence-release/">All Testing, evidence &amp; release →</a></li><li><a href="/topics/testing-evidence-release/#evidence">Benchmarks &amp; Packages</a></li><li><a href="/topics/testing-evidence-release/#ci-security-gates">CI Security Gates</a></li><li><a href="/topics/testing-evidence-release/#benchmark-data">Full Metrics &amp; Attack Matrix</a></li><li><a href="/topics/testing-evidence-release/#cache-scale-benchmarks">Cache &amp; Scale Evidence</a></li><li><a href="/topics/testing-evidence-release/#compliance-threat-model">Compliance &amp; Threat Model</a></li><li><a href="/topics/testing-evidence-release/#build-release-playbook">Build &amp; Release Playbook</a></li><li><a href="/topics/testing-evidence-release/#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li><li><a href="/topics/testing-evidence-release/#repo-verification-matrix">Monorepo Quality Gates</a></li><li><a href="/topics/testing-evidence-release/#testcontainers-integration">Testcontainers CI Harness</a></li><li><a href="/topics/testing-evidence-release/#release-checklist-matrix">Release Verification Gates</a></li><li><a href="/topics/testing-evidence-release/#production-signoff-matrix">Production Sign-Off Matrix</a></li><li><a href="/topics/testing-evidence-release/#ci-smoke-script">Unified CI Release Gate</a></li><li><a href="/topics/testing-evidence-release/#compliance-framework-mapping">Compliance Control Map</a></li></ul>
+                <ul class="ovm-list" id="ovm-6" hidden><li><a href="/foundgine-overview#agents-sdks">Agents, MCP &amp; SDKs</a></li><li><a href="/foundgine-overview#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li><li><a href="/foundgine-overview#ai-discovery-spec">AI Discovery Artifacts</a></li><li><a href="/foundgine-overview#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li><li><a href="/foundgine-overview#sdk-wire-framing">Multi-Language SDK Wire</a></li><li><a href="/foundgine-overview#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-7">Operations &amp; scale <span>18</span></button>
+                <ul class="ovm-list" id="ovm-7" hidden><li><a href="/foundgine-overview#deployments-wire">Topologies &amp; Wire</a></li><li><a href="/foundgine-overview#events-observability">Events, Outbox &amp; Telemetry</a></li><li><a href="/foundgine-overview#config-errors">Config &amp; Error Catalog</a></li><li><a href="/foundgine-overview#performance-tuning">Performance &amp; Caching</a></li><li><a href="/foundgine-overview#prod-ops-runbook">Production Ops &amp; Probes</a></li><li><a href="/foundgine-overview#multi-tenancy-models">Multi-Tenancy Models</a></li><li><a href="/foundgine-overview#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li><li><a href="/foundgine-overview#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li><li><a href="/foundgine-overview#multi-region-dr">Multi-Region &amp; DR</a></li><li><a href="/foundgine-overview#runtime-footprint-profiles">Runtime Footprint Profiles</a></li><li><a href="/foundgine-overview#rfc9457-problem-details">RFC 9457 Problem Details</a></li><li><a href="/foundgine-overview#federated-service-mesh">Multi-Service Federation</a></li><li><a href="/foundgine-overview#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li><li><a href="/foundgine-overview#diagnostic-decision-tree">Diagnostic Decision Tree</a></li><li><a href="/foundgine-overview#otel-semantic-conventions">OpenTelemetry Conventions</a></li><li><a href="/foundgine-overview#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li><li><a href="/foundgine-overview#active-active-conflict-resolution">Active-Active Merge Rules</a></li><li><a href="/foundgine-overview#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-8">Testing, evidence &amp; release <span>11</span></button>
+                <ul class="ovm-list" id="ovm-8" hidden><li><a href="/foundgine-overview#evidence">Benchmarks &amp; Packages</a></li><li><a href="/foundgine-overview#benchmark-data">Full Metrics &amp; Attack Matrix</a></li><li><a href="/foundgine-overview#compliance-threat-model">Compliance &amp; Threat Model</a></li><li><a href="/foundgine-overview#build-release-playbook">Build &amp; Release Playbook</a></li><li><a href="/foundgine-overview#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li><li><a href="/foundgine-overview#repo-verification-matrix">Monorepo Quality Gates</a></li><li><a href="/foundgine-overview#testcontainers-integration">Testcontainers CI Harness</a></li><li><a href="/foundgine-overview#release-checklist-matrix">Release Verification Gates</a></li><li><a href="/foundgine-overview#production-signoff-matrix">Production Sign-Off Matrix</a></li><li><a href="/foundgine-overview#ci-smoke-script">Unified CI Release Gate</a></li><li><a href="/foundgine-overview#compliance-framework-mapping">Compliance Control Map</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-9">Reference <span>16</span></button>
-                <ul class="ovm-list" id="ovm-9" hidden><li class="ovm-topic"><a href="/topics/reference/">All Reference →</a></li><li><a href="/topics/reference/#repo-tree">Repo Tree &amp; Classes</a></li><li><a href="/topics/reference/#interactive-explorer">Interactive IR Inspector</a></li><li><a href="/topics/reference/#api-parity-matrix">.NET / Java API Parity</a></li><li><a href="/topics/reference/#ses-standard">SES Standard (001–025)</a></li><li><a href="/topics/reference/#sample-walkthroughs">Samples &amp; E2E Runners</a></li><li><a href="/topics/reference/#version-history">Architecture History</a></li><li><a href="/topics/reference/#full-stack-recipe">Full-Stack Wiring Recipe</a></li><li><a href="/topics/reference/#code-cookbook">Complete Code Cookbook</a></li><li><a href="/topics/reference/#package-topology-deep">Granular Module Topology</a></li><li><a href="/topics/reference/#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li><li><a href="/topics/reference/#control-plane-parity">ControlPlane (.NET vs Java)</a></li><li><a href="/topics/reference/#cross-ref-index">Invariant Cross-Reference</a></li><li><a href="/topics/reference/#ecosystem-packages-index">Package Registry Index</a></li><li><a href="/topics/reference/#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li><li><a href="/topics/reference/#contract-evolution">Contract Evolution Playbook</a></li><li><a href="/topics/reference/#adr-catalog">Architecture Decision Records</a></li></ul>
+                <ul class="ovm-list" id="ovm-9" hidden><li><a href="/foundgine-overview#repo-tree">Repo Tree &amp; Classes</a></li><li><a href="/foundgine-overview#interactive-explorer">Interactive IR Inspector</a></li><li><a href="/foundgine-overview#api-parity-matrix">.NET / Java API Parity</a></li><li><a href="/foundgine-overview#ses-standard">SES Standard (001–025)</a></li><li><a href="/foundgine-overview#sample-walkthroughs">Samples &amp; E2E Runners</a></li><li><a href="/foundgine-overview#version-history">Architecture History</a></li><li><a href="/foundgine-overview#full-stack-recipe">Full-Stack Wiring Recipe</a></li><li><a href="/foundgine-overview#code-cookbook">Complete Code Cookbook</a></li><li><a href="/foundgine-overview#package-topology-deep">Granular Module Topology</a></li><li><a href="/foundgine-overview#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li><li><a href="/foundgine-overview#control-plane-parity">ControlPlane (.NET vs Java)</a></li><li><a href="/foundgine-overview#cross-ref-index">Invariant Cross-Reference</a></li><li><a href="/foundgine-overview#ecosystem-packages-index">Package Registry Index</a></li><li><a href="/foundgine-overview#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li><li><a href="/foundgine-overview#contract-evolution">Contract Evolution Playbook</a></li><li><a href="/foundgine-overview#adr-catalog">Architecture Decision Records</a></li></ul>
               </div>
             </div>
           </div>
@@ -170,6 +175,7 @@
               <a href="/agent-benchmark/run-5/">Run 5 · TransferFunds</a>
               <a href="/agent-benchmark/run-5b/">Run 5b · Individual vs batch</a>
               <a href="/agent-benchmark/supply-chain/">Supply Chain E2E</a>
+              <a href="/verified/">Verified claims</a>
               <a href="/performance/">Performance reports</a>
             </div>
           </div>
@@ -177,14 +183,20 @@
         </nav>
       </div>
     </header>
-    <div class="page has-toc">
-      <main id="content" class="article">
-        <span class="eyebrow">Sample · semantic proving ground</span>
-        <h1>Supply Chain Semantic</h1>
-        <p class="subtitle">
+    <!-- fx:hero -->
+    <section class="pg-hero">
+      <div class="pg-hero-inner">
+<span class="eyebrow">Sample · semantic proving ground</span>
+<h1>Supply Chain Semantic</h1>
+<p class="subtitle">
           A deliberately demanding example where application meaning is richer than CRUD and the
           caller is never treated as trusted.
         </p>
+      </div>
+    </section>
+    <!-- /fx:hero -->
+    <div class="page has-toc">
+      <main id="content" class="article">
         <section>
           <h2 id="what-it-demonstrates">What it demonstrates</h2>
           <div class="link-grid">
@@ -267,15 +279,49 @@
         <div class="toc-return"><a href="/">↑ Documentation home</a></div>
       </aside>
     </div>
+    <!-- fx:rules -->
+    <aside class="fx-rules" aria-labelledby="fx-rules-title">
+      <div class="fx-rules-inner">
+        <div class="fx-rules-copy">
+          <h2 id="fx-rules-title">The same rules. Applied every time.</h2>
+          <p>You describe what things mean, what is valid and who may do what once. Foundgine checks every request against it, whether it comes from an app, an API, GraphQL, a workflow or an AI assistant.</p>
+          <p class="fx-rules-actions"><a class="fx-rules-primary" href="/getting-started/">Get started</a><a href="/how-it-works/">See how a request is checked</a></p>
+        </div>
+        <div class="fx-rules-path">
+          <div class="fx-rules-col">
+            <h3>Clients ask</h3>
+            <ul><li>Your apps</li><li>APIs and GraphQL</li><li>Workflows</li><li>AI assistants (MCP)</li></ul>
+          </div>
+          <div class="fx-rules-gate">
+            <h3>One checkpoint</h3>
+            <ul><li>Same meaning</li><li>Same validation</li><li>Same permissions</li></ul>
+          </div>
+          <div class="fx-rules-col">
+            <h3>You keep your stack</h3>
+            <ul><li>Your databases</li><li>EF Core or JPA</li><li>Your sign-in system</li><li>Your workflow tools</li></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <!-- /fx:rules -->
+    <!-- fx:footer -->
     <footer class="site-footer">
-      <nav class="footer-grid" aria-label="Footer">
-        <div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/architecture/">Architecture</a><a href="/packages/">Packages</a><a href="/llms.txt">llms.txt</a><a href="/repomix/README.md">Code bundles</a></div>
-        <div><h2>Learn</h2><a href="/what-is-foundgine">What is Foundgine</a><a href="/getting-started/">Getting started</a><a href="/how-it-works/">How it works</a><a href="/walkthrough/">Walkthrough</a></div>
-        <div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a><a href="/spec-form/">App generator</a></div>
-        <div><h2>Project</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
-      </nav>
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+          <p class="footer-tag">The same rules. Applied every time.</p>
+          <p>One shared checkpoint for your apps, APIs, databases and AI assistants.</p>
+        </div>
+        <nav class="footer-grid" aria-label="Footer">
+          <div><h2>Learn</h2><a href="/what-is-foundgine">What is Foundgine</a><a href="/getting-started/">Getting started</a><a href="/how-it-works/">How it works</a><a href="/walkthrough/">Walkthrough</a></div>
+          <div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a><a href="/spec-form/">App generator</a></div>
+          <div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/architecture/">Architecture</a><a href="/packages/">Packages</a><a href="/llms.txt">llms.txt</a><a href="/repomix/README.md">Code bundles</a></div>
+          <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
+        </nav>
+      </div>
       <div class="footer-meta">Foundgine 3.4.4 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
+    <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>
     <script src="/assets/toc.js"></script>
   </body>
