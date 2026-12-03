@@ -39,8 +39,14 @@ var transactionsPerContract = GetInt(
 // COFFEEBEANERY_SEED (default 20261202) draws a random, heavy-tailed number of relationships per customer, contracts per
 // relationship and transactions per contract (the *_PER_* variables become upper bounds), with at least 1000 rows per
 // entity. COFFEEBEANERY_SEED=0 restores the old uniform fixture (exactly N children for every parent).
+// Fixtures below 1000 customers (CI smoke test, small agent runs) are too small for that floor and are always uniform.
+var seed = ReadSeed();
+if (seed is not null && customerCount < SeedPlan.MinRows)
+    Console.WriteLine(
+        $"COFFEEBEANERY_CUSTOMERS={customerCount} is below {SeedPlan.MinRows}: " +
+        $"using the uniform fixture and ignoring seed {seed}.");
 var plan = SeedPlan.Create(
-    customerCount, ReadSeed(), relationshipsPerCustomer, contractsPerRelationship, transactionsPerContract);
+    customerCount, seed, relationshipsPerCustomer, contractsPerRelationship, transactionsPerContract);
 var expectedRelationships = plan.Relationships;
 var expectedContracts = plan.Contracts;
 var expectedTransactions = plan.Transactions;
@@ -386,7 +392,8 @@ static class GuidUtility
 
 /// <summary>
 /// How many children every parent gets. Random mode (seed given) is heavy-tailed, so some customers have no
-/// relationships and a few have many; every level is topped up to at least MinRows. A null seed gives the uniform fixture.
+/// relationships and a few have many; every level is topped up to at least MinRows. A null seed, or fewer than MinRows
+/// customers, gives the uniform fixture.
 /// </summary>
 sealed class SeedPlan
 {
@@ -400,10 +407,7 @@ sealed class SeedPlan
 
     public static SeedPlan Create(int customers, int? seed, int maxRel, int maxContract, int maxTx)
     {
-        if (customers < MinRows)
-            throw new InvalidOperationException($"COFFEEBEANERY_CUSTOMERS must be at least {MinRows}.");
-
-        if (seed is null)
+        if (seed is null || customers < MinRows)
         {
             var rels = Enumerable.Repeat(maxRel, customers).ToArray();
             var contracts = Enumerable.Repeat(maxContract, customers * maxRel).ToArray();

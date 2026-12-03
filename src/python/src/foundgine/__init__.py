@@ -24,7 +24,7 @@ from .workflows import (
     WorkflowWatch,
 )
 
-__version__ = "3.4.3"
+__version__ = "3.4.4"
 
 __all__ = [
     "DEFAULT_PROTOCOL_VERSION",
