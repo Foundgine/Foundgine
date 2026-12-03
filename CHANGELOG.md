@@ -15,6 +15,10 @@
 
 - CoffeeBeanery load generator: Docker CPU and memory were zero in every report. The `docker stats` format was written as `{{.CPUPerc}}` inside a C# interpolated string, which collapses to the invalid template `{.CPUPerc}`, and the resulting failure was swallowed as "no sample". The template is now passed literally through `ArgumentList`, memory units (kB/MB/GB and KiB/MiB/GiB) are parsed strictly, and a phase with no samples prints a warning with the first error instead of reporting zeros. Existing checked-in reports are unchanged and still show zeros; they need a re-run. Regression check: `test_docker_metrics_contract.py`. Compile-checked (warnings as errors) and exercised against a fake `docker` CLI in a sandbox; not re-run against real containers.
 
+### Changed
+
+- Removed the "SupplyChain ORM comparison (preliminary C# results)" section from `docs-site/performance/`, and deleted `docs/performance/SUPPLYCHAIN-CSHARP-PRELIMINARY-RESULTS.md` and the older `docs/performance/SUPPLYCHAIN-ARMS.md`. The run measured an earlier build, was a single unreplicated read scenario, and did not meet the claim-grade bar (five sessions, a recorded equivalence gate, resource telemetry, Java results), so it no longer describes the current code. The current arms contract is `tools/foundgine-perf/docs/SUPPLYCHAIN-ARMS.md`. Add performance claims to the site only from a new claim-grade run.
+
 ### Added
 
 - Technical overview: new sections for what is new in 3.4.4, convention mapping and optional child rows, the mutation ledger, open-intent adapters, filter and ordering authorization, the result cache, cross-replica invalidation and batching, CI security gates, and cache and scale-out evidence.

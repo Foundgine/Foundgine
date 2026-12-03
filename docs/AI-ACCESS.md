@@ -14,7 +14,7 @@ Every file in this repository is public and licensed under Apache-2.0, and `robo
 | File list in the repo | [`repo-index.json`](../repo-index.json) (path and size of every file; `"large": true` at 1 MB or more) |
 | Directory map in the repo | [`REPO-MAP.md`](../REPO-MAP.md) |
 
-The raw benchmark JSON files are large (up to about 30 MB each). Agents should skip anything flagged `large` in `repo-index.json` and read the summaries in `docs-site/agent-benchmark/` and `docs/performance/` instead.
+The raw benchmark JSON files are large (up to about 30 MB each). Agents should skip anything flagged `large` in `repo-index.json` and read the summaries in `docs-site/agent-benchmark/` and `docs-site/performance/` instead.
 
 ## Files that tell AI tools where things are
 

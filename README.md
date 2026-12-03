@@ -82,7 +82,7 @@ Each suite is its own CI job. In .NET, eight jobs feed `security-penetration-gat
 | **.NET AI red-team agent** ([`Foundgine.RedTeam`](https://github.com/Foundgine/Foundgine/tree/main/src/csharp/security/Foundgine.RedTeam)) | Starts PostgreSQL and the MCP APIs, then runs a bounded attack catalog against the semantic and execution endpoints. A model is optional; it refuses non-loopback targets. | `Run-Security.ps1` ([README](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/security/Foundgine.RedTeam/README.md)) | Runs pass locally |
 | **Strix and PentAGI** ([`tools/security/ai-pentest`](https://github.com/Foundgine/Foundgine/tree/main/tools/security/ai-pentest)) | Two open-source AI pentest agents pointed at the HTTP surface of both samples with identical scope. | [Run log](https://github.com/Foundgine/Foundgine/blob/main/docs/SECURITY-TESTING.md) | Runs pass, [recorded](https://github.com/Foundgine/Foundgine/blob/main/docs/SECURITY-TESTING.md) |
 
-The [chaos and clock harness](https://foundgine.io/foundgine-overview#deterministic-testing-harness) and the [Testcontainers CI harness](https://foundgine.io/foundgine-overview#testcontainers-integration) are described in the technical overview.
+The [chaos and clock harness](https://foundgine.io/topics/testing-evidence-release/#deterministic-testing-harness) and the [Testcontainers CI harness](https://foundgine.io/topics/testing-evidence-release/#testcontainers-integration) are described in the technical overview.
 
 ### Run them
 

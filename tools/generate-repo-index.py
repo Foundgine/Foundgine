@@ -318,7 +318,7 @@ def build_map(files: list[str], index: dict) -> str:
         L.append(f"## Large files (≥ {fmt_size(LARGE_BYTES)}) — usually safe to skip")
         L.append("")
         L.append("Raw benchmark data. Summaries and conclusions are in the `docs-site/agent-benchmark/` "
-                 "pages and in `docs/performance/`.")
+                 "and `docs-site/performance/` pages.")
         L.append("")
         L.append("| Path | Size |")
         L.append("|---|---:|")

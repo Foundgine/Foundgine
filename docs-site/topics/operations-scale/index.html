@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Operations &amp; scale | Foundgine Technical Overview</title>
+  <meta name="description" content="Foundgine 3.4.4 technical reference for .NET and Java: Topologies &amp; Wire, Events, Outbox &amp; Telemetry, Config &amp; Error Catalog, Performance &amp; Caching and more." />
+  <meta
+    name="keywords"
+    content="Foundgine, semantic execution boundary, .NET 10, Java 27, Hot Chocolate GraphQL, GraphQL Java, EF Core, JPA, Model Context Protocol, MCP, Temporal, Keycloak, AI agent security, warrant authorization, lexical grounding, AOT, Spring Boot, LangChain4j, Microsoft Agent Framework"
+  />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <link href="https://foundgine.io/topics/operations-scale/" rel="canonical" />
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="https://foundgine.io/sitemap.xml" />
+  <link rel="alternate" hreflang="en" href="https://foundgine.io/topics/operations-scale/" />
+  <link rel="alternate" hreflang="x-default" href="https://foundgine.io/topics/operations-scale/" />
+  <meta name="author" content="Foundgine Contributors" />
+  <meta name="publisher" content="Foundgine" />
+  <meta name="application-name" content="Foundgine" />
+  <meta name="theme-color" content="#2557d6" />
+  <meta name="DC.title" content="Foundgine (v3.4.4) — Operations &amp; scale: Technical Overview" />
+  <meta name="DC.creator" content="Foundgine" />
+  <meta name="DC.subject" content="Semantic Execution Boundary, .NET 10, Java 27, GraphQL, Model Context Protocol, Warrant Authorization" />
+  <meta name="DC.date" content="2026-11-29" />
+  <meta name="DC.rights" content="Apache-2.0" />
+
+  <!-- AI & Agent Machine-Readable Discovery Links -->
+  <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="Repository llms.txt" />
+  <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="Repository full technical context" />
+  <link rel="sitemap" type="application/xml" href="https://foundgine.io/sitemap.xml" title="Repository sitemap" />
+  <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt — Concise AI Overview" />
+  <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md — Complete Technical Reference" />
+  <link rel="alternate" type="application/json" href="https://raw.githubusercontent.com/Foundgine/Foundgine/main/.well-known/mcp.json" title="MCP Server Manifest" />
+  <link rel="alternate" type="application/json" href="https://raw.githubusercontent.com/Foundgine/Foundgine/main/repo-index.json" title="Repository File Index" />
+  <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Foundgine" />
+  <meta property="og:title" content="Operations &amp; scale | Foundgine Technical Overview" />
+  <meta property="og:description" content="Foundgine 3.4.4 technical reference for .NET and Java: Topologies &amp; Wire, Events, Outbox &amp; Telemetry, Config &amp; Error Catalog, Performance &amp; Caching and more." />
+  <meta property="og:url" content="https://foundgine.io/topics/operations-scale/" />
+  <meta property="og:image" content="https://foundgine.io/assets/og-image.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Operations &amp; scale | Foundgine Technical Overview" />
+  <meta name="twitter:description" content="Foundgine 3.4.4 technical reference for .NET and Java: Topologies &amp; Wire, Events, Outbox &amp; Telemetry, Config &amp; Error Catalog, Performance &amp; Caching and more." />
+  <meta name="twitter:image" content="https://foundgine.io/assets/og-image.png" />
+
+  <!-- Structured Data for Search Engines & Knowledge Graphs -->
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/Foundgine/Foundgine#software",
+      "name": "Foundgine",
+      "version": "3.4.4",
+      "description": "Configurable semantic and execution boundary for application capabilities in .NET 10 and Java 27. Separates application meaning, persistence mapping, authorization, lexical grounding, and provider execution from GraphQL, MCP, Temporal, and AI agent consumers.",
+      "codeRepository": "https://github.com/Foundgine/Foundgine",
+      "programmingLanguage": [
+        "C#",
+        "Java",
+        "TypeScript",
+        "Python",
+        "Rust (WebAssembly client)"
+      ],
+      "runtimePlatform": [
+        ".NET 10",
+        "Java 27",
+        "WebAssembly"
+      ],
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {
+        "@type": "Organization",
+        "name": "Foundgine",
+        "url": "https://github.com/Foundgine"
+      }
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Foundgine technical overview: Operations & scale",
+      "description": "Foundgine 3.4.4 technical reference for .NET and Java: Topologies & Wire, Events, Outbox & Telemetry, Config & Error Catalog, Performance & Caching and more.",
+      "dateModified": "2026-12-03",
+      "author": {
+        "@type": "Organization",
+        "name": "Foundgine"
+      },
+      "mainEntity": {
+        "@id": "https://github.com/Foundgine/Foundgine#software"
+      },
+      "url": "https://foundgine.io/topics/operations-scale/",
+      "image": "https://foundgine.io/assets/og-image.png"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Foundgine Documentation",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Technical overview",
+          "item": "https://foundgine.io/foundgine-overview"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Operations & scale",
+          "item": "https://foundgine.io/topics/operations-scale/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+
+  <link href="/assets/overview-content.css" rel="stylesheet" />
+  <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />
+  <link href="/assets/overview.css" rel="stylesheet" />
+  <link href="/assets/site-chrome.css" rel="stylesheet" />
+  <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Foundgine Documentation",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Technical overview",
+          "item": "https://foundgine.io/foundgine-overview"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Operations & scale",
+          "item": "https://foundgine.io/topics/operations-scale/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+  </head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+        <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+          <div class="nav-item has-submenu ov-item has-current">
+            <div class="ov-split"><a class="nav-feature" href="/foundgine-overview">Technical overview</a><button class="submenu-toggle" type="button" aria-controls="submenu-overview" aria-expanded="false" aria-label="Show technical overview topics"><svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div class="submenu ovm" id="submenu-overview">
+              <a class="ovm-all" href="/foundgine-overview">Open the technical overview →</a>
+              <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>8</span></button>
+                <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#whats-new">What&#8217;s New in 3.4.4</a></li><li><a href="/foundgine-overview#product-architecture">Why Foundgine</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>7</span></button>
+                <ul class="ovm-list" id="ovm-1" hidden><li class="ovm-topic"><a href="/topics/modeling-queries/">All Modeling &amp; queries →</a></li><li><a href="/topics/modeling-queries/#modeling">Fluent Model &amp; Queries</a></li><li><a href="/topics/modeling-queries/#convention-mapping">Convention Mapping &amp; Child Rows</a></li><li><a href="/topics/modeling-queries/#type-system-spec">Canonical Type System</a></li><li><a href="/topics/modeling-queries/#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li><li><a href="/topics/modeling-queries/#json-intent-ast">Canonical JSON Intent AST</a></li><li><a href="/topics/modeling-queries/#keyset-cursor-internals">Keyset Cursor Internals</a></li><li><a href="/topics/modeling-queries/#query-optimizer-internals">Query Optimizer Passes</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-2">Mutations &amp; workflows <span>5</span></button>
+                <ul class="ovm-list" id="ovm-2" hidden><li class="ovm-topic"><a href="/topics/mutations-workflows/">All Mutations &amp; workflows →</a></li><li><a href="/topics/mutations-workflows/#mutations">Controlled Mutations</a></li><li><a href="/topics/mutations-workflows/#mutation-ledger">Mutation Ledger &amp; Recovery</a></li><li><a href="/topics/mutations-workflows/#temporal-sagas">Temporal Sagas</a></li><li><a href="/topics/mutations-workflows/#idempotency-exactly-once">Idempotency &amp; Retries</a></li><li><a href="/topics/mutations-workflows/#temporal-compensation-playbook">Temporal Saga Compensation</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-3">Grounding &amp; retrieval <span>2</span></button>
+                <ul class="ovm-list" id="ovm-3" hidden><li class="ovm-topic"><a href="/topics/grounding-retrieval/">All Grounding &amp; retrieval →</a></li><li><a href="/topics/grounding-retrieval/#grounding">Lexical Grounding</a></li><li><a href="/topics/grounding-retrieval/#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-4">Security &amp; identity <span>9</span></button>
+                <ul class="ovm-list" id="ovm-4" hidden><li class="ovm-topic"><a href="/topics/security-identity/">All Security &amp; identity →</a></li><li><a href="/topics/security-identity/#security">Security &amp; Warrants</a></li><li><a href="/topics/security-identity/#query-option-authorization">Filter &amp; Ordering Policy</a></li><li><a href="/topics/security-identity/#kms-key-rotation">KMS &amp; Key Rotation</a></li><li><a href="/topics/security-identity/#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li><li><a href="/topics/security-identity/#security-supply-chain">Security &amp; Supply Chain</a></li><li><a href="/topics/security-identity/#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li><li><a href="/topics/security-identity/#audit-verification">Audit Receipt Verification</a></li><li><a href="/topics/security-identity/#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li><li><a href="/topics/security-identity/#attachment-blob-governance">Binary Attachment Governance</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-5">Providers &amp; integrations <span>11</span></button>
+                <ul class="ovm-list" id="ovm-5" hidden><li class="ovm-topic"><a href="/topics/providers-integrations/">All Providers &amp; integrations →</a></li><li><a href="/topics/providers-integrations/#orm-sql">ORM, SQL &amp; AOT</a></li><li><a href="/topics/providers-integrations/#extensions">GraphQL, Keycloak &amp; Temporal</a></li><li><a href="/topics/providers-integrations/#open-intent-adapters">Open-Intent Adapters</a></li><li><a href="/topics/providers-integrations/#custom-providers-spi">Custom Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-internals">GraphQL &amp; Federation</a></li><li><a href="/topics/providers-integrations/#graphql-executors-deep">GraphQL Boundary Executors</a></li><li><a href="/topics/providers-integrations/#aot-generator-internals">AOT Compiler Diagnostics</a></li><li><a href="/topics/providers-integrations/#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li><li><a href="/topics/providers-integrations/#custom-storage-provider-spi">Custom Storage Provider SPI</a></li><li><a href="/topics/providers-integrations/#graphql-schema-stitching">GraphQL Federation Roots</a></li><li><a href="/topics/providers-integrations/#ddl-migrations">Database Schema &amp; DDL</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-6">AI agents, MCP &amp; SDKs <span>6</span></button>
+                <ul class="ovm-list" id="ovm-6" hidden><li class="ovm-topic"><a href="/topics/ai-agents-mcp-sdks/">All AI agents, MCP &amp; SDKs →</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agents-sdks">Agents, MCP &amp; SDKs</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li><li><a href="/topics/ai-agents-mcp-sdks/#ai-discovery-spec">AI Discovery Artifacts</a></li><li><a href="/topics/ai-agents-mcp-sdks/#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li><li><a href="/topics/ai-agents-mcp-sdks/#sdk-wire-framing">Multi-Language SDK Wire</a></li><li><a href="/topics/ai-agents-mcp-sdks/#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-7">Operations &amp; scale <span>20</span></button>
+                <ul class="ovm-list" id="ovm-7" hidden><li class="ovm-topic"><a href="/topics/operations-scale/" aria-current="page">All Operations &amp; scale →</a></li><li><a href="/topics/operations-scale/#deployments-wire">Topologies &amp; Wire</a></li><li><a href="/topics/operations-scale/#events-observability">Events, Outbox &amp; Telemetry</a></li><li><a href="/topics/operations-scale/#config-errors">Config &amp; Error Catalog</a></li><li><a href="/topics/operations-scale/#performance-tuning">Performance &amp; Caching</a></li><li><a href="/topics/operations-scale/#result-cache">Authorized Result Cache</a></li><li><a href="/topics/operations-scale/#result-cache-invalidation">Invalidation &amp; Batching</a></li><li><a href="/topics/operations-scale/#prod-ops-runbook">Production Ops &amp; Probes</a></li><li><a href="/topics/operations-scale/#multi-tenancy-models">Multi-Tenancy Models</a></li><li><a href="/topics/operations-scale/#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li><li><a href="/topics/operations-scale/#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li><li><a href="/topics/operations-scale/#multi-region-dr">Multi-Region &amp; DR</a></li><li><a href="/topics/operations-scale/#runtime-footprint-profiles">Runtime Footprint Profiles</a></li><li><a href="/topics/operations-scale/#rfc9457-problem-details">RFC 9457 Problem Details</a></li><li><a href="/topics/operations-scale/#federated-service-mesh">Multi-Service Federation</a></li><li><a href="/topics/operations-scale/#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li><li><a href="/topics/operations-scale/#diagnostic-decision-tree">Diagnostic Decision Tree</a></li><li><a href="/topics/operations-scale/#otel-semantic-conventions">OpenTelemetry Conventions</a></li><li><a href="/topics/operations-scale/#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li><li><a href="/topics/operations-scale/#active-active-conflict-resolution">Active-Active Merge Rules</a></li><li><a href="/topics/operations-scale/#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-8">Testing, evidence &amp; release <span>13</span></button>
+                <ul class="ovm-list" id="ovm-8" hidden><li class="ovm-topic"><a href="/topics/testing-evidence-release/">All Testing, evidence &amp; release →</a></li><li><a href="/topics/testing-evidence-release/#evidence">Benchmarks &amp; Packages</a></li><li><a href="/topics/testing-evidence-release/#ci-security-gates">CI Security Gates</a></li><li><a href="/topics/testing-evidence-release/#benchmark-data">Full Metrics &amp; Attack Matrix</a></li><li><a href="/topics/testing-evidence-release/#cache-scale-benchmarks">Cache &amp; Scale Evidence</a></li><li><a href="/topics/testing-evidence-release/#compliance-threat-model">Compliance &amp; Threat Model</a></li><li><a href="/topics/testing-evidence-release/#build-release-playbook">Build &amp; Release Playbook</a></li><li><a href="/topics/testing-evidence-release/#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li><li><a href="/topics/testing-evidence-release/#repo-verification-matrix">Monorepo Quality Gates</a></li><li><a href="/topics/testing-evidence-release/#testcontainers-integration">Testcontainers CI Harness</a></li><li><a href="/topics/testing-evidence-release/#release-checklist-matrix">Release Verification Gates</a></li><li><a href="/topics/testing-evidence-release/#production-signoff-matrix">Production Sign-Off Matrix</a></li><li><a href="/topics/testing-evidence-release/#ci-smoke-script">Unified CI Release Gate</a></li><li><a href="/topics/testing-evidence-release/#compliance-framework-mapping">Compliance Control Map</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-9">Reference <span>16</span></button>
+                <ul class="ovm-list" id="ovm-9" hidden><li class="ovm-topic"><a href="/topics/reference/">All Reference →</a></li><li><a href="/topics/reference/#repo-tree">Repo Tree &amp; Classes</a></li><li><a href="/topics/reference/#interactive-explorer">Interactive IR Inspector</a></li><li><a href="/topics/reference/#api-parity-matrix">.NET / Java API Parity</a></li><li><a href="/topics/reference/#ses-standard">SES Standard (001–025)</a></li><li><a href="/topics/reference/#sample-walkthroughs">Samples &amp; E2E Runners</a></li><li><a href="/topics/reference/#version-history">Architecture History</a></li><li><a href="/topics/reference/#full-stack-recipe">Full-Stack Wiring Recipe</a></li><li><a href="/topics/reference/#code-cookbook">Complete Code Cookbook</a></li><li><a href="/topics/reference/#package-topology-deep">Granular Module Topology</a></li><li><a href="/topics/reference/#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li><li><a href="/topics/reference/#control-plane-parity">ControlPlane (.NET vs Java)</a></li><li><a href="/topics/reference/#cross-ref-index">Invariant Cross-Reference</a></li><li><a href="/topics/reference/#ecosystem-packages-index">Package Registry Index</a></li><li><a href="/topics/reference/#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li><li><a href="/topics/reference/#contract-evolution">Contract Evolution Playbook</a></li><li><a href="/topics/reference/#adr-catalog">Architecture Decision Records</a></li></ul>
+              </div>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-learn" aria-expanded="false">Learn <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-learn">
+              <a href="/what-is-foundgine">What is Foundgine<small>The problem and the boundary</small></a>
+              <a href="/getting-started/">Getting started<small>Run the starter sample</small></a>
+              <a href="/how-it-works/">How it works<small>How a request moves</small></a>
+              <a href="/walkthrough/">Walkthrough<small>One request, every layer</small></a>
+              <a href="/architecture/">Architecture<small>The canonical lifecycle</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-build" aria-expanded="false">Build <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-build">
+              <a href="/ai-agents/">AI agents<small>Capabilities without authority</small></a>
+              <a href="/security/">Security<small>Fail-closed invariants</small></a>
+              <a href="/packages/">Packages<small>NuGet, Maven and client SDKs</small></a>
+              <a href="/spec-form/">App generator<small>Describe a domain, get a prompt</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-samples" aria-expanded="false">Samples <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-samples">
+              <a href="/samples/">All samples</a>
+              <a href="/samples/semantic/">Semantic execution</a>
+              <a href="/samples/pentest/">Security PenTest</a>
+              <a href="/case-studies/supply-chain/">Supply Chain case study</a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-evidence" aria-expanded="false">Evidence <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu align-right" id="submenu-evidence">
+              <a href="/agent-benchmark/">Agent benchmark explorer</a>
+              <a href="/agent-benchmark/run-1/">Run 1 · Baseline</a>
+              <a href="/agent-benchmark/run-2/">Run 2 · Scalability</a>
+              <a href="/agent-benchmark/run-3/">Run 3 · Efficiency</a>
+              <a href="/agent-benchmark/run-4/">Run 4 · Graph execution</a>
+              <a href="/agent-benchmark/run-5/">Run 5 · TransferFunds</a>
+              <a href="/agent-benchmark/run-5b/">Run 5b · Individual vs batch</a>
+              <a href="/agent-benchmark/supply-chain/">Supply Chain E2E</a>
+              <a href="/performance/">Performance reports</a>
+            </div>
+          </div>
+          <a class="nav-github" href="https://github.com/Foundgine/Foundgine" rel="noopener" target="_blank">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+    <div class="ov-bar"><button type="button" class="ov-open" aria-controls="ov-side" aria-expanded="false">☰ Contents</button><span class="ov-where" aria-live="off">Operations &amp; scale</span><a href="#part-operations-scale">Top ↑</a></div>
+
+  <div class="container">
+  <aside class="ov-side" id="ov-side" aria-label="Contents">
+    <div class="ov-side-head"><strong>Contents</strong><button type="button" class="ov-close">Close ✕</button></div>
+    <input type="search" class="ov-filter" placeholder="Filter 97 topics…" aria-label="Filter topics" autocomplete="off" />
+    <nav aria-label="On this page">
+      <details><summary>Start here</summary><ul>
+        <li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li>
+        <li><a href="/foundgine-overview#whats-new">What&#8217;s New in 3.4.4</a></li>
+        <li><a href="/foundgine-overview#product-architecture">Why Foundgine</a></li>
+        <li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li>
+        <li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li>
+        <li><a href="/foundgine-overview#application-categories">Application Categories</a></li>
+        <li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li>
+        <li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li>
+      </ul></details>
+      <details><summary>Modeling &amp; queries</summary><ul>
+        <li><a href="/topics/modeling-queries/#modeling">Fluent Model &amp; Queries</a></li>
+        <li><a href="/topics/modeling-queries/#convention-mapping">Convention Mapping &amp; Child Rows</a></li>
+        <li><a href="/topics/modeling-queries/#type-system-spec">Canonical Type System</a></li>
+        <li><a href="/topics/modeling-queries/#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li>
+        <li><a href="/topics/modeling-queries/#json-intent-ast">Canonical JSON Intent AST</a></li>
+        <li><a href="/topics/modeling-queries/#keyset-cursor-internals">Keyset Cursor Internals</a></li>
+        <li><a href="/topics/modeling-queries/#query-optimizer-internals">Query Optimizer Passes</a></li>
+      </ul></details>
+      <details><summary>Mutations &amp; workflows</summary><ul>
+        <li><a href="/topics/mutations-workflows/#mutations">Controlled Mutations</a></li>
+        <li><a href="/topics/mutations-workflows/#mutation-ledger">Mutation Ledger &amp; Recovery</a></li>
+        <li><a href="/topics/mutations-workflows/#temporal-sagas">Temporal Sagas</a></li>
+        <li><a href="/topics/mutations-workflows/#idempotency-exactly-once">Idempotency &amp; Retries</a></li>
+        <li><a href="/topics/mutations-workflows/#temporal-compensation-playbook">Temporal Saga Compensation</a></li>
+      </ul></details>
+      <details><summary>Grounding &amp; retrieval</summary><ul>
+        <li><a href="/topics/grounding-retrieval/#grounding">Lexical Grounding</a></li>
+        <li><a href="/topics/grounding-retrieval/#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li>
+      </ul></details>
+      <details><summary>Security &amp; identity</summary><ul>
+        <li><a href="/topics/security-identity/#security">Security &amp; Warrants</a></li>
+        <li><a href="/topics/security-identity/#query-option-authorization">Filter &amp; Ordering Policy</a></li>
+        <li><a href="/topics/security-identity/#kms-key-rotation">KMS &amp; Key Rotation</a></li>
+        <li><a href="/topics/security-identity/#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li>
+        <li><a href="/topics/security-identity/#security-supply-chain">Security &amp; Supply Chain</a></li>
+        <li><a href="/topics/security-identity/#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li>
+        <li><a href="/topics/security-identity/#audit-verification">Audit Receipt Verification</a></li>
+        <li><a href="/topics/security-identity/#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li>
+        <li><a href="/topics/security-identity/#attachment-blob-governance">Binary Attachment Governance</a></li>
+      </ul></details>
+      <details><summary>Providers &amp; integrations</summary><ul>
+        <li><a href="/topics/providers-integrations/#orm-sql">ORM, SQL &amp; AOT</a></li>
+        <li><a href="/topics/providers-integrations/#extensions">GraphQL, Keycloak &amp; Temporal</a></li>
+        <li><a href="/topics/providers-integrations/#open-intent-adapters">Open-Intent Adapters</a></li>
+        <li><a href="/topics/providers-integrations/#custom-providers-spi">Custom Provider SPI</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-internals">GraphQL &amp; Federation</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-executors-deep">GraphQL Boundary Executors</a></li>
+        <li><a href="/topics/providers-integrations/#aot-generator-internals">AOT Compiler Diagnostics</a></li>
+        <li><a href="/topics/providers-integrations/#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li>
+        <li><a href="/topics/providers-integrations/#custom-storage-provider-spi">Custom Storage Provider SPI</a></li>
+        <li><a href="/topics/providers-integrations/#graphql-schema-stitching">GraphQL Federation Roots</a></li>
+        <li><a href="/topics/providers-integrations/#ddl-migrations">Database Schema &amp; DDL</a></li>
+      </ul></details>
+      <details><summary>AI agents, MCP &amp; SDKs</summary><ul>
+        <li><a href="/topics/ai-agents-mcp-sdks/#agents-sdks">Agents, MCP &amp; SDKs</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#ai-discovery-spec">AI Discovery Artifacts</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#sdk-wire-framing">Multi-Language SDK Wire</a></li>
+        <li><a href="/topics/ai-agents-mcp-sdks/#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li>
+      </ul></details>
+      <details open><summary>Operations &amp; scale</summary><ul>
+        <li><a href="#deployments-wire">Topologies &amp; Wire</a></li>
+        <li><a href="#events-observability">Events, Outbox &amp; Telemetry</a></li>
+        <li><a href="#config-errors">Config &amp; Error Catalog</a></li>
+        <li><a href="#performance-tuning">Performance &amp; Caching</a></li>
+        <li><a href="#result-cache">Authorized Result Cache</a></li>
+        <li><a href="#result-cache-invalidation">Invalidation &amp; Batching</a></li>
+        <li><a href="#prod-ops-runbook">Production Ops &amp; Probes</a></li>
+        <li><a href="#multi-tenancy-models">Multi-Tenancy Models</a></li>
+        <li><a href="#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li>
+        <li><a href="#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li>
+        <li><a href="#multi-region-dr">Multi-Region &amp; DR</a></li>
+        <li><a href="#runtime-footprint-profiles">Runtime Footprint Profiles</a></li>
+        <li><a href="#rfc9457-problem-details">RFC 9457 Problem Details</a></li>
+        <li><a href="#federated-service-mesh">Multi-Service Federation</a></li>
+        <li><a href="#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li>
+        <li><a href="#diagnostic-decision-tree">Diagnostic Decision Tree</a></li>
+        <li><a href="#otel-semantic-conventions">OpenTelemetry Conventions</a></li>
+        <li><a href="#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li>
+        <li><a href="#active-active-conflict-resolution">Active-Active Merge Rules</a></li>
+        <li><a href="#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li>
+      </ul></details>
+      <details><summary>Testing, evidence &amp; release</summary><ul>
+        <li><a href="/topics/testing-evidence-release/#evidence">Benchmarks &amp; Packages</a></li>
+        <li><a href="/topics/testing-evidence-release/#ci-security-gates">CI Security Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#benchmark-data">Full Metrics &amp; Attack Matrix</a></li>
+        <li><a href="/topics/testing-evidence-release/#cache-scale-benchmarks">Cache &amp; Scale Evidence</a></li>
+        <li><a href="/topics/testing-evidence-release/#compliance-threat-model">Compliance &amp; Threat Model</a></li>
+        <li><a href="/topics/testing-evidence-release/#build-release-playbook">Build &amp; Release Playbook</a></li>
+        <li><a href="/topics/testing-evidence-release/#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li>
+        <li><a href="/topics/testing-evidence-release/#repo-verification-matrix">Monorepo Quality Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#testcontainers-integration">Testcontainers CI Harness</a></li>
+        <li><a href="/topics/testing-evidence-release/#release-checklist-matrix">Release Verification Gates</a></li>
+        <li><a href="/topics/testing-evidence-release/#production-signoff-matrix">Production Sign-Off Matrix</a></li>
+        <li><a href="/topics/testing-evidence-release/#ci-smoke-script">Unified CI Release Gate</a></li>
+        <li><a href="/topics/testing-evidence-release/#compliance-framework-mapping">Compliance Control Map</a></li>
+      </ul></details>
+      <details><summary>Reference</summary><ul>
+        <li><a href="/topics/reference/#repo-tree">Repo Tree &amp; Classes</a></li>
+        <li><a href="/topics/reference/#interactive-explorer">Interactive IR Inspector</a></li>
+        <li><a href="/topics/reference/#api-parity-matrix">.NET / Java API Parity</a></li>
+        <li><a href="/topics/reference/#ses-standard">SES Standard (001–025)</a></li>
+        <li><a href="/topics/reference/#sample-walkthroughs">Samples &amp; E2E Runners</a></li>
+        <li><a href="/topics/reference/#version-history">Architecture History</a></li>
+        <li><a href="/topics/reference/#full-stack-recipe">Full-Stack Wiring Recipe</a></li>
+        <li><a href="/topics/reference/#code-cookbook">Complete Code Cookbook</a></li>
+        <li><a href="/topics/reference/#package-topology-deep">Granular Module Topology</a></li>
+        <li><a href="/topics/reference/#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li>
+        <li><a href="/topics/reference/#control-plane-parity">ControlPlane (.NET vs Java)</a></li>
+        <li><a href="/topics/reference/#cross-ref-index">Invariant Cross-Reference</a></li>
+        <li><a href="/topics/reference/#ecosystem-packages-index">Package Registry Index</a></li>
+        <li><a href="/topics/reference/#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li>
+        <li><a href="/topics/reference/#contract-evolution">Contract Evolution Playbook</a></li>
+        <li><a href="/topics/reference/#adr-catalog">Architecture Decision Records</a></li>
+      </ul></details>
+      <p class="ov-empty" hidden>No matching topics.</p>
+    </nav>
+  </aside>
+    <div class="ov-scrim" hidden></div>
+    <main id="content">
+      <header class="ov-part" id="part-operations-scale"><p><a href="/foundgine-overview">Technical overview</a> · Part 7 of 9</p><h1>Operations &amp; scale</h1><span>Deploy, observe and troubleshoot.</span></header>
+
+      <section id="deployments-wire">
+        <h2>Deployment Topologies, Ecosystem Comparison &amp; Wire Schemas</h2>
+        <p>
+          Foundgine scales incrementally from a single in-process application library with zero external infrastructure up to a horizontally scaled, multi-protocol enterprise execution hub.
+        </p>
+
+        <h3>Three Production Deployment Topologies</h3>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Tier 1 · Embedded Domain Core</h4>
+            <p><strong>Stack:</strong> <code>Foundgine.Core</code> + <code>Runtime</code> + EF Core / JPA + PostgreSQL.</p>
+            <ul>
+              <li>Zero AI, MCP, GraphQL, or Redis dependencies required.</li>
+              <li>Replaces scattered repository/service authorization checks with centralized <code>FoundgineModel</code> + row-level predicates.</li>
+              <li>Compile-time AOT generators eliminate startup reflection overhead.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Tier 2 · Multi-Surface API &amp; Agent Gateway</h4>
+            <p><strong>Stack:</strong> Tier 1 + Hot Chocolate / GraphQL Java + MCP Streamable HTTP + Keycloak + Redis.</p>
+            <ul>
+              <li>Exposes identical domain rules across GraphQL (<code>/graphql</code>), MCP (<code>/mcp</code>), and MAF / LangChain4j agent loops.</li>
+              <li><code>AnchoredSecurityWarrantRevocationStore</code> (Redis + PostgreSQL <code>GREATEST</code> epoch) guarantees cluster-wide single-use replay protection and instant revocation.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Tier 3 · Durable Saga &amp; Regulated Enterprise Hub</h4>
+            <p><strong>Stack:</strong> Tier 2 + <code>PostgresEventStore</code> + <code>PostgresOutbox</code> + Temporal + <code>BufferedDurableAuditLog</code>.</p>
+            <ul>
+              <li>Transactional outbox triggers Temporal workflows atomically with business writes; activities re-mint short-lived host warrants per step.</li>
+              <li>Human-in-the-loop mutation approvals (<code>fgmcp1</code>) and AES-256-GCM encrypted gateway envelopes produce immutable audit receipts.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Architectural Comparison Across the Ecosystem</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Foundgine (v3.4.4)</th>
+                <th>Direct MCP / Tool Wrappers</th>
+                <th>Semantic Kernel / LangChain</th>
+                <th>Plain GraphQL + ORM</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Primary Center of Gravity</strong></td>
+                <td>Application-owned semantic &amp; execution boundary</td>
+                <td>Transport protocol for LLM tool calls</td>
+                <td>LLM prompt/chain orchestration loop</td>
+                <td>HTTP GraphQL schema &amp; resolver tree</td>
+              </tr>
+              <tr>
+                <td><strong>Row &amp; Field Security Enforcement</strong></td>
+                <td>Lowered directly into SQL <code>WHERE</code> / ORM projections via bound <code>ExecutionIR</code></td>
+                <td>Left entirely to custom tool handler code</td>
+                <td>Left entirely to custom plugin/tool code</td>
+                <td>Distributed across resolvers/middleware</td>
+              </tr>
+              <tr>
+                <td><strong>Ambiguous Natural-Language Intent</strong></td>
+                <td>Fails closed (<code>RequiresClarification</code>) with competing signatures</td>
+                <td>Relies on LLM prompt heuristics</td>
+                <td>Relies on LLM prompt heuristics</td>
+                <td>Not applicable (strict typed schema)</td>
+              </tr>
+              <tr>
+                <td><strong>Multi-Step Write Governance</strong></td>
+                <td><code>DryRun</code> → SHA-256 <code>PlanFingerprint</code> → signed approval → nonce replay check</td>
+                <td>Ad-hoc confirmation flags</td>
+                <td>Framework-specific human-in-the-loop callbacks</td>
+                <td>Custom mutation endpoints</td>
+              </tr>
+              <tr>
+                <td><strong>Dual-Runtime Parity (.NET &amp; Java)</strong></td>
+                <td>Shared fluent model, AOT generators &amp; JSON conformance vectors</td>
+                <td>SDK-only protocol parity</td>
+                <td>Separate architectures (.NET SK vs. Python/Java)</td>
+                <td>Separate ecosystems (HC vs. GraphQL Java)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Canonical Wire Payloads &amp; Cryptographic Receipt Schemas</h3>
+        <div class="tab-bar" data-tabs="wire-tabs">
+          <button class="tab-btn active" data-tab="wire-mcp">MCP JSON-RPC 2.0 Request &amp; Clarify</button>
+          <button class="tab-btn" data-tab="wire-receipt">ExecutionReceipt &amp; Evidence JSON</button>
+          <button class="tab-btn" data-tab="wire-pkg">NuGet &amp; Maven Coordinates</button>
+        </div>
+
+        <div id="wire-mcp" class="tab-panel active" data-tab-group="wire-tabs">
+          <div class="grid-2">
+            <div class="code-wrap">
+              <div class="code-head"><span>HTTP POST /mcp — JSON-RPC 2.0 Tool Call (2025-06-18)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>POST /mcp HTTP/1.1
+Authorization: Bearer &lt;host-oidc-or-warrant-token&gt;
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": "req-402",
+  "method": "tools/call",
+  "params": {
+    "name": "foundgine_query",
+    "arguments": {
+      "expression": "active customers"
+    }
+  }
+}</code></pre>
+            </div>
+            <div class="code-wrap">
+              <div class="code-head"><span>Fail-Closed Ambiguity Response (RequiresClarification)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>{
+  "jsonrpc": "2.0",
+  "id": "req-402",
+  "result": {
+    "isError": true,
+    "structuredContent": {
+      "outcome": "RequiresClarification",
+      "committed": null,
+      "reason": "Expression 'active customers' maps to 2 distinct semantic signatures.",
+      "competingInterpretations": [
+        { "signature": "Customer[AccountEnabled == true]", "weight": 90 },
+        { "signature": "Customer[Some(orders, PlacedWithinDays <= 90)]", "weight": 85 }
+      ]
+    }
+  }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="wire-receipt" class="tab-panel" data-tab-group="wire-tabs">
+          <div class="code-wrap">
+            <div class="code-head"><span>Immutable ExecutionReceipt &amp; Audit Provenance Record (Stage 12)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>{
+  "receiptId": "rcpt_01JDF8W9K2M4N7P8Q1R3S5T6V7",
+  "executedAtUtc": "2026-11-26T06:15:00.142Z",
+  "principal": {
+    "subject": "user:alice@acme.example",
+    "tenantId": "tenant-nz-01",
+    "warrantId": "wrt_9f82c1a4",
+    "delegationDepth": 1
+  },
+  "provenance": {
+    "contractFingerprint": "sha256:8f4e2b91c0d7...a19c",
+    "authorizationDecisionFingerprint": "sha256:3c71a904e5b2...77d0",
+    "planFingerprint": "sha256:6b12f883d9e1...40e8",
+    "executionIrFingerprint": "sha256:1a94c552f0b8...92f1"
+  },
+  "provider": {
+    "name": "SqlExecutionProvider",
+    "dialect": "PostgreSQL",
+    "planCacheHit": true,
+    "rowsReturned": 24
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div id="wire-pkg" class="tab-panel" data-tab-group="wire-tabs">
+          <div class="grid-2">
+            <div class="code-wrap">
+              <div class="code-head"><span>.NET 10 CLI — NuGet Package Installation (v3.4.4)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>dotnet add package Foundgine.Core --version 3.4.4
+dotnet add package Foundgine.Runtime --version 3.4.4
+dotnet add package Foundgine.Providers --version 3.4.4
+dotnet add package Foundgine.Extensions --version 3.4.4</code></pre>
+            </div>
+            <div class="code-wrap">
+              <div class="code-head"><span>Java 27 — Maven pom.xml Dependencies (v3.4.4)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+              <pre><code>&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;artifactId&gt;foundgine-core&lt;/artifactId&gt;
+  &lt;version&gt;3.4.4&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;artifactId&gt;foundgine-runtime&lt;/artifactId&gt;
+  &lt;version&gt;3.4.4&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;artifactId&gt;foundgine-providers&lt;/artifactId&gt;
+  &lt;version&gt;3.4.4&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;artifactId&gt;foundgine-extensions&lt;/artifactId&gt;
+  &lt;version&gt;3.4.4&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="events-observability">
+        <h2>Event Sourcing, Transactional Outbox, Gateway &amp; Observability</h2>
+        <p>
+          Beyond synchronous read and mutation execution, Foundgine provides durable event persistence, transactional outbox dispatch, encrypted approval gateways, and native OpenTelemetry instrumentation—all governed by the same frozen semantic contract and host-owned security boundary.
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. Event Store &amp; Optimistic Concurrency (<code>PostgresEventStore</code>)</h3>
+            <p>
+              Appends immutable domain and governance <code>EventEnvelope</code> records into PostgreSQL streams with strict per-stream sequence numbers and optimistic concurrency checks (<code>ExpectedVersion</code>). Supports stream replay, causal correlation IDs (<code>CorrelationId</code> / <code>CausationId</code>), and principal provenance metadata.
+            </p>
+          </div>
+          <div class="card">
+            <h3>2. Transactional Outbox (<code>PostgresOutbox</code>)</h3>
+            <p>
+              Writes outbound integration messages into the outbox table inside the <strong>exact same database transaction</strong> as the business entity mutation. Background workers claim batches via <code>FOR UPDATE SKIP LOCKED</code>, enforce idempotency keys, apply exponential retry backoff, and quarantine poison messages to a dead-letter partition.
+            </p>
+          </div>
+          <div class="card">
+            <h3>3. Encrypted Gateway Approvals (<code>FoundgineGateway</code>)</h3>
+            <p>
+              Provides a transport-neutral facade for high-assurance workflows where mutation proposals are persisted in <code>PostgresFoundgineGatewayApprovalStore</code> using <strong>AES-256-GCM</strong> authenticated encryption (key-versioned with AAD bound to tenant and plan fingerprint) until an authorized human or policy engine approves dispatch.
+            </p>
+          </div>
+          <div class="card">
+            <h3>4. OpenTelemetry &amp; Lossless Audit (<code>BufferedDurableAuditLog</code>)</h3>
+            <p>
+              Emits distributed traces (<code>ActivitySource("Foundgine")</code> / OpenTelemetry Java SDK) and histograms across every pipeline stage without leaking sensitive row values or raw tokens. <code>BufferedDurableAuditLog</code> batches signed <code>ExecutionReceipt</code> records with bounded backpressure so audit evidence is never silently dropped.
+            </p>
+          </div>
+        </div>
+
+        <div class="tab-bar" data-tabs="ops-tabs">
+          <button class="tab-btn active" data-tab="ops-outbox">C# — Event Store &amp; Outbox Dispatch</button>
+          <button class="tab-btn" data-tab="ops-gateway">C# — AES-256-GCM Gateway Approval Store</button>
+          <button class="tab-btn" data-tab="ops-otel">OpenTelemetry Spans &amp; Metrics</button>
+        </div>
+
+        <div id="ops-outbox" class="tab-panel active" data-tab-group="ops-tabs">
+          <div class="code-wrap">
+          <div class="code-head"><span>C# (.NET 10) — PostgreSQL event store and outbox</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>// The host supplies an NpgsqlDataSource and runs EventStoreMigrator.ApplyAsync before serving traffic.
+builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+
+builder.Services.AddFoundgineGatewayPostgresEventStore(o =&gt;
+{
+    o.PageSize = 500;
+});
+
+builder.Services.AddFoundgineGatewayPostgresOutbox(o =&gt;
+{
+    o.MaxPayloadBytes = 256 * 1024;
+});</code></pre>
+        </div>
+
+        <div id="ops-gateway" class="tab-panel" data-tab-group="ops-tabs">
+          <div class="code-wrap">
+            <div class="code-head"><span>C# (.NET 10) — Encrypted Gateway Approval Envelope (AES-256-GCM)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>using Foundgine.Runtime.Gateway;
+using Foundgine.Providers.Storage.Postgres;
+
+// Encrypt stored mutation proposals at rest with key-ring rotation &amp; AAD binding
+var keyRing = new AesGcmEnvelopeKeyRing(
+    activeKeyId: "kek-2026-11",
+    keys: new Dictionary&lt;string, byte[]&gt;
+    {
+        ["kek-2026-11"] = Convert.FromBase64String(secretBase64)
+    });
+
+builder.Services.AddSingleton&lt;IFoundgineGatewayApprovalStore&gt;(sp =&gt;
+    new PostgresFoundgineGatewayApprovalStore(pgDataSource, keyRing));</code></pre>
+          </div>
+        </div>
+
+        <div id="ops-otel" class="tab-panel" data-tab-group="ops-tabs">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Telemetry Signal</th>
+                  <th>Name / Instrument</th>
+                  <th>Recorded Attributes (PII-Safe)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="badge signal">Trace Span</span></td>
+                  <td><code>foundgine.execute</code> / <code>foundgine.mutation</code></td>
+                  <td><code>foundgine.operation.kind</code>, <code>foundgine.root_entity</code>, <code>foundgine.contract_fp</code>, <code>foundgine.tenant_id</code></td>
+                </tr>
+                <tr>
+                  <td><span class="badge signal">Trace Span</span></td>
+                  <td><code>foundgine.lexical.ground</code></td>
+                  <td><code>foundgine.grounding.outcome</code>, <code>foundgine.tokens.count</code>, <code>foundgine.paths.explored</code></td>
+                </tr>
+                <tr>
+                  <td><span class="badge gate">Trace Span</span></td>
+                  <td><code>foundgine.security.authorize</code></td>
+                  <td><code>foundgine.auth.decision</code>, <code>foundgine.warrant.present</code>, <code>foundgine.delegation.depth</code></td>
+                </tr>
+                <tr>
+                  <td><span class="badge ok">Histogram</span></td>
+                  <td><code>foundgine.execution.duration_ms</code></td>
+                  <td>Tags: <code>provider</code> (<code>sql</code>, <code>efcore</code>, <code>jpa</code>), <code>plan_cache_hit</code>, <code>outcome</code></td>
+                </tr>
+                <tr>
+                  <td><span class="badge warn">Counter</span></td>
+                  <td><code>foundgine.security.denials_total</code></td>
+                  <td>Tags: <code>reason</code> (<code>replay</code>, <code>revoked</code>, <code>scope</code>, <code>limit_exceeded</code>, <code>unbound_plan</code>)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="config-errors">
+        <h2>Runtime Configuration Options &amp; Fail-Closed Error Catalog</h2>
+        <p>
+          Every Foundgine runtime exposes deterministic configuration switches and typed exception/error categories so host gateways, GraphQL adapters, and MCP clients can distinguish transient infrastructure faults from security rejections or ambiguous user intent.
+        </p>
+
+        <h3>Core Runtime Configuration Switches (<code>FoundgineOptions</code> / <code>FoundgineEngineConfig</code>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Option / Setting</th>
+                <th>Default</th>
+                <th>Security &amp; Runtime Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>RequireSignedWarrants</code></td>
+                <td><code>false</code> (direct host code) / <code>true</code> (gateway/MCP)</td>
+                <td>When enabled, rejects any <code>SecurityExecutionContext</code> lacking a verified cryptographic warrant from a trusted root issuer.</td>
+              </tr>
+              <tr>
+                <td><code>MinimumAliasWeight</code></td>
+                <td><code>75</code> (range <code>1..100</code>)</td>
+                <td>Minimum lexical evidence score required before <code>SemanticLexicalResolver</code> can commit an alias match without asking for clarification.</td>
+              </tr>
+              <tr>
+                <td><code>LexicalBudget</code></td>
+                <td><code>32 tokens · 5,000 paths · 250ms</code></td>
+                <td>Caps search work per grounding call; exceeding any bound aborts with <code>GroundingOutcome.BudgetExceeded</code>.</td>
+              </tr>
+              <tr>
+                <td><code>EnablePlanCaching</code></td>
+                <td><code>true</code></td>
+                <td>Caches compiled SQL/ORM shapes keyed by full <code>SemanticPlanAuthorizationBinding</code> fingerprint (never shares plans across differing predicates).</td>
+              </tr>
+              <tr>
+                <td><code>ResourceLimits</code></td>
+                <td><code>SecurityResourceLimits.Default</code></td>
+                <td>Enforces structural ceilings on selection depth (32), nodes (256), filter depth (32), page size (1,000), and mutation batch size (128).</td>
+              </tr>
+              <tr>
+                <td><code>ResultCache</code></td>
+                <td><code>null</code> (off)</td>
+                <td>Opt-in reuse of authorized rows. See <a href="#result-cache">result cache</a> for TTL, row limit, namespace and handle key.</td>
+              </tr>
+              <tr>
+                <td><code>MutationLedger</code> / <code>MutationReconciler</code> / <code>MutationLeaseDuration</code></td>
+                <td><code>null</code> / <code>null</code> / 5 minutes</td>
+                <td>Write-ahead record and recovery for idempotent mutations. See <a href="/topics/mutations-workflows/#mutation-ledger">mutation ledger</a>.</td>
+              </tr>
+              <tr>
+                <td><code>FailClosedOnAuditBackpressure</code></td>
+                <td><code>true</code></td>
+                <td>Refuses to commit mutations if <code>BufferedDurableAuditLog</code> cannot persist the corresponding signed execution receipt.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Canonical Fail-Closed Error &amp; Rejection Catalog</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Error / Outcome Type</th>
+                <th>HTTP / MCP Status</th>
+                <th>Trigger Condition</th>
+                <th>Recommended Caller Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GroundingOutcome.RequiresClarification</code></td>
+                <td><code>200</code> (MCP <code>isError: true</code>)</td>
+                <td>Free-form query matched &ge;2 distinct semantic signatures or fell below <code>MinimumAliasWeight</code>.</td>
+                <td>Present <code>CompetingInterpretations</code> to the user or re-submit structured <code>foundgine_query_semantic</code>.</td>
+              </tr>
+              <tr>
+                <td><code>GroundingOutcome.Unresolved</code></td>
+                <td><code>400 / 422</code></td>
+                <td>Unknown entity/field token or unmodeled subjective term (e.g., <code>"big"</code>).</td>
+                <td>Inspect <code>Reason</code> for the exact unresolved token and map it to a modeled field or alias.</td>
+              </tr>
+              <tr>
+                <td><code>SecurityAuthorizationException</code></td>
+                <td><code>403 Forbidden</code></td>
+                <td>Missing entity/field/hop permission, invalid issuer/audience, or empty authorized projection set.</td>
+                <td>Do not retry with widened arguments; request an appropriately scoped host token/warrant.</td>
+              </tr>
+              <tr>
+                <td><code>WarrantReplayDetectedException</code></td>
+                <td><code>403 Forbidden</code></td>
+                <td>Single-use warrant <code>jti</code> nonce or <code>fgmcp1</code> approval token was already consumed.</td>
+                <td>Re-run dry-run and obtain a fresh single-use approval/warrant from the host authority.</td>
+              </tr>
+              <tr>
+                <td><code>PlanBindingTamperedException</code></td>
+                <td><code>403 / 409 Conflict</code></td>
+                <td><code>MetadataRegistry</code> contract fingerprint or plan digest drifted between planning/dry-run and execution.</td>
+                <td>Discard cached plan/approval and re-plan against the current frozen <code>MetadataRegistry</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ResourceLimitExceededException</code></td>
+                <td><code>400 / 413</code></td>
+                <td>Query or mutation exceeded <code>SecurityResourceLimits</code> (depth, node count, page size, cursor length).</td>
+                <td>Reduce selection depth, split batch mutations, or paginate with smaller <code>Take</code>/<code>limit</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="performance-tuning">
+        <h2>Performance Tuning, Caching Architecture &amp; Capacity Planning</h2>
+        <p>
+          Foundgine separates <strong>cold-path semantic compilation</strong> from <strong>hot-path parameterized execution</strong> so production workloads amortize model validation, graph expansion, and SQL/ORM query generation across thousands of requests per second.
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>1. Singleton Frozen MetadataRegistry</h4>
+            <p>Build <code>MetadataRegistry</code> once at application startup (or via compile-time AOT source generators). Never call <code>new MyModel().Build()</code> per HTTP request—freezing computes the contract SHA-256 fingerprint once and shares immutable lookup tables lock-free across all threads.</p>
+          </div>
+          <div class="spec-box">
+            <h4>2. Fingerprint-Keyed Plan Cache</h4>
+            <p><code>SqlExecutionProvider</code> and ORM providers cache compiled query templates under <code>SHA256(ContractFP + PlanBindingFP + Dialect)</code>. Subsequent requests with the same structural shape and authorization policy bind new parameter values (<code>@p_auth_tenant</code>, <code>@p_filter_0</code>) directly without re-running SQL compilation.</p>
+          </div>
+          <div class="spec-box">
+            <h4>3. Redis Pipelining &amp; Local JWKS Cache</h4>
+            <p>Configure connection multiplexing (<code>StackExchange.Redis</code> / Lettuce) with sub-second timeouts for warrant replay/revocation checks, and cache Keycloak JWKS signing keys in memory with background refresh so token verification adds &lt;0.1 ms per call.</p>
+          </div>
+          <div class="spec-box">
+            <h4>4. Native AOT &amp; GraalVM Readiness</h4>
+            <p>Using <code>Foundgine.Providers.Aot.Generator</code> (.NET 10) or <code>foundgine-aot-generator</code> (Java 27) eliminates runtime expression reflection and assembly scanning, enabling sub-20 ms container cold starts and minimal RSS memory footprints.</p>
+          </div>
+        </div>
+        <p>Reusing rows, as opposed to plans, is the opt-in <a href="#result-cache">authorized result cache</a>.</p>
+      </section>
+
+      <section id="result-cache">
+        <h2>Authorized Result Cache &amp; Horizontal Scaling</h2>
+        <p>The result cache is <strong>off by default</strong>. It is separate from the provider-plan cache: it reuses authorized rows and skips only the provider round trip. Authentication, warrant trust, replay, revocation, semantic resolution, authorization and execution-time revalidation still run on every request, including every handle fetch. Contracts live in Runtime; Core carries only <code>ResultCacheInfo</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Option (C# / Java)</th><th>Default</th><th>Behaviour</th></tr></thead>
+            <tbody>
+              <tr><td><code>ResultCache</code> / <code>resultCache</code></td><td>none</td><td>Enables caching; <code>MemoryResultCache</code> is bounded and process-local</td></tr>
+              <tr><td><code>ResultCacheTtl</code> / <code>resultCacheTtl</code></td><td>30 s (C#)</td><td>Maximum age of rows and handles; bounds staleness from external writes</td></tr>
+              <tr><td><code>ResultCacheMaxRows</code> / <code>resultCacheMaxRows</code></td><td>1,000 (C#)</td><td>Larger results are not cached</td></tr>
+              <tr><td><code>ResultCacheNamespace</code> / <code>resultCacheNamespace</code></td><td>random per engine</td><td>Must be the same stable value on replicas that share entries</td></tr>
+              <tr><td><code>ResultCacheHandleSecret</code> / <code>resultCacheHandleSecret</code></td><td>random per engine</td><td>Shared HMAC key of at least 32 bytes, from a secret manager</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-wrap">
+          <div class="code-head"><span>C# &#8212; shared cache across replicas</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>var cache = new RedisResultCache(new StackExchangeScriptBackend(mux), applicationCacheCodec);
+
+services.AddFoundgine(options =&gt;
+{
+    options.ResultCache = cache;
+    options.ResultCacheNamespace = sharedNamespace;
+    options.ResultCacheHandleSecret = sharedHandleKey;
+});</code></pre>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Redis, Valkey or Garnet</h4>
+            <ul>
+              <li>Atomic Lua scripts for generation reads, generation-fenced writes and handles</li>
+              <li>Invalidation is one generation bump; no wildcard key deletion</li>
+              <li>The host supplies the payload codec</li>
+              <li>C# and Java use different prefixes; cross-language sharing is not supported</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Rules</h4>
+            <ul>
+              <li>A handle is not authority</li>
+              <li>Mutations through this host invalidate cached rows before provider dispatch; external writes show after TTL expiry</li>
+              <li>Approved executions are not cached; a hit returns the original evidence and receipt</li>
+              <li><code>RedisResultCache</code> surfaces backend errors; wrap it for fallback</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Scaling</h4>
+            <ul>
+              <li>KEDA manifests are under <code>deploy/keda/</code> in the samples and benchmark</li>
+              <li>Without a shared namespace and key, replicas do not share results or handles</li>
+            </ul>
+          </div>
+        </div>
+        <p>Setup, failure policy and the checks required before production are in <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/RESULT-CACHE.md">docs/RESULT-CACHE.md</a>.</p>
+      </section>
+
+      <section id="result-cache-invalidation">
+        <h2>Cross-Replica Invalidation, Batching &amp; Prefetch</h2>
+        <p><code>PropagatingResultCache</code> wraps any <code>IResultCache</code>. A cache outage degrades to a miss, never to a hit. <code>InvalidateAll</code> never throws: if invalidation fails the wrapper stops serving and storing until a later invalidation succeeds.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Concern</th><th>Contract</th><th>Provided</th></tr></thead>
+            <tbody>
+              <tr><td>Sending an invalidation</td><td><code>IResultCacheInvalidationPublisher</code></td><td><code>OutboxResultCacheInvalidationPublisher</code></td></tr>
+              <tr><td>Delivery</td><td><code>IFoundgineOutboxPublisher</code></td><td><code>PostgresOutbox</code> with the outbox dispatcher</td></tr>
+              <tr><td>Receiving</td><td><code>PropagatingResultCache.ApplyRemote</code> (idempotent by event id)</td><td><code>ResultCacheInvalidationConsumer</code></td></tr>
+              <tr><td>Wire format</td><td><code>foundgine-result-cache-invalidation-v1</code></td><td>No rows, keys or identity; capped at 2,048 bytes; shared conformance vectors</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>No Kafka, RabbitMQ or SQL Server adapter is included. With replica-local caches, other replicas converge when the event arrives, with staleness bounded by the TTL. Choose a shared cache when a read after a write must be fresh on every replica.</p>
+        <h3>Batched reads and writes</h3>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Surface</h4>
+            <ul>
+              <li><code>IAsyncResultCache</code> with <code>LookupBatchAsync</code> / <code>StoreBatchAsync</code> helpers in C# and <code>ResultCacheBatch</code> in Java</li>
+              <li>Redis: one Lua script per 100 keys, chunks sent concurrently, oldest generation reported</li>
+              <li>Java adds <code>AsyncRedisScriptBackend</code> and <code>LettuceAsyncScriptBackend</code>; Lettuce backends use <code>EVALSHA</code> with <code>EVAL</code> fallback</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Speculative prefetch</h4>
+            <ul>
+              <li><code>ResultCachePrefetcher</code> reads keys an earlier authorized request produced</li>
+              <li>Rows are used only if the current caller, after authentication and authorization, arrives at exactly the same keys</li>
+              <li>The engine does not call the batch surface; the C# benchmark API is the only user in the repository</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="prod-ops-runbook">
+        <h2>Production Operations, Health Checks &amp; Graceful Shutdown</h2>
+        <p>
+          Running Foundgine in regulated, high-availability production clusters requires deterministic readiness probes, connection pool budgeting, and ordered shutdown hooks so in-flight mutations and buffered audit receipts drain without data loss:
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>1. Readiness &amp; Liveness Probes</h4>
+            <ul>
+              <li><strong>Liveness (<code>/health/live</code>):</strong> Verifies process responsiveness and frozen <code>MetadataRegistry</code> initialization without touching external dependencies.</li>
+              <li><strong>Readiness (<code>/health/ready</code>):</strong> Probes primary database connectivity, Redis warrant replay/revocation store reachability, and PostgreSQL revocation anchor epoch synchronization. Fails closed (<code>503</code>) if Redis lags behind the durable PostgreSQL anchor.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>2. Graceful Shutdown Ordering</h4>
+            <ol>
+              <li>Stop accepting new HTTP / GraphQL / MCP requests (drain load balancer).</li>
+              <li>Await in-flight <code>SemanticMutationEngine</code> transactions up to <code>ShutdownDrainTimeout</code>.</li>
+              <li>Flush <code>BufferedDurableAuditLog</code> ring buffer to PostgreSQL so every committed receipt is persisted.</li>
+              <li>Close Redis multiplexers and ADO.NET / HikariCP connection pools.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="multi-tenancy-models">
+        <h2>Multi-Tenancy Isolation Architectures</h2>
+        <p>
+          Because Foundgine separates semantic identity (<code>MetadataRegistry</code>) from physical storage resolution (<code>IExecutionProvider</code>), a single semantic model can serve three distinct multi-tenant storage isolation patterns without changing application queries or MCP/GraphQL contracts:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Isolation Model</th>
+                <th>How Foundgine Enforces Isolation</th>
+                <th>Best Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pooled Shared Schema (Row-Level)</strong></td>
+                <td><code>ISemanticAuthorizationPolicy</code> injects mandatory <code>resource.TenantId == context.TenantId</code> predicates into <code>ExecutionIR</code>, lowered into parameterized SQL <code>WHERE</code> clauses and optionally paired with PostgreSQL Row-Level Security (RLS).</td>
+                <td>High-density SaaS with thousands of tenants sharing a single PostgreSQL cluster.</td>
+              </tr>
+              <tr>
+                <td><strong>Schema-Per-Tenant</strong></td>
+                <td>A tenant-aware connection/schema resolver routes <code>ExecutionIR</code> scans onto <code>tenant_&lt;id&gt;.*</code> schemas while keeping plan caches partitioned by tenant schema + plan fingerprint.</td>
+                <td>Mid-market enterprise tenants requiring isolated backup/restore boundaries.</td>
+              </tr>
+              <tr>
+                <td><strong>Database-Per-Tenant</strong></td>
+                <td>Host DI resolves a tenant-scoped <code>NpgsqlDataSource</code> / <code>DataSource</code> from verified <code>SecurityExecutionContext.TenantId</code> before provider dispatch.</td>
+                <td>Strict data-residency or sovereign-cloud tenants (e.g., AU/NZ vs. EU regions).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="env-diagnostics-cheatsheet">
+        <h2>Environment Variables, Ports &amp; Diagnostics Cheat Sheet</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variable / Setting</th>
+                <th>Default</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ASPNETCORE_URLS</code> / <code>SERVER_PORT</code></td>
+                <td><code>http://localhost:8080</code></td>
+                <td>Host HTTP listener exposing <code>/graphql</code>, <code>/mcp</code>, and <code>/health/*</code>.</td>
+              </tr>
+              <tr>
+                <td><code>FOUNDGINE_MCP_PATH</code></td>
+                <td><code>/mcp</code> (disabled by default in Spring Boot)</td>
+                <td>Streamable HTTP endpoint path for MCP JSON-RPC 2.0 &amp; SSE sessions.</td>
+              </tr>
+              <tr>
+                <td><code>FOUNDGINE_PARADEDB_BM25</code></td>
+                <td><code>0</code> (unset)</td>
+                <td>Enables ParadeDB <code>pg_search</code> BM25 approximate candidate retrieval tests.</td>
+              </tr>
+              <tr>
+                <td><code>FOUNDGINE_POSTGRES_AGE</code></td>
+                <td><code>0</code> (unset)</td>
+                <td>Enables Apache AGE openCypher graph similarity retrieval tests.</td>
+              </tr>
+              <tr>
+                <td><code>OTEL_EXPORTER_OTLP_ENDPOINT</code></td>
+                <td>Unset</td>
+                <td>Exports <code>ActivitySource("Foundgine")</code> traces and security denial metrics via OTLP.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="incident-forensics-runbook">
+        <h2>Production Incident Response &amp; Security Forensics Runbook</h2>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Immediate Warrant &amp; Session Containment</h4>
+            <ol>
+              <li>Revoke compromised warrant IDs or advance the issuer's monotonic revocation epoch in PostgreSQL (<code>foundgine_warrant_revocation_anchor</code>) and Redis—invalidating all active leaf warrants and delegation chains immediately.</li>
+              <li>Rotate signing keys by publishing the new public key <code>kid</code> in JWKS/trust-roots and retiring the compromised <code>kid</code>.</li>
+            </ol>
+          </div>
+          <div class="spec-box">
+            <h4>Forensic Receipt &amp; Event Stream Replay</h4>
+            <ol>
+              <li>Query <code>foundgine_audit_receipts</code> by <code>tenant_id</code>, <code>subject_id</code>, or <code>warrant_id</code> to reconstruct every executed read/write, its <code>contract_fp</code>, <code>plan_fp</code>, and <code>execution_ir_fp</code>.</li>
+              <li>Correlate <code>correlation_id</code> across <code>foundgine_events</code> and <code>foundgine_outbox</code> to trace downstream Temporal workflows and external side effects.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="multi-region-dr">
+        <h2>Multi-Region Active-Active &amp; Disaster Recovery Architecture</h2>
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>Global Read Replicas &amp; Deterministic Keyset Pagination</h4>
+            <ul>
+              <li>Read queries route to regional PostgreSQL read replicas while preserving identical row-level authorization predicates and deterministic primary-key tie-breaker ordering.</li>
+              <li>Because <code>MetadataRegistry</code> contract fingerprints and SQL plan caches are deterministic, regional nodes compute identical digests independently without cross-region coordination.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>Regional Revocation &amp; Outbox Failover</h4>
+            <ul>
+              <li>Primary-region writes commit business rows, <code>foundgine_outbox</code> entries, and <code>foundgine_audit_receipts</code> in one local ACID transaction; outbox workers replicate downstream events idempotently via <code>idempotency_key</code>.</li>
+              <li>Issuing short-lived warrants (<code>TTL &le; 5m</code>) bounds exposure during cross-region revocation replication windows.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="runtime-footprint-profiles">
+        <h2>Cross-Runtime Footprint Profiles (.NET 10 JIT vs. Native AOT vs. Java 27)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Deployment Profile</th>
+                <th>Cold Start</th>
+                <th>Idle RSS Memory</th>
+                <th>Metadata Initialization</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>.NET 10 Native AOT</strong> (<code>PublishAot=true</code> + Roslyn Generator)</td>
+                <td>~15 – 25 ms</td>
+                <td>~28 – 42 MB</td>
+                <td>Zero reflection; compile-time static metadata graph.</td>
+              </tr>
+              <tr>
+                <td><strong>.NET 10 Server JIT</strong> (Chiseled Container)</td>
+                <td>~85 – 140 ms</td>
+                <td>~65 – 95 MB</td>
+                <td>Single startup freeze of <code>MetadataRegistry</code>; dynamic PGO warm-up.</td>
+              </tr>
+              <tr>
+                <td><strong>Java 27 HotSpot JVM</strong> (<code>foundgine-aot-generator</code>)</td>
+                <td>~280 – 450 ms</td>
+                <td>~140 – 210 MB</td>
+                <td>Annotation-processor generated builder; zero runtime reflection.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="rfc9457-problem-details">
+        <h2>RFC 9457 Problem Details Mapping &amp; Client Retry Matrix</h2>
+        <p>
+          HTTP, GraphQL, and MCP transport adapters translate internal Foundgine rejections into deterministic, non-leaky error envelopes (<code>application/problem+json</code> per RFC 9457 over HTTP, and structured JSON-RPC 2.0 error objects over <code>/mcp</code>) so clients never receive raw stack traces or database schema leaks:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Problem Type URN</th>
+                <th>HTTP Status</th>
+                <th>Retryable?</th>
+                <th>Diagnostic Extension Fields</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>urn:foundgine:problem:clarification-required</code></td>
+                <td><code>422 Unprocessable Content</code></td>
+                <td>Only after user disambiguation</td>
+                <td><code>competingSignatures[]</code>, <code>tokensExplored</code>, <code>pathsExplored</code></td>
+              </tr>
+              <tr>
+                <td><code>urn:foundgine:problem:authorization-denied</code></td>
+                <td><code>403 Forbidden</code></td>
+                <td>No (fail-closed)</td>
+                <td><code>contractFingerprint</code>, <code>correlationId</code> (never leaks restricted field names)</td>
+              </tr>
+              <tr>
+                <td><code>urn:foundgine:problem:warrant-replay-or-revoked</code></td>
+                <td><code>403 Forbidden</code></td>
+                <td>No (mint fresh warrant/approval)</td>
+                <td><code>rejectionCode</code> (<code>REPLAY_DETECTED</code>, <code>WARRANT_REVOKED</code>, <code>EPOCH_SUPERSEDED</code>)</td>
+              </tr>
+              <tr>
+                <td><code>urn:foundgine:problem:plan-binding-drift</code></td>
+                <td><code>409 Conflict</code></td>
+                <td>Re-run dry-run &amp; re-approve</td>
+                <td><code>expectedContractFingerprint</code>, <code>actualContractFingerprint</code></td>
+              </tr>
+              <tr>
+                <td><code>urn:foundgine:problem:resource-limit-exceeded</code></td>
+                <td><code>400 Bad Request</code></td>
+                <td>No (reduce depth/nodes/page size)</td>
+                <td><code>limitKind</code> (<code>MaxSelectionDepth</code>, <code>MaxNodes</code>, <code>MaxPageSize</code>), <code>limitValue</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="federated-service-mesh">
+        <h2>Multi-Service Federation &amp; Delegated Warrant Topology</h2>
+        <p>
+          In microservice and federated architectures, independent bounded contexts (such as <strong>Orders</strong>, <strong>Inventory</strong>, and <strong>Billing</strong>) each maintain their own frozen <code>MetadataRegistry</code> and isolated database while honoring a single end-to-end user identity and tenant boundary:
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>1. Per-Service Frozen Domain Ownership</h4>
+            <ul>
+              <li>Each bounded-context service compiles and freezes its own domain <code>MetadataRegistry</code>, preventing monolithic schema coupling across teams.</li>
+              <li>An Apollo Federation Gateway or MCP orchestrator routes sub-requests to each service's <code>/graphql</code> or <code>/mcp</code> endpoint while forwarding the caller's verified bearer token or attenuated child warrant.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>2. Monotonic Cross-Service Attenuation</h4>
+            <ul>
+              <li>When the Orders service calls the Inventory service on behalf of <code>user:alice</code> in <code>tenant-alpha</code>, it mints an attenuated child warrant scoped strictly to <code>InventoryLot</code> read operations with a 30-second TTL.</li>
+              <li>The Inventory service independently verifies the warrant's issuer trust root, delegation chain, Redis/PostgreSQL revocation epoch, and enforces its own SQL-lowered <code>tenant-alpha</code> predicate.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="capacity-sizing-slos">
+        <h2>Capacity Sizing, Connection Pool Math &amp; Latency SLO Reference</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subsystem Resource</th>
+                <th>Recommended Sizing Formula</th>
+                <th>Operational Rationale</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PostgreSQL Pool (<code>MaxPoolSize</code> / HikariCP)</strong></td>
+                <td><code>(CPU_cores * 2) + effective_spindle_count</code> (typically <code>16–32</code> per pod)</td>
+                <td>Prevents PostgreSQL lock contention and context-switch thrashing under high concurrency (<code>c=32+</code>) while keeping warm plan-cache queries sub-15 ms.</td>
+              </tr>
+              <tr>
+                <td><strong><code>BufferedDurableAuditLog</code> Ring Buffer</strong></td>
+                <td><code>Peak_Write_RPS * Max_Flush_Latency_Sec * 4</code> (e.g., <code>8,192</code> slots)</td>
+                <td>Absorbs transient PostgreSQL commit spikes without blocking writers; triggers fail-closed backpressure only if durable persistence stalls completely.</td>
+              </tr>
+              <tr>
+                <td><strong>Outbox Worker Concurrency</strong></td>
+                <td><code>2–4</code> concurrent <code>FOR UPDATE SKIP LOCKED</code> workers per replica, batch size <code>64</code></td>
+                <td>Sustains &gt;2,500 outbox dispatches/sec per pod with negligible lock contention on <code>ix_foundgine_outbox_pending</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Plan Cache Capacity</strong></td>
+                <td><code>Distinct_Shapes * Distinct_Role_Predicate_Signatures</code> (typically <code>&lt; 2,000</code> entries)</td>
+                <td>Bounded LRU/concurrent map (~15–30 MB RAM) guarantees &gt;99.5% warm SQL template hit rate in steady state.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="diagnostic-decision-tree">
+        <h2>Production Troubleshooting &amp; Diagnostic Decision Tree</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Observed Symptom</th>
+                <th>Root Cause</th>
+                <th>Deterministic Resolution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>PlanBindingTamperedException</code> on <code>ExecuteApprovedAsync</code></td>
+                <td>Dry-run approval was minted against an older pod's <code>ContractFingerprint</code> during a rolling deploy, or payload fields were altered post-dry-run.</td>
+                <td>Ensure <code>MetadataRegistry</code> is frozen identically across replicas; have client re-run <code>DryRunAsync</code> and obtain a fresh approval.</td>
+              </tr>
+              <tr>
+                <td>Frequent <code>GroundingOutcome.RequiresClarification</code> on known terms</td>
+                <td>Two entities declare overlapping aliases with equal weights, or <code>MinimumAliasWeight</code> is set higher than candidate scores.</td>
+                <td>Disambiguate alias weights in <code>FoundgineModel</code> (e.g., <code>95</code> vs <code>60</code>) or use structured <code>SemanticQuery</code> / <code>foundgine_query_semantic</code>.</td>
+              </tr>
+              <tr>
+                <td><code>403 Forbidden</code> despite valid JWT authentication</td>
+                <td><code>ISemanticAuthorizationPolicy</code> pruned all requested fields (empty projection set) or caller lacked an intermediate traversal hop permission.</td>
+                <td>Inspect <code>foundgine.security.denials_total</code> tags and verify role permissions across every entity hop in <code>SemanticOperationGraph</code>.</td>
+              </tr>
+              <tr>
+                <td><code>EPOCH_SUPERSEDED</code> after Redis restart</td>
+                <td>Expected fail-closed protection: PostgreSQL's <code>foundgine_warrant_revocation_anchor</code> holds a higher monotonic epoch than the warrant's <code>rev_seq</code>.</td>
+                <td>Mint a fresh warrant from the trusted root issuer reflecting the current revocation epoch.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="otel-semantic-conventions">
+        <h2>OpenTelemetry Semantic Conventions &amp; Distributed Trace Propagation</h2>
+        <p>
+          Foundgine instruments every boundary transition using W3C <code>traceparent</code> / <code>tracestate</code> propagation and deterministic <code>ActivitySource("Foundgine")</code> spans without leaking sensitive parameter values or restricted field names into telemetry attributes:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Span / Metric Name</th>
+                <th>Kind</th>
+                <th>Safe Cardinality Attributes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>foundgine.semantic.resolve</code></td>
+                <td>Span</td>
+                <td><code>foundgine.contract.fingerprint</code>, <code>foundgine.grounding.outcome</code>, <code>foundgine.grounding.paths_explored</code></td>
+              </tr>
+              <tr>
+                <td><code>foundgine.security.authorize</code></td>
+                <td>Span</td>
+                <td><code>foundgine.entity</code>, <code>foundgine.operation.kind</code>, <code>foundgine.auth.decision</code></td>
+              </tr>
+              <tr>
+                <td><code>foundgine.execution.ir_run</code></td>
+                <td>Span</td>
+                <td><code>foundgine.provider</code> (<code>postgres</code>, <code>efcore</code>, <code>jpa</code>), <code>foundgine.plan.cache_hit</code>, <code>foundgine.rows.returned</code></td>
+              </tr>
+              <tr>
+                <td><code>foundgine.security.denials_total</code></td>
+                <td>Counter</td>
+                <td><code>foundgine.denial.category</code> (<code>tenant</code>, <code>field</code>, <code>warrant</code>, <code>replay</code>, <code>limit</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="soft-delete-retention">
+        <h2>Soft-Delete Governance, Data Retention &amp; GDPR Crypto-Shredding</h2>
+        <p>
+          Regulated enterprise domains require logical soft-deletion (<code>DeletedAtUtc IS NULL</code>) during active retention windows alongside verifiable erasure under GDPR / CCPA right-to-erasure mandates:
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <h4>1. Automatic Soft-Delete Predicate Injection</h4>
+            <ul>
+              <li>Entities marked with <code>.HasSoftDelete("deleted_at_utc")</code> automatically inject <code>deleted_at_utc IS NULL</code> into every standard read query and relationship join unless a principal holds explicit <code>IncludeDeleted</code> policy authority.</li>
+              <li><code>Delete</code> mutations on soft-deletable entities lower into parameterized <code>UPDATE ... SET deleted_at_utc = @now</code> statements while recording full <code>ExecutionReceipt</code> provenance.</li>
+            </ul>
+          </div>
+          <div class="spec-box">
+            <h4>2. Tenant &amp; Subject Crypto-Shredding</h4>
+            <ul>
+              <li>PII columns wrapped with subject-scoped Data Encryption Keys (DEKs) can be irreversibly erased by destroying the subject's DEK in KMS while preserving non-PII financial ledger totals and tamper-evident audit hashes.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="active-active-conflict-resolution">
+        <h2>Active-Active Multi-Region Conflict Resolution &amp; Deterministic Merge</h2>
+        <p>
+          For globally distributed deployments accepting writes in multiple regions, Foundgine pairs optimistic concurrency tokens (<code>RowVersion</code> / <code>xmin</code>) with deterministic conflict resolution policies declared per entity:
+        </p>
+        <ul>
+          <li><strong>Strict Optimistic Abort (Financial &amp; Inventory Ledgers):</strong> Concurrent updates targeting the same entity version fail closed with <code>ConcurrencyConflictException</code> (<code>409 Conflict</code>) so callers re-read authoritative state before retrying.</li>
+          <li><strong>Monotonic State-Machine Lattice (Order &amp; Fulfillment Status):</strong> Status transitions follow an explicit directed acyclic state lattice (e.g., <code>DRAFT &rarr; SUBMITTED &rarr; APPROVED &rarr; SHIPPED</code>), rejecting out-of-order regressions automatically during regional reconciliation.</li>
+        </ul>
+      </section>
+
+      <section id="db-index-tuning-guide">
+        <h2>Database Index Tuning &amp; Query Plan Optimization Guide (PostgreSQL)</h2>
+        <p>
+          Because Foundgine systematically injects <code>tenant_id = @p_auth_tenant</code> predicates and appends <code>, pk ASC</code> tie-breakers to every sorted query, aligning PostgreSQL composite indexes with these patterns yields single-index-scan execution plans:
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-head"><span>PostgreSQL DDL — Tenant-Prefixed Keyset &amp; Outbox Index Patterns</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>-- 1. Covering composite B-tree for tenant-scoped keyset pagination (Total DESC, Id ASC):
+CREATE INDEX CONCURRENTLY ix_orders_tenant_total_id
+    ON erp.tbl_order (tenant_id, ord_total DESC, ord_id ASC)
+    INCLUDE (ord_number, ord_status)
+    WHERE deleted_at_utc IS NULL;
+
+-- 2. Partial index for FOR UPDATE SKIP LOCKED outbox workers:
+CREATE INDEX CONCURRENTLY ix_foundgine_outbox_ready
+    ON foundgine_outbox (next_attempt_at_utc, created_at_utc)
+    WHERE status = 'PENDING';</code></pre>
+        </div>
+      </section>
+    <!-- ov:pager -->
+      <nav class="ov-pager" aria-label="More topics"><a rel="prev" href="/topics/ai-agents-mcp-sdks/"><span>Previous</span><strong>AI agents, MCP &amp; SDKs</strong></a><a rel="next" href="/topics/testing-evidence-release/"><span>Next</span><strong>Testing, evidence &amp; release</strong></a></nav>
+      <!-- /ov:pager -->
+    </main>
+  </div>
+
+  <footer class="site-footer">
+      <nav class="footer-grid" aria-label="Footer">
+        <div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/architecture/">Architecture</a><a href="/packages/">Packages</a><a href="/llms.txt">llms.txt</a><a href="/repomix/README.md">Code bundles</a></div>
+        <div><h2>Learn</h2><a href="/what-is-foundgine">What is Foundgine</a><a href="/getting-started/">Getting started</a><a href="/how-it-works/">How it works</a><a href="/walkthrough/">Walkthrough</a></div>
+        <div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a><a href="/spec-form/">App generator</a></div>
+        <div><h2>Project</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
+      </nav>
+      <div class="footer-meta">Foundgine 3.4.4 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+    </footer>
+
+  <script src="/assets/overview-widgets.js" defer></script>
+  <script src="/assets/site-nav.js" defer></script>
+  <script src="/assets/overview.js" defer></script>
+</body>
+</html>
