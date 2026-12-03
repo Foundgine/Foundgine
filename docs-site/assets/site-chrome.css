@@ -181,6 +181,3 @@ main.page > * { min-width:0; max-width:100%; }
 .fx-home .fx-topicgrid li.topic > a::after { content:none; }
 .fx-home .fx-topicgrid li.topic > a:hover { background:var(--signal-soft); }
 @media (max-width:700px) { .fx-topicgrid { grid-template-columns:minmax(0,1fr); } }
-
-/* Technical overview dropdown: the link to a whole topic page leads each list. */
-.site-header .site-nav .ovm-list .ovm-topic a { font-weight:700; }
