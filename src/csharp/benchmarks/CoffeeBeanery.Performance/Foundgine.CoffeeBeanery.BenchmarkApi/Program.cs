@@ -51,7 +51,9 @@ var contract = model.Freeze().CreateSnapshot();
 var resolver = new SemanticRequestResolver(contract);
 var authorizer = new SemanticAuthorizer(policy);
 var planner = new Planner();
-var compiler = new SqlCompiler(metadata);
+// Child relationships are LEFT JOINs: a customer without relationships/contracts/transactions must still come back
+// (with empty child lists). The default INNER JOIN drops such customers.
+var compiler = new SqlCompiler(metadata, new SqlCompilerOptions { OptionalChildRelationships = true });
 
 // ---- Caches -------------------------------------------------------------------------------------------------------
 // Modes (the {mode} segment of /graphql/{mode}):
@@ -101,9 +103,12 @@ if (authEnabled)
         o.RequireHttpsMetadata = builder.Configuration.GetValue("Keycloak:RequireHttpsMetadata", true);
         o.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = true, ValidIssuer = keycloakAuthority,
-            ValidateAudience = true, ValidAudience = keycloakAudience,
-            ValidateLifetime = true, ValidateIssuerSigningKey = true,
+            ValidateIssuer = true,
+            ValidIssuer = keycloakAuthority,
+            ValidateAudience = true,
+            ValidAudience = keycloakAudience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
             NameClaimType = "preferred_username"
         };
     });
