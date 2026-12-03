@@ -114,6 +114,10 @@ read and write all their rows in one round trip. The contract is optional and pa
 - The cache is an optimization. Writes performed outside Foundgine are visible after TTL expiry unless the application explicitly invokes invalidation.
 - Approved executions are deliberately not cached. A cache hit returns the original evidence and receipt, not newly minted evidence or a new receipt.
 
+### Measured local versus shared behaviour
+
+One local scale-out experiment (3 December 2026, one machine, read-only repeated-query workload, 1 to 8 replicas) found no throughput advantage for the Redis-shared cache over a process-local one: shared was faster in 5 of 40 pairs and slower in 35 (median ratio 0.67), while its p99 was lower in all 8 cells at concurrency 32 with batch 1 or 10. Hit rates were near 100% in both modes, so the workload did not test a cache larger than one process, TTL expiry or mutations. On consistency, which that run did not measure: with the shared cache all replicas stay in sync because an invalidation is one generation bump visible to every replica before the mutation returns, while process-local caches are not in sync across replicas and converge only through an invalidation event or TTL expiry (see Read-after-write below). Treat the choice as one of consistency and capacity, not throughput, and measure your own workload. Details and limits: [CoffeeBeanery benchmark README](../src/csharp/benchmarks/CoffeeBeanery.Performance/README.md).
+
 ## Cross-replica invalidation with any cache and any broker
 
 The cache provider and the messaging provider are independent choices. Core and Runtime reference neither Redis nor a

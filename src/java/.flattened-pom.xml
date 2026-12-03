@@ -8,7 +8,7 @@
   <packaging>pom</packaging>
   <name>Foundgine Java</name>
   <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
-  <url>https://github.com/Foundgine/Foundgine</url>
+  <url>https://foundgine.io/</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>

@@ -7,7 +7,7 @@
   <version>3.4.3</version>
   <name>Foundgine AOT Generator</name>
   <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
-  <url>https://github.com/Foundgine/Foundgine/foundgine-aot-generator</url>
+  <url>https://foundgine.io/foundgine-aot-generator/</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>

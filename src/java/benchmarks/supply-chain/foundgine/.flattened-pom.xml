@@ -6,7 +6,7 @@
   <artifactId>foundgine-benchmark-java-foundgine</artifactId>
   <version>3.4.3</version>
   <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
-  <url>https://github.com/Foundgine/Foundgine/benchmarks/supply-chain/foundgine-benchmark-java-foundgine</url>
+  <url>https://foundgine.io/benchmarks/supply-chain/foundgine-benchmark-java-foundgine/</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>

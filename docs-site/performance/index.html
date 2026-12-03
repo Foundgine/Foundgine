@@ -384,6 +384,72 @@
             <li>The published <a href="../assets/coffee-beanery-benchmark/reports/query-pool/20261202-220657/summary.csv">summary.csv</a> was re-entered from the console summary because the raw reports of this run were not retained. It does not include error counts, so this run supports no zero-error statement.</li>
             <li>Docker CPU and memory were zero, so there is no CPU or memory comparison. The workload differs from the top-50 query above and the two must not be compared.</li>
           </ul>
+          <h3 id="coffeebeanery-scale-out">Local scale-out: process-local vs Redis-shared result cache (3 December 2026)</h3>
+          <p>
+            The scale-out script runs N API replicas behind a round-robin nginx with PostgreSQL and Redis, once per
+            replica count, cache mode and concurrency. In <code>local</code> mode each replica keeps its own result
+            cache; in <code>shared</code> mode one Redis cache serves all replicas. This set covers 1, 2, 4 and 8
+            replicas, concurrency 32 and 128 and batch sizes 1, 10, 50, 100 and 500: 80 cells, 40 local/shared pairs,
+            0 errors, and every cell was answered by all of its replicas. The workload is the read-only repeated-query
+            pool, with the cache cleared at the start of each cell.
+          </p>
+          <p><strong>Shared throughput divided by local throughput</strong> (above 1.00 means shared was faster). Concurrency 32:</p>
+          <div class="table-wrap"><table><thead><tr><th>Replicas</th><th>Batch 1</th><th>Batch 10</th><th>Batch 50</th><th>Batch 100</th><th>Batch 500</th></tr></thead><tbody><tr><td>1</td><td>1.25</td><td>0.76</td><td>0.62</td><td>0.55</td><td>0.78</td></tr><tr><td>2</td><td>1.09</td><td>1.02</td><td>0.97</td><td>0.64</td><td>0.67</td></tr><tr><td>4</td><td>1.01</td><td>0.86</td><td>0.96</td><td>0.96</td><td>0.67</td></tr><tr><td>8</td><td>1.05</td><td>0.98</td><td>0.97</td><td>0.96</td><td>0.79</td></tr></tbody></table></div>
+          <p>Concurrency 128:</p>
+          <div class="table-wrap"><table><thead><tr><th>Replicas</th><th>Batch 1</th><th>Batch 10</th><th>Batch 50</th><th>Batch 100</th><th>Batch 500</th></tr></thead><tbody><tr><td>1</td><td>0.64</td><td>0.45</td><td>0.45</td><td>0.45</td><td>0.41</td></tr><tr><td>2</td><td>0.67</td><td>0.54</td><td>0.51</td><td>0.55</td><td>0.52</td></tr><tr><td>4</td><td>0.81</td><td>0.63</td><td>0.49</td><td>0.55</td><td>0.59</td></tr><tr><td>8</td><td>0.71</td><td>0.58</td><td>0.67</td><td>0.63</td><td>0.66</td></tr></tbody></table></div>
+          <p class="caption">One 10 to 20 second window per cell and one repeat. Full figures: <a href="../assets/coffee-beanery-benchmark/reports/scale/20261203-143254/summary.csv">summary.csv</a>.</p>
+          <ul>
+            <li>
+              <strong>Shared did not beat local on throughput in this setup.</strong> It was faster in 5 of 40 pairs, all
+              at concurrency 32 with batch 1 or 10 (ratios 1.01 to 1.25), and slower in the other 35. The median ratio was
+              0.67, and all 20 pairs at concurrency 128 were below 1 (0.41 to 0.81).
+            </li>
+            <li>
+              <strong>Tail latency was the one place shared looked better.</strong> At concurrency 32 with batch 1 or 10
+              its p99 was lower in all 8 cells (0.53 to 0.92 times local), including 3 where its throughput was lower.
+            </li>
+          </ul>
+          <div class="table-wrap"><table><thead><tr><th>Replicas</th><th>Batch</th><th>Local RPS</th><th>Shared RPS</th><th>Local p99 ms</th><th>Shared p99 ms</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>2,772</td><td>3,460</td><td>79.4</td><td>67.6</td></tr><tr><td>1</td><td>10</td><td>2,204</td><td>1,667</td><td>82.4</td><td>76.1</td></tr><tr><td>2</td><td>1</td><td>4,399</td><td>4,799</td><td>56.9</td><td>44.6</td></tr><tr><td>2</td><td>10</td><td>2,457</td><td>2,514</td><td>76.5</td><td>55.0</td></tr><tr><td>4</td><td>1</td><td>5,364</td><td>5,426</td><td>37.1</td><td>19.5</td></tr><tr><td>4</td><td>10</td><td>4,151</td><td>3,567</td><td>49.6</td><td>32.1</td></tr><tr><td>8</td><td>1</td><td>3,784</td><td>3,978</td><td>34.3</td><td>23.0</td></tr><tr><td>8</td><td>10</td><td>3,438</td><td>3,362</td><td>37.4</td><td>28.0</td></tr></tbody></table></div>
+          <ul>
+            <li>
+              <strong>Hit rates were nearly identical.</strong> Local was at 100% in all but 5 cells (all batch 1, lowest
+              97.3%); shared was at 100% in all but 2 cells (both batch 500 at concurrency 128: 76.2% and 98.6%). The
+              expectation that per-replica caches miss more as replicas are added appears only at batch 1, and only
+              slightly. That is consistent with the pool being small enough for every replica to warm during warm-up;
+              larger pools, TTL expiry and eviction were not tested.
+            </li>
+            <li>
+              <strong>Scaling was limited in both modes, cause not established.</strong> At batch 1 and concurrency 32
+              throughput peaked at 4 replicas and fell at 8 (local 5,364 to 3,784; shared 5,426 to 3,978) while reported
+              replica CPU at 8 replicas was 290 to 396 of a possible 800. The same host also ran the load generator,
+              nginx, PostgreSQL and Redis, whose CPU was not sampled.
+            </li>
+            <li>
+              <strong>Batch 50 and 100 at concurrency 32 sit on a latency floor</strong> (p50 45 to 52 ms from 2 replicas
+              upward, flat throughput in both modes), so those cells do not distinguish replica counts or cache modes.
+            </li>
+            <li>
+              <strong>Batch 500 scaled best and was least stable:</strong> at concurrency 32 local went from 37.9 to
+              349.8 requests per second from 1 to 8 replicas and shared from 29.5 to 275.2. The shared hit rate of 76.2%
+              at 1 replica and concurrency 128 (p99 17.4 s, 0 errors) is unexplained. Twelve cells show a scaling
+              efficiency above 100%, which here reflects a queued single-replica baseline rather than super-linear scaling.
+            </li>
+          </ul>
+          <p><strong>Consistency across replicas</strong> (a design property, not measured by this run)</p>
+          <ul>
+            <li><strong>Shared:</strong> every replica reads and writes one Redis cache, and an invalidation is a generation bump in that cache that completes before the mutation returns. A read on any replica afterwards misses, so replicas cannot disagree about what is cached.</li>
+            <li><strong>Local:</strong> each replica holds its own copy, so replicas are not in sync with each other. In the benchmark API a mutation clears only the cache of the replica that served it; the others keep serving cached rows until the TTL expires. With <code>PropagatingResultCache</code> and a broker the others converge when the invalidation event arrives, with staleness bounded by the TTL until then.</li>
+            <li>Both modes serve rows for writes made outside Foundgine until the TTL expires unless invalidation is called, and the shared cache depends on its Redis primary. This run executed no mutations, so these statements come from the implementation and its documentation, not from a measurement.</li>
+          </ul>
+          <p><strong>Limits of this run</strong></p>
+          <ul>
+            <li>One window and one repeat per cell. The batch 1 and 10 differences (1.01 to 1.25) cannot be separated from run-to-run noise. Run order was not rotated or recorded.</li>
+            <li>The console table does not include the run settings. Pool 500, Zipf 1.0, 3 s warm-up, 20 s measurement, a 30 s result-cache TTL and 1 CPU per replica are assumed from the script defaults and an earlier run header; they are unconfirmed.</li>
+            <li>The script printed 2 warnings that were not reviewed, and the raw reports were not retained, so <code>summary.csv</code> was re-entered from the console. The wrong-result probe output was not captured, so it is not confirmed that every pool query returned non-empty data.</li>
+            <li>Everything ran on one host with unrecorded hardware, so the numbers are relative within this set. This is not Kubernetes or KEDA autoscaling.</li>
+            <li>The workload is read-only with a fixed key set. It does not exercise what a shared cache is designed for: read-after-write consistency across replicas after a mutation, a cache larger than one process, or a new replica finding a warm cache. This set neither supports nor contradicts those properties.</li>
+            <li>The workload shape differs from the top-50 and single-query results above and the two must not be compared.</li>
+          </ul>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Report</th><th>Recorded</th><th>Artifacts</th></tr></thead>

@@ -6,7 +6,7 @@
   <artifactId>foundgine-redteam</artifactId>
   <version>3.4.3</version>
   <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
-  <url>https://github.com/Foundgine/Foundgine/security/foundgine-redteam</url>
+  <url>https://foundgine.io/security/foundgine-redteam/</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>

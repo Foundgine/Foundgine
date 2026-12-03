@@ -69,6 +69,68 @@ Limits of this set:
 - The Docker CPU and memory fields were zero, so there is no CPU or memory comparison. The host is shared by the load generator, the API and PostgreSQL, and its hardware is not recorded.
 - These numbers come from a different workload (single-customer queries) than the top-50 results above and must not be compared with them.
 
+### Local scale-out result: process-local vs Redis-shared result cache, 3 December 2026
+
+`run-scale-test.ps1` was run with 1, 2, 4 and 8 replicas, both cache modes, concurrency 32 and 128 and batch sizes 1, 10, 50, 100 and 500: 80 cells, 40 local/shared pairs. Every cell reported 0 errors and every cell was answered by all of its replicas. The published artifact is [`summary.csv`](../../../../docs-site/assets/coffee-beanery-benchmark/reports/scale/20261203-143254/summary.csv), re-entered from the console summary (see the limits below).
+
+In `local` mode each replica keeps its own result cache; in `shared` mode one Redis cache serves all replicas. Redis runs in both modes (it aggregates the statistics), so the modes differ only in where cached rows live. The workload is `QueryRepeatedPool` behind a round-robin nginx, read-only, with the result cache cleared at the start of each cell.
+
+Throughput of `shared` divided by `local` (HTTP requests per second; above 1.00 means shared was faster), concurrency 32:
+
+| Replicas | Batch 1 | Batch 10 | Batch 50 | Batch 100 | Batch 500 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 1.25 | 0.76 | 0.62 | 0.55 | 0.78 |
+| 2 | 1.09 | 1.02 | 0.97 | 0.64 | 0.67 |
+| 4 | 1.01 | 0.86 | 0.96 | 0.96 | 0.67 |
+| 8 | 1.05 | 0.98 | 0.97 | 0.96 | 0.79 |
+
+Concurrency 128:
+
+| Replicas | Batch 1 | Batch 10 | Batch 50 | Batch 100 | Batch 500 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.64 | 0.45 | 0.45 | 0.45 | 0.41 |
+| 2 | 0.67 | 0.54 | 0.51 | 0.55 | 0.52 |
+| 4 | 0.81 | 0.63 | 0.49 | 0.55 | 0.59 |
+| 8 | 0.71 | 0.58 | 0.67 | 0.63 | 0.66 |
+
+What the set shows:
+
+1. **Shared did not beat local on throughput in this setup.** Shared was faster in 5 of the 40 pairs, all at concurrency 32 with batch 1 or 10 (ratios 1.01 to 1.25). In the other 35 it was slower. The median ratio was 0.67. All 20 pairs at concurrency 128 were below 1 (range 0.41 to 0.81).
+2. **Tail latency was the one place shared looked better.** At concurrency 32 with batch 1 or 10, shared had the lower p99 in all 8 cells (0.53 to 0.92 times local), including 3 where its throughput was lower. Across all 40 pairs shared had the lower p99 in 11 (10 at concurrency 32, 1 at 128), and the 0.99 ratio among them is within noise.
+
+| Replicas | Batch | Local RPS | Shared RPS | Local p99 ms | Shared p99 ms |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 2,772 | 3,460 | 79.4 | 67.6 |
+| 1 | 10 | 2,204 | 1,667 | 82.4 | 76.1 |
+| 2 | 1 | 4,399 | 4,799 | 56.9 | 44.6 |
+| 2 | 10 | 2,457 | 2,514 | 76.5 | 55.0 |
+| 4 | 1 | 5,364 | 5,426 | 37.1 | 19.5 |
+| 4 | 10 | 4,151 | 3,567 | 49.6 | 32.1 |
+| 8 | 1 | 3,784 | 3,978 | 34.3 | 23.0 |
+| 8 | 10 | 3,438 | 3,362 | 37.4 | 28.0 |
+
+3. **The hit rates were nearly identical, so there was no hit-rate gap for shared to exploit.** Local was at 100% in all but 5 cells, all batch 1 (lowest 97.3% at 8 replicas, concurrency 32). Shared was at 100% in all but 2 cells, both batch 500 at concurrency 128 (76.2% at 1 replica, 98.6% at 2). The expectation that per-replica caches would miss more as replicas are added shows up only at batch 1 and only slightly. This is consistent with the pool being small enough for each replica to warm within the warm-up period; this run did not test a larger pool, TTL expiry or cache eviction.
+4. **Scaling was limited in both modes and the cause is not established.** At batch 1 and concurrency 32 throughput peaked at 4 replicas and fell at 8 (local 5,364 to 3,784; shared 5,426 to 3,978). Reported cluster CPU (the sum over replicas only; 100 = one core) at 8 replicas and batch 1 was 290 to 396 against a limit of 800, so the replicas were not CPU-saturated. The host also ran the load generator, nginx, PostgreSQL and Redis, and their CPU was not sampled.
+5. **Batch 50 and 100 at concurrency 32 sit on a latency floor.** From 2 replicas upward p50 was 45 to 52 ms in both modes and throughput was flat (about 670 to 700 requests per second at batch 50). Those cells do not distinguish replica counts or cache modes, and their cause was not investigated.
+6. **Batch 500 scaled best and was also the least stable.** At concurrency 32 local went from 37.9 to 349.8 requests per second (1 to 8 replicas) and shared from 29.5 to 275.2, which is 174,900 and 137,575 queries per second at 8 replicas. p99 was 1.0 to 2.9 seconds there, and up to 21.9 seconds at concurrency 128 (shared, 2 replicas). The shared hit rate of 76.2% at 1 replica and concurrency 128 (p99 17.4 s, 0 errors) is unexplained: the logs and Redis diagnostics for that cell were not reviewed. Twelve cells report a scaling efficiency above 100%, which here reflects a queued single-replica baseline (batch 500 p50 was 694 ms and 906 ms at concurrency 32) rather than super-linear scaling.
+
+Consistency across replicas (a design property, not something this set measured):
+
+- **Shared:** all replicas read and write one Redis cache, and an invalidation is a generation bump in that cache that completes before the mutation returns. A read on any replica afterwards misses, so the replicas cannot disagree about what is cached.
+- **Local:** each replica holds its own copy, so replicas are not in sync with each other. In the benchmark API a successful mutation clears only the cache of the replica that served it; the other replicas keep serving their cached rows until the TTL expires. With `PropagatingResultCache` and a broker the other replicas converge when the invalidation event arrives, and until then staleness is bounded by the TTL ([`docs/RESULT-CACHE.md`](../../../../docs/RESULT-CACHE.md)).
+- Both modes still serve rows for writes made outside Foundgine until the TTL expires, unless invalidation is called explicitly, and the shared cache depends on its Redis primary (a failover that rolls back the generation key can expose stale entries, see `docs/RESULT-CACHE.md`).
+- This benchmark ran no mutations, so it did not measure staleness or read-after-write behaviour in either mode. The statements above come from the implementation and its documentation, which cites in-process tests with simulated replicas, not from this run.
+
+Limits of this set:
+
+- One measurement window and one repeat per cell, so differences of the size seen in the batch 1 and 10 cells (ratios 1.01 to 1.25) cannot be separated from run-to-run noise. The run order of the cells was not rotated or recorded.
+- The console table does not include the run settings. The pool (500, Zipf `s = 1.0`, seed 20261202), 3 s warm-up and 20 s measurement are the values printed in the run header of the preceding single-replica run and are assumed here; confirm them against `scale-summary.md`. The result-cache TTL (default 30 s) and per-replica CPU limit (default 1) are also assumed.
+- The script printed 2 warnings that were not reviewed, so this set does not support a statement that the run was free of them. The raw JSON, CSV and Markdown reports were not retained.
+- The console table does not include the wrong-result probe output. The benchmark API in this repository builds the compiler with `OptionalChildRelationships = true`, but whether the images for this run were built with that change is unconfirmed, so it is not confirmed that every query in the pool returned non-empty data. The earlier probe found 8 of 10 batch fields non-empty with the old INNER JOIN.
+- Everything ran on one host (load generator, nginx, PostgreSQL, Redis, all replicas); the hardware is not recorded. Treat the numbers as relative within this set. This is not Kubernetes or KEDA autoscaling.
+- The workload is read-only with a fixed key set. It does not exercise what a shared cache is designed for: read-after-write consistency across replicas after a mutation (a local cache is only cleared on the replica that served the write; other replicas converge by TTL or an invalidation event, see [`docs/RESULT-CACHE.md`](../../../../docs/RESULT-CACHE.md)), a cache larger than one process, or a freshly started replica that finds a warm cache. This set neither supports nor contradicts those properties.
+- These numbers come from a different workload shape (batched pool queries behind a load balancer) than the top-50 and single-query results above and must not be compared with them.
+
 ## Benchmark matrix
 
 - PostgreSQL fixture: 1,000 customers with seeded, heavy-tailed fan-out bounded by 4 relationships per customer, 3 contracts per relationship and 4 transactions per contract (`COFFEEBEANERY_SEED`, default 20261202). Seeding the all-in-one stack with the default seed logged 1,429 relationships, 1,838 contracts and 2,571 transactions. Customer 1, the load-test target, always gets the full 4 relationships, 12 contracts and 48 transactions. `COFFEEBEANERY_SEED=0` restores the old uniform fixture (4,000 relationships, 12,000 contracts, 48,000 transactions) used by the 15 August reports.
