@@ -715,7 +715,17 @@ jobs:
             docker compose -p "$PROJECT" -f "$COMPOSE" down -v --remove-orphans || true
           }
 
-          trap cleanup EXIT
+          # `up -d` does not show container output, so print it before the containers are removed.
+          on_exit() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              docker compose -p "$PROJECT" -f "$COMPOSE" ps -a || true
+              docker compose -p "$PROJECT" -f "$COMPOSE" logs --no-color --tail 200 postgres database keycloak hotchocolate || true
+            fi
+            cleanup
+          }
+
+          trap on_exit EXIT
           cleanup
 
           docker compose -p "$PROJECT" -f "$COMPOSE" up -d --build postgres database hotchocolate
@@ -733,7 +743,7 @@ jobs:
             -e BENCHMARK_BATCH_SIZES="$BENCHMARK_BATCH_SIZES" \
             -e BENCHMARK_FAIL_ON_ERRORS="$BENCHMARK_FAIL_ON_ERRORS" \
             -e BENCHMARK_REPORT_DIRECTORY=/reports \
-            loader
+            loader-hotchocolate
 
   # ============================================================
   # Performance smoke — Foundgine warm cache

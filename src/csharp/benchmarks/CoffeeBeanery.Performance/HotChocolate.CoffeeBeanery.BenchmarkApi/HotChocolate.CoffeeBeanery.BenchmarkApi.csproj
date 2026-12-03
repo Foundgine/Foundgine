@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
 
     <!-- Update Hot Chocolate to align with your target framework -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="HotChocolate.AspNetCore" Version="16.7.3" />
     <PackageReference Include="HotChocolate.Data.EntityFramework" Version="16.7.3" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />

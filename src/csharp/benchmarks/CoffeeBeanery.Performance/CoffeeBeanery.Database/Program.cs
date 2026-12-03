@@ -36,9 +36,20 @@ var contractsPerRelationship = GetInt(
 var transactionsPerContract = GetInt(
     "COFFEEBEANERY_TRANSACTIONS_PER_CONTRACT", 4);
 
-var expectedRelationships = customerCount * relationshipsPerCustomer;
-var expectedContracts = expectedRelationships * contractsPerRelationship;
-var expectedTransactions = expectedContracts * transactionsPerContract;
+// COFFEEBEANERY_SEED (default 20261202) draws a random, heavy-tailed number of relationships per customer, contracts per
+// relationship and transactions per contract (the *_PER_* variables become upper bounds), with at least 1000 rows per
+// entity. COFFEEBEANERY_SEED=0 restores the old uniform fixture (exactly N children for every parent).
+// Fixtures below 1000 customers (CI smoke test, small agent runs) are too small for that floor and are always uniform.
+var seed = ReadSeed();
+if (seed is not null && customerCount < SeedPlan.MinRows)
+    Console.WriteLine(
+        $"COFFEEBEANERY_CUSTOMERS={customerCount} is below {SeedPlan.MinRows}: " +
+        $"using the uniform fixture and ignoring seed {seed}.");
+var plan = SeedPlan.Create(
+    customerCount, seed, relationshipsPerCustomer, contractsPerRelationship, transactionsPerContract);
+var expectedRelationships = plan.Relationships;
+var expectedContracts = plan.Contracts;
+var expectedTransactions = plan.Transactions;
 
 var existingCounts = await GetCountsAsync(db);
 
@@ -47,11 +58,7 @@ if (existingCounts.Customers == customerCount &&
     existingCounts.Contracts == expectedContracts &&
     existingCounts.Transactions == expectedTransactions)
 {
-    await ValidateBenchmarkFixtureAsync(
-        db,
-        relationshipsPerCustomer,
-        contractsPerRelationship,
-        transactionsPerContract);
+    await ValidateBenchmarkFixtureAsync(db, plan);
 
     Console.WriteLine(
         $"Database already contains the exact benchmark fixture: " +
@@ -124,7 +131,7 @@ for (var customerIndex = 1;
 {
     var customer = customers[customerIndex - 1];
 
-    for (var r = 0; r < relationshipsPerCustomer; r++)
+    for (var r = 0; r < plan.RelationshipsOfCustomer[customerIndex - 1]; r++)
     {
         relationships.Add(new CustomerBankingRelationship
         {
@@ -135,7 +142,7 @@ for (var customerIndex = 1;
             CustomerKey = customer.CustomerKey
         });
 
-        for (var c = 0; c < contractsPerRelationship; c++)
+        for (var c = 0; c < plan.ContractsOfRelationship[relationshipId - 1]; c++)
         {
             var account = new Account
             {
@@ -159,7 +166,7 @@ for (var customerIndex = 1;
 
             contracts.Add(contract);
 
-            for (var t = 0; t < transactionsPerContract; t++)
+            for (var t = 0; t < plan.TransactionsOfContract[contractId - 1]; t++)
             {
                 transactions.Add(new Transaction
                 {
@@ -199,11 +206,7 @@ await SetSequenceAsync(db, "Lending", "Contract");
 await SetSequenceAsync(db, "Lending", "Transaction");
 await SetSequenceAsync(db, "Accounting", "Account");
 
-await ValidateBenchmarkFixtureAsync(
-    db,
-    relationshipsPerCustomer,
-    contractsPerRelationship,
-    transactionsPerContract);
+await ValidateBenchmarkFixtureAsync(db, plan);
 
 Console.WriteLine(
     $"Seeded: {customers.Count:N0} customers, " +
@@ -211,11 +214,10 @@ Console.WriteLine(
     $"{contracts.Count:N0} contracts, " +
     $"{transactions.Count:N0} transactions.");
 
+var (c1Relationships, c1Contracts, c1Transactions) = plan.ExpectedForCustomer(1);
 Console.WriteLine(
     $"Benchmark graph for Customer 1: " +
-    $"{relationshipsPerCustomer} relationships -> " +
-    $"{relationshipsPerCustomer * contractsPerRelationship} contracts -> " +
-    $"{relationshipsPerCustomer * contractsPerRelationship * transactionsPerContract} transactions.");
+    $"{c1Relationships} relationships -> {c1Contracts} contracts -> {c1Transactions} transactions.");
 
 Console.WriteLine("Customer 1 is the deterministic benchmark target.");
 
@@ -231,10 +233,9 @@ static async Task<(int Customers, int Relationships, int Contracts, int Transact
 
 static async Task ValidateBenchmarkFixtureAsync(
     BankingEntityContext db,
-    int relationshipsPerCustomer,
-    int contractsPerRelationship,
-    int transactionsPerContract)
+    SeedPlan plan)
 {
+    var (relationshipsPerCustomer, expectedContracts, expectedTransactions) = plan.ExpectedForCustomer(1);
     var customer = await db.Customer
         .SingleOrDefaultAsync(x => x.Id == 1);
 
@@ -265,9 +266,6 @@ static async Task ValidateBenchmarkFixtureAsync(
                 relationshipIds.Contains(
                     (int)x.CustomerBankingRelationshipId!));
 
-    var expectedContracts =
-        relationshipsPerCustomer * contractsPerRelationship;
-
     if (contractCount != expectedContracts)
     {
         throw new InvalidOperationException(
@@ -287,9 +285,6 @@ static async Task ValidateBenchmarkFixtureAsync(
         await db.Transaction
             .CountAsync(x =>
                 contractIds.Contains((int)x.ContractId!));
-
-    var expectedTransactions =
-        expectedContracts * transactionsPerContract;
 
     if (transactionCount != expectedTransactions)
     {
@@ -329,6 +324,11 @@ static Guid DeterministicGuid(string prefix, int value) =>
     GuidUtility.Create(
         GuidUtility.UrlNamespace,
         $"coffee-beanery/{prefix}/{value}");
+
+static int? ReadSeed() =>
+    Environment.GetEnvironmentVariable("COFFEEBEANERY_SEED") is { } text
+        ? (int.TryParse(text, out var value) && value != 0 ? (int?)value : null)
+        : (int?)20261202;
 
 static class GuidUtility
 {
@@ -387,5 +387,91 @@ static class GuidUtility
         (guid[1], guid[2]) = (guid[2], guid[1]);
         (guid[4], guid[5]) = (guid[5], guid[4]);
         (guid[6], guid[7]) = (guid[7], guid[6]);
+    }
+}
+
+/// <summary>
+/// How many children every parent gets. Random mode (seed given) is heavy-tailed, so some customers have no
+/// relationships and a few have many; every level is topped up to at least MinRows. A null seed, or fewer than MinRows
+/// customers, gives the uniform fixture.
+/// </summary>
+sealed class SeedPlan
+{
+    public const int MinRows = 1000;
+    public int[] RelationshipsOfCustomer { get; private init; } = [];
+    public int[] ContractsOfRelationship { get; private init; } = [];
+    public int[] TransactionsOfContract { get; private init; } = [];
+    public int Relationships => ContractsOfRelationship.Length;
+    public int Contracts => TransactionsOfContract.Length;
+    public int Transactions { get; private init; }
+
+    public static SeedPlan Create(int customers, int? seed, int maxRel, int maxContract, int maxTx)
+    {
+        if (seed is null || customers < MinRows)
+        {
+            var rels = Enumerable.Repeat(maxRel, customers).ToArray();
+            var contracts = Enumerable.Repeat(maxContract, customers * maxRel).ToArray();
+            var txs = Enumerable.Repeat(maxTx, customers * maxRel * maxContract).ToArray();
+            return new SeedPlan
+            {
+                RelationshipsOfCustomer = rels, ContractsOfRelationship = contracts,
+                TransactionsOfContract = txs, Transactions = txs.Sum()
+            };
+        }
+
+        var rnd = new Random(seed.Value);
+        // Customer 1 is the load-test target, so its graph is always the full bound; every other parent is random.
+        var relCounts = Draw(rnd, customers, maxRel);
+        relCounts[0] = maxRel;
+        TopUp(rnd, relCounts, MinRows, maxRel);
+        var contractCounts = Draw(rnd, relCounts.Sum(), maxContract);
+        Array.Fill(contractCounts, maxContract, 0, maxRel);
+        TopUp(rnd, contractCounts, MinRows, maxContract);
+        var txCounts = Draw(rnd, contractCounts.Sum(), maxTx);
+        Array.Fill(txCounts, maxTx, 0, maxRel * maxContract);
+        TopUp(rnd, txCounts, MinRows, maxTx);
+        return new SeedPlan
+        {
+            RelationshipsOfCustomer = relCounts,
+            ContractsOfRelationship = contractCounts,
+            TransactionsOfContract = txCounts,
+            Transactions = txCounts.Sum()
+        };
+    }
+
+    // The three arrays above are indexed by parent. The child arrays are consumed in parent order, so a parent's
+    // children are contiguous: customer i owns relationships [start, start + count).
+    public (int Relationships, int Contracts, int Transactions) ExpectedForCustomer(int customerId)
+    {
+        var relStart = RelationshipsOfCustomer.Take(customerId - 1).Sum();
+        var relCount = RelationshipsOfCustomer[customerId - 1];
+        var contractStart = ContractsOfRelationship.Take(relStart).Sum();
+        var contractCount = ContractsOfRelationship.Skip(relStart).Take(relCount).Sum();
+        var txCount = TransactionsOfContract.Skip(contractStart).Take(contractCount).Sum();
+        return (relCount, contractCount, txCount);
+    }
+
+    private static int[] Draw(Random rnd, int parents, int max)
+    {
+        var counts = new int[parents];
+        for (var i = 0; i < parents; i++)
+        {
+            var n = 0;
+            while (n < max && rnd.NextDouble() < 0.62) n++;   // P(k) shrinks geometrically: heavy tail up to max
+            counts[i] = n;
+        }
+        return counts;
+    }
+
+    // Adds children to random parents (capped at max) until the level holds at least `min` rows in total.
+    private static void TopUp(Random rnd, int[] counts, int min, int max)
+    {
+        var total = counts.Sum();
+        while (total < min)
+        {
+            var i = rnd.Next(counts.Length);
+            if (counts[i] >= max) continue;
+            counts[i]++; total++;
+        }
     }
 }

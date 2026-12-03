@@ -33,6 +33,13 @@
   "environment": {
     "note": "fill in host details if not auto-detected (WSL: record .wslconfig)"
   },
+  "auth": {
+    "keycloak_url": "http://127.0.0.1:8081",
+    "realm": "coffeebeanery",
+    "client_id": "coffeebeanery-bench",
+    "password": "dev-password",
+    "refresh_margin_s": 20
+  },
   "targets": {
     "hotchocolate": {
       "url": "http://127.0.0.1:4300/graphql",

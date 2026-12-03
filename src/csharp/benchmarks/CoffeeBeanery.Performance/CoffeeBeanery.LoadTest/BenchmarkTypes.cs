@@ -41,7 +41,8 @@ enum BenchmarkOperation
 {
     QueryTop50,
     MutationWholeGraph,
-    MutationThenQuery
+    MutationThenQuery,
+    QueryRepeatedPool
 }
 
 static class BenchmarkOperationExtensions
@@ -58,6 +59,9 @@ static class BenchmarkOperationExtensions
 
             BenchmarkOperation.MutationThenQuery =>
                 "Upsert + select (upsert then query top 50 full graph)",
+
+            BenchmarkOperation.QueryRepeatedPool =>
+                "Query repeated pool (seeded random, Zipf-skewed single-customer graphs)",
 
             _ => operation.ToString()
         };
@@ -86,7 +90,9 @@ record DockerMetrics(
     double CpuMaxPercent = 0,
     double MemoryAverageMb = 0,
     double MemoryMaxMb = 0,
-    double MemoryEndMb = 0);
+    double MemoryEndMb = 0,
+    int Samples = 0,
+    string? FirstError = null);
 
 record BenchmarkResult(
     BenchmarkOperation Operation,
@@ -104,7 +110,9 @@ record BenchmarkResult(
     double MemoryAverageMb,
     double MemoryMaxMb,
     double MemoryEndMb,
-    bool Successful)
+    bool Successful,
+    double? CacheHitRate = null,
+    long CacheRequests = 0)
 {
     public static BenchmarkResult Failed(BenchmarkOperation operation, Target target, int concurrency, int batchSize,
         int errors) =>

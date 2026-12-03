@@ -9,24 +9,17 @@ namespace Foundgine.CoffeeBeanery.BenchmarkApi;
 
 internal static class GraphQLResultShaper
 {
-    internal static object Shape(
+    /// <summary>The rows answering one root field; the caller places them under that field's response key.</summary>
+    internal static object[] ShapeRoots(
         GraphQLQueryAdaptation adaptation,
         SemanticModel model,
         ExecutionResult execution,
         SemanticPlan plan)
     {
         var materialized = new ResultMaterializer(model).Materialize(plan, execution);
-        var values = materialized.Roots
+        return materialized.Roots
             .Select(root => ShapeNode(root, adaptation.Result))
             .ToArray();
-
-        return new Dictionary<string, object?>
-        {
-            ["data"] = new Dictionary<string, object?>
-            {
-                ["customer"] = values
-            }
-        };
     }
 
     private static object ShapeNode(SemanticResultNode node, GraphQLResultShape shape)

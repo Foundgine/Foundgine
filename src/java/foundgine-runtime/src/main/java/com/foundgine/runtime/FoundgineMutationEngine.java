@@ -1,5 +1,6 @@
 package com.foundgine.runtime;
 
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.execution.CancellationToken;
@@ -57,6 +58,7 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
     private final IMutationExecutionLedger ledger;
     private final java.time.Duration leaseDuration;
     private final MutationRecovery recovery;
+    private com.foundgine.runtime.execution.IResultCacheInvalidator resultCacheInvalidator;
 
     /** Default lease: how long an execution may stay STARTED before recovery may treat it as abandoned. */
     public static final java.time.Duration DEFAULT_LEASE = java.time.Duration.ofMinutes(5);
@@ -157,6 +159,11 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
     /** Reconciliation and recovery operations, or empty when no execution ledger is configured. */
     @Override
     public java.util.Optional<MutationRecovery> recovery() { return java.util.Optional.ofNullable(recovery); }
+
+    /** Connects the host's read-result cache; invalidation occurs before every mutation dispatch attempt. */
+    public FoundgineMutationEngine resultCacheInvalidator(com.foundgine.runtime.execution.IResultCacheInvalidator invalidator) {
+        this.resultCacheInvalidator = invalidator; return this;
+    }
 
     @Override
     public MutationDryRunResult dryRun(SemanticMutationRequest request) {
@@ -310,8 +317,13 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
             ExecutionContext dispatchContext = dispatchContext(executionContext, active);
             MutationBatchResult result;
             try {
+                // A failed or in-doubt write may still have changed storage: invalidate before dispatch.
+                if (resultCacheInvalidator != null) resultCacheInvalidator.invalidateAll();
                 result = provider.executeBatch(ir, dispatchContext, deadlineSource.token());
+                // Also fence reads that began after the pre-dispatch invalidation but before commit.
+                if (resultCacheInvalidator != null) resultCacheInvalidator.invalidateAll();
             } catch (RuntimeException failure) {
+                if (resultCacheInvalidator != null) resultCacheInvalidator.invalidateAll();
                 RuntimeException surfaced = settleFailure(active, failure);
                 try {
                     auditLog.record(AuditEvent.createCorrelated(

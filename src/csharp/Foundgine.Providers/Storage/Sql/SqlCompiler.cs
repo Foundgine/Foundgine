@@ -19,9 +19,13 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     IProviderSecurityConformanceEvaluator
 {
     private readonly IMetadataProvider _metadata;
+    private readonly SqlCompilerOptions _options;
 
-    public SqlCompiler(IMetadataProvider metadata) =>
+    public SqlCompiler(IMetadataProvider metadata, SqlCompilerOptions? options = null)
+    {
         _metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+        _options = options ?? SqlCompilerOptions.Default;
+    }
 
     public IReadOnlyCollection<string> PreservedSecurityInvariants =>
     [
@@ -205,10 +209,23 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             var left = RenderJoinColumn(relationship.SourceKey, parentNode, occurrence.Node, aliases);
             var right = RenderJoinColumn(relationship.TargetKey, parentNode, occurrence.Node, aliases);
 
-            sql.Append(" INNER JOIN ")
-                .Append(QuoteStorageName(_metadata.GetEntity(occurrence.Node.EntityId).EffectiveStorageName))
+            var childEntity = _metadata.GetEntity(occurrence.Node.EntityId);
+            sql.Append(_options.OptionalChildRelationships ? " LEFT JOIN " : " INNER JOIN ")
+                .Append(QuoteStorageName(childEntity.EffectiveStorageName))
                 .Append(" ").Append(QuoteIdentifier(aliases[occurrence.Node.Id]))
                 .Append(" ON ").Append(left).Append(" = ").Append(right);
+
+            // Optional children: the authorization predicate belongs to the join, not to WHERE, so that an
+            // unauthorized child row is not joined while its parent row is kept.
+            if (_options.OptionalChildRelationships && occurrence.Node.Authorization is not null)
+            {
+                var childPredicate = Query.SqlAuthorizationWriter.Write(
+                    occurrence.Node.Authorization,
+                    childEntity,
+                    aliases[occurrence.Node.Id],
+                    parameters);
+                sql.Append(" AND (").Append(childPredicate).Append(')');
+            }
         }
 
         var where = SemanticQuerySqlWriter.WriteWhere(
@@ -222,6 +239,10 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         foreach (var occurrence in occurrences)
         {
             if (occurrence.Node.Authorization is null)
+                continue;
+
+            // Already written into the child's ON clause above.
+            if (_options.OptionalChildRelationships && occurrence.ParentId is not null)
                 continue;
 
             var entity = _metadata.GetEntity(occurrence.Node.EntityId);

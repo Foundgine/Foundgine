@@ -173,3 +173,7 @@ See [testing](https://github.com/Foundgine/Foundgine/blob/main/docs/TESTING.md),
 ## License
  
 Apache License 2.0.
+
+## Runtime capabilities
+
+- [Authorized result cache](docs/RESULT-CACHE.md) — opt-in Java read-result caching, opaque handles and security lifecycle.

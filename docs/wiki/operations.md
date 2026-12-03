@@ -25,6 +25,19 @@ Use structured diagnostics with correlation identifiers. Distinguish operational
 
 Build and test the C# and Java implementations independently. Verify NuGet and Maven package contents, analyzer/processor assets, dependency versions, signing, and consumer restore/compile. A static configuration check is not equivalent to a successful build or integration test.
 
+## Result cache across replicas: what was measured
+
+The CoffeeBeanery scale-out experiment (3 December 2026) compared a process-local result cache with a Redis-shared one on 1, 2, 4 and 8 replicas behind a round-robin load balancer, on one machine, with a read-only repeated-query workload. Results in short:
+
+- **Throughput:** the shared cache was faster in 5 of 40 local/shared pairs (all at concurrency 32, batch 1 or 10, ratios 1.01 to 1.25) and slower in 35. The median shared-to-local ratio was 0.67, and all 20 pairs at concurrency 128 were slower with the shared cache.
+- **Tail latency:** at concurrency 32 with batch 1 or 10 the shared cache had the lower p99 in all 8 cells.
+- **Hit rate:** both modes were at or near 100% in almost every cell, so there was no hit-rate gap for the shared cache to close. Larger pools, TTL expiry, eviction and mutations were not tested.
+- **Scaling:** throughput did not scale cleanly in either mode on this host (at batch 1 it peaked at 4 replicas), and the cause is not established.
+
+- **Consistency (design property, not measured):** with the shared cache all replicas see one cache and an invalidation reaches all of them before the mutation returns, so they stay in sync. Local caches are separate per replica and are not in sync: a write clears only the replica that served it unless `PropagatingResultCache` and a broker are configured, and the others converge when the event arrives or when the TTL expires. The benchmark ran no mutations, so this comes from the implementation and its documentation, not from the run.
+
+How to use this: the set gives no evidence that a shared cache raises throughput for a read-only workload whose key set fits in each replica. It also does not test what a shared cache is for: read-after-write consistency across replicas (a local cache is cleared only on the replica that served the write, and the others converge by TTL or an invalidation event), a cache larger than one process, and a new replica finding a warm cache. Choose between the two on those requirements and measure your own workload. Each cell was one window and one repeat on a shared host, and the numbers were re-entered from a console summary; see the [full write-up and limits](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/CoffeeBeanery.Performance/README.md) and the [public evidence page](https://foundgine.io/performance/#coffeebeanery-scale-out).
+
 ## Adding a capability
 
 1. State the user-visible capability and its security boundary.

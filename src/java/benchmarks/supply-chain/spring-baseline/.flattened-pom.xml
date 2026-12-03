@@ -4,9 +4,9 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.cristianbarragan</groupId>
   <artifactId>foundgine-benchmark-java-baseline</artifactId>
-  <version>3.4.3</version>
+  <version>3.4.4</version>
   <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
-  <url>https://github.com/Foundgine/Foundgine/benchmarks/supply-chain/foundgine-benchmark-java-baseline</url>
+  <url>https://foundgine.io/benchmarks/supply-chain/foundgine-benchmark-java-baseline/</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>
