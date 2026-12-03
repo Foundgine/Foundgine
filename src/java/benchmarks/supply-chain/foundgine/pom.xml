@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
- <modelVersion>4.0.0</modelVersion><parent><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-parent</artifactId><version>${revision}</version><relativePath>../../../pom.xml</relativePath></parent>
+ <modelVersion>4.0.0</modelVersion><parent><groupId>io.foundgine</groupId><artifactId>foundgine-parent</artifactId><version>${revision}</version><relativePath>../../../pom.xml</relativePath></parent>
  <artifactId>foundgine-benchmark-java-foundgine</artifactId>
  <properties>
   <!-- The parent pins graphql-java 22.3 for the Foundgine GraphQL adapter. Spring GraphQL 2.0 (Spring Boot 4) needs GraphQL Java 25 and its
@@ -17,9 +17,9 @@
   <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId></dependency>
   <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
   <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><scope>provided</scope></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-core</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-sample-supply-chain</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-providers</artifactId><version>${revision}</version></dependency>
+  <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-core</artifactId><version>${revision}</version></dependency>
+  <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-sample-supply-chain</artifactId><version>${revision}</version></dependency>
+  <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-providers</artifactId><version>${revision}</version></dependency>
   <dependency><groupId>io.lettuce</groupId><artifactId>lettuce-core</artifactId></dependency>
  </dependencies>
  <build><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId><version>${spring-boot.version}</version><executions><execution><goals><goal>repackage</goal></goals></execution></executions></plugin><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><configuration><release>27</release><parameters>true</parameters></configuration></plugin></plugins></build>

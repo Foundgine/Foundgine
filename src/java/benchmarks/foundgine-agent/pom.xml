@@ -7,7 +7,7 @@
 >
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -15,7 +15,7 @@
   <artifactId>foundgine-benchmark-agent</artifactId>
   <dependencies>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
     </dependency>
