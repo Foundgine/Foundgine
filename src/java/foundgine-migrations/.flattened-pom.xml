@@ -4,10 +4,10 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.cristianbarragan</groupId>
   <artifactId>foundgine-migrations</artifactId>
-  <version>3.4.4</version>
+  <version>3.4.3</version>
   <name>Foundgine Migrations</name>
   <description>EF-style migrations for Java: derives the database schema from the Foundgine fluent model, diffs it against a model snapshot and writes Flyway versioned migrations (V*.sql), with a CLI to add, list, remove, script and apply them.</description>
-  <url>https://foundgine.io/foundgine-migrations/</url>
+  <url>https://github.com/Foundgine/Foundgine/foundgine-migrations</url>
   <licenses>
     <license>
       <name>Apache License, Version 2.0</name>
@@ -31,13 +31,13 @@
     <dependency>
       <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-core</artifactId>
-      <version>3.4.4</version>
+      <version>3.4.3</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>2.18.11</version>
+      <version>2.18.9</version>
       <scope>compile</scope>
     </dependency>
     <dependency>

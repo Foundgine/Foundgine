@@ -44,7 +44,7 @@ Prompt injection, tool-output injection, confused deputy behavior, tenant confus
 - C# Microsoft Agent Framework: The MAF tool adapter is included in `Foundgine.Providers`; writes are approval-gated and the model has no `approve` tool.
 - C#: `Foundgine.Providers/Tools/MCP`, `Foundgine.Runtime/ControlPlane`, agent models, and security/warrant code.
 - Java: `foundgine-providers` contains the MCP/tool integration and LangChain4j adapter; Spring Boot hosting is also included in this artifact.
-- Existing guide: [AI agent integration](../AI-AGENT.md).
+- Existing guide: [AI agent integration](../AI-AGENT).
 
 - TypeScript, Python and WebAssembly clients: `src/typescript/`, `src/python/`, `src/wasm/`; overview in [Client SDKs](client-sdks.md).
 

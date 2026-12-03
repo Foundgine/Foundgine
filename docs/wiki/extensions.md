@@ -2,7 +2,7 @@
 
 > **In plain words.** An **extension** plugs a framework or service into Foundgine so you do not have to write the glue yourself. The core extension catalogue has three: **GraphQL**, **Keycloak** and **Temporal**. The Java provider artifact also includes Spring Boot and LangChain4j adapters; these are provider integrations rather than separate extension modules. Extensions are **optional** and only *translate*. They never make permission decisions on their own: every request still goes through Foundgine's normal checks.
 >
-> *Extension or provider?* A **provider** does the real work against storage or infrastructure (SQL, EF Core, JPA, Elasticsearch...), see the [Provider catalogue](providers.md). An **extension** connects an outside *framework or service* to Foundgine. Some extensions also register themselves as providers so Foundgine can see them (Keycloak as an `Identity` provider, Temporal as a `Workflow` provider).
+> *Extension or provider?* A **provider** does the real work against storage or infrastructure (SQL, EF Core, JPA, Elasticsearch...), see the [Provider catalogue](providers). An **extension** connects an outside *framework or service* to Foundgine. Some extensions also register themselves as providers so Foundgine can see them (Keycloak as an `Identity` provider, Temporal as a `Workflow` provider).
 
 This is the **only** page for integrations. The older "Integrations" overview repeated this content and now just points here.
 
@@ -34,8 +34,8 @@ Spring Boot and LangChain4j are included in the Java `foundgine-providers` artif
 | Expose a GraphQL API | GraphQL (adapter + secure execution) |
 | Log users in with Keycloak and want them to get Foundgine permissions | Keycloak |
 | Need a process that waits, retries, asks for approval or can be undone | Temporal (with Keycloak so workers get proper permissions) |
-| Need a database or search backend | Not an extension: pick a [provider](providers.md) |
-| Want AI agents to call Foundgine | See [AI agents and MCP](agents-mcp.md) and [Agent and framework integrations](agent-framework-integrations.md) |
+| Need a database or search backend | Not an extension: pick a [provider](providers) |
+| Want AI agents to call Foundgine | See [AI agents and MCP](agents-mcp) and [Agent and framework integrations](agent-framework-integrations.md) |
 
 ## 1 and 2. GraphQL integration
 
@@ -50,7 +50,7 @@ Spring Boot and LangChain4j are included in the Java `foundgine-providers` artif
 - Mutation adapter/converter/result shaper: adapts GraphQL mutation input and Foundgine mutation results.
 - `FoundgineHotChocolateQueryExecutor` / `FoundgineHotChocolateMutationExecutor` and the corresponding `FoundgineGraphQL*Executor` classes: invoke the secure Foundgine execution boundary with host-supplied security context.
 
-The HTTP endpoint (guide: [GraphQL HTTP endpoint](../GRAPHQL-HTTP.md); `app.MapFoundgineGraphQL(o => ...)`, namespace `Foundgine.Extensions.GraphQL.Http`) is fail-closed: list each query root field and its roles in `QueryRootRoles`, add an `Authorize` rule for claim-based checks, and set `AllowMutations` only when a mutation executor is registered. Claims must come from the validated token, never from a GraphQL argument.
+The HTTP endpoint (guide: [GraphQL HTTP endpoint](../GRAPHQL-HTTP); `app.MapFoundgineGraphQL(o => ...)`, namespace `Foundgine.Extensions.GraphQL.Http`) is fail-closed: list each query root field and its roles in `QueryRootRoles`, add an `Authorize` rule for claim-based checks, and set `AllowMutations` only when a mutation executor is registered. Claims must come from the validated token, never from a GraphQL argument.
 
 The C# source is under `GraphQL/HotChocolate` (and `GraphQL/Http` for the endpoint); query/mutation execution has a dedicated `Execution` folder. Some APIs are split into package-level adapters and execution adapters, so inspect the package README and project/package references before installing only part of the integration.
 
@@ -165,7 +165,7 @@ Hosting extensions register core services, providers, capabilities, options and 
 
 ## Insights and auditing for extensions
 
-- Temporal emits metrics and traces under the source name `Foundgine.Temporal`. GraphQL and Keycloak rely on your host's normal logging plus Foundgine's own evidence and audit (see [Insights, evidence and auditing](insights-evidence-auditing.md)).
+- Temporal emits metrics and traces under the source name `Foundgine.Temporal`. GraphQL and Keycloak rely on your host's normal logging plus Foundgine's own evidence and audit (see [Insights, evidence and auditing](insights-evidence-auditing)).
 - Never put warrants or raw tokens into workflow history, events or logs.
 
 ## Integration author checklist
@@ -191,12 +191,12 @@ Hosting extensions register core services, providers, capabilities, options and 
 
 ## Related pages
 
-- [Provider catalogue](providers.md)
-- [ORM providers (EF Core and JPA)](orm-providers.md)
-- [Providers and storage](providers-storage.md)
-- [Insights, evidence and auditing](insights-evidence-auditing.md)
-- [Authorization and security](authorization-security.md)
-- [Mutations](mutations.md)
-- [Gateway, events and live updates](gateway-events.md)
-- [Operations and testing](operations.md)
-- [Cross-language implementation map](implementation-map.md)
+- [Provider catalogue](providers)
+- [ORM providers (EF Core and JPA)](orm-providers)
+- [Providers and storage](providers-storage)
+- [Insights, evidence and auditing](insights-evidence-auditing)
+- [Authorization and security](authorization-security)
+- [Mutations](mutations)
+- [Gateway, events and live updates](gateway-events)
+- [Operations and testing](operations)
+- [Cross-language implementation map](implementation-map)

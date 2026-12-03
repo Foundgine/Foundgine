@@ -6,8 +6,7 @@ public sealed record ExecutionResult(
     IReadOnlyList<ExecutionRow> Rows,
     ExecutionPageInfo? PageInfo = null,
     ExecutionEvidence? Evidence = null,
-    ExecutionReceipt? Receipt = null,
-    ResultCacheInfo? Cache = null);
+    ExecutionReceipt? Receipt = null);
 
 public sealed record ExecutionPageInfo(
     string? StartCursor,

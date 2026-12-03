@@ -17,16 +17,6 @@ public sealed class HotChocolateSemanticAdapter
     public HotChocolateSemanticAdapter(SemanticModel model) =>
         _model = model ?? throw new ArgumentNullException(nameof(model));
 
-    /// <summary>
-    /// Parser limits. Null keeps HotChocolate's defaults, which allow 2048 fields per document; large batched
-    /// documents need a higher <c>maxAllowedFields</c>.
-    /// </summary>
-    public ParserOptions? ParserOptions { get; init; }
-
-    private DocumentNode ParseDocument(string graphql) => ParserOptions is { } options
-        ? Utf8GraphQLParser.Parse(graphql, options)
-        : Utf8GraphQLParser.Parse(graphql);
-
     public SemanticRequest Adapt(string graphql) =>
         AdaptResultShape(graphql).Request;
 
@@ -46,51 +36,9 @@ public sealed class HotChocolateSemanticAdapter
         IReadOnlyDictionary<string, object?>? variables = null,
         string? operationName = null)
     {
-        var (document, roots, variableDefinitions) = ReadQueryDocument(graphql, variables, operationName);
-
-        if (roots.Length != 1)
-            throw new InvalidOperationException(
-                "Foundgine SemanticRequest supports exactly one root GraphQL field.");
-
-        return AdaptRoot(roots[0], FragmentsOf(document), variables, variableDefinitions);
-    }
-
-    /// <summary>
-    /// Adapts a query with any number of root fields into one independent semantic request per root field, so each is
-    /// resolved, authorized and cached on its own. Every field needs a distinct response key (its alias or name).
-    /// </summary>
-    public IReadOnlyList<GraphQLQueryBatchItem> AdaptQueryBatchWithResultShape(
-        string graphql,
-        IReadOnlyDictionary<string, object?>? variables = null,
-        string? operationName = null)
-    {
-        var (document, roots, variableDefinitions) = ReadQueryDocument(graphql, variables, operationName);
-
-        if (roots.Length == 0)
-            throw new InvalidOperationException("GraphQL query operation contains no root fields.");
-
-        var fragments = FragmentsOf(document);
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        var items = new List<GraphQLQueryBatchItem>(roots.Length);
-        foreach (var root in roots)
-        {
-            var key = root.Alias?.Value ?? root.Name.Value;
-            if (!keys.Add(key))
-                throw new InvalidOperationException(
-                    $"Duplicate root query response key '{key}'. Alias each root field in a batched query.");
-
-            items.Add(new GraphQLQueryBatchItem(key, AdaptRoot(root, fragments, variables, variableDefinitions)));
-        }
-
-        return items;
-    }
-
-    private (DocumentNode Document, FieldNode[] Roots, Dictionary<string, VariableDefinitionNode> Variables)
-        ReadQueryDocument(string graphql, IReadOnlyDictionary<string, object?>? variables, string? operationName)
-    {
         ArgumentException.ThrowIfNullOrWhiteSpace(graphql);
 
-        var document = ParseDocument(graphql);
+        var document = Utf8GraphQLParser.Parse(graphql);
         var operation = SelectOperation(document, OperationType.Query, operationName);
         var variableDefinitions = operation.VariableDefinitions
             .ToDictionary(x => x.Variable.Name.Value, x => x, StringComparer.Ordinal);
@@ -105,24 +53,24 @@ public sealed class HotChocolateSemanticAdapter
             .Where(x => !IsMetaField(x.Name.Value))
             .ToArray();
 
-        return (document, roots, variableDefinitions);
-    }
+        if (roots.Length != 1)
+            throw new InvalidOperationException(
+                "Foundgine SemanticRequest supports exactly one root GraphQL field.");
 
-    private static Dictionary<string, FragmentDefinitionNode> FragmentsOf(DocumentNode document) =>
-        document.Definitions
-            .OfType<FragmentDefinitionNode>()
-            .ToDictionary(x => x.Name.Value, x => x, StringComparer.Ordinal);
+        var rootField = roots[0];
+        if (rootField.Arguments.Count == 0)
+        {
+            // no-op; the root field may legitimately have no arguments
+        }
 
-    private GraphQLQueryAdaptation AdaptRoot(
-        FieldNode rootField,
-        Dictionary<string, FragmentDefinitionNode> fragments,
-        IReadOnlyDictionary<string, object?>? variables,
-        Dictionary<string, VariableDefinitionNode> variableDefinitions)
-    {
         var rootEntity = FindEntity(rootField.Name.Value);
         if (rootField.SelectionSet is null)
             throw new InvalidOperationException(
                 $"Root GraphQL field '{rootField.Name.Value}' must select fields.");
+
+        var fragments = document.Definitions
+            .OfType<FragmentDefinitionNode>()
+            .ToDictionary(x => x.Name.Value, x => x, StringComparer.Ordinal);
 
         var options = TranslateRootArguments(
             rootField, rootEntity, variables, variableDefinitions);

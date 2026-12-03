@@ -12,7 +12,7 @@
 | Shared engine underneath | `Foundgine.Providers.Orm` | `storage/orm` |
 | Maturity | Most complete; SQLite tests are defined, but translation/runtime evidence is still `test-defined-not-run` | Partial; implemented capabilities remain unverified; see the status table |
 
-**Which should I use instead of the SQL provider?** Choose the ORM provider when your application already owns its entities and database access through EF Core or JPA and you want one data-access stack, your existing connection and transaction handling, and your ORM's database support. Choose the [SQL provider](providers.md) when you want Foundgine to write the SQL itself, with its cost estimator and PostgreSQL batching. Both keep the same permission rules.
+**Which should I use instead of the SQL provider?** Choose the ORM provider when your application already owns its entities and database access through EF Core or JPA and you want one data-access stack, your existing connection and transaction handling, and your ORM's database support. Choose the [SQL provider](providers) when you want Foundgine to write the SQL itself, with its cost estimator and PostgreSQL batching. Both keep the same permission rules.
 
 ## Plain-words walk-through
 
@@ -24,7 +24,7 @@ Say a caller asks: *"show me customers whose orders include SKU A."*
 4. It builds the query from **generated, typed pieces** (no guessing at runtime): the permission filter first, then the caller's filter on top.
 5. EF Core (or JPA) turns that into SQL and runs it, fetching **only the requested columns**.
 6. Child rows (the orders) are fetched in a **batch** using the parents' keys, with the child's own permission filter applied inside that query.
-7. Rows come back with **evidence** (which provider, plan fingerprint, which parts were permission-checked), see [Insights, evidence and auditing](insights-evidence-auditing.md).
+7. Rows come back with **evidence** (which provider, plan fingerprint, which parts were permission-checked), see [Insights, evidence and auditing](insights-evidence-auditing).
 
 ## Setting it up (.NET)
 
@@ -36,7 +36,7 @@ Java uses the JPA provider with `jakarta.persistence` as an optional dependency;
 
 ## Reading and writing from your code
 
-Both ORM providers expose semantic reads and generic repository/entity operations, with language-specific execution entry points. Details and a member table are on [Fluent semantic reads](semantic-query-builder.md).
+Both ORM providers expose semantic reads and generic repository/entity operations, with language-specific execution entry points. Details and a member table are on [Fluent semantic reads](semantic-query-builder).
 
 | Need | C# (EF Core) | Java (JPA) |
 |---|---|---|
@@ -72,7 +72,7 @@ Semantic operation
 | Provider-neutral ORM core | `Foundgine.Providers.Orm` (`OrmPlanCompiler`, `OrmExecutionProvider`, `OrmMutationExecutionProvider`, `OrmRegistry`, `OrmEntityMap`, `OrmFieldBinding`, `OrmRelationshipBinding`, `OrmCursor`, `OrmProviderCapabilities`) | `foundgine-providers/.../storage/orm` (`OrmPlanCompiler`, `OrmExecutionProvider`, `OrmMutationExecutionProvider`, `OrmRegistry`, `OrmEntityMapping`, `OrmPredicate`, `OrmCursor`, `OrmAggregateCursor*`) |
 | Concrete adapter | `Foundgine.Providers.EntityFrameworkCore` (`EfCoreExecutionProvider`, `EfCoreQuerySource`, `EfCoreMutationSource`; application surface `FoundgineEfReader`, `IFoundgineRepository<T>`, `AddFoundgineEf`) | `storage/orm/jpa` (`JpaOrmProvider`, `JpaOrmQuerySource`, `JpaPredicates`, `JpaOrmMutationSource`, `JpaOrmSnapshotPageSession`) |
 | Test doubles | n/a | `InMemoryOrmQuerySource`, `InMemoryOrmMutationSource` |
-| Build-time maps | `Foundgine.Providers.Orm.Generator` (`OrmMapGenerator`, Roslyn) | provider-neutral maps today; see [AOT](aot.md) |
+| Build-time maps | `Foundgine.Providers.Orm.Generator` (`OrmMapGenerator`, Roslyn) | provider-neutral maps today; see [AOT](aot) |
 
 The neutral core references **no** ORM package. The .NET ORM track contains EF Core only; the Java track contains JPA only (optional dependency isolated to `jakarta.persistence`).
 
@@ -123,7 +123,7 @@ The permission test always sits **outside** the negation. Negating "visible and 
 
 - Evidence is produced for every execution (`ExecutionEvidence`): provider name, plan fingerprint, permission-checked nodes, rows, time. The fingerprint covers the plan *shape*, not the filter values.
 - The queries your ORM sends can be inspected with your ORM's normal logging or interceptors.
-- Whether a feature is *proven* is tracked in `provider-conformance-matrix.json` and the CI evidence lanes, see [Conformance and hardening](conformance-hardening.md).
+- Whether a feature is *proven* is tracked in `provider-conformance-matrix.json` and the CI evidence lanes, see [Conformance and hardening](conformance-hardening).
 
 ## Verifying
 
@@ -137,9 +137,9 @@ C#: `Foundgine.Providers.Orm`, `Foundgine.Providers.EntityFrameworkCore`, `tests
 
 ## Related pages
 
-- [Fluent semantic reads (`SemanticQuery`)](semantic-query-builder.md)
-- [Provider catalogue](providers.md)
-- [Providers and storage](providers-storage.md)
-- [Insights, evidence and auditing](insights-evidence-auditing.md)
-- [Conformance and hardening](conformance-hardening.md)
-- [Glossary](glossary.md)
+- [Fluent semantic reads (`SemanticQuery`)](semantic-query-builder)
+- [Provider catalogue](providers)
+- [Providers and storage](providers-storage)
+- [Insights, evidence and auditing](insights-evidence-auditing)
+- [Conformance and hardening](conformance-hardening)
+- [Glossary](glossary)

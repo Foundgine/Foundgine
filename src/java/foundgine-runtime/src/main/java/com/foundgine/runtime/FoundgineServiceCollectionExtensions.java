@@ -60,7 +60,6 @@ public final class FoundgineServiceCollectionExtensions {
                 IFoundgine.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(
                 IFoundgineExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
-        services.addSingleton(IFoundgineResultHandles.class, () -> services.getRequiredService(FoundgineEngine.class));
 
         if (options.mutationSchema() != null && options.mutationProvider() != null) {
             services.addSingleton(
@@ -80,7 +79,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease()));
         }
         return services;
     }
@@ -120,7 +119,6 @@ public final class FoundgineServiceCollectionExtensions {
                 IFoundgine.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(
                 IFoundgineExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
-        services.addSingleton(IFoundgineResultHandles.class, () -> services.getRequiredService(FoundgineEngine.class));
         if (options.mutationSchema() != null && options.mutationProvider() != null) {
             services.addSingleton(
                     IFoundgineMutations.class,
@@ -139,7 +137,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease()));
         }
         options.applyCapabilities(services);
         return services;

@@ -19,15 +19,9 @@ public final class SqlCompiler
                 ISecurityInvariantProviderCompiler,
                 IProviderSecurityConformanceEvaluator {
     private final IMetadataProvider metadata;
-    private final SqlCompilerOptions options;
 
     public SqlCompiler(IMetadataProvider metadata) {
-        this(metadata, null);
-    }
-
-    public SqlCompiler(IMetadataProvider metadata, SqlCompilerOptions options) {
         this.metadata = Objects.requireNonNull(metadata, "metadata");
-        this.options = options == null ? SqlCompilerOptions.DEFAULT : options;
     }
 
     public Collection<String> preservedSecurityInvariants() {
@@ -211,26 +205,17 @@ public final class SqlCompiler
                     right =
                             renderJoinColumn(
                                     relationship.targetKey(), parent, occurrence.node(), aliases);
-            var childEntity = metadata.getEntity(occurrence.node().entityId());
-            sql.append(options.optionalChildRelationships() ? " LEFT JOIN " : " INNER JOIN ")
-                    .append(quoteStorageName(childEntity.effectiveStorageName()))
+            sql.append(" INNER JOIN ")
+                    .append(
+                            quoteStorageName(
+                                    metadata.getEntity(occurrence.node().entityId())
+                                            .effectiveStorageName()))
                     .append(" ")
                     .append(quoteIdentifier(aliases.get(occurrence.node().id())))
                     .append(" ON ")
                     .append(left)
                     .append(" = ")
                     .append(right);
-            // Optional children: the authorization predicate belongs to the join, not to WHERE, so that an
-            // unauthorized child row is not joined while its parent row is kept.
-            if (options.optionalChildRelationships() && occurrence.node().authorization() != null) {
-                String childPredicate =
-                        SqlAuthorizationWriter.write(
-                                occurrence.node().authorization(),
-                                childEntity,
-                                aliases.get(occurrence.node().id()),
-                                parameters);
-                sql.append(" AND (").append(childPredicate).append(")");
-            }
         }
         String where =
                 SemanticQuerySqlWriter.writeWhere(
@@ -242,8 +227,6 @@ public final class SqlCompiler
                         root.node().aggregateExecutionStrategy());
         for (var occurrence : occurrences) {
             if (occurrence.node().authorization() == null) continue;
-            // Already written into the child's ON clause above.
-            if (options.optionalChildRelationships() && occurrence.parentId() != null) continue;
             var entity = metadata.getEntity(occurrence.node().entityId());
             String p =
                     SqlAuthorizationWriter.write(

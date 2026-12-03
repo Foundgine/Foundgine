@@ -1,7 +1,5 @@
 using CoffeeBeanery.Database;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString =
@@ -12,29 +10,6 @@ var connectionString =
 builder.Services.AddDbContext<BankingEntityContext>(options =>
     options.UseNpgsql(connectionString));
 
-// Keycloak bearer validation. Both CoffeeBeanery arms (this one and Foundgine.CoffeeBeanery.BenchmarkApi) validate the SAME
-// issuer and audience of the SAME Keycloak instance (compose/keycloak.yml, realm coffeebeanery). Unset Keycloak:Authority
-// keeps the host anonymous, as before.
-var keycloakAuthority = builder.Configuration["Keycloak:Authority"];
-var authEnabled = !string.IsNullOrWhiteSpace(keycloakAuthority);
-if (authEnabled)
-{
-    var keycloakAudience = builder.Configuration["Keycloak:Audience"] ?? "coffeebeanery-api";
-    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
-    {
-        o.Authority = keycloakAuthority;
-        o.RequireHttpsMetadata = builder.Configuration.GetValue("Keycloak:RequireHttpsMetadata", true);
-        o.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true, ValidIssuer = keycloakAuthority,
-            ValidateAudience = true, ValidAudience = keycloakAudience,
-            ValidateLifetime = true, ValidateIssuerSigningKey = true,
-            NameClaimType = "preferred_username"
-        };
-    });
-    builder.Services.AddAuthorization();
-}
-
 builder.Services
     .AddGraphQLServer()
     .ModifyRequestOptions(options => options.IncludeExceptionDetails = true)
@@ -43,14 +18,7 @@ builder.Services
     .AddMutationType<Mutation>();
 
 var app = builder.Build();
-if (authEnabled)
-{
-    app.UseAuthentication();
-    app.UseAuthorization();
-}
-
-var graphQlEndpoint = app.MapGraphQL("/graphql");
-if (authEnabled) graphQlEndpoint.RequireAuthorization();
+app.MapGraphQL("/graphql");
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/health/ready", async (BankingEntityContext db, CancellationToken cancellationToken) =>
 {

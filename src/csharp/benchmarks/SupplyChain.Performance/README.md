@@ -43,8 +43,3 @@ Do not copy the sample project's existing migration into either benchmark host. 
 Source-level wiring checks are in `tools/foundgine-perf/tests/test_foundgine_csharp_arm.py`. They verify registration, Keycloak role-to-capability mappings, customer claim handling, factory-backed mutation provider wiring, and the independent migration assembly/design-time factory.
 
 The source checks do **not** prove .NET compilation, live Redis/PostgreSQL anchor behavior, live Keycloak token validation, PostgreSQL migration application, HTTP response equivalence, or concurrent tenant isolation. Those remain acceptance gates and must pass before running performance measurements. In particular, the .NET 10 SDK and PostgreSQL/Keycloak services are required to complete those runtime checks.
-
-
-## Seed data (December 2026)
-
-`tools/foundgine-perf/seed/reset-csharp.sql` is now random but reproducible (`setseed`): at least 1000 rows per entity (1500 customers, 1500 products, 3000 orders, about 9000 lines, about 3000 shipments, about 3700 inventory positions) with random fan-out per parent. Customers 1 and 2 keep their 50+ orders and products 1 to 99 still exist, so the scenarios and vectors are unchanged. Loaded and checked against the migration's schema on PostgreSQL 16; the harness has not been re-run.

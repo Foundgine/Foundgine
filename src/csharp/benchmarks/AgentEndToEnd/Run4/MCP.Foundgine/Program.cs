@@ -8,14 +8,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Run4.McpFoundgine;
 using System.Data.Common;
-using Foundgine.Core.Semantic.Metadata;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("BankingConnectionString") ??
          throw new InvalidOperationException("Missing connection string.");
-var metadata = new CoffeeBeaneryModel().Build();
-var model = metadata.Discover();
+var model = CoffeeBeanerySemanticModel.Build();
+var metadata = CoffeeBeaneryMetadata.Build();
 var policy = new AllowAllSemanticAuthorizationPolicy();
 
 builder.Services.AddSingleton<IProviderPlanCompiler>(_ => new SqlCompiler(metadata));

@@ -72,66 +72,6 @@ public sealed class FoundgineSqlPipelineTests
 
 
     [Fact]
-    public async Task Optional_child_relationships_keep_parents_that_have_no_children()
-    {
-        var model = BankingModel.Build();
-        var metadata = BankingRelationalMetadata.Build();
-
-        var request = new SemanticRequest(
-            BankingModel.Customer,
-            [
-                new SemanticSelection(new FieldId(1), null, []),
-                new SemanticSelection(new FieldId(2), null, []),
-                new SemanticSelection(
-                    null,
-                    BankingModel.CustomerAccounts,
-                    [
-                        new SemanticSelection(new FieldId(1), null, []),
-                        new SemanticSelection(
-                            null,
-                            BankingModel.AccountTransactions,
-                            [
-                                new SemanticSelection(new FieldId(1), null, []),
-                                new SemanticSelection(new FieldId(3), null, [])
-                            ])
-                    ])
-            ]);
-
-        var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
-        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(resolved);
-        var executionPlan = new Planner().Plan(authorized) with
-        {
-            AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")
-        };
-
-        var innerPlan = new SqlCompiler(metadata).Compile(executionPlan);
-        var leftPlan = new SqlCompiler(metadata, new SqlCompilerOptions { OptionalChildRelationships = true })
-            .Compile(executionPlan);
-
-        Assert.Contains("INNER JOIN", innerPlan.CommandText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("LEFT JOIN", innerPlan.CommandText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("LEFT JOIN", leftPlan.CommandText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("INNER JOIN", leftPlan.CommandText, StringComparison.OrdinalIgnoreCase);
-
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync();
-        await SeedAsync(connection);
-
-        var provider = new SqlExecutionProvider(connection);
-        var inner = await provider.ExecuteAsync(innerPlan, new ExecutionContext());
-        var left = await provider.ExecuteAsync(leftPlan, new ExecutionContext());
-
-        // Alice has one account with two transactions; Bob has no account.
-        Assert.Equal(2, inner.Rows.Count);
-        Assert.Equal(3, left.Rows.Count);
-
-        var bob = Assert.Single(left.Rows, row => Convert.ToInt64(row.Values["__fg_0_Id"]) == 2);
-        Assert.All(
-            bob.Values.Where(x => !x.Key.StartsWith("__fg_0_", StringComparison.Ordinal)),
-            x => Assert.Null(x.Value));
-    }
-
-    [Fact]
     public async Task Banking_pipeline_applies_root_filter_order_and_pagination()
     {
         var model = BankingModel.Build();

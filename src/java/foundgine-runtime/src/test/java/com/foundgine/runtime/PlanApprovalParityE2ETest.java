@@ -1,7 +1,5 @@
 package com.foundgine.runtime;
 
-import com.foundgine.runtime.execution.MemoryResultCache;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.EntityId;
@@ -81,66 +79,6 @@ class PlanApprovalParityE2ETest {
 
         assertThrows(IllegalStateException.class, () -> engine.executeApprovedAsync(tampered));
         assertEquals(0, provider.count.get());
-    }
-
-    @Test
-    void resultCacheIsOffByDefault() {
-        var provider = new CountingProvider();
-        var engine = createEngine(provider);
-        var first = engine.executeAsync(request()).toCompletableFuture().join();
-        var second = engine.executeAsync(request()).toCompletableFuture().join();
-        assertNull(first.cache());
-        assertNull(second.cache());
-        assertEquals(2, provider.count.get());
-    }
-
-    @Test
-    void optInResultCacheServesRepeatedAuthorizedReadAndHandleReexecutes() {
-        var provider = new CountingProvider();
-        var model = testModel();
-        var cache = new MemoryResultCache();
-        var options = new FoundgineOptions().model(model)
-                .authorizationPolicy(new AllowAllSemanticAuthorizationPolicy())
-                .resultCache(cache);
-        var engine = new FoundgineEngine(options, new TestCompiler(), provider);
-
-        var first = engine.executeAsync(request()).toCompletableFuture().join();
-        var second = engine.executeAsync(request()).toCompletableFuture().join();
-        assertEquals(1, provider.count.get());
-        assertNotNull(first.cache());
-        assertTrue(first.cache().handle().startsWith("fgr1."));
-        assertFalse(first.cache().fromCache());
-        assertTrue(second.cache().fromCache());
-        assertEquals(first.cache().handle(), second.cache().handle());
-
-        var byHandle = engine.executeByHandleAsync(first.cache().handle(), null).toCompletableFuture().join();
-        assertTrue(byHandle.cache().fromCache());
-        assertEquals(1, provider.count.get());
-    }
-
-    @Test
-    void approvedExecutionDoesNotUseResultCache() {
-        var provider = new CountingProvider();
-        var options = new FoundgineOptions().model(testModel())
-                .authorizationPolicy(new AllowAllSemanticAuthorizationPolicy())
-                .resultCache(new MemoryResultCache());
-        var engine = new FoundgineEngine(options, new TestCompiler(), provider);
-        var approval = engine.approvePlan(request(), "human@example");
-        var approved = engine.executeApprovedAsync(approval).toCompletableFuture().join();
-        assertNull(approved.cache());
-        var normalFirst = engine.executeAsync(request()).toCompletableFuture().join();
-        var normalSecond = engine.executeAsync(request()).toCompletableFuture().join();
-        assertNotNull(normalFirst.cache());
-        assertTrue(normalSecond.cache().fromCache());
-        assertEquals(2, provider.count.get());
-    }
-
-    private static SemanticModel testModel() {
-        return new SemanticModelBuilder()
-                .entity(EntityId.create("Customer"), "Customer", e ->
-                        e.identity(FieldId.create("Customer", "Id"), "Id")
-                                .field(FieldId.create("Customer", "Name"), "Name", String.class))
-                .build();
     }
 
     private static FoundgineEngine createEngine(CountingProvider provider) {

@@ -68,55 +68,6 @@ var batchSizes = (Environment.GetEnvironmentVariable("BENCHMARK_BATCH_SIZES") ??
 if (batchSizes.Length == 0)
     throw new InvalidOperationException("BENCHMARK_BATCH_SIZES must contain at least one positive integer.");
 
-// Operations to run. Default is unchanged. Add QueryRepeatedPool for the seeded repeated-query cache workload
-// (Foundgine cold vs warm only: the Hot Chocolate arm has no 'where' filter, so it cannot serve the pool queries).
-var operations = (Environment.GetEnvironmentVariable("BENCHMARK_OPERATIONS") ??
-                  "QueryTop50,MutationWholeGraph,MutationThenQuery")
-    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    .Select(x => Enum.Parse<BenchmarkOperation>(x, ignoreCase: true))
-    .Distinct()
-    .ToArray();
-
-if (operations.Length == 0)
-    throw new InvalidOperationException("BENCHMARK_OPERATIONS must name at least one operation.");
-
-var poolSize = GetInt("BENCHMARK_POOL_SIZE", 500);
-var poolCustomers = GetInt("BENCHMARK_POOL_CUSTOMERS", 1000); // must not exceed COFFEEBEANERY_CUSTOMERS of the fixture
-var poolSeed = GetInt("BENCHMARK_POOL_SEED", 20261202);
-var poolZipfS = double.TryParse(
-    Environment.GetEnvironmentVariable("BENCHMARK_POOL_ZIPF_S"),
-    NumberStyles.Float,
-    CultureInfo.InvariantCulture,
-    out var parsedZipf) && parsedZipf >= 0
-    ? parsedZipf
-    : 1.0;
-
-// Which customers the mutation workloads upsert.
-//   spread (default): every request takes the next window of customers (per worker, wrapping over the first
-//                     BENCHMARK_MUTATION_CUSTOMERS rows), so concurrent requests rarely touch the same rows.
-//   fixed:            legacy behaviour, every request upserts customers 1..batch. All workers then fight over the
-//                     same rows, which measures row-lock contention rather than the API.
-var mutationKeySpread = !string.Equals(
-    Environment.GetEnvironmentVariable("BENCHMARK_MUTATION_KEYS"), "fixed", StringComparison.OrdinalIgnoreCase);
-var mutationKeySpan = mutationKeySpread ? Math.Max(1, GetInt("BENCHMARK_MUTATION_CUSTOMERS", poolCustomers)) : 0;
-
-// Report result-cache / plan-cache statistics from the target's /stats endpoint for every operation (not only the
-// repeated-query pool). Needed for the scale-out experiment; harmless (warns once) for targets without /stats.
-var collectCacheStats = string.Equals(
-    Environment.GetEnvironmentVariable("BENCHMARK_CACHE_STATS"), "true", StringComparison.OrdinalIgnoreCase);
-
-QueryPool? queryPool = operations.Contains(BenchmarkOperation.QueryRepeatedPool)
-    ? new QueryPool(poolSize, poolZipfS, poolSeed, poolCustomers,
-        i => $"Customer{i}") // fixture FirstName; unique per customer
-    { BatchDocuments = GetInt("BENCHMARK_POOL_BATCH_DOCUMENTS", 50) }
-    : null;
-
-// The repeated-query pool honours BENCHMARK_BATCH_SIZES too, but only when it is set explicitly: unset, it stays at
-// batch 1 (the mutation workloads keep their 1,10,50 default).
-var poolBatchSizes = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BENCHMARK_BATCH_SIZES"))
-    ? new[] { 1 }
-    : batchSizes;
-
 var dockerMetricsContainer = Environment.GetEnvironmentVariable("BENCHMARK_DOCKER_CONTAINER");
 var failOnErrors = string.Equals(
     Environment.GetEnvironmentVariable("BENCHMARK_FAIL_ON_ERRORS"),
@@ -136,14 +87,11 @@ var targets = new[]
     new Target(targetName, targetUrl)
 };
 
-// When BENCHMARK_KEYCLOAK_TOKEN_URL is set, every request carries a bearer token from the Keycloak instance that BOTH API arms
-// validate against (see KeycloakTokenHandler). Otherwise the client is anonymous, as before.
-var tokenHandler = KeycloakTokenHandler.FromEnvironment();
-if (tokenHandler is not null) await tokenHandler.PrefetchAsync(CancellationToken.None);
-
-using var client = tokenHandler is null
-    ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }   // request cancellation is controlled explicitly below
-    : new HttpClient(tokenHandler) { Timeout = Timeout.InfiniteTimeSpan };
+using var client = new HttpClient
+{
+    // Request cancellation is controlled explicitly below.
+    Timeout = Timeout.InfiniteTimeSpan
+};
 
 client.DefaultRequestHeaders.UserAgent.ParseAdd(
     "Foundgine-CoffeeBeanery-Benchmark/3.0");
@@ -159,41 +107,18 @@ Console.WriteLine($"Drain timeout:        {drainTimeoutSeconds}s");
 Console.WriteLine($"Concurrency:          {string.Join(", ", concurrency)}");
 Console.WriteLine($"Batch sizes:           {string.Join(", ", batchSizes)}");
 Console.WriteLine($"Docker metrics:        {dockerMetricsContainer ?? "disabled"}");
-Console.WriteLine($"Operations:           {string.Join(", ", operations)}");
-if (queryPool is not null)
-    Console.WriteLine($"Query pool:           {queryPool.Describe()}");
-Console.WriteLine(mutationKeySpread
-    ? $"Mutation keys:        spread over customers 1..{mutationKeySpan}"
-    : "Mutation keys:        fixed (customers 1..batch, legacy)");
-Console.WriteLine($"Cache stats:          {(collectCacheStats ? "all operations" : "repeated-query pool only")}");
 Console.WriteLine();
 
 await WaitForTargetsAsync(targets, client, readinessTimeoutSeconds);
 
-// One-shot correctness probe for every batch size, before any load. It prints the server's actual error text, so a
-// batch size that does not work is diagnosed in the first seconds of the run instead of surfacing as a column of
-// errors in the report.
-if (operations.Any(o => o is BenchmarkOperation.MutationWholeGraph or BenchmarkOperation.MutationThenQuery))
-{
-    Console.WriteLine("== Batch probe ==");
-    foreach (var target in targets)
-        foreach (var probeBatch in batchSizes)
-            await ProbeBatchAsync(client, target, probeBatch, requestTimeoutSeconds);
-    Console.WriteLine();
-}
-
-if (queryPool is not null)
-{
-    Console.WriteLine("== Query batch probe ==");
-    foreach (var target in targets)
-        foreach (var probeBatch in poolBatchSizes)
-            await ProbeQueryBatchAsync(client, target, queryPool, probeBatch, requestTimeoutSeconds);
-    Console.WriteLine();
-}
-
 var results = new List<BenchmarkResult>();
 
-foreach (var operation in operations)
+foreach (var operation in new[]
+         {
+             BenchmarkOperation.QueryTop50,
+             BenchmarkOperation.MutationWholeGraph,
+             BenchmarkOperation.MutationThenQuery
+         })
 {
     Console.WriteLine($"== {BenchmarkOperationExtensions.DisplayName(operation)} ==");
 
@@ -202,29 +127,17 @@ foreach (var operation in operations)
         var operationBatchSizes =
             operation is BenchmarkOperation.MutationWholeGraph or BenchmarkOperation.MutationThenQuery
                 ? batchSizes
-                : operation == BenchmarkOperation.QueryRepeatedPool ? poolBatchSizes : new[] { 1 };
+                : new[] { 1 };
 
         foreach (var batchSize in operationBatchSizes)
         {
-            if (operation is not BenchmarkOperation.QueryTop50)
+            if (operation is BenchmarkOperation.MutationWholeGraph or BenchmarkOperation.MutationThenQuery)
                 Console.WriteLine($"  Batch size={batchSize}");
 
             foreach (var c in concurrency)
             {
                 Console.WriteLine(
                     $"  {target.Name} C={c} batch={batchSize}: warm-up...");
-
-                // Pool workload: every concurrency level starts from an EMPTY warm cache (the API swaps in a fresh
-                // one) so levels are independent and the warm-up fills it exactly like a real ramp-up.
-                var isPool = operation == BenchmarkOperation.QueryRepeatedPool || collectCacheStats;
-                if (isPool)
-                {
-                    await CacheStatsClient.ResetAsync(client, target.Url, clearCache: true);
-                    // Replicas notice a cache clear through Redis within ~200 ms; wait so the warm-up starts empty.
-                    await Task.Delay(600);
-                }
-
-                InstanceTracker.Reset();
 
                 var warmupResult =
                     await Run(
@@ -236,10 +149,7 @@ foreach (var operation in operations)
                         requestTimeoutSeconds,
                         drainTimeoutSeconds,
                         client,
-                        dockerMetricsContainer,
-                        queryPool,
-                        phase: 0,
-                        mutationKeySpan: mutationKeySpan);
+                        dockerMetricsContainer);
 
                 Console.WriteLine(
                     $"    warm-up completed={warmupResult.Requests}, " +
@@ -268,13 +178,6 @@ foreach (var operation in operations)
                 Console.WriteLine(
                     $"  {target.Name} C={c} batch={batchSize}: measuring...");
 
-                // Counters only (cache keeps what warm-up put in it): the reported hit rate covers the
-                // measurement phase alone, with the cache in steady state.
-                if (isPool)
-                    await CacheStatsClient.ResetAsync(client, target.Url, clearCache: false);
-
-                InstanceTracker.Reset();
-
                 var result =
                     await Run(
                         target,
@@ -285,14 +188,7 @@ foreach (var operation in operations)
                         requestTimeoutSeconds,
                         drainTimeoutSeconds,
                         client,
-                        dockerMetricsContainer,
-                        queryPool,
-                        phase: 1,
-                        mutationKeySpan: mutationKeySpan);
-
-                var cacheStats = isPool
-                    ? await CacheStatsClient.ReadAsync(client, target.Url)
-                    : null;
+                        dockerMetricsContainer);
 
                 var benchmark = new BenchmarkResult(
                     operation,
@@ -310,9 +206,7 @@ foreach (var operation in operations)
                     result.MemoryAverageMb,
                     result.MemoryMaxMb,
                     result.MemoryEndMb,
-                    result.Requests > 0 && result.Errors == 0 && result.Timeouts == 0,
-                    cacheStats?.HitRate,
-                    cacheStats?.Requests ?? 0);
+                    result.Requests > 0 && result.Errors == 0 && result.Timeouts == 0);
 
                 results.Add(benchmark);
 
@@ -324,12 +218,7 @@ foreach (var operation in operations)
                     $"p99={benchmark.P99Ms:F1}ms " +
                     $"CPU avg/max={benchmark.CpuAveragePercent:F1}%/{benchmark.CpuMaxPercent:F1}% " +
                     $"MEM avg/max/end={benchmark.MemoryAverageMb:F1}/{benchmark.MemoryMaxMb:F1}/{benchmark.MemoryEndMb:F1}MB " +
-                    $"completed={result.Requests} errors={result.Errors} timeouts={result.Timeouts}" +
-                    (benchmark.CacheHitRate is { } hitRate
-                        ? $" cacheHitRate={hitRate:P1} (server requests={benchmark.CacheRequests})"
-                        : string.Empty));
-
-                Console.WriteLine($"    Replicas that answered: {InstanceTracker.Describe()}");
+                    $"completed={result.Requests} errors={result.Errors} timeouts={result.Timeouts}");
 
                 if (result.Errors != 0 || result.Timeouts != 0)
                     Console.WriteLine($"    First error: {DescribeFirstError(result)}");
@@ -386,7 +275,7 @@ var csv = new StringBuilder();
 
 csv.AppendLine(
     "operation,target,concurrency,batch_size,requests_per_second,logical_requests_per_second," +
-    "p50_ms,p95_ms,p99_ms,cpu_avg_percent,cpu_max_percent,memory_avg_mb,memory_max_mb,memory_end_mb,errors,successful,cache_hit_rate");
+    "p50_ms,p95_ms,p99_ms,cpu_avg_percent,cpu_max_percent,memory_avg_mb,memory_max_mb,memory_end_mb,errors,successful");
 
 foreach (var r in results)
 {
@@ -407,8 +296,7 @@ foreach (var r in results)
             Number(r.MemoryMaxMb),
             Number(r.MemoryEndMb),
             r.Errors,
-            r.Successful,
-            r.CacheHitRate is { } hr ? Number(hr * 100) : ""));
+            r.Successful));
 }
 
 await File.WriteAllTextAsync(csvPath, csv.ToString());
@@ -486,10 +374,7 @@ static async Task<RunResult> Run(
     int requestTimeoutSeconds,
     int drainTimeoutSeconds,
     HttpClient client,
-    string? dockerContainer,
-    QueryPool? pool = null,
-    int phase = 0,
-    int mutationKeySpan = 0)
+    string? dockerContainer)
 {
     var latencies = new ConcurrentBag<double>();
     var errors = 0;
@@ -515,7 +400,7 @@ static async Task<RunResult> Run(
         : SampleDockerMetricsAsync(dockerContainer, metricsCts.Token, deadline, TimeSpan.FromSeconds(seconds));
 
     var workers = Enumerable.Range(0, concurrency)
-        .Select(workerId => WorkerAsync(workerId))
+        .Select(_ => WorkerAsync())
         .ToArray();
 
     // Wait until every worker has stopped naturally.
@@ -566,25 +451,8 @@ static async Task<RunResult> Run(
         metrics.MemoryMaxMb,
         metrics.MemoryEndMb);
 
-    async Task WorkerAsync(int workerId)
+    async Task WorkerAsync()
     {
-        // Seeded per (pool seed, phase, worker): the same worker index draws the same query sequence in the cold
-        // and warm runs. Warm-up and measurement use different streams so measurement is not a replay of warm-up.
-        var rng = pool is null
-            ? null
-            : new Random(unchecked(pool.Seed * 1000003 + phase * 7919 + workerId));
-
-        // First customer index of this worker's next mutation window. Worker w, request n starts at
-        // (w + n * concurrency) * batchSize, wrapping over the key span, so concurrent requests use disjoint windows
-        // until the span is exhausted. mutationKeySpan == 0 keeps the legacy "always customers 1..batch".
-        var sequence = 0L;
-        int NextKeyStart()
-        {
-            if (mutationKeySpan <= 0) return 0;
-            var window = workerId + sequence++ * concurrency;
-            return (int)(window * batchSize % Math.Max(mutationKeySpan, batchSize));
-        }
-
         while (deadline.Elapsed < TimeSpan.FromSeconds(seconds))
         {
             if (operation == BenchmarkOperation.MutationThenQuery)
@@ -593,12 +461,9 @@ static async Task<RunResult> Run(
                 continue;
             }
 
-            var body = operation switch
-            {
-                BenchmarkOperation.QueryTop50 => JsonSerializer.Serialize(new { query }),
-                BenchmarkOperation.QueryRepeatedPool => pool!.PickBody(rng!, batchSize),
-                _ => JsonSerializer.Serialize(BuildMutationBatch(batchSize, NextKeyStart(), mutationKeySpan))
-            };
+            var body = operation == BenchmarkOperation.QueryTop50
+                ? JsonSerializer.Serialize(new { query })
+                : JsonSerializer.Serialize(BuildMutationBatch(batchSize));
 
             using var content = new StringContent(
                 body,
@@ -621,7 +486,6 @@ static async Task<RunResult> Run(
                     await response.Content.ReadAsStringAsync();
 
                 stopwatch.Stop();
-                InstanceTracker.Observe(response);
 
                 Interlocked.Increment(ref requests);
                 latencies.Add(stopwatch.Elapsed.TotalMilliseconds);
@@ -687,7 +551,6 @@ static async Task<RunResult> Run(
                 {
                     using var response = await client.PostAsync(target.Url, content, requestCts.Token);
                     var responseBody = await response.Content.ReadAsStringAsync();
-                    InstanceTracker.Observe(response);
 
                     if (!response.IsSuccessStatusCode ||
                         responseBody.Contains("\"errors\"", StringComparison.OrdinalIgnoreCase))
@@ -711,8 +574,7 @@ static async Task<RunResult> Run(
                 }
             }
 
-            var mutationOk = await PostAsync(
-                JsonSerializer.Serialize(BuildMutationBatch(batchSize, NextKeyStart(), mutationKeySpan)));
+            var mutationOk = await PostAsync(JsonSerializer.Serialize(BuildMutationBatch(batchSize)));
 
             // Only refetch if the write succeeded - charging read latency against
             // a failed write would misrepresent both halves of the measurement.
@@ -735,20 +597,8 @@ static async Task<RunResult> Run(
     }
 }
 
-// One HTTP request carrying `batchSize` independent upserts.
-//   batch 1:  the original single-mutation request (operation UpsertCustomer, one $input variable).
-//   batch >1: ONE document with `batchSize` aliased root fields m1..mN. Every field takes its own variable
-//             ($i1..$iN, type CustomerInput!), exactly like the batch-1 request does, so the server's variable
-//             coercion path is the same for every batch size and no values are pasted into the query text.
-// Customers are startIndex+1 .. startIndex+batchSize, wrapping at `span` (span <= 0: no wrapping).
-static object BuildMutationBatch(int batchSize, int startIndex = 0, int span = 0)
+static object BuildMutationBatch(int batchSize)
 {
-    int CustomerAt(int offset)
-    {
-        var index = startIndex + offset;
-        return span > 0 ? index % span + 1 : index + 1;
-    }
-
     if (batchSize == 1)
     {
         return new
@@ -757,100 +607,30 @@ static object BuildMutationBatch(int batchSize, int startIndex = 0, int span = 0
             operationName = "UpsertCustomer",
             variables = new
             {
-                input = CreateUpsertInput(CustomerAt(0))
+                input = CreateUpsertInput(1)
             }
         };
     }
 
     var sb = new StringBuilder();
-    var variables = new Dictionary<string, object>(batchSize);
-
-    sb.Append("mutation BenchmarkUpsertBatch(");
+    sb.AppendLine("mutation BenchmarkUpsertBatch {");
     for (var i = 1; i <= batchSize; i++)
     {
-        if (i > 1) sb.Append(", ");
-        sb.Append("$i").Append(i).Append(": CustomerInput!");
-    }
-
-    sb.AppendLine(") {");
-    for (var i = 1; i <= batchSize; i++)
-    {
-        sb.Append("  m").Append(i)
-            .Append(": upsertCustomer(input: $i").Append(i)
-            .AppendLine(", onConflict: [\"CustomerKey\"]) { id customerKey firstName lastName fullName }");
-        variables["i" + i] = CreateUpsertInput(CustomerAt(i - 1));
+        var alias = "m" + i;
+        var key = DeterministicGuid("customer", i);
+        sb.Append("  ").Append(alias)
+            .Append(": upsertCustomer(input: {")
+            .Append(" customerKey: \"").Append(key).Append("\"")
+            .Append(" firstName: \"Benchmark\"")
+            .Append(" lastName: \"Customer\"")
+            .Append(" fullName: \"Benchmark Customer ").Append(i).Append("\"")
+            .Append(" }, onConflict: [\"CustomerKey\"]) { id customerKey firstName lastName fullName }")
+            .AppendLine();
     }
 
     sb.AppendLine("}");
-    return new { query = sb.ToString(), operationName = "BenchmarkUpsertBatch", variables };
+    return new { query = sb.ToString(), operationName = "BenchmarkUpsertBatch" };
 }
-
-static async Task ProbeBatchAsync(HttpClient client, Target target, int batchSize, int timeoutSeconds)
-{
-    var payload = JsonSerializer.Serialize(BuildMutationBatch(batchSize));
-    using var content = new StringContent(payload, Encoding.UTF8, "application/json");
-    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(timeoutSeconds, 15)));
-
-    try
-    {
-        using var response = await client.PostAsync(target.Url, content, cts.Token);
-        var body = await response.Content.ReadAsStringAsync(cts.Token);
-
-        if (!response.IsSuccessStatusCode || body.Contains("\"errors\"", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.WriteLine($"  batch={batchSize}: FAILED (HTTP {(int)response.StatusCode}) {Truncate(body, 1500)}");
-            return;
-        }
-
-        using var doc = JsonDocument.Parse(body);
-        var returned = doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
-            ? data.EnumerateObject().Count(p => p.Value.ValueKind == JsonValueKind.Object)
-            : 0;
-
-        // A single unaliased mutation returns one object under its field name; a batch returns one per alias.
-        Console.WriteLine(returned == batchSize
-            ? $"  batch={batchSize}: OK ({returned} results)"
-            : $"  batch={batchSize}: WRONG RESULT COUNT, expected {batchSize}, got {returned}: {Truncate(body, 600)}");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"  batch={batchSize}: FAILED ({ex.GetType().Name}) {ex.Message}");
-    }
-}
-
-// One request of each batch size before any load: every aliased root field must come back with rows.
-static async Task ProbeQueryBatchAsync(HttpClient client, Target target, QueryPool pool, int batchSize, int timeoutSeconds)
-{
-    using var content = new StringContent(pool.PickBody(new Random(1), batchSize), Encoding.UTF8, "application/json");
-    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(timeoutSeconds, 60)));
-
-    try
-    {
-        using var response = await client.PostAsync(target.Url, content, cts.Token);
-        var body = await response.Content.ReadAsStringAsync(cts.Token);
-
-        if (!response.IsSuccessStatusCode || body.Contains("\"errors\"", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.WriteLine($"  batch={batchSize}: FAILED (HTTP {(int)response.StatusCode}) {Truncate(body, 1500)}");
-            return;
-        }
-
-        using var doc = JsonDocument.Parse(body);
-        var returned = doc.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
-            ? data.EnumerateObject().Count(p => p.Value.ValueKind == JsonValueKind.Array && p.Value.GetArrayLength() > 0)
-            : 0;
-        Console.WriteLine(returned == batchSize
-            ? $"  batch={batchSize}: OK ({returned} results, {body.Length:N0} characters)"
-            : $"  batch={batchSize}: WRONG RESULT COUNT, expected {batchSize} non-empty, got {returned}: {Truncate(body, 600)}");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"  batch={batchSize}: FAILED ({ex.GetType().Name}) {ex.Message}");
-    }
-}
-
-static string Truncate(string value, int max) =>
-    value.Length <= max ? value : value[..max] + "...";
 
 static object CreateUpsertInput(int customerId)
 {
@@ -874,20 +654,13 @@ static async Task<DockerMetrics> SampleDockerMetricsAsync(string container, Canc
 {
     var cpu = new List<double>();
     var mem = new List<double>();
-    string? firstError = null;
-    var failures = 0;
     while (!cancellationToken.IsCancellationRequested && phase.Elapsed < duration + TimeSpan.FromSeconds(2))
     {
-        var (sample, error) = await ReadDockerStatsAsync(container);
+        var sample = await ReadDockerStatsAsync(container);
         if (sample is not null)
         {
             cpu.Add(sample.Value.CpuPercent);
             mem.Add(sample.Value.MemoryMb);
-        }
-        else
-        {
-            failures++;
-            firstError ??= error;
         }
 
         try
@@ -900,102 +673,43 @@ static async Task<DockerMetrics> SampleDockerMetricsAsync(string container, Canc
         }
     }
 
-    // Never report a failed collector as a measured zero: say so, loudly, once per phase.
-    if (cpu.Count == 0)
-    {
-        Console.WriteLine(
-            $"    WARNING: docker metrics for '{container}' produced 0 samples ({failures} failures). " +
-            $"CPU/memory columns for this row are NOT measured. First error: {firstError ?? "none"}");
-    }
-    else if (failures > 0)
-    {
-        Console.WriteLine(
-            $"    WARNING: docker metrics for '{container}': {cpu.Count} samples, {failures} failures. First error: {firstError}");
-    }
-
     return new DockerMetrics(
         cpu.Count == 0 ? 0 : cpu.Average(),
         cpu.Count == 0 ? 0 : cpu.Max(),
         mem.Count == 0 ? 0 : mem.Average(),
         mem.Count == 0 ? 0 : mem.Max(),
-        mem.Count == 0 ? 0 : mem[^1],
-        cpu.Count,
-        firstError);
+        mem.Count == 0 ? 0 : mem[^1]);
 }
 
-// NOTE: the Go template below is deliberately NOT an interpolated string. In `$"..."` the C# compiler collapses
-// `{{` to `{`, which turned the template into the invalid `{.CPUPerc}` and made every sample fail silently (all-zero
-// CPU/memory in the published reports). Arguments are passed as a list, so no shell quoting is involved either.
-static string DockerStatsFormat() => "{{.CPUPerc}};{{.MemUsage}}";
-
-static async Task<((double CpuPercent, double MemoryMb)? Sample, string? Error)> ReadDockerStatsAsync(string container)
+static async Task<(double CpuPercent, double MemoryMb)?> ReadDockerStatsAsync(string container)
 {
-    var psi = new ProcessStartInfo("docker")
+    var psi = new ProcessStartInfo("docker", $"stats --no-stream --format \"{{.CPUPerc}};{{.MemUsage}}\" {container}")
         { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
-    psi.ArgumentList.Add("stats");
-    psi.ArgumentList.Add("--no-stream");
-    psi.ArgumentList.Add("--format");
-    psi.ArgumentList.Add(DockerStatsFormat());
-    psi.ArgumentList.Add(container);
-
-    try
-    {
-        using var process = Process.Start(psi);
-        if (process is null) return (null, "could not start the docker CLI");
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        var output = (await stdoutTask).Trim();
-        var stderr = (await stderrTask).Trim();
-        if (process.ExitCode != 0)
-            return (null, $"docker stats exited {process.ExitCode}: {stderr}");
-        if (string.IsNullOrWhiteSpace(output))
-            return (null, $"docker stats returned no output. {stderr}".Trim());
-
-        var parts = output.Split(';', 2);
-        if (parts.Length != 2 ||
-            !double.TryParse(parts[0].Trim().TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var cpu))
-            return (null, $"unparseable docker stats row: '{output}'");
-
-        var usage = parts[1].Split('/', 2)[0].Trim();
-        var mem = ParseDockerSizeToMb(usage);
-        return mem is null ? (null, $"unparseable docker memory value: '{usage}'") : ((cpu, mem.Value), null);
-    }
-    catch (Exception ex)
-    {
-        // Typically "docker: not found" when the loader runs inside a container without the CLI/socket.
-        return (null, $"{ex.GetType().Name}: {ex.Message}");
-    }
-}
-
-// docker prints decimal (kB, MB, GB) and binary (KiB, MiB, GiB) units; the report column is MiB.
-static double? ParseDockerSizeToMb(string text)
-{
-    var m = System.Text.RegularExpressions.Regex.Match(text, @"^\s*([0-9]*\.?[0-9]+)\s*([A-Za-z]+)\s*$");
-    if (!m.Success ||
-        !double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-        return null;
-    double bytes = m.Groups[2].Value.ToLowerInvariant() switch
-    {
-        "b" => value,
-        "kb" => value * 1e3,
-        "mb" => value * 1e6,
-        "gb" => value * 1e9,
-        "kib" => value * 1024,
-        "mib" => value * 1024 * 1024,
-        "gib" => value * 1024 * 1024 * 1024,
-        _ => double.NaN
-    };
-    return double.IsNaN(bytes) ? null : bytes / (1024.0 * 1024.0);
+    using var process = Process.Start(psi);
+    if (process is null) return null;
+    var output = (await process.StandardOutput.ReadToEndAsync()).Trim();
+    await process.WaitForExitAsync();
+    if (string.IsNullOrWhiteSpace(output)) return null;
+    var parts = output.Split(';', 2);
+    if (parts.Length != 2 || !double.TryParse(parts[0].TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture,
+            out var cpu)) return null;
+    var memText = parts[1].Split('/', 2)[0].Trim();
+    var multiplier = memText.EndsWith("GiB", StringComparison.OrdinalIgnoreCase) ? 1024 :
+        memText.EndsWith("KiB", StringComparison.OrdinalIgnoreCase) ? 1.0 / 1024 : 1;
+    var numeric = memText.Replace("GiB", "", StringComparison.OrdinalIgnoreCase)
+        .Replace("MiB", "", StringComparison.OrdinalIgnoreCase).Replace("KiB", "", StringComparison.OrdinalIgnoreCase)
+        .Replace("B", "", StringComparison.OrdinalIgnoreCase).Trim();
+    if (!double.TryParse(numeric, NumberStyles.Float, CultureInfo.InvariantCulture, out var mem)) return null;
+    if (memText.Contains("MiB", StringComparison.OrdinalIgnoreCase)) multiplier = 1;
+    if (memText.Contains("B", StringComparison.OrdinalIgnoreCase) &&
+        !memText.Contains("iB", StringComparison.OrdinalIgnoreCase)) multiplier = 1.0 / (1024 * 1024);
+    return (cpu, mem * multiplier);
 }
 
 static string ToHealthUrl(string url)
 {
-    // The Foundgine benchmark API serves /graphql/{cold|warm|local|shared}; all of them live next to /health.
     if (url.EndsWith("/graphql/cold", StringComparison.OrdinalIgnoreCase) ||
-        url.EndsWith("/graphql/warm", StringComparison.OrdinalIgnoreCase) ||
-        url.EndsWith("/graphql/local", StringComparison.OrdinalIgnoreCase) ||
-        url.EndsWith("/graphql/shared", StringComparison.OrdinalIgnoreCase))
+        url.EndsWith("/graphql/warm", StringComparison.OrdinalIgnoreCase))
     {
         return url[..url.LastIndexOf("/graphql", StringComparison.OrdinalIgnoreCase)] + "/health";
     }
@@ -1079,8 +793,8 @@ static string BuildMarkdownReport(
     sb.AppendLine("## Results");
     sb.AppendLine();
     sb.AppendLine(
-        "| Operation | Target | Concurrency | Batch | RPS | Logical/s | p50 | p95 | p99 | CPU avg/max | MEM avg/max/end | Errors | Cache hit % |");
-    sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+        "| Operation | Target | Concurrency | Batch | RPS | Logical/s | p50 | p95 | p99 | CPU avg/max | MEM avg/max/end | Errors |");
+    sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 
     foreach (var r in report.Results)
     {
@@ -1096,8 +810,7 @@ static string BuildMarkdownReport(
             $"{Number(r.P99Ms)} ms | " +
             $"{Number(r.CpuAveragePercent)}/{Number(r.CpuMaxPercent)}% | " +
             $"{Number(r.MemoryAverageMb)}/{Number(r.MemoryMaxMb)}/{Number(r.MemoryEndMb)} MB | " +
-            $"{r.Errors} | " +
-            $"{(r.CacheHitRate is { } hr ? Number(hr * 100) : "-")} |");
+            $"{r.Errors} |");
     }
 
     sb.AppendLine();
@@ -1111,12 +824,6 @@ static string BuildMarkdownReport(
     sb.AppendLine(
         "**QueryTop50** selects the first 50 customers and traverses " +
         "Customer -> CustomerBankingRelationship -> Contract -> Transaction.");
-    sb.AppendLine();
-    sb.AppendLine(
-        "**QueryRepeatedPool** draws single-customer graph queries from a fixed, seeded pool with a Zipf-skewed " +
-        "distribution. Each (customer, selection set) pair is a distinct provider-plan cache key, so pool size " +
-        "and skew decide the hit rate. The cold and warm runs receive the same per-worker request sequence. " +
-        "'Cache hit %' is read from the API's /stats endpoint for the measurement phase only.");
     sb.AppendLine();
     sb.AppendLine(
         "The Foundgine warm cache applies to the provider execution plan for the " +

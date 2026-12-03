@@ -13,42 +13,42 @@ Foundgine is a configurable semantic and execution boundary for application capa
 
 **Concepts**
 
-1. [Core concepts](core-concepts.md) — the vocabulary and boundaries used throughout Foundgine.
-2. [Semantic model and metadata](semantic-model.md) — how physical application metadata becomes a stable semantic contract.
-3. [Intent, grounding and retrieval](intent-grounding.md) — how caller language is resolved without granting authority.
-4. [Planning and execution](planning-execution.md) — how resolved requests become validated plans and provider work.
-5. [Authorization and warrants](authorization-security.md) — how identity, scope, authority, and execution trust are separated.
-6. [Mutation lifecycle](mutations.md) — propose, dry-run, approve, and execute.
-7. [Gateway, events and live updates](gateway-events.md) — exposing capabilities through a stable facade.
+1. [Core concepts](core-concepts) — the vocabulary and boundaries used throughout Foundgine.
+2. [Semantic model and metadata](semantic-model) — how physical application metadata becomes a stable semantic contract.
+3. [Intent, grounding and retrieval](intent-grounding) — how caller language is resolved without granting authority.
+4. [Planning and execution](planning-execution) — how resolved requests become validated plans and provider work.
+5. [Authorization and warrants](authorization-security) — how identity, scope, authority, and execution trust are separated.
+6. [Mutation lifecycle](mutations) — propose, dry-run, approve, and execute.
+7. [Gateway, events and live updates](gateway-events) — exposing capabilities through a stable facade.
 
 **Providers (databases, ORMs, search, events)**
 
-8. [Provider catalogue](providers.md) — **every provider by name**, in plain words: SQL, **EF Core**, **JPA**, in-memory, Elasticsearch, pgvector, PostgreSQL retrieval, event store, outbox, gateway, MCP, AI models.
-9. [ORM providers: EF Core (.NET) and JPA (Java)](orm-providers.md) — use the ORM you already have; permissions are still always enforced; honest maturity table.
-10. [Providers and storage](providers-storage.md) — conceptual provider contracts and safety boundaries.
-11. [Fluent semantic reads (`SemanticQuery`)](semantic-query-builder.md) — build a read with the same builder in C# and Java; generic CRUD next to it.
+8. [Provider catalogue](providers) — **every provider by name**, in plain words: SQL, **EF Core**, **JPA**, in-memory, Elasticsearch, pgvector, PostgreSQL retrieval, event store, outbox, gateway, MCP, AI models.
+9. [ORM providers: EF Core (.NET) and JPA (Java)](orm-providers) — use the ORM you already have; permissions are still always enforced; honest maturity table.
+10. [Providers and storage](providers-storage) — conceptual provider contracts and safety boundaries.
+11. [Fluent semantic reads (`SemanticQuery`)](semantic-query-builder) — build a read with the same builder in C# and Java; generic CRUD next to it.
 
 **Extensions, AI and client SDKs**
 
-12. [Extensions](extensions.md) — GraphQL, Keycloak and Temporal in one place (the old Integrations page now points here).
-13. [AI agents and MCP](agents-mcp.md) — safe tool discovery and invocation patterns.
-14. [Agent and framework integrations: MAF, LangChain4j, Spring Boot](agent-framework-integrations.md) — put Foundgine behind agent frameworks and host it in Spring.
-15. [Client SDKs: TypeScript, Python, WebAssembly](client-sdks.md) — thin clients for calling a running server's MCP and workflow endpoints.
+12. [Extensions](extensions) — GraphQL, Keycloak and Temporal in one place (the old Integrations page now points here).
+13. [AI agents and MCP](agents-mcp) — safe tool discovery and invocation patterns.
+14. [Agent and framework integrations: MAF, LangChain4j, Spring Boot](agent-framework-integrations) — put Foundgine behind agent frameworks and host it in Spring.
+15. [Client SDKs: TypeScript, Python, WebAssembly](client-sdks) — thin clients for calling a running server's MCP and workflow endpoints.
 
 **Trust, proof and operations**
 
-16. [Insights, evidence and auditing](insights-evidence-auditing.md) — receipts, audit, diagnostics and live events.
-17. [Approvals, audit and governance](approvals-audit-governance.md) — who said yes, and can we prove it.
-18. [Conformance and hardening](conformance-hardening.md) — what is proven versus only implemented.
-19. [AOT and generated metadata](aot.md) — build-time metadata generation and trimming-friendly deployment.
-20. [Operations and extension points](operations.md) — configuration, diagnostics, testing, and adding capabilities.
+16. [Insights, evidence and auditing](insights-evidence-auditing) — receipts, audit, diagnostics and live events.
+17. [Approvals, audit and governance](approvals-audit-governance) — who said yes, and can we prove it.
+18. [Conformance and hardening](conformance-hardening) — what is proven versus only implemented.
+19. [AOT and generated metadata](aot) — build-time metadata generation and trimming-friendly deployment.
+20. [Operations and extension points](operations) — configuration, diagnostics, testing, and adding capabilities.
 
 **Reference**
 
-21. [Cross-language implementation map](implementation-map.md) — where capabilities live in C# and Java.
-22. [Glossary (plain words)](glossary.md) — short, friendly definitions.
+21. [Cross-language implementation map](implementation-map) — where capabilities live in C# and Java.
+22. [Glossary (plain words)](glossary) — short, friendly definitions.
 
-> Looking for **EF Core** or **JPA**? Go to [ORM providers](orm-providers.md). Looking for GraphQL, Keycloak or Temporal? Go to [Extensions](extensions.md). Using Microsoft Agent Framework, LangChain4j or Spring Boot? Go to [Agent and framework integrations](agent-framework-integrations.md). Calling a server from TypeScript, Python or WebAssembly? Go to [Client SDKs](client-sdks.md).
+> Looking for **EF Core** or **JPA**? Go to [ORM providers](orm-providers). Looking for GraphQL, Keycloak or Temporal? Go to [Extensions](extensions). Using Microsoft Agent Framework, LangChain4j or Spring Boot? Go to [Agent and framework integrations](agent-framework-integrations). Calling a server from TypeScript, Python or WebAssembly? Go to [Client SDKs](client-sdks).
 
 ## Documentation principles
 

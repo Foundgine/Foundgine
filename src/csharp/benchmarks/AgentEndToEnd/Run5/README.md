@@ -55,15 +55,3 @@ The latest 30-run snapshot reports:
 | Failed                                |                  0 |                             0 |
 
 The batch latency and single-transfer latency are deliberately kept separate: Foundgine's one MCP request carries 64 logical operations. The throughput comparison is the primary cross-model metric; the amortized latency is a derived per-operation view.
-
-## Fixture data (seeded background)
-
-Besides the deterministic transfer pairs (`run5:{i}:source` / `run5:{i}:destination`, which the runner uses and which are unchanged),
-the seeder adds reproducible, heavy-tailed background data: accounts spread over owners and tenants (a heavy-tailed number of
-accounts per owner), and a heavy-tailed number of past transfers per account, written as `transfer_idempotency` and `transfer_audit`
-rows with consistent balances. Every table has at least `RUN5_MIN_ROWS` rows (default 1000), so the small tiers no longer run against
-near-empty tables. The benchmark pairs are never touched by the background data.
-
-* `RUN5_SEED` (default 20261202): same seed, same rows. `RUN5_SEED=0` restores the old fixture (pairs only, empty history).
-* `RUN5_MIN_ROWS` (default 1000).
-* `Run5SameClient` uses the same seeder. Not compiled yet, like the rest of checkpoint 5.

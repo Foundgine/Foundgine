@@ -32,7 +32,7 @@ cd src/java
 mvn -U clean verify -Dgpg.skip=true
 ```
 
-The reactor includes the runtime modules, migration tooling, the Redis/Spring Boot/LangChain4j provider implementations, security module and Supply Chain samples. Spring Boot and LangChain4j adapters are compiled into `foundgine-providers`; their framework dependencies are optional. The last recorded full local run (28 November 2026, JDK 27, `mvn -U clean verify`, all 13 modules, BUILD SUCCESS) is in [TESTING.md](TESTING.md). CI builds and unit-tests the whole reactor on JDK 27 (`mvn -f src/java/pom.xml clean package`, job `java-build` in [`.github/workflows/java-build.yml`](https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/java-build.yml)); the Postgres end-to-end and penetration-test jobs run separately in the same workflow. See [`src/java/BUILDING.md`](https://github.com/Foundgine/Foundgine/blob/main/src/java/BUILDING.md) for module-specific commands and the Java ORM/JPA verification plan.
+The reactor includes the runtime modules, migration tooling, the Redis/Spring Boot/LangChain4j provider implementations, security module and Supply Chain samples. Spring Boot and LangChain4j adapters are compiled into `foundgine-providers`; their framework dependencies are optional. The consolidated Maven build has not been verified in this snapshot. See [`src/java/BUILDING.md`](https://github.com/Foundgine/Foundgine/blob/main/src/java/BUILDING.md) for module-specific commands and the Java ORM/JPA verification plan.
 
 ## Run a sample
 

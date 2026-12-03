@@ -76,34 +76,6 @@ public sealed class FoundgineOptions
     /// </summary>
     public IProviderPlanCache? PlanCache { get; set; }
 
-    /// <summary>
-    /// Optional, off by default. When set, authorized result rows may be reused for <see cref="ResultCacheTtl"/> and
-    /// reads return an opaque handle (<c>ExecutionResult.Cache.Handle</c>) usable with
-    /// <see cref="IFoundgineResultHandles"/>. Authentication, warrant verification, revocation, resolution and
-    /// authorization still run on every request; only the provider round trip is skipped. Entries are invalidated by
-    /// mutations committed through this host's mutation engine; writes made elsewhere stay visible until the TTL
-    /// expires. The default store is process-local.
-    /// </summary>
-    public IResultCache? ResultCache { get; set; }
-
-    /// <summary>Maximum age of cached rows and handles. Keep it short; it bounds staleness from external writes.</summary>
-    public TimeSpan ResultCacheTtl { get; set; } = TimeSpan.FromSeconds(30);
-
-    /// <summary>Results with more rows than this are never cached.</summary>
-    public int ResultCacheMaxRows { get; set; } = 1000;
-
-    /// <summary>
-    /// Stable namespace shared by replicas that must share result entries and handles. When null, a random
-    /// per-engine namespace is used (appropriate for process-local caches only).
-    /// </summary>
-    public string? ResultCacheNamespace { get; set; }
-
-    /// <summary>
-    /// Shared HMAC key for portable result handles. Supply at least 32 random bytes from a secret manager
-    /// to every replica. When null, a random per-engine key is generated.
-    /// </summary>
-    public byte[]? ResultCacheHandleSecret { get; set; }
-
     /// <summary>Optional trusted key resolver for signed semantic security warrants.</summary>
     public ISecurityWarrantKeyResolver? WarrantKeyResolver { get; set; }
 

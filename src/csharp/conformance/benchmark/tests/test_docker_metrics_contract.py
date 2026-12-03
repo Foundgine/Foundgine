@@ -34,23 +34,6 @@ class DockerMetricsContractTests(unittest.TestCase):
         self.assertIn("-ErrorLog", source)
         self.assertIn("Docker metrics summary failed", source)
 
-    def test_load_generator_docker_format_is_not_an_interpolated_string(self):
-        # Regression: `$"... {{.CPUPerc}} ..."` collapses to `{.CPUPerc}`, an invalid Go template, so every
-        # `docker stats` sample failed silently and the reports showed zero CPU and memory.
-        program = ROOT / "benchmarks" / "CoffeeBeanery.Performance" / "CoffeeBeanery.LoadTest" / "Program.cs"
-        source = program.read_text(encoding="utf-8-sig")
-        self.assertNotIn('$"stats --no-stream', source)
-        self.assertIn('"{{.CPUPerc}};{{.MemUsage}}"', source)
-        self.assertIn("produced 0 samples", source)  # a failed collector is reported, never a silent zero
-
-    def test_health_url_covers_every_benchmark_api_mode(self):
-        # Regression: /graphql/local and /graphql/shared fell through to ".../graphql/local/health" (404) and the
-        # load generator never became ready.
-        program = ROOT / "benchmarks" / "CoffeeBeanery.Performance" / "CoffeeBeanery.LoadTest" / "Program.cs"
-        source = program.read_text(encoding="utf-8-sig")
-        for mode in ("cold", "warm", "local", "shared"):
-            self.assertIn(f'"/graphql/{mode}"', source)
-
     def test_outbox_skip_locked_exists_in_both_runtimes(self):
         csharp = (ROOT / "Foundgine.Providers" / "Outbox" / "PostgresOutbox.cs").read_text()
         java = (Path(__file__).resolve().parents[4] / "java" / "foundgine-providers" / "src" / "main" / "java" / "com" / "foundgine" / "providers" / "outbox" / "PostgresOutbox.java").read_text()

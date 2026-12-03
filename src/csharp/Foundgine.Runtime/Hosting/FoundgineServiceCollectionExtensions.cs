@@ -113,8 +113,6 @@ public static class FoundgineServiceCollectionExtensions
             serviceProvider.GetRequiredService<FoundgineEngine>());
         services.AddSingleton<IFoundgineExecutor>(serviceProvider =>
             serviceProvider.GetRequiredService<FoundgineEngine>());
-        services.AddSingleton<IFoundgineResultHandles>(serviceProvider =>
-            serviceProvider.GetRequiredService<FoundgineEngine>());
 
         if (options.MutationSchema is not null &&
             (options.MutationProvider is not null || options.MutationProviderFactory is not null))
@@ -142,8 +140,7 @@ public static class FoundgineServiceCollectionExtensions
                         serviceProvider.GetService<Foundgine.Runtime.Recovery.IMutationExecutionLedger>(),
                     options.MutationReconciler ??
                         serviceProvider.GetService<Foundgine.Core.Execution.Mutation.IMutationReconciler>(),
-                    options.MutationLeaseDuration,
-                    options.ResultCache);
+                    options.MutationLeaseDuration);
             });
 
         return services;

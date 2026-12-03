@@ -2664,7 +2664,7 @@ The sample's `AdvancedMcpFacade.auditLog()` exposes the shared hash-chained in-m
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/Dockerfile">
 # Advanced Java sample: HTTP / GraphQL / MCP server (AdvancedMcpServer). Build context is src/java:
-#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.4 .
+#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.3 .
 FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /workspace
 COPY . .
@@ -3483,7 +3483,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.4
+          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.3
           ports:
             - {name: http, containerPort: 4783}
           env:

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "src/csharp/benchmarks/CoffeeBeanery.Performance/reports",
-  "note": "Checked-in benchmark report artifacts. These are historical measurements, not a live feed. The 15 August 2026 and 2 December 2026 sets used different fixtures and harness versions and must not be compared with each other. The query-pool summary is a different workload (single-customer queries) and must not be compared with the top-50 query reports. The scale-out summary is a different workload shape (batched pool queries behind a load balancer) and must not be compared with the top-50 query reports or the query-pool summary.",
+  "note": "Checked-in benchmark report artifacts. These are historical measurements, not a live feed.",
   "reports": [
     {
       "path": "reports/query/foundgine-cold/benchmark-Foundgine---no-cache-20260815-053513.csv",
@@ -52,33 +52,6 @@
     {
       "path": "reports/query/foundgine-cold/benchmark-Foundgine---no-cache-20260815-112437.md",
       "name": "benchmark-Foundgine---no-cache-20260815-112437.md",
-      "format": "md",
-      "suite": "query",
-      "variant": "foundgine-cold",
-      "generatedAt": null
-    },
-    {
-      "path": "reports/query/foundgine-cold/benchmark-Foundgine---no-cache-20261202-082300.csv",
-      "name": "benchmark-Foundgine---no-cache-20261202-082300.csv",
-      "format": "csv",
-      "suite": "query",
-      "variant": "foundgine-cold",
-      "generatedAt": null
-    },
-    {
-      "path": "reports/query/foundgine-cold/benchmark-Foundgine---no-cache-20261202-082300.json",
-      "name": "benchmark-Foundgine---no-cache-20261202-082300.json",
-      "format": "json",
-      "suite": "query",
-      "variant": "foundgine-cold",
-      "generatedAt": "2026-12-02T08:23:00.5022637+00:00",
-      "target": [
-        "Foundgine - no cache"
-      ]
-    },
-    {
-      "path": "reports/query/foundgine-cold/benchmark-Foundgine---no-cache-20261202-082300.md",
-      "name": "benchmark-Foundgine---no-cache-20261202-082300.md",
       "format": "md",
       "suite": "query",
       "variant": "foundgine-cold",
@@ -139,33 +112,6 @@
       "generatedAt": null
     },
     {
-      "path": "reports/query/foundgine-warm/benchmark-Foundgine---provider-plan-cache-20261202-083144.csv",
-      "name": "benchmark-Foundgine---provider-plan-cache-20261202-083144.csv",
-      "format": "csv",
-      "suite": "query",
-      "variant": "foundgine-warm",
-      "generatedAt": null
-    },
-    {
-      "path": "reports/query/foundgine-warm/benchmark-Foundgine---provider-plan-cache-20261202-083144.json",
-      "name": "benchmark-Foundgine---provider-plan-cache-20261202-083144.json",
-      "format": "json",
-      "suite": "query",
-      "variant": "foundgine-warm",
-      "generatedAt": "2026-12-02T08:31:44.1457439+00:00",
-      "target": [
-        "Foundgine - provider-plan cache"
-      ]
-    },
-    {
-      "path": "reports/query/foundgine-warm/benchmark-Foundgine---provider-plan-cache-20261202-083144.md",
-      "name": "benchmark-Foundgine---provider-plan-cache-20261202-083144.md",
-      "format": "md",
-      "suite": "query",
-      "variant": "foundgine-warm",
-      "generatedAt": null
-    },
-    {
       "path": "reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20260815-052223.csv",
       "name": "benchmark-Hot-Chocolate---EF-Core-20260815-052223.csv",
       "format": "csv",
@@ -218,51 +164,6 @@
       "suite": "query",
       "variant": "hotchocolate",
       "generatedAt": null
-    },
-    {
-      "path": "reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20261202-081416.csv",
-      "name": "benchmark-Hot-Chocolate---EF-Core-20261202-081416.csv",
-      "format": "csv",
-      "suite": "query",
-      "variant": "hotchocolate",
-      "generatedAt": null
-    },
-    {
-      "path": "reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20261202-081416.json",
-      "name": "benchmark-Hot-Chocolate---EF-Core-20261202-081416.json",
-      "format": "json",
-      "suite": "query",
-      "variant": "hotchocolate",
-      "generatedAt": "2026-12-02T08:14:16.532393+00:00",
-      "target": [
-        "Hot Chocolate + EF Core"
-      ]
-    },
-    {
-      "path": "reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20261202-081416.md",
-      "name": "benchmark-Hot-Chocolate---EF-Core-20261202-081416.md",
-      "format": "md",
-      "suite": "query",
-      "variant": "hotchocolate",
-      "generatedAt": null
-    },
-    {
-      "path": "reports/query-pool/20261202-220657/summary.csv",
-      "name": "summary.csv",
-      "format": "csv",
-      "suite": "query-pool",
-      "variant": "foundgine-pool-matrix",
-      "generatedAt": null,
-      "note": "Repeated-query cache workload, quick run (pools 1 and 500). Re-entered from the console summary; raw JSON/CSV/Markdown reports were not retained. Error counts are not included."
-    },
-    {
-      "path": "reports/scale/20261203-143254/summary.csv",
-      "name": "summary.csv",
-      "format": "csv",
-      "suite": "scale",
-      "variant": "scale-out-local-vs-shared",
-      "generatedAt": null,
-      "note": "Local scale-out experiment, 3 December 2026: 1, 2, 4 and 8 replicas, process-local vs Redis-shared result cache, concurrency 32 and 128, batch 1 to 500 (80 cells). Re-entered from the console summary; raw JSON/CSV/Markdown reports were not retained here. Pool, Zipf and duration settings are not part of the console table."
     }
   ]
 }

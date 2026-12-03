@@ -1,6 +1,5 @@
 package com.foundgine.runtime;
 
-
 import com.foundgine.core.abstractions.MutationSchema;
 import com.foundgine.core.execution.*;
 import com.foundgine.core.semantic.SemanticModel;
@@ -33,11 +32,6 @@ public final class FoundgineOptions {
     private SemanticModel model;
     private ISemanticAuthorizationPolicy authorizationPolicy;
     private IProviderPlanCache planCache;
-    private com.foundgine.runtime.execution.IResultCache resultCache;
-    private java.time.Duration resultCacheTtl = java.time.Duration.ofSeconds(30);
-    private int resultCacheMaxRows = 1000;
-    private String resultCacheNamespace;
-    private byte[] resultCacheHandleSecret;
     private ISecurityWarrantKeyResolver warrantKeyResolver;
     private String expectedWarrantIssuer;
     private ISecurityWarrantReplayStore warrantReplayStore;
@@ -84,13 +78,8 @@ public final class FoundgineOptions {
         return authorizationPolicy;
     }
 
-    public IProviderPlanCache planCache() { return planCache; }
-    public com.foundgine.runtime.execution.IResultCache resultCache() { return resultCache; }
-    public java.time.Duration resultCacheTtl() { return resultCacheTtl; }
-    public int resultCacheMaxRows() { return resultCacheMaxRows; }
-    public String resultCacheNamespace() { return resultCacheNamespace; }
-    public byte[] resultCacheHandleSecret() {
-        return resultCacheHandleSecret == null ? null : resultCacheHandleSecret.clone();
+    public IProviderPlanCache planCache() {
+        return planCache;
     }
 
     public ISecurityWarrantKeyResolver warrantKeyResolver() {
@@ -193,34 +182,8 @@ public final class FoundgineOptions {
         return this;
     }
 
-    public FoundgineOptions planCache(IProviderPlanCache cache) { this.planCache = cache; return this; }
-
-    /** Opt-in authorized result cache. Disabled unless a cache is explicitly supplied. */
-    public FoundgineOptions resultCache(com.foundgine.runtime.execution.IResultCache cache) {
-        this.resultCache = cache; return this;
-    }
-    public FoundgineOptions resultCacheTtl(java.time.Duration ttl) {
-        if (ttl == null || ttl.isZero() || ttl.isNegative()) throw new IllegalArgumentException("resultCacheTtl must be positive");
-        this.resultCacheTtl = ttl; return this;
-    }
-    public FoundgineOptions resultCacheMaxRows(int maxRows) {
-        if (maxRows <= 0) throw new IllegalArgumentException("resultCacheMaxRows must be positive");
-        this.resultCacheMaxRows = maxRows; return this;
-    }
-
-    /** Stable namespace shared by replicas; null retains a random per-engine namespace. */
-    public FoundgineOptions resultCacheNamespace(String namespace) {
-        if (namespace == null || namespace.isBlank())
-            throw new IllegalArgumentException("resultCacheNamespace must not be blank");
-        this.resultCacheNamespace = namespace;
-        return this;
-    }
-
-    /** Shared HMAC key for portable result handles. Supply at least 32 random bytes from a secret manager. */
-    public FoundgineOptions resultCacheHandleSecret(byte[] secret) {
-        Objects.requireNonNull(secret, "secret");
-        if (secret.length < 32) throw new IllegalArgumentException("resultCacheHandleSecret must contain at least 32 random bytes");
-        this.resultCacheHandleSecret = secret.clone();
+    public FoundgineOptions planCache(IProviderPlanCache cache) {
+        this.planCache = cache;
         return this;
     }
 

@@ -12,8 +12,8 @@ frameworks (EF Core, ASP.NET, Temporal, Microsoft Agent Framework), instead of b
 | `CoffeeBeanery.Database` (entities shared by both) | 1,511 | 0 | n/a |
 | `aot/Foundgine.Aot.EfCore` (smoke app) | 82 | 1 entity / 3 fields | 0 |
 
-**Consequence:** the benchmark Foundgine API used to build `SemanticModel` and `MetadataRegistry` by hand; it now declares them
-with the fluent `FoundgineModel` (`CoffeeBeaneryModel.cs`, not yet re-measured). It still does not exercise `Foundgine.Providers.Orm.Generator`.
+**Consequence:** the benchmark Foundgine API builds `SemanticModel` and `MetadataRegistry` by hand
+(`CoffeeBeanerySemanticModel.cs`, `CoffeeBeaneryMetadata.cs`). It does not exercise `Foundgine.Providers.Orm.Generator`.
 Throughput numbers therefore say nothing yet about the convention path, and the line counts currently favour the baseline.
 Do not publish "less scaffolding" until the arm below exists and was measured.
 

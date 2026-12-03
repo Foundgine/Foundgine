@@ -52,7 +52,7 @@ See `docs/PRODUCTION-READINESS-PLAN.md`.
 - Written but not yet run against a real stack: entry, e2e-up, lib-aa, lib, e2e-perf, faults, soak, tenant, ops, existing-suites, scans.
 - Selftest numbers come from Python mock servers and are not Foundgine performance.
 - Still open: equal-work controls (R5), cross-surface auth parity and Redis-down live tests (R13/R14), an agent attack corpus (R15); EG6, R20, R21, IND1 and IND2 are manual.
-- Convention/AOT track: `Foundgine.CoffeeBeanery.BenchmarkApi` declares its model with the fluent `FoundgineModel` (`CoffeeBeaneryModel.cs`: relationships, tables and identity maps; keys and foreign keys by convention), replacing the hand-built `CoffeeBeanerySemanticModel.cs` and `CoffeeBeaneryMetadata.cs`; it still does not use `Foundgine.Providers.Orm.Generator` (`[FoundgineEntity]` attributes), so current numbers do not exercise the convention path. A generator-based variant is needed, with scaffolding metrics (hand-written vs generated lines, time to first endpoint, AOT cold start, binary size, RSS).
+- Convention/AOT track: `Foundgine.CoffeeBeanery.BenchmarkApi` hand-writes `CoffeeBeanerySemanticModel.cs` and `CoffeeBeaneryMetadata.cs`; it does not use `Foundgine.Providers.Orm.Generator` (`[FoundgineEntity]` attributes), so current numbers do not exercise the convention path. A generator-based variant is needed, with scaffolding metrics (hand-written vs generated lines, time to first endpoint, AOT cold start, binary size, RSS).
 - Also open: Temporal schedule-to-start and duplicate-delivery probes, a CRM outbox probe, and equal-work controls (real auth policy, tuned EF, raw SQL floor, EF batch tool).
 
 ## Run the selftest
