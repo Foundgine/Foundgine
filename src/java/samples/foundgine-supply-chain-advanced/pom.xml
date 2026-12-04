@@ -7,7 +7,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.foundgine</groupId>
+    <groupId>io.github.cristianbarragan</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -17,24 +17,24 @@
 
   <dependencies>
     <dependency>
-      <groupId>io.foundgine</groupId>
+      <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-core</artifactId>
       <version>${revision}</version>
     </dependency>
 
     <dependency>
-      <groupId>io.foundgine</groupId>
+      <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
     </dependency>
 
     <dependency>
-      <groupId>io.foundgine</groupId>
+      <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>
     <dependency>
-      <groupId>io.foundgine</groupId>
+      <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-migrations</artifactId>
       <version>${revision}</version>
     </dependency>
@@ -88,7 +88,7 @@
           </compilerArgs>
           <annotationProcessorPaths>
             <path>
-              <groupId>io.foundgine</groupId>
+              <groupId>io.github.cristianbarragan</groupId>
               <artifactId>foundgine-providers</artifactId>
               <version>${revision}</version>
             </path>

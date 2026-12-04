@@ -1,0 +1,7 @@
+# Default owner
+* @cristianbarragan
+
+# Security-sensitive paths
+/SECURITY.md @cristianbarragan
+/.github/ @cristianbarragan
+/docs/security/ @cristianbarragan
