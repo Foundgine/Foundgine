@@ -21,7 +21,7 @@
     "test": "npm run build && npm run test:unit",
     "pack:check": "npm pack --dry-run"
   },
-  "devDependencies": { "typescript": "^5.8.3" },
+  "devDependencies": { "typescript": "^7.0.2" },
   "publishConfig": {
     "access": "public"
   },
