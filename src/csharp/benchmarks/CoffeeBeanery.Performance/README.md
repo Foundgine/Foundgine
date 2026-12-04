@@ -249,11 +249,21 @@ The published benchmark evidence is linked from the [Foundgine performance page]
 - `CoffeeBeanery.Database` now seeds random, heavy-tailed fan-out by default (`COFFEEBEANERY_SEED`, default 20261202): relationships per customer, contracts per relationship and transactions per contract are random up to the `*_PER_*` bounds, with at least 1000 rows per entity. Customer 1 (the load-test target) always gets the full bound. `COFFEEBEANERY_SEED=0` restores the old uniform fixture.
 
 
+## Semantic authorization in the Foundgine arm
+
+The CoffeeBeanery benchmark isolates execution and cache overhead; it is not a business-authorization comparison. The Foundgine API therefore retains the historical unrestricted semantic behavior, now expressed through `CoffeeBeaneryModel.Authorization<CoffeeBeaneryBenchmarkActor>(...)` and the explicit `benchmark` role instead of `AllowAllSemanticAuthorizationPolicy`.
+
+The declaration grants read access to the four benchmark entities, their three graph relationships, and create/update/delete operations. The benchmark principal is a fixed in-process identity and is never projected from request data. Keycloak remains a separate HTTP authentication gate: when enabled, both API arms validate the same issuer and audience, while semantic policy cost remains comparable and intentionally unrestricted.
+Run its focused parity checks with `dotnet test Foundgine.CoffeeBeanery.BenchmarkApi.Tests/Foundgine.CoffeeBeanery.BenchmarkApi.Tests.csproj` from this directory. The tests cover entity, field and relationship reads/writes plus rejection of an undeclared role.
+
+**Benchmark comparability:** this changes the Foundgine arm from the minimal `AllowAllSemanticAuthorizationPolicy` implementation to the compiled fluent policy. The authorization behavior remains intentionally unrestricted, but the policy-evaluation cost changes. Existing reports are historical results from the previous implementation; rerun both arms under the same conditions before publishing a new direct performance comparison.
+
 ## Authentication: one Keycloak for both arms
 
 The Hot Chocolate arm and the Foundgine arms validate bearer tokens from the SAME Keycloak instance (realm `coffeebeanery`, audience
-`coffeebeanery-api`). The API hosts do the same per-request token work (signature, expiry, issuer, audience); Foundgine's own
-authorization policy stays allow-all, as before. Authentication is on when `Keycloak__Authority` is set and off otherwise.
+`coffeebeanery-api`). The API hosts do the same per-request token work (signature, expiry, issuer, audience). Foundgine's semantic
+authorization is the explicit benchmark-role declaration described above; it intentionally preserves the previous allow-all workload.
+Authentication is on when `Keycloak__Authority` is set and off otherwise.
 
 * Query pipeline: `pipelines/query.ps1` starts one Keycloak container for the run (port `${COFFEEBEANERY_KEYCLOAK_PORT:-8081}`), attaches each API to its network, passes the `Keycloak__*` settings to the API containers and the `BENCHMARK_KEYCLOAK_*` settings to the load generator, which fetches and caches its token.
 * All-in-one: `docker-compose.benchmark.yml` already contains the Keycloak service, and each loader fetches and caches its token

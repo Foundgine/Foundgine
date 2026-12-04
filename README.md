@@ -9,8 +9,8 @@
 [![Penetration Tests](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/csharp-build.yml?branch=main&job=security-penetration-gate&label=Penetration%20Tests)](https://github.com/Foundgine/Foundgine/actions/workflows/csharp-build.yml)
 
 [![Maven Central Version](https://img.shields.io/maven-central/v/io.github.cristianbarragan/foundgine-core?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.cristianbarragan/foundgine-core)
-[![Java Unit Tests](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/java-build.yml?branch=main&job=java-build&label=Java%20Unit%20Tests)](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml)
-[![Java Integration Tests](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/java-build.yml?branch=main&job=java-postgres-e2e&label=Java%20Integration%20Tests)](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml)
+[![Java Build](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/java-build.yml?branch=main&job=java-build&label=Java%20Build)](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml)
+[![Java Unit and Integration Tests](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/java-build.yml?branch=main&job=java-postgres-e2e&label=Java%20Unit%20and%20Integration%20Tests)](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml)
 [![Java Penetration Tests](https://img.shields.io/github/actions/workflow/status/Foundgine/Foundgine/java-build.yml?branch=main&job=java-security-penetration-gate&label=Java%20Penetration%20Tests)](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml)
 
 [![Python Version](https://img.shields.io/pypi/v/foundgine?label=PyPI%20Python)](https://pypi.org/project/foundgine)
@@ -75,7 +75,7 @@ Foundgine ships adversarial test suites and runnable harnesses in both .NET and 
 | **MCP and GraphQL over HTTP** | Cross-tenant reads, restricted fields, claim injection and unauthorized writes through both transports, against a seeded PostgreSQL database. | 21 (.NET) | Yes | [PenTest sample](https://foundgine.io/samples/pentest/) · [Source](https://github.com/Foundgine/Foundgine/tree/main/src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest) |
 | **Live scanners** | MCP protocol fuzzing runs on every build against the running .NET and Java MCP servers. ZAP baseline runs weekly (informational). nmap, the Java ZAP script and the AI agents are run by hand. | n/a | Fuzzing: yes. ZAP: weekly. Others: manual | [Workflow](https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/security.yml) · [Java scripts](https://github.com/Foundgine/Foundgine/tree/main/src/java/security/pentest) |
 
-Each suite is its own CI job. In .NET, eight jobs feed `security-penetration-gate` (including a full sweep with real PostgreSQL and Redis, and live MCP fuzzing); in Java, six feed `java-security-penetration-gate` (including live MCP fuzzing and the PostgreSQL + Redis sweep). The gate fails if any of them fails. A guard script, `tools/ci/verify_security_tests.py`, also fails the build if any security test was skipped or no job ran it.
+Each suite is its own CI job. In .NET, the penetration, test and live MCP fuzzing jobs feed `security-penetration-gate`; in Java, the penetration, unit and integration test and live MCP fuzzing jobs feed `java-security-penetration-gate`. The gate fails if any of them fails. A guard script, `tools/ci/verify_security_tests.py`, also fails the build if any security test was skipped or no job ran it.
 
 ### Harnesses
 

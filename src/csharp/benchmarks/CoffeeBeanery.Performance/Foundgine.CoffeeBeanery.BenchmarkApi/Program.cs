@@ -8,6 +8,7 @@ using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Semantic.Planning;
 using Foundgine.Core.Semantic.Planning.Mutation;
 using Foundgine.Core.Semantic.Authorization;
+using Foundgine.Runtime.Authorization;
 using Foundgine.Core.Semantic.IR;
 using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
@@ -44,9 +45,12 @@ var parserOptions = new HotChocolate.Language.ParserOptions(
     maxAllowedFields: builder.Configuration.GetValue("GraphQL:MaxAllowedFields", 50_000));
 var maxRequestBytes = builder.Configuration.GetValue("GraphQL:MaxRequestBytes", 4 * 1024 * 1024);
 
-var metadata = new CoffeeBeaneryModel().Build();
+var coffeeBeaneryModel = new CoffeeBeaneryModel();
+var metadata = coffeeBeaneryModel.Build();
 var model = metadata.Discover();
-var policy = new AllowAllSemanticAuthorizationPolicy();
+var authorizationModel = coffeeBeaneryModel.BuildAuthorization();
+var benchmarkPrincipal = CoffeeBeaneryBenchmarkAuthorization.CreatePrincipal();
+var policy = authorizationModel.CreatePolicy(() => benchmarkPrincipal);
 var contract = model.Freeze().CreateSnapshot();
 var resolver = new SemanticRequestResolver(contract);
 var authorizer = new SemanticAuthorizer(policy);
@@ -91,7 +95,7 @@ var mutationMaterializer = new MutationResultMaterializer(model);
 
 // Keycloak bearer validation, identical to the Hot Chocolate arm: the same issuer and audience of the SAME Keycloak instance
 // (compose/keycloak.yml, realm coffeebeanery). Unset Keycloak:Authority keeps the host anonymous, as before. Both arms do the
-// same per-request token work (signature, expiry, issuer, audience); authorization stays the allow-all policy above.
+// same per-request token work (signature, expiry, issuer, audience); semantic grants remain the explicit benchmark role above.
 var keycloakAuthority = builder.Configuration["Keycloak:Authority"];
 var authEnabled = !string.IsNullOrWhiteSpace(keycloakAuthority);
 if (authEnabled)

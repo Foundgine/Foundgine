@@ -3,7 +3,9 @@ using Foundgine.SupplyChain.Advanced.Application;
 using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Capabilities;
+using Foundgine.Runtime.Authorization;
 using Xunit;
+using Foundgine.Runtime.Capabilities;
 
 namespace Foundgine.SupplyChain.Advanced.Tests;
 
@@ -56,6 +58,22 @@ public sealed class SemanticModelTests
         Assert.Equal(5, SupplyChainExecutionLimits.RecursiveBomMaxDepth);
         Assert.Equal(50, SupplyChainExecutionLimits.MaximumPageSize);
         Assert.Equal(10000, SupplyChainExecutionLimits.MaximumTraversalNodes);
+    }
+}
+
+
+public sealed class FluentSampleAuthorizationDeclarationTests
+{
+    [Fact]
+    public void Fluent_authorization_declaration_is_validated_with_the_semantic_model()
+    {
+        var authorization = new SupplyChainModel().BuildAuthorization();
+
+        Assert.Contains("Customer", authorization.Roles);
+        Assert.Contains("Analyst", authorization.Roles);
+        Assert.Contains("WarehouseOperator", authorization.Roles);
+        Assert.Contains("SupplyChainManager", authorization.Roles);
+        Assert.Contains(authorization.Claims, claim => claim.Member == "TenantId" && claim.ClaimName == "tenant_id");
     }
 }
 
@@ -121,4 +139,98 @@ public sealed class MetadataBackedAuthoringTests
             .Get(SupplyChainSemanticModel.Supplier).Relationships
             .Single(x => x.Id == SupplyChainAuthorization.RelationshipIds.SupplierIncidents).Name);
     }
+}
+
+public sealed class FluentAuthorizationRuntimeParityTests
+{
+    private static System.Security.Claims.ClaimsPrincipal Principal(SupplyChainRole role, string tenant = "tenant-a")
+    {
+        var identity = new System.Security.Claims.ClaimsIdentity(
+            [
+                new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, role.ToString()),
+                new System.Security.Claims.Claim("tenant_id", tenant)
+            ], "fluent-auth-test", "name", System.Security.Claims.ClaimTypes.Role);
+        return new System.Security.Claims.ClaimsPrincipal(identity);
+    }
+
+    [Theory]
+    [InlineData(SupplyChainRole.Customer, "Customer")]
+    [InlineData(SupplyChainRole.Analyst, "Analyst")]
+    [InlineData(SupplyChainRole.WarehouseOperator, "WarehouseOperator")]
+    [InlineData(SupplyChainRole.SupplyChainManager, "SupplyChainManager")]
+    public void Runtime_adapter_preserves_fluent_entity_field_and_relationship_grants(
+        SupplyChainRole role, string declaredRole)
+    {
+        var authorization = new SupplyChainModel().BuildAuthorization();
+        Assert.Contains(declaredRole, authorization.Roles);
+        var fluent = authorization.CreatePolicy(() => Principal(role));
+        var adapted = SupplyChainAuthorization.Create("tenant-a", role);
+        var model = SupplyChainSemanticModel.Model;
+
+        foreach (var entity in model.Entities)
+        {
+            Assert.True(adapted.CanAccessEntity(entity.Id) == fluent.CanAccessEntity(entity.Id),
+                $"Entity {entity.Name}, role {role}: fluent declaration and runtime adapter decisions differ.");
+            if (!fluent.CanAccessEntity(entity.Id)) continue;
+            foreach (var field in entity.Fields)
+                Assert.True(adapted.CanAccessField(entity.Id, field.Id) == fluent.CanAccessField(entity.Id, field.Id),
+                    $"Field {entity.Name}.{field.Name}, role {role}: fluent declaration and runtime adapter decisions differ.");
+            foreach (var relationship in entity.Relationships)
+                Assert.True(adapted.CanAccessRelationship(entity.Id, relationship.Id) ==
+                    fluent.CanAccessRelationship(entity.Id, relationship.Id),
+                    $"Relationship {entity.Name}.{relationship.Name}, role {role}: fluent declaration and runtime adapter decisions differ.");
+        }
+    }
+
+    [Fact]
+    public void Fluent_row_scope_requires_the_declared_tenant_claim_and_does_not_turn_into_unrestricted_access()
+    {
+        var authorization = new SupplyChainModel().BuildAuthorization();
+        var missingTenant = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, "Analyst")],
+            "fluent-auth-test", "name", System.Security.Claims.ClaimTypes.Role));
+        var policy = authorization.CreatePolicy(() => missingTenant);
+
+        Assert.NotNull(policy.GetPredicate(SupplyChainSemanticModel.Warehouse, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+        Assert.NotNull(policy.GetPredicate(SupplyChainSemanticModel.Supplier, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+        Assert.Contains("tenant_id", authorization.MissingClaimError(missingTenant));
+
+        var valid = authorization.CreatePolicy(() => Principal(SupplyChainRole.Analyst));
+        Assert.NotNull(valid.GetPredicate(SupplyChainSemanticModel.Warehouse, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+        Assert.NotNull(valid.GetPredicate(SupplyChainSemanticModel.Supplier, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+        Assert.Null(valid.GetPredicate(SupplyChainSemanticModel.Product, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+    }
+    [Fact]
+    public void Optional_multi_warehouse_scope_is_narrowing_and_empty_scope_fails_closed()
+    {
+        var twoWarehouses = SupplyChainAuthorization.Create(
+            "tenant-a", SupplyChainRole.Analyst, claims: null, warehouseIds: new[] { "10", "20" });
+        var predicate = twoWarehouses.GetPredicate(
+            SupplyChainSemanticModel.Warehouse, Foundgine.Core.Abstractions.AuthorizationOperation.Read);
+        Assert.NotNull(predicate);
+        Assert.Equal(Foundgine.Core.Abstractions.AuthorizationPredicateKind.And, predicate.Kind);
+
+        var noWarehouses = SupplyChainAuthorization.Create(
+            "tenant-a", SupplyChainRole.Analyst, claims: null, warehouseIds: Array.Empty<string>());
+        var deniedPredicate = noWarehouses.GetPredicate(
+            SupplyChainSemanticModel.Warehouse, Foundgine.Core.Abstractions.AuthorizationOperation.Read);
+        Assert.Equal(Foundgine.Core.Abstractions.AuthorizationPredicateKind.And, deniedPredicate?.Kind);
+        Assert.Equal("false", deniedPredicate?.Right?.Value);
+    }
+
+    [Theory]
+    [InlineData(SupplyChainRole.Analyst)]
+    [InlineData(SupplyChainRole.WarehouseOperator)]
+    [InlineData(SupplyChainRole.SupplyChainManager)]
+    public void Read_intent_runtime_policy_uses_fluent_grants_and_denies_writes(SupplyChainRole role)
+    {
+        var policy = SupplyChainAuthorization.CreateReadPolicy("tenant-a", role);
+
+        Assert.True(policy.CanAccessEntity(SupplyChainSemanticModel.Product));
+        Assert.NotNull(policy.GetPredicate(SupplyChainSemanticModel.Warehouse, Foundgine.Core.Abstractions.AuthorizationOperation.Read));
+        Assert.False(policy.CanWriteEntity(SupplyChainSemanticModel.InventoryLot));
+        Assert.False(policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
+            Foundgine.Core.Abstractions.AuthorizationOperation.Write).IsAllowed);
+    }
+
 }

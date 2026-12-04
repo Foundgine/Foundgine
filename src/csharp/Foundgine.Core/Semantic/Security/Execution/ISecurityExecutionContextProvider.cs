@@ -22,7 +22,7 @@ public interface ISecurityExecutionContextProvider
     /// unauthenticated, authentication middleware was not invoked, or the host is
     /// otherwise misconfigured. Foundgine must fail closed in every such case; adapters
     /// must refuse to execute rather than proceed without a context. Prefer
-    /// <see cref="SecurityExecutionContextProviderExtensions.RequireSecurityExecutionContext"/>
+    /// <c>RequireSecurityExecutionContext</c> (Foundgine.Runtime)
     /// over inlining that null check.
     /// </summary>
     SecurityExecutionContext? GetSecurityExecutionContext();

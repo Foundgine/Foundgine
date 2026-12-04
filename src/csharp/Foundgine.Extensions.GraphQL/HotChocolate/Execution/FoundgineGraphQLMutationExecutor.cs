@@ -3,6 +3,7 @@ using Foundgine.Core.Execution.Mutation;
 using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Runtime;
+using Foundgine.Runtime.Security;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.Extensions.GraphQL.HotChocolate;

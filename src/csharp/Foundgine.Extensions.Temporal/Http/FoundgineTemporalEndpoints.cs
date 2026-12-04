@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Temporalio.Client;
 using Temporalio.Exceptions;
+using Foundgine.Runtime.Security;
 
 namespace Foundgine.Extensions.Temporal.Http;
 

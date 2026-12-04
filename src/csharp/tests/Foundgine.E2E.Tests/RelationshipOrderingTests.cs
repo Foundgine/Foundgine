@@ -9,6 +9,7 @@ using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.E2E.Tests;

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Semantics.Tests.Security.Warrants;
 

@@ -2,7 +2,7 @@ package com.foundgine.samples.supplychain.advanced;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.intent.ReadIntent;
 import com.foundgine.core.semantic.intent.ReadIntentCompiler;
 import com.foundgine.core.semantic.intent.ReadSelection;

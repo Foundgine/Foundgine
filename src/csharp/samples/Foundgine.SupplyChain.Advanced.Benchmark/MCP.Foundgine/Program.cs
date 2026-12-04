@@ -14,6 +14,8 @@ using Foundgine.SupplyChain.Advanced.OpenIntent.Api;
 using Foundgine.SupplyChain.Advanced.OpenIntent.Repositories;
 using Foundgine.SupplyChain.Advanced.OpenIntent.Services;
 using Npgsql;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Security.Warrants;
 
 // Composition root only. Layers: Api (MCP transport) -> Services (authorization, rules, error shaping, generic
 // entities) -> Repositories (the preserved complex queries/mutations) -> EF Core / Npgsql.

@@ -4,6 +4,7 @@ using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.SupplyChain.Advanced.Semantics;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.SupplyChain.Advanced.Tests;
 

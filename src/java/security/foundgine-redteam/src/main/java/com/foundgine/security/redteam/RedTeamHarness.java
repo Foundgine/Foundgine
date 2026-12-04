@@ -1,6 +1,7 @@
 package com.foundgine.security.redteam;
 
 import com.foundgine.core.semantic.security.warrants.*;
+import com.foundgine.runtime.security.warrants.*;
 
 import java.time.*;
 import java.util.*;

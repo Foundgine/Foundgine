@@ -1,4 +1,5 @@
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
 
 namespace Run4.McpFoundgine;
 
@@ -55,6 +56,28 @@ public sealed class CoffeeBeaneryModel : FoundgineModel
         model.Semantic<CustomerBankingRelationship>(s => s.HasRelationship(x => x.Contract).To<Contract>());
         model.Semantic<Contract>(s => s.HasRelationship(x => x.Transaction).To<Transaction>());
 
+        // Performance harness, not a tenant/role comparison: keep the historical allow-all behavior explicit and
+        // reviewable in the fluent authorization model. The principal is fixed (see CoffeeBeaneryBenchmarkAuthorization)
+        // and never derived from request input.
+        model.Authorization<CoffeeBeaneryBenchmarkActor>(auth =>
+        {
+            auth.Role(CoffeeBeaneryBenchmarkAuthorization.Role)
+                .Read<Customer>()
+                .Create<Customer>().Update<Customer>().Delete<Customer>()
+                .RelationshipRead<Customer, List<CustomerBankingRelationship>>(x => x.CustomerBankingRelationship)
+                .RelationshipWrite<Customer, List<CustomerBankingRelationship>>(x => x.CustomerBankingRelationship)
+                .Read<CustomerBankingRelationship>()
+                .Create<CustomerBankingRelationship>().Update<CustomerBankingRelationship>().Delete<CustomerBankingRelationship>()
+                .RelationshipRead<CustomerBankingRelationship, List<Contract>>(x => x.Contract)
+                .RelationshipWrite<CustomerBankingRelationship, List<Contract>>(x => x.Contract)
+                .Read<Contract>()
+                .Create<Contract>().Update<Contract>().Delete<Contract>()
+                .RelationshipRead<Contract, List<Transaction>>(x => x.Transaction)
+                .RelationshipWrite<Contract, List<Transaction>>(x => x.Transaction)
+                .Read<Transaction>()
+                .Create<Transaction>().Update<Transaction>().Delete<Transaction>();
+        });
+
         // Physical tables: the EF migration puts them in the Banking and Lending schemas.
         model.Persistence<Customer>(p => p.ToTable("Customer", "Banking"));
         model.Persistence<CustomerBankingRelationship>(p => p.ToTable("CustomerBankingRelationship", "Banking"));
@@ -68,3 +91,7 @@ public sealed class CoffeeBeaneryModel : FoundgineModel
         model.Configure<FoundgineIdentityEntityMap<Transaction>>();
     }
 }
+
+
+/// <summary>Marker actor for the intentionally unrestricted CoffeeBeanery performance workload.</summary>
+public sealed record CoffeeBeaneryBenchmarkActor;

@@ -7,7 +7,7 @@ import com.foundgine.core.execution.ExecutionIRCompiler;
 import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.semantic.SemanticContractSnapshot;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.ir.SemanticOperation;
 import com.foundgine.core.semantic.ir.SemanticQuery;
 import com.foundgine.core.semantic.planning.SemanticPlanFingerprint;

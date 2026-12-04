@@ -25,6 +25,12 @@
 
     <dependency>
       <groupId>io.github.cristianbarragan</groupId>
+      <artifactId>foundgine-runtime</artifactId>
+      <version>${revision}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.github.cristianbarragan</groupId>
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>

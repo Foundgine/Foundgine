@@ -10,11 +10,12 @@ import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.execution.security.IProviderSecurityConformanceEvaluator;
 import com.foundgine.core.execution.security.ProviderSecurityConformanceResult;
 import com.foundgine.core.semantic.*;
-import com.foundgine.core.semantic.authorization.AllowAllSemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.intent.ReadIntent;
 import com.foundgine.core.semantic.security.SecurityInvariantRegistry;
 import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import com.foundgine.core.semantic.security.warrants.*;
+import com.foundgine.runtime.security.warrants.*;
 
 import org.junit.jupiter.api.Test;
 

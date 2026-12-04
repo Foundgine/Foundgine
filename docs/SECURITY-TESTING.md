@@ -4,11 +4,12 @@
 
 Every security test runs on every build, and none can skip silently.
 
-- **.NET** (`.github/workflows/csharp-build.yml`): eight jobs feed `security-penetration-gate`: GraphQL and MCP
+- **.NET** (`.github/workflows/csharp-build.yml`): these feed `security-penetration-gate`: GraphQL and MCP
   penetration tests over HTTP against seeded PostgreSQL, authorization penetration, adversarial, semantic boundary,
-  intent red team and injection corpus, the full security sweep, and live MCP protocol fuzzing.
-- **Java** (`.github/workflows/java-build.yml`): six jobs feed `java-security-penetration-gate`: semantic boundary,
-  adversarial, penetration, intent red team and injection corpus, live MCP protocol fuzzing, and the PostgreSQL + Redis sweep.
+  intent red team and injection corpus, live MCP protocol fuzzing, and the unit, sample and integration test jobs.
+  Each test runs in one job.
+- **Java** (`.github/workflows/java-build.yml`): these jobs feed `java-security-penetration-gate`: semantic boundary,
+  adversarial, penetration, intent red team and injection corpus, live MCP protocol fuzzing, and the unit and integration tests against PostgreSQL and Redis.
 - Dependency audit, SBOM and CodeQL (`security.yml`, `codeql.yml`).
 
 ### The skip guard
@@ -20,8 +21,8 @@ PostgreSQL and Redis tests.
 
 Two measures close that gap:
 
-1. The sweep jobs (`security-full-sweep`, `java-postgres-e2e`) start PostgreSQL and Redis, set every variable, and run
-   every test project.
+1. In .NET, each test job starts the services its tests need, and the gate collects the reports from all of them. In
+   Java, `java-postgres-e2e` starts PostgreSQL and Redis and runs every test the penetration jobs do not.
 2. `tools/ci/verify_security_tests.py` then reads the TRX or JUnit reports. It discovers security tests from the
    source (file, project or class name matching penetration, red team, adversarial, security, authorization, warrant,
    replay, tamper, injection and similar) and fails the build when a security test was skipped, or when a security

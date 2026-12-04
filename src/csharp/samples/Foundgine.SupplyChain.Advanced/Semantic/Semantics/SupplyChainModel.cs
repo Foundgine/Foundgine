@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics;
@@ -74,5 +75,123 @@ public sealed class SupplyChainModel : FoundgineModel
 
         // Model-to-entity connections with field maps and authorization
         model.Configure<SupplyChainModelConnections>();
+
+        // Declarative authorization contract. The host still validates client claims before projecting
+        // them into authorization. Optional multi-warehouse allow-lists are applied by the runtime adapter
+        // only after validation; the adapter can narrow these declared grants but cannot add permissions.
+        model.Authorization<SupplyChainActor>(auth =>
+        {
+            auth.Claim(x => x.TenantId, "tenant_id");
+
+            auth.Role("Customer").Read<Product>();
+
+            auth.Role("Analyst")
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Read<ComplianceIncident>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("incidents")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .Fields<InventoryLot>(f => f.Exclude(x => x.Quarantined));
+
+            auth.Role("WarehouseOperator")
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Update<InventoryLot>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .Fields<Supplier>(f => f.Exclude(x => x.RiskScore))
+                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
+                .FieldWrite<InventoryLot, decimal>(x => x.Reserved);
+
+            auth.Role("SupplyChainManager")
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Read<ComplianceIncident>()
+                .Create<InventoryLot>()
+                .Update<InventoryLot>()
+                .Delete<InventoryLot>()
+                .Update<Warehouse>()
+                .Update<Supplier>()
+                .Update<Product>()
+                .Update<ProductComponent>()
+                .Update<PurchaseOrder>()
+                .Update<PurchaseOrderLine>()
+                .Update<CustomerOrder>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("incidents")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
+                .FieldWrite<InventoryLot, decimal>(x => x.Reserved)
+                .RelationshipWrite<Warehouse>("businessUnit")
+                .RelationshipWrite<Warehouse>("inventory")
+                .RelationshipWrite<Supplier>("certifications")
+                .RelationshipWrite<Supplier>("incidents")
+                .RelationshipWrite<Supplier>("purchaseOrders")
+                .RelationshipWrite<Product>("components")
+                .RelationshipWrite<Product>("purchaseOrderLines")
+                .RelationshipWrite<Product>("usedInComponents")
+                .RelationshipWrite<ProductComponent>("componentProduct")
+                .RelationshipWrite<PurchaseOrder>("lines")
+                .RelationshipWrite<PurchaseOrder>("shipments")
+                .RelationshipWrite<PurchaseOrder>("supplier")
+                .RelationshipWrite<PurchaseOrderLine>("purchaseOrder")
+                .RelationshipWrite<InventoryLot>("warehouse")
+                .RelationshipWrite<CustomerOrder>("lines")
+                .Capability<InventoryLot>("inventory.reconcile", c => c
+                    .RequiresEvidence("reason")
+                    .RequiresEvidence("change_ticket"));
+        });
     }
 }
+
+/// <summary>Trusted actor data projected from the authenticated host identity.</summary>
+public sealed record SupplyChainActor(string TenantId);

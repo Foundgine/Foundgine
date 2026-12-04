@@ -4,7 +4,7 @@ import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import com.foundgine.core.semantic.security.warrants.CapabilityGrant;
 import com.foundgine.core.semantic.security.warrants.SecurityWarrant;
 import com.foundgine.core.semantic.security.warrants.SecurityWarrantConstraints;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantSigner;
+import com.foundgine.runtime.security.warrants.SecurityWarrantSigner;
 import com.foundgine.extensions.keycloak.configuration.FoundgineKeycloakOptions;
 import java.security.SecureRandom;
 import java.time.Clock;

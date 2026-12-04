@@ -13,10 +13,10 @@ import java.util.Objects;
  * builds need reflection/serialization configuration for configuration classes until
  * compile-time discovery (annotation processing) is added.
  */
-final class PropertyReflection {
+public final class PropertyReflection {
     private PropertyReflection() {}
 
-    static MemberRef resolve(PropertyRef<?, ?> reference) {
+    public static MemberRef resolve(PropertyRef<?, ?> reference) {
         Objects.requireNonNull(reference, "property");
 
         SerializedLambda lambda = serialize(reference);
@@ -44,12 +44,12 @@ final class PropertyReflection {
                 propertyName(methodName), method.getReturnType(), method.getGenericReturnType());
     }
 
-    static boolean isCollection(Class<?> type) {
+    public static boolean isCollection(Class<?> type) {
         return type.isArray() || Iterable.class.isAssignableFrom(type);
     }
 
     /** Element type of a collection navigation, or null when it cannot be determined. */
-    static Class<?> elementType(MemberRef member) {
+    public static Class<?> elementType(MemberRef member) {
         if (member.type().isArray()) return member.type().getComponentType();
         if (member.genericType() instanceof ParameterizedType parameterized) {
             Type[] arguments = parameterized.getActualTypeArguments();
@@ -58,7 +58,7 @@ final class PropertyReflection {
         return null;
     }
 
-    static Class<?> box(Class<?> type) {
+    public static Class<?> box(Class<?> type) {
         if (!type.isPrimitive()) return type;
         if (type == int.class) return Integer.class;
         if (type == long.class) return Long.class;
@@ -71,7 +71,7 @@ final class PropertyReflection {
         return type;
     }
 
-    static String propertyName(String methodName) {
+    public static String propertyName(String methodName) {
         String stripped = methodName;
         if (methodName.length() > 3
                 && methodName.startsWith("get")

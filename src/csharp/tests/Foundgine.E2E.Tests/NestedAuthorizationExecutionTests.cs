@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using Xunit;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 using Foundgine.E2E.Tests.Banking;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.E2E.Tests;
 

@@ -131,7 +131,8 @@ A few more walkthrough-shaped cases that would extend this further, not yet impl
 | Api | `Api/` | MCP tools (transport only: one DI scope per call) and the HTTP security-context provider. |
 | Services | `Services/SupplyChainService.cs` | Actor authorization (`SupplyChainAuthorizer`), uniform blocked-call error shaping + correlation ids, capability discovery, and the generic entity operations. |
 | Repositories | `Repositories/` | `ISupplyChainRepository` and its implementation `SupplyChainExecutionService`: the complex queries and mutations (ranked ambiguity resolution, plan evidence, the `PlaceOrder` transaction), unchanged. Hand-written Npgsql stays where EF Core cannot express it (advisory locks, `FOR UPDATE SKIP LOCKED`, idempotency tables, `pg_trgm`). |
-| Persistence wiring | `OpenIntentPersistence.cs` | One `AddFoundgineEf(...)` call: generated ORM maps (`AddMaps`), CLR types for the generated metadata (`MapClrTypes`), and the engine execution provider (`UseEngineProvider`). Replaces the former hand-written `DbContext`, registry and execution provider. |
+| Model | `OpenIntentModel.cs`, `OpenIntentDomain.cs` | The fluent `FoundgineModel` (aliases, relationships, tables and columns, identity entity maps) over attribute-free records. `OpenIntentSemanticModel` compiles it; no generator is involved. |
+| Persistence wiring | `OpenIntentPersistence.cs` | One `AddFoundgineEf(...)` call over the fluent metadata (which carries the CLR types) plus `UseEngineProvider()`. Replaces the former hand-written `DbContext`, registry and execution provider. |
 
 ### Generic entity tools (admin only)
 

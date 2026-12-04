@@ -10,6 +10,7 @@ using Foundgine.SupplyChain.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.SupplyChain;
 
@@ -52,7 +53,9 @@ public sealed class SupplyChainDomain : IFoundgineCapability
             (sp, o) => o.UseSupplyChainNpgsql(ResolveConnectionString(sp.GetRequiredService<IConfiguration>())),
             SupplyChainEf.ConfigureModel);
 
-        services.AddSingleton(new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()));
+        var authorizer = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy());
+        services.AddSingleton(authorizer);
+        services.AddSingleton<ISemanticAuthorizer>(authorizer);
         services.AddSingleton<Planner>();
         services.AddSingleton<ICapabilityAuthorizer, SupplyChainAuthorizer>();
         services.AddScoped<SupplyChainReader>();

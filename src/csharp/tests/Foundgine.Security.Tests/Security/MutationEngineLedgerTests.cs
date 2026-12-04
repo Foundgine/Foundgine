@@ -10,6 +10,7 @@ using Foundgine.Runtime;
 using Foundgine.Runtime.ControlPlane.AuditLog;
 using Foundgine.Runtime.Recovery;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.Security.Tests.Security;

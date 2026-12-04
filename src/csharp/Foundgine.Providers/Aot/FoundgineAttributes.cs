@@ -213,3 +213,14 @@ public sealed class FoundgineAuthorizationAttribute : Attribute
     public ulong Id { get; init; }
     public string? Name { get; init; }
 }
+
+
+/// <summary>Marks a fluent authorization model as an input to the authorization declaration generator.</summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class FoundgineAuthorizationDeclarationAttribute : Attribute
+{
+    public FoundgineAuthorizationDeclarationAttribute(string declarationJson) =>
+        DeclarationJson = declarationJson ?? throw new ArgumentNullException(nameof(declarationJson));
+    public string DeclarationJson { get; }
+    public string GeneratedName { get; set; } = "GeneratedAuthorizationDeclaration";
+}

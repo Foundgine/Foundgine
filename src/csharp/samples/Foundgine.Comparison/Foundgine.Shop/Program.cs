@@ -1,6 +1,7 @@
 using System.Text;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Authorization;
+using Foundgine.Runtime.Authorization.Generation;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
@@ -8,6 +9,7 @@ using Foundgine.Extensions.GraphQL.HotChocolate;
 using Foundgine.Extensions.GraphQL.Http;
 using Foundgine.Extensions.Keycloak.Configuration;
 using Foundgine.Extensions.Keycloak.Hosting;
+using Foundgine.Extensions.Keycloak.Warrants;
 using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.Providers.Tools.MCP;
 using Foundgine.Runtime;
@@ -16,7 +18,12 @@ using Foundgine.Shop.Domain;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Security.Warrants;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
+
+if (GeneratedShopAuthorizationDeclaration.SchemaVersion != AuthorizationDeclarationIr.CurrentSchemaVersion)
+    throw new InvalidOperationException("Generated Shop authorization declaration schema version is incompatible.");
 
 var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("Shop") ?? "Host=localhost;Port=5433;Database=shop;Username=shop;Password=shop";
@@ -38,38 +45,34 @@ var accessor = new HttpContextAccessor();
 builder.Services.AddSingleton<IHttpContextAccessor>(accessor);
 
 // ---- Foundgine: model, EF provider, JWT -> warrant bridge, engine ----
-var metadata = new ShopModel().Build();
+var shopModel = new ShopModel();
+var metadata = shopModel.Build();
 var semanticModel = metadata.Discover();
+// Roles, claims and entities come from Domain/ShopAuthorizationModel.cs. This registers the policy and the
+// security context provider; only the host-specific pieces are lambdas.
+var authorizationModel = builder.Services.AddGeneratedShopAuthorization(auth => auth
+    .Principal(_ => accessor.HttpContext?.User)
+    .SecurityContext((sp, caller) => sp.GetRequiredService<IFoundgineWarrantIssuer>()
+        // A fresh warrant per call: the runtime consumes each warrant's nonce once.
+        .Issue(caller.Subject, caller.Tenant, caller.Roles)));
 builder.Services.AddFoundgineEf(metadata, (_, o) => o.UseNpgsql(cs), o => o.UseEngineProvider());
 
+// Warrant role grants are registered from the declared roles.
 builder.Services.AddFoundgineKeycloakWarrants(o =>
 {
     o.WarrantIssuer = "shop-jwt-bridge"; o.WarrantAudience = "foundgine";
-    // Every role may read every entity; WHERE it may start and WHICH rows it sees is decided below.
-    foreach (var role in new[] { "manager", "customer" })
-        o.RoleGrants[role] = new[] { "Customer", "Order", "OrderLine", "Product" }
-            .Select(e => new FoundgineKeycloakGrant { Capability = $"{e}.read", Operation = "read" }).ToList();
 }).UseEphemeralWarrantKey(); // single instance only; use a mounted key / KMS provider when scaling out
-builder.Services.AddSingleton<ISecurityExecutionContextProvider, JwtSecurityContextProvider>();
 builder.Services.AddSingleton<ISecurityWarrantReplayStore, MemorySecurityWarrantReplayStore>();
 builder.Services.AddSingleton<ISecurityWarrantRevocationStore, MemorySecurityWarrantRevocationStore>();
 
 builder.Services.AddFoundgine(o =>
 {
     o.Model = semanticModel;
-    o.AuthorizationPolicy = new ShopAuthorizationPolicy(accessor); // Planner + SemanticAuthorizer are registered by AddFoundgine
     o.ExpectedWarrantIssuer = "shop-jwt-bridge";
 });
 
 // What a customer's row-level rule may reference: a validated claim, never protocol input. Shared by every protocol below.
-ExecutionContext ShopContext()
-{
-    var values = new Dictionary<string, object?>(StringComparer.Ordinal);
-    var user = accessor.HttpContext?.User;
-    if (user?.IsInRole("customer") == true && int.TryParse(user.FindFirst("customer_id")?.Value, out var id))
-        values["user.CustomerId"] = id;
-    return new ExecutionContext(values);
-}
+ExecutionContext ShopContext() => authorizationModel.CreateExecutionContext(accessor.HttpContext?.User);
 
 // ---- Protocol 1: GraphQL ----
 builder.Services.AddSingleton(semanticModel);
@@ -91,19 +94,6 @@ if (mcp)
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapFoundgineGraphQL(o =>
-{
-    // Customers hold OrderLine.read so their own orders can include lines, but only Customer and Order have
-    // row-level predicates, so a customer must not START a query at the OrderLine root.
-    o.QueryRootRoles["customer"] = ["manager", "customer"];
-    o.QueryRootRoles["order"] = ["manager", "customer"];
-    o.QueryRootRoles["product"] = ["manager", "customer"];
-    o.QueryRootRoles["orderLine"] = ["manager"];
-
-    // customer_id is a validated token claim, never a GraphQL argument.
-    o.Authorize = ctx => ctx.User.IsInRole("customer") && !int.TryParse(ctx.User.FindFirst("customer_id")?.Value, out _)
-        ? new GraphQLAdapterError("FORBIDDEN", "A customer_id claim is required for customer operations.", Category: "FORBIDDEN")
-        : null;
-});
+app.MapFoundgineGraphQL(o => ShopGraphQL.Configure(o, authorizationModel));
 if (mcp) app.MapMcp("/mcp").RequireAuthorization();
 app.Run();

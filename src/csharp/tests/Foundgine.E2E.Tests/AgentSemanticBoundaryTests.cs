@@ -5,6 +5,7 @@ using Foundgine.Core.Semantic.Intent;
 using Foundgine.Core.Semantic.Query;
 using Foundgine.Core.Semantic.Resolution;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.E2E.Tests;
 

@@ -12,6 +12,9 @@ using Foundgine.Core.Semantic.Security.Warrants;
 using Foundgine.Runtime;
 using Foundgine.Runtime.Recovery;
 using Xunit;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Capabilities;
+using Foundgine.Runtime.Security.Warrants;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.Providers.Tools.MCP.Tests;

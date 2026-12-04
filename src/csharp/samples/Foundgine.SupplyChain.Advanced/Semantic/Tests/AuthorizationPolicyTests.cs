@@ -25,8 +25,8 @@ public sealed class AuthorizationPolicyTests
             .IsAllowed);
         Assert.False(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write,
             new AuthorizationOperationName("inventory.reconcile")).IsAllowed);
-        Assert.True(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write,
-            new AuthorizationOperationName("update")).IsAllowed);
+        Assert.True(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write)
+            .IsAllowed);
     }
 }
 
@@ -34,12 +34,11 @@ public sealed class AuthorizationPolicyTests
 /// Unit coverage for <see>
 ///     <cref>ClientClaimsValidator</cref>
 /// </see>
-/// in isolation, plus
-/// coverage of how <see cref="ConfiguredSemanticAuthorizationPolicy"/> consumes only
-/// the validated, accepted claims that come out of it. These are the same
-/// scenarios the MCP adversarial client exercises end-to-end; the unit tests
-/// pin the behavior at the policy layer so a regression fails fast in CI
-/// without needing the MCP server running.
+/// in isolation, plus coverage of how the fluent-model runtime adapter consumes
+/// only the validated, accepted claims that come out of it. These are the same
+/// scenarios the MCP adversarial client exercises end-to-end; the unit tests pin
+/// behavior at the policy layer so a regression fails fast in CI without needing
+/// the MCP server running.
 /// </summary>
 public sealed class ClientClaimsValidatorTests
 {
@@ -164,6 +163,36 @@ public sealed class ClientClaimsValidatorTests
 
         Assert.NotNull(predicate);
         Assert.Equal(AuthorizationPredicateKind.And, predicate!.Kind);
+    }
+
+    [Fact]
+    public void Multi_warehouse_claim_is_validated_and_compiled_as_an_or_allow_list()
+    {
+        var validated = ClientClaimsValidator.Validate(
+            new Dictionary<string, string> { ["warehouse"] = "12,13" }, Now);
+        Assert.False(validated.IsSpoofingAttempt);
+        Assert.Equal(new[] { 12, 13 }, Assert.IsType<int[]>(validated.TypedAccepted!["warehouse"]));
+
+        var policy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst, validated.Accepted);
+        var predicate = policy.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read);
+        Assert.NotNull(predicate);
+        Assert.Equal(AuthorizationPredicateKind.And, predicate!.Kind);
+        Assert.Equal(AuthorizationPredicateKind.Or, predicate.Right!.Kind);
+
+        var malformed = ClientClaimsValidator.Validate(
+            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" }, Now);
+        Assert.DoesNotContain("warehouse", malformed.Accepted.Keys);
+    }
+
+    [Fact]
+    public void Manager_relationship_write_is_declared_and_operator_relationship_write_is_denied()
+    {
+        var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
+        var warehouseOperator = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
+        Assert.True(manager.CanWriteRelationship(
+            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
+        Assert.False(warehouseOperator.CanWriteRelationship(
+            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
     }
 
     [Fact]

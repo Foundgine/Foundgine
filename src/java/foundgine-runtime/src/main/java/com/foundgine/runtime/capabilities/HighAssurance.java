@@ -1,6 +1,7 @@
 package com.foundgine.runtime.capabilities;
 
 import com.foundgine.core.semantic.security.warrants.*;
+import com.foundgine.runtime.security.warrants.*;
 import com.foundgine.runtime.*;
 
 import java.nio.file.Path;

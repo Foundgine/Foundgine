@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Microsoft.AspNetCore.Http;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.SupplyChain.Advanced.OpenIntent;
 

@@ -37,7 +37,7 @@ Everything else is convention:
 - Foreign keys are found by name (`Order.CustomerId`, `OrderLine.OrderId`, `OrderLine.ProductId`), so there is no connection class. Use an explicit connection only when two models are related more than once or the key has another name.
 - `Build()` validates the declaration at startup and lists every problem at once.
 
-`Program.cs` is the composition root: JWT bearer, the EF provider, the JWT-to-warrant bridge, the engine, then GraphQL and (opt-in with `Mcp:Enabled=true`) MCP. `Auth.cs` holds the two small pieces of sample logic: the JWT-to-warrant provider and the row-level rule.
+`Program.cs` is the composition root: JWT bearer, the EF provider, the JWT-to-warrant bridge, the engine, then GraphQL and (opt-in with `Mcp:Enabled=true`) MCP. `Domain/ShopAuthorizationModel.cs` declares roles, claims and row rules; `AddGeneratedShopAuthorization` registers them. Only the principal accessor and the warrant issuer call are host lambdas.
 
 The row-level rule is one predicate per entity: Customer rows by `Id` and Order rows by `CustomerId` must equal the caller's `customer_id` claim, and it fails closed when the claim is missing.
 
@@ -59,9 +59,9 @@ The baseline is not insecure: its resolver scoping is correct for this relations
 
 | Measure (`tools/loc.py`) | Foundgine.Shop | HotChocolate.Shop |
 |---|---:|---:|
-| Non-blank, non-comment C# lines | 185 | 113 |
+| Non-blank, non-comment C# lines | 195 | 113 |
 
-Foundgine has more sample code in this small app. Do not present this as a line-count win. The GraphQL endpoint and result assembly are shared library code, which moves ownership but is not free. Most of the difference is the JWT-to-warrant bridge and the in-memory warrant stores in `Program.cs` and `Auth.cs`, which Hot Chocolate gets from ASP.NET directly. Class declarations are written one per line on both sides, so the counts are comparable.
+Foundgine has more sample code in this small app. Do not present this as a line-count win. The GraphQL endpoint and result assembly are shared library code, which moves ownership but is not free. Most of the difference is the JWT-to-warrant wiring and the in-memory warrant stores in `Program.cs`, which Hot Chocolate gets from ASP.NET directly. Class declarations are written one per line on both sides, so the counts are comparable.
 
 Other caveats:
 

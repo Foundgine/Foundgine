@@ -12,6 +12,7 @@ using Xunit;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 using BankingModel = Foundgine.E2E.Tests.Banking.BankingSemanticModel;
 using Foundgine.E2E.Tests.Banking;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.E2E.Tests;
 

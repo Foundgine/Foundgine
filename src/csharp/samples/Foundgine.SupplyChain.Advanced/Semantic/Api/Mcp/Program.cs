@@ -20,6 +20,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using Foundgine.Runtime.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(SupplyChainSemanticModel.Build());
@@ -102,10 +103,10 @@ public sealed class SupplyChainMcpTools(
         return diff == 0;
     }
 
-    private ConfiguredSemanticAuthorizationPolicy Policy(string actor, string token) =>
+    private ISemanticAuthorizationPolicy Policy(string actor, string token) =>
         Policy(actor, token, ClaimsValidationResult.Empty);
 
-    private ConfiguredSemanticAuthorizationPolicy Policy(string actor, string token,
+    private ISemanticAuthorizationPolicy Policy(string actor, string token,
         ClaimsValidationResult validatedClaims)
     {
         var identity = Authenticate(actor, token);
