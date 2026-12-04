@@ -32,3 +32,9 @@ Foundgine is a configurable semantic and execution boundary for application capa
 4. Root README, `llms.txt` and `llms-full.md` for product framing and discovery.
 
 If sources conflict, verify the implementation and update the affected docs. Keep the product message consistent across the README, website, wiki and `llms*` files.
+
+## Security expectations
+
+- Add a regression test for every security-relevant change.
+- Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+- See the [security knowledge base](docs/security/README.md).

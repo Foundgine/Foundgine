@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Security process
+
+- Expanded `SECURITY.md` (handler, response targets, scope, good-faith research) and added `docs/security/` (response process, access, dependencies, milestones, audit readiness).
+- Added `security.txt`, `CODEOWNERS`, OpenSSF Scorecard and Java SBOM workflows, and Dependabot coverage for Maven, npm, pip and Cargo. The new workflows have not yet run on GitHub.
+
 ## 3.4.4 — December 3, 2026
 
 ### Verification

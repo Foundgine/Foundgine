@@ -23,3 +23,30 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+
+  - package-ecosystem: "maven"
+    directory: "/src/java"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  - package-ecosystem: "npm"
+    directories:
+      - "/"
+      - "/src/typescript"
+      - "/src/wasm"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  - package-ecosystem: "pip"
+    directory: "/src/python"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  - package-ecosystem: "cargo"
+    directory: "/src/wasm"
+    schedule:
+      interval: "weekly"
+      day: "monday"

@@ -8,7 +8,7 @@
     <version>3.5.0</version>
     <relativePath/>
   </parent>
-  <groupId>io.foundgine.samples</groupId>
+  <groupId>io.github.cristianbarragan.samples</groupId>
   <artifactId>spring-shop</artifactId>
   <version>1.0.0</version>
   <description>Baseline: the usual Java stack (Spring Boot, JPA, Spring for GraphQL, Spring Security JWT).</description>

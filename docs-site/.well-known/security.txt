@@ -1,0 +1,5 @@
+Contact: https://github.com/Foundgine/Foundgine/security/advisories/new
+Policy: https://github.com/Foundgine/Foundgine/blob/main/SECURITY.md
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en, es
+Canonical: https://foundgine.io/.well-known/security.txt
