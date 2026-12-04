@@ -54,7 +54,7 @@
     <hibernate.version>7.4.15.Final</hibernate.version>
     <spring-boot.version>4.0.0</spring-boot.version>
     <spring-framework.version>7.0.0</spring-framework.version>
-    <langchain4j.version>1.0.0</langchain4j.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
 
     <maven.compiler.plugin.version>3.16.0</maven.compiler.plugin.version>
     <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
