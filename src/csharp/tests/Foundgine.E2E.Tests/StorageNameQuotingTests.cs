@@ -6,6 +6,7 @@ using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 using BankingModel = Foundgine.E2E.Tests.Banking.BankingSemanticModel;
 
 namespace Foundgine.E2E.Tests;

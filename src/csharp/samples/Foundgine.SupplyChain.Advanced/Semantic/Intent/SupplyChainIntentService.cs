@@ -366,7 +366,7 @@ public sealed class SupplyChainIntentService
         _engines.GetOrAdd(caller, c =>
         {
             var services = new ServiceCollection();
-            services.AddFoundgine(Model, SupplyChainAuthorization.Create(c.TenantId, c.Role));
+            services.AddFoundgine(Model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
             services.AddSingleton<IProviderPlanCompiler>(_compiler);
             services.AddSingleton<IExecutionProvider>(_provider);
             return services.BuildServiceProvider().GetRequiredService<IFoundgine>();

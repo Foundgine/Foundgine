@@ -7,6 +7,7 @@ using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Core.Semantic.Intent;
 using Foundgine.Runtime;
 using ModelContextProtocol.Server;
+using Foundgine.Runtime.Security;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.Providers.Tools.MCP;

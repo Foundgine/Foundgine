@@ -9,14 +9,18 @@ using Npgsql;
 using Run4.McpFoundgine;
 using System.Data.Common;
 using Foundgine.Core.Semantic.Metadata;
+using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("BankingConnectionString") ??
          throw new InvalidOperationException("Missing connection string.");
-var metadata = new CoffeeBeaneryModel().Build();
+var coffeeBeaneryModel = new CoffeeBeaneryModel();
+var metadata = coffeeBeaneryModel.Build();
 var model = metadata.Discover();
-var policy = new AllowAllSemanticAuthorizationPolicy();
+// The fluent authorization declaration replaces AllowAllSemanticAuthorizationPolicy; the benchmark principal is fixed.
+var benchmarkPrincipal = CoffeeBeaneryBenchmarkAuthorization.CreatePrincipal();
+var policy = coffeeBeaneryModel.BuildAuthorization().CreatePolicy(() => benchmarkPrincipal);
 
 builder.Services.AddSingleton<IProviderPlanCompiler>(_ => new SqlCompiler(metadata));
 builder.Services.AddSingleton<IExecutionProvider>(_ => new PooledSqlExecutionProvider(cs));

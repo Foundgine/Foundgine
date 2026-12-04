@@ -1,6 +1,7 @@
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Authorization;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.Core.Semantic.Tests;
 

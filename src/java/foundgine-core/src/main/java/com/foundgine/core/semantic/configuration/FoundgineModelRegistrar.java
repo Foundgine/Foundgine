@@ -15,6 +15,11 @@ public final class FoundgineModelRegistrar {
         this.context = context;
     }
 
+    /** The configuration state this registrar writes to; used by layers above Core such as Runtime authorization. */
+    public FoundgineConfigurationContext context() {
+        return context;
+    }
+
     /** Applies a configuration class that has a no-argument constructor. */
     public FoundgineModelRegistrar configure(Class<? extends IFoundgineConfiguration> configuration) {
         Objects.requireNonNull(configuration, "configuration");

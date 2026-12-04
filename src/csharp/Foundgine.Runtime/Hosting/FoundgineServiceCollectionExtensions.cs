@@ -5,6 +5,7 @@ using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.Runtime;
 
@@ -83,7 +84,11 @@ public static class FoundgineServiceCollectionExtensions
                 options.AuthorizationContext);
         }
 
-        if (options.AuthorizationPolicy is null)
+        // AddFoundgineAuthorization registers a policy that needs the built provider, so it is resolved lazily below.
+        var declared = options.AuthorizationPolicy is null &&
+                       services.Any(d => d.ServiceType == typeof(Foundgine.Runtime.Authorization.FoundgineAuthorizationRegistrationMarker));
+
+        if (options.AuthorizationPolicy is null && !declared)
             throw new InvalidOperationException(
                 "Foundgine requires an ISemanticAuthorizationPolicy or configured authorization.");
 
@@ -91,8 +96,10 @@ public static class FoundgineServiceCollectionExtensions
         services.AddSingleton(contract);
         // Provider integrations such as EF Core consume these same semantic services.
         // Register them centrally so hosts do not need to compose duplicate instances.
-        services.Replace(ServiceDescriptor.Singleton<ISemanticAuthorizationPolicy>(options.AuthorizationPolicy));
+        if (!declared)
+            services.Replace(ServiceDescriptor.Singleton<ISemanticAuthorizationPolicy>(options.AuthorizationPolicy!));
         services.TryAddSingleton<SemanticAuthorizer>();
+        services.TryAddSingleton<ISemanticAuthorizer>(sp => sp.GetRequiredService<SemanticAuthorizer>());
         services.TryAddSingleton<Foundgine.Core.Semantic.Planning.Planner>();
         services.AddSingleton<ISemanticContractProvider>(new SemanticContractProvider(contract));
         services.AddSingleton<FoundgineEngine>(serviceProvider =>
@@ -103,6 +110,7 @@ public static class FoundgineServiceCollectionExtensions
             options.WarrantReplayStore ??= serviceProvider.GetService<ISecurityWarrantReplayStore>();
             options.WarrantRevocationStore ??= serviceProvider.GetService<ISecurityWarrantRevocationStore>();
             options.WarrantDelegationTrustResolver ??= serviceProvider.GetService<ISecurityWarrantDelegationTrustResolver>();
+            options.AuthorizationPolicy ??= serviceProvider.GetRequiredService<ISemanticAuthorizationPolicy>();
             return new FoundgineEngine(
                 serviceProvider.GetRequiredService<FoundgineOptions>(),
                 serviceProvider.GetRequiredService<SemanticContractSnapshot>(),
@@ -124,11 +132,12 @@ public static class FoundgineServiceCollectionExtensions
                 options.WarrantReplayStore ??= serviceProvider.GetService<ISecurityWarrantReplayStore>();
                 options.WarrantRevocationStore ??= serviceProvider.GetService<ISecurityWarrantRevocationStore>();
                 options.WarrantDelegationTrustResolver ??= serviceProvider.GetService<ISecurityWarrantDelegationTrustResolver>();
+                options.AuthorizationPolicy ??= serviceProvider.GetRequiredService<ISemanticAuthorizationPolicy>();
                 var mutationProvider = options.MutationProvider ??
                     options.MutationProviderFactory!(serviceProvider);
                 return new FoundgineMutationEngine(
                     options.MutationSchema,
-                    options.AuthorizationPolicy,
+                    options.AuthorizationPolicy!,
                     mutationProvider,
                     options.Model,
                     options.WarrantKeyResolver,

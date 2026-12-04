@@ -1,66 +1,60 @@
 package com.foundgine.samples.supplychain.advanced.jpa;
 
-import com.foundgine.core.abstractions.AuthorizationOperation;
-import com.foundgine.core.abstractions.AuthorizationPredicate;
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.execution.ExecutionContext;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationConfiguration;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.samples.supplychain.advanced.authorization.Authorization;
+import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-/**
- * Read policy for the advanced JPA path (Warehouse, InventoryLot and Product). Writes go through
- * {@code application/AdvancedCrud}, which adds the write and tenant rules on top of this read policy.
- *
- * <ul>
- *   <li>Every role may read {@code Product}; a {@code CUSTOMER} may read neither Warehouse nor InventoryLot, every
- *       other role may read all three.
- *   <li>{@code Warehouse} rows carry the predicate {@code resource.tenantId == context.tenantId}, ANDed onto the
- *       query by the ORM provider. {@code InventoryLot} has no tenant column, so lots are reachable only through
- *       their (tenant-filtered) warehouse and are never read as a root.
- *   <li>The Warehouse -> InventoryLot relationship is readable; writes are denied (this path is read-only).
- * </ul>
- */
+/** Runtime adapter for the advanced sample's canonical fluent authorization declaration on the JPA path. */
 public final class AdvancedJpaPolicy {
-    static final String TENANT_CONTEXT_KEY = "context.tenantId";
+    private static final String TENANT_CLAIM = "tenant_id";
+    private static final FoundgineAuthorizationModel AUTHORIZATION =
+            FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
 
     private AdvancedJpaPolicy() {}
 
-    /** Metadata-addressed form: the {@code FoundgineOrm} authorization binding resolves entities by name. */
-    public static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, Authorization.Context caller) {
-        var warehouse = entityId(metadata, "Warehouse");
-        var lot = entityId(metadata, "InventoryLot");
-        var product = entityId(metadata, "Product");
-        var config = new SemanticAuthorizationConfiguration()
-                .addEntityRule((ctx, entity, op) -> op == AuthorizationOperation.READ
-                        && (entity.equals(product)
-                                || ((entity.equals(warehouse) || entity.equals(lot))
-                                        && caller.role() != Authorization.Role.CUSTOMER)))
-                .addFieldRule((ctx, entity, field, op) -> op == AuthorizationOperation.READ)
-                .addRelationshipRule((ctx, entity, relationship, op) -> op == AuthorizationOperation.READ)
-                .addPredicateRule((ctx, entity, op) ->
-                        op == AuthorizationOperation.READ && entity.equals(warehouse) ? tenantPredicate() : null);
-        return new ConfiguredSemanticAuthorizationPolicy(
-                config, new SemanticAuthorizationContext(caller.tenantId(), caller.role().name(), Map.of()));
+    /**
+     * Compiles the same fluent declaration used by semantic intent and mutation execution. The JPA
+     * demonstration is read-only, so the host context's read-only flag is preserved as deny-only narrowing.
+     */
+    public static ISemanticAuthorizationPolicy create(
+            MetadataRegistry metadata, Authorization.Context caller) {
+        Objects.requireNonNull(metadata, "metadata");
+        Objects.requireNonNull(caller, "caller");
+        requireEntity(metadata, "Warehouse");
+        requireEntity(metadata, "InventoryLot");
+        requireEntity(metadata, "Product");
+        return SupplyChainAuthorization.createReadOnly(caller, Map.of());
     }
 
-    private static com.foundgine.core.abstractions.EntityId entityId(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, String name) {
-        for (var e : metadata.entities()) if (e.name().equals(name)) return e.entityId();
-        throw new IllegalStateException("Entity '" + name + "' is not in the metadata.");
+    /** Read-only policy for the canonical semantic intent pipeline, compiled from the same fluent model. */
+    public static ISemanticAuthorizationPolicy createReadPolicy(
+            String tenantId, SupplyChainAuthorization.Role role) {
+        return SupplyChainAuthorization.createReadPolicy(tenantId, role);
     }
 
-    /** The values the tenant predicate reads at execution time; a missing value fails closed. */
+    /** Actor claims are projected only from the trusted host-created caller context. */
     public static ExecutionContext executionContext(Authorization.Context caller) {
-        return new ExecutionContext(Map.of(TENANT_CONTEXT_KEY, caller.tenantId()));
+        Objects.requireNonNull(caller, "caller");
+        return AUTHORIZATION.createExecutionContext(identity(caller));
     }
 
-    private static AuthorizationPredicate tenantPredicate() {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), "tenantId"),
-                AuthorizationPredicate.member(AuthorizationPredicate.contextParameter("context"), "tenantId"));
+    private static AuthorizationIdentity identity(Authorization.Context caller) {
+        return new AuthorizationIdentity(
+                true, Set.of(caller.role().name()), Map.of(TENANT_CLAIM, caller.tenantId()));
+    }
+
+    private static void requireEntity(MetadataRegistry metadata, String name) {
+        for (var entity : metadata.entities()) if (entity.name().equals(name)) return;
+        throw new IllegalStateException("Entity '" + name + "' is not in the JPA metadata.");
     }
 }

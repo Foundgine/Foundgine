@@ -3,6 +3,8 @@ using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.Capabilities;
 using Foundgine.Core.Semantic.Security;
 using Xunit;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Capabilities;
 
 namespace Foundgine.Core.Semantic.Tests.Security;
 

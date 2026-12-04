@@ -606,7 +606,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
             <article class="fx-suite">
               <h4>Merge gates <span class="fx-status ok">Runs in CI</span></h4>
               <p>Every suite above is a separate CI job. A gate job fails the build if any of its jobs fails, and publishing waits for it.</p>
-              <p class="fx-suite-meta">.NET: eight jobs feed <code>security-penetration-gate</code>, including the full sweep and a live MCP fuzz. Java: six feed <code>java-security-penetration-gate</code>, including live MCP fuzzing and the PostgreSQL and Redis sweep. <a href="https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/csharp-build.yml">.NET</a> <a href="https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/java-build.yml">Java</a></p>
+              <p class="fx-suite-meta">.NET: the penetration, test and live MCP fuzz jobs feed <code>security-penetration-gate</code>. Java: the penetration, test and live MCP fuzz jobs feed <code>java-security-penetration-gate</code>. <a href="https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/csharp-build.yml">.NET</a> <a href="https://github.com/Foundgine/Foundgine/blob/main/.github/workflows/java-build.yml">Java</a></p>
             </article>
             <article class="fx-suite">
               <h4>Live MCP fuzzing <span class="fx-status ok">Runs in CI</span></h4>

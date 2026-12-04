@@ -7,7 +7,7 @@ import com.foundgine.core.execution.ExecutionContext;
 import com.foundgine.core.execution.ExecutionContextKeys;
 import com.foundgine.core.execution.mutation.*;
 import com.foundgine.core.semantic.SemanticModelBuilder;
-import com.foundgine.core.semantic.authorization.AllowAllSemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.runtime.FoundgineMutationEngine;
 import com.foundgine.runtime.MutationAuditPersistenceException;
 import com.foundgine.runtime.MutationCommittedUnrecordedException;

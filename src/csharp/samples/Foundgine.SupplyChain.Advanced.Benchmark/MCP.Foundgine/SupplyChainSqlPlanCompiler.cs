@@ -1,7 +1,4 @@
-using Foundgine.Core.Abstractions;
 using Foundgine.Core.Execution;
-using Foundgine.Core.Semantic.Metadata;
-using Foundgine.Generated;
 using Foundgine.Providers.Storage.Sql;
 
 namespace Foundgine.SupplyChain.Advanced.OpenIntent;
@@ -17,7 +14,7 @@ public sealed class SupplyChainSqlPlanCompiler : IProviderPlanCompiler
 
     public SupplyChainSqlPlanCompiler()
     {
-        _compiler = new SqlCompiler(GeneratedMetadata.Build());
+        _compiler = new SqlCompiler(OpenIntentSemanticModel.Metadata);
     }
 
     public ProviderPlan Compile(ExecutionIR ir) => _compiler.Compile(ir);

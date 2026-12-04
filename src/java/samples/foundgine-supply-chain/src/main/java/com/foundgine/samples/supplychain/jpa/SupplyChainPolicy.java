@@ -1,101 +1,120 @@
 package com.foundgine.samples.supplychain.jpa;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.abstractions.AuthorizationOperation;
 import com.foundgine.core.abstractions.AuthorizationPredicate;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationConfiguration;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationContext;
+import com.foundgine.core.execution.ExecutionContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.samples.supplychain.Authorization;
+import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-/**
- * The starter's real authorization policy, built from the caller's {@link Authorization.Context}.
- *
- * <ul>
- *   <li><b>Entity access:</b> a {@code CUSTOMER} may read only {@code Product}; every other role may read the
- *       three mapped entities.
- *   <li><b>Field access:</b> {@code Supplier.riskScore} needs {@link Authorization#canReadSupplierRisk}.
- *       Unauthorized fields are dropped from the plan rather than failing the request.
- *   <li><b>Row-level tenant isolation:</b> reads of {@code Supplier} and {@code Warehouse} carry the predicate
- *       {@code resource.tenantId == context.tenantId}, which the ORM provider ANDs onto the query. A caller
- *       filter on another tenant therefore returns no rows instead of that tenant's data.
- *   <li><b>Writes:</b> warehouse-name updates are allowed only to non-read-only operators/managers and remain tenant-scoped;
- *       product and supplier writes are denied. Relationships are not mapped.
- * </ul>
- *
- * <p>The tenant value is supplied at execution time through {@link #executionContext}; a missing value fails
- * closed. Warehouse-level scoping ({@code allowedWarehouses}) is not enforced here.
- */
+/** Runtime adapter for the starter's canonical fluent authorization declaration. */
 public final class SupplyChainPolicy {
-    /** Resource member (JPA attribute) and context path used by the tenant predicate. */
-    static final String TENANT_ATTRIBUTE = "tenantId";
-    static final String TENANT_CONTEXT_KEY = "context.tenantId";
+    private static final String TENANT_CLAIM = "tenant_id";
+    private static final FoundgineAuthorizationModel FLUENT_MODEL =
+            FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
 
     private SupplyChainPolicy() {}
 
-    /** Metadata-addressed policy used by {@link SupplyChainOrm} (the {@code FoundgineOrm} authorization binding). */
-    public static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, Authorization.Context caller) {
-        var supplier = find(metadata, "Supplier");
-        var riskScore = supplier.effectiveFields().stream().filter(f -> f.name().equalsIgnoreCase("riskScore"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Supplier.riskScore is not in the metadata.")).id();
-        var warehouse = find(metadata, "Warehouse");
-        var warehouseName = warehouse.effectiveFields().stream()
-                .filter(f -> f.name().equalsIgnoreCase("name"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Warehouse.name is not in the metadata.")).id();
-        return create(supplier.entityId(), warehouse.entityId(),
-                find(metadata, "Product").entityId(), riskScore, warehouseName, caller);
+    /**
+     * Compiles the model declaration and binds it to the trusted caller. The caller's warehouse set
+     * is an additional allow-list: an empty set denies warehouse rows; tenant predicates remain those
+     * declared in the fluent model. Read-only mode is a deny-only host restriction.
+     */
+    public static ISemanticAuthorizationPolicy create(MetadataRegistry metadata, Authorization.Context caller) {
+        Objects.requireNonNull(metadata, "metadata");
+        Objects.requireNonNull(caller, "caller");
+        requireEntity(metadata, "Supplier");
+        requireEntity(metadata, "Warehouse");
+        requireEntity(metadata, "Product");
+        ISemanticAuthorizationPolicy declared = FLUENT_MODEL.createPolicy(() -> identity(caller));
+        return new CallerRestrictions(declared, caller.allowedWarehouses(), caller.readOnly());
     }
 
-    private static com.foundgine.core.semantic.metadata.EntityMetadata find(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, String name) {
-        for (var e : metadata.entities()) if (e.name().equals(name)) return e;
-        throw new IllegalStateException("Entity '" + name + "' is not in the metadata.");
+    /** Actor claim values are projected from the trusted, server-created caller context only. */
+    public static ExecutionContext executionContext(Authorization.Context caller) {
+        Objects.requireNonNull(caller, "caller");
+        return FLUENT_MODEL.createExecutionContext(identity(caller));
     }
 
-    private static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.abstractions.EntityId supplier, com.foundgine.core.abstractions.EntityId warehouse,
-            com.foundgine.core.abstractions.EntityId product, com.foundgine.core.abstractions.FieldId riskScore,
-            com.foundgine.core.abstractions.FieldId warehouseName, Authorization.Context caller) {
-        var config = new SemanticAuthorizationConfiguration()
-                .addEntityRule((ctx, entity, op) -> {
-                    if (op == AuthorizationOperation.READ) {
-                        if (entity.equals(product)) return true;
-                        return (entity.equals(supplier) || entity.equals(warehouse))
-                                && caller.role() != Authorization.Role.CUSTOMER;
-                    }
-                    // The benchmark exposes one real write: an authorized operator/manager may
-                    // update a warehouse belonging to their tenant. Product and supplier remain read-only.
-                    return op == AuthorizationOperation.WRITE && entity.equals(warehouse)
-                            && Authorization.canWrite(caller);
-                })
-                .addFieldRule((ctx, entity, field, op) -> {
-                    if (op == AuthorizationOperation.READ)
-                        return !field.equals(riskScore) || Authorization.canReadSupplierRisk(caller);
-                    // Only the warehouse name is mutable through the benchmark GraphQL operation.
-                    return op == AuthorizationOperation.WRITE && entity.equals(warehouse)
-                            && field.equals(warehouseName) && Authorization.canWrite(caller);
-                })
-                .addRelationshipRule((ctx, entity, relationship, op) -> false)
-                .addPredicateRule((ctx, entity, op) ->
-                        (entity.equals(supplier) && op == AuthorizationOperation.READ)
-                                || (entity.equals(warehouse) && (op == AuthorizationOperation.READ
-                                || op == AuthorizationOperation.WRITE))
-                                ? tenantPredicate()
-                                : null);
-        return new ConfiguredSemanticAuthorizationPolicy(
-                config, new SemanticAuthorizationContext(caller.tenantId(), caller.role().name(), Map.of()));
+    private static AuthorizationIdentity identity(Authorization.Context caller) {
+        return new AuthorizationIdentity(true, Set.of(caller.role().name()), Map.of(TENANT_CLAIM, caller.tenantId()));
     }
 
-    /** The values the tenant predicate reads at execution time. */
-    public static com.foundgine.core.execution.ExecutionContext executionContext(Authorization.Context caller) {
-        return new com.foundgine.core.execution.ExecutionContext(Map.of(TENANT_CONTEXT_KEY, caller.tenantId()));
+    private static void requireEntity(MetadataRegistry metadata, String name) {
+        for (var entity : metadata.entities()) if (entity.name().equals(name)) return;
+        throw new IllegalStateException("Entity '" + name + "' is not in the starter metadata.");
     }
 
-    private static AuthorizationPredicate tenantPredicate() {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), TENANT_ATTRIBUTE),
-                AuthorizationPredicate.member(AuthorizationPredicate.contextParameter("context"), "tenantId"));
+    private static final class CallerRestrictions implements ISemanticAuthorizationPolicy {
+        private final ISemanticAuthorizationPolicy inner;
+        private final Set<Integer> warehouses;
+        private final boolean readOnly;
+
+        private CallerRestrictions(ISemanticAuthorizationPolicy inner, Set<Integer> warehouses, boolean readOnly) {
+            this.inner = inner;
+            this.warehouses = Set.copyOf(warehouses);
+            this.readOnly = readOnly;
+        }
+
+        @Override public boolean canAccessEntity(com.foundgine.core.abstractions.EntityId id) {
+            return inner.canAccessEntity(id);
+        }
+        @Override public boolean canAccessField(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.FieldId field) {
+            return inner.canAccessField(entity, field);
+        }
+        @Override public boolean canAccessRelationship(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.RelationshipId relationship) {
+            return inner.canAccessRelationship(entity, relationship);
+        }
+        @Override public boolean canWriteEntity(com.foundgine.core.abstractions.EntityId id) {
+            return !readOnly && inner.canWriteEntity(id);
+        }
+        @Override public boolean canWriteField(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.FieldId field) {
+            return !readOnly && inner.canWriteField(entity, field);
+        }
+        @Override public boolean canWriteRelationship(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.RelationshipId relationship) {
+            return !readOnly && inner.canWriteRelationship(entity, relationship);
+        }
+
+        @Override
+        public AuthorizationPredicate getPredicate(
+                com.foundgine.core.abstractions.EntityId id, AuthorizationOperation operation) {
+            AuthorizationOperation scopedOperation = operation == AuthorizationOperation.WRITE
+                    ? AuthorizationOperation.READ : operation;
+            AuthorizationPredicate base = inner.getPredicate(id, scopedOperation);
+            if ((operation != AuthorizationOperation.READ && operation != AuthorizationOperation.WRITE) ||
+                    !id.equals(com.foundgine.core.abstractions.EntityId.create("Warehouse"))) return base;
+            if (warehouses.isEmpty()) {
+                AuthorizationPredicate deny = AuthorizationPredicate.constant("false");
+                return base == null ? deny : AuthorizationPredicate.and(base, deny);
+            }
+            AuthorizationPredicate scope = null;
+            for (Integer warehouse : warehouses) {
+                AuthorizationPredicate equals = AuthorizationPredicate.equal(
+                        AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), "Id"),
+                        AuthorizationPredicate.constant(warehouse.toString()));
+                scope = scope == null ? equals : AuthorizationPredicate.or(scope, equals);
+            }
+            return base == null ? scope : AuthorizationPredicate.and(base, scope);
+        }
+
+        @Override public com.foundgine.core.abstractions.AuthorizationDecision getEntityAccess(
+                com.foundgine.core.abstractions.EntityId id, AuthorizationOperation operation,
+                com.foundgine.core.abstractions.AuthorizationOperationName name) {
+            if (operation == AuthorizationOperation.WRITE && readOnly)
+                return com.foundgine.core.abstractions.AuthorizationDecision.DENIED;
+            return inner.getEntityAccess(id, operation, name);
+        }
     }
 }

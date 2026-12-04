@@ -15,7 +15,7 @@ import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineMode
  * relationship is declared once in the model's connections and Foundgine, not a JPA association, joins it.
  * Entity maps and direct-access models are generated from {@code @FoundgineOrmEntity}.
  *
- * <p>UNVERIFIED: not compiled or run where it was written.
+ * <p>Authorization is compiled from the model fluent declaration by {@link AdvancedJpaPolicy}.
  */
 public final class AdvancedJpaOrm {
     static final FoundgineOrm.Authorization<Authorization.Context> AUTHORIZATION =

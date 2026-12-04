@@ -3,6 +3,7 @@ using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.IR;
 using Foundgine.Core.Semantic.IR.Graph;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.Core.Semantic.Tests;
 

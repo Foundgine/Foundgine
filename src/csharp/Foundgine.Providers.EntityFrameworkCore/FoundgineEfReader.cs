@@ -22,7 +22,7 @@ public sealed record FoundgineReadResult(IReadOnlyList<ExecutionRow> Rows, strin
 /// EF execution (no tracking). One method for the common case, the full pipeline underneath for anything else.
 /// </summary>
 public sealed class FoundgineEfReader(
-    FoundgineDbContext db, PlanningSemantic.Planner planner, SemanticAuthorizer authorizer,
+    FoundgineDbContext db, PlanningSemantic.Planner planner, ISemanticAuthorizer authorizer,
     SemanticContractSnapshot contract, EfCorePlanCompiler compiler)
 {
     public async Task<FoundgineReadResult> ReadAsync(SemanticOperation operation, CancellationToken ct = default,

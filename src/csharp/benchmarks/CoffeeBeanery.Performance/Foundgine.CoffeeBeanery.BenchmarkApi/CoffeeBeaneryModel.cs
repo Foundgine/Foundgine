@@ -1,4 +1,5 @@
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.CoffeeBeanery.BenchmarkApi;
 
@@ -42,9 +43,9 @@ public sealed class Transaction
 }
 
 /// <summary>
-/// The whole Foundgine declaration for CoffeeBeanery, replacing the hand-built MetadataRegistry (numeric column ids,
-/// manual relationship keys). Three statements, everything else by convention: the keys are the mapped Id members and
-/// the foreign keys are found by name (Customer to CustomerId, Contract to CustomerBankingRelationshipId, and so on).
+/// The Foundgine declaration for CoffeeBeanery, replacing the hand-built MetadataRegistry (numeric column ids,
+/// manual relationship keys). Structural mapping stays convention-based: the keys are mapped Id members and foreign
+/// keys are found by name. The benchmark authorization contract is declared alongside the semantic relationships.
 /// </summary>
 public sealed class CoffeeBeaneryModel : FoundgineModel
 {
@@ -54,6 +55,30 @@ public sealed class CoffeeBeaneryModel : FoundgineModel
         model.Semantic<Customer>(s => s.HasRelationship(x => x.CustomerBankingRelationship).To<CustomerBankingRelationship>());
         model.Semantic<CustomerBankingRelationship>(s => s.HasRelationship(x => x.Contract).To<Contract>());
         model.Semantic<Contract>(s => s.HasRelationship(x => x.Transaction).To<Transaction>());
+
+        // This is a performance harness, not a tenant/role comparison. Keep the historical semantic
+        // allow-all behavior explicit in the new fluent authorization model so the Foundgine arm still
+        // measures resolution, authorization evaluation and planning without adding a domain policy
+        // that the Hot Chocolate arm does not have. The HTTP layer independently validates Keycloak
+        // tokens when enabled; this synthetic benchmark role is never derived from request input.
+        model.Authorization<CoffeeBeaneryBenchmarkActor>(auth =>
+        {
+            auth.Role(CoffeeBeaneryBenchmarkAuthorization.Role)
+                .Read<Customer>()
+                .Create<Customer>().Update<Customer>().Delete<Customer>()
+                .RelationshipRead<Customer>("CustomerBankingRelationship")
+                .RelationshipWrite<Customer>("CustomerBankingRelationship")
+                .Read<CustomerBankingRelationship>()
+                .Create<CustomerBankingRelationship>().Update<CustomerBankingRelationship>().Delete<CustomerBankingRelationship>()
+                .RelationshipRead<CustomerBankingRelationship>("Contract")
+                .RelationshipWrite<CustomerBankingRelationship>("Contract")
+                .Read<Contract>()
+                .Create<Contract>().Update<Contract>().Delete<Contract>()
+                .RelationshipRead<Contract>("Transaction")
+                .RelationshipWrite<Contract>("Transaction")
+                .Read<Transaction>()
+                .Create<Transaction>().Update<Transaction>().Delete<Transaction>();
+        });
 
         // Physical tables: the EF migration puts them in the Banking and Lending schemas.
         model.Persistence<Customer>(p => p.ToTable("Customer", "Banking"));
@@ -68,3 +93,7 @@ public sealed class CoffeeBeaneryModel : FoundgineModel
         model.Configure<FoundgineIdentityEntityMap<Transaction>>();
     }
 }
+
+
+/// <summary>Marker actor for the intentionally unrestricted CoffeeBeanery performance workload.</summary>
+public sealed record CoffeeBeaneryBenchmarkActor;

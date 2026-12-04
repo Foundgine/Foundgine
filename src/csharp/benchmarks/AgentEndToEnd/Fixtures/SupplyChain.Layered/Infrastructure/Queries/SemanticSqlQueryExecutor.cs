@@ -9,6 +9,7 @@ using Foundgine.Core.Semantic.IR;
 using Foundgine.Providers.Storage.Sql;
 using Npgsql;
 using Foundgine.Providers.Storage.Sql.Query;
+using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.SupplyChain.Infrastructure.Queries;

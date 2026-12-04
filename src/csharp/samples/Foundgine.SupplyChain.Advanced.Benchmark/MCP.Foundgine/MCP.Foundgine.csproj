@@ -15,22 +15,5 @@
     <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers.Orm/Foundgine.Providers.Orm.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers.EntityFrameworkCore/Foundgine.Providers.EntityFrameworkCore.csproj" />
-    <!-- Emits Foundgine.Generated.Orm.GeneratedOrmMaps: typed ORM maps for every [FoundgineEntity] type. -->
-    <ProjectReference
-      Include="../../../Foundgine.Providers.Orm.Generator/Foundgine.Providers.Orm.Generator.csproj"
-      OutputItemType="Analyzer"
-      ReferenceOutputAssembly="false"
-      PrivateAssets="all"
-      SkipGetTargetFrameworkProperties="true"
-      UndefineProperties="TargetFramework"
-    />
-    <ProjectReference
-      Include="../../../Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"
-      OutputItemType="Analyzer"
-      ReferenceOutputAssembly="false"
-      PrivateAssets="all"
-      SkipGetTargetFrameworkProperties="true"
-      UndefineProperties="TargetFramework"
-    />
   </ItemGroup>
 </Project>

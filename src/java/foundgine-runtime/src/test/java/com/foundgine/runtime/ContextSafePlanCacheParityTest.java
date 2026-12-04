@@ -7,7 +7,7 @@ import com.foundgine.core.execution.*;
 import com.foundgine.core.execution.security.IProviderSecurityConformanceEvaluator;
 import com.foundgine.core.execution.security.ProviderSecurityConformanceResult;
 import com.foundgine.core.semantic.*;
-import com.foundgine.core.semantic.authorization.AllowAllSemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationException;
 import com.foundgine.core.semantic.security.SecurityInvariantRegistry;

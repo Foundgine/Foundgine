@@ -5,14 +5,14 @@ import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.execution.ExecutionIRCompiler;
 import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.semantic.SemanticContractSnapshot;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.ir.SemanticQuery;
 import com.foundgine.core.semantic.metadata.EntityMetadata;
 import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.core.semantic.metadata.SemanticModelDiscovery;
 import com.foundgine.core.semantic.planning.Planner;
 import com.foundgine.samples.supplychain.Authorization;
-import com.foundgine.samples.supplychain.generated.GeneratedFoundgineMetadata;
+import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
 import com.foundgine.providers.storage.orm.OrmPlanCompiler;
 import com.foundgine.providers.storage.orm.OrmRegistry;
 
@@ -23,16 +23,14 @@ import java.util.Map;
 import java.util.stream.StreamSupport;
 
 /**
- * The persistence-neutral half of the read path: generated metadata -> ORM registry -> frozen contract, and
+ * The persistence-neutral half of the read path: fluent model metadata -> ORM registry -> frozen contract, and
  * semantic read -> authorization (with provenance) -> plan -> ExecutionIR -> provider plan. It has no JPA
  * dependency, so it can be exercised against any {@code IOrmQuerySource}. It is the hand-written baseline; the JPA
  * path is {@link SupplyChainOrm}, wrapped by {@link SupplyChainJpa}.
  *
- * <p>The contract is scoped to the mapped entities: the generated metadata for the full domain cannot be turned
- * into a semantic contract because {@code ProductComponent} has a composite key and no {@code id} field, and
- * the ORM provider can only execute mapped entities anyway.
+ * <p>The contract is scoped to the entities the ORM provider can execute (those in {@link #ENTITY_TYPES}).
  *
- * <p>Generated semantic field names are PascalCase ({@code RiskScore}); JPA attributes are camelCase
+ * <p>Semantic field names are PascalCase ({@code RiskScore}, from {@code FieldNaming.PASCAL_CASE} in the fluent model); JPA attributes are camelCase
  * ({@code riskScore}). The registry is given that mapping explicitly, and callers may use either casing.
  */
 public final class SupplyChainSemantics {
@@ -44,7 +42,7 @@ public final class SupplyChainSemantics {
 
     private final String provider;
     /** Only the mapped entities (and relationships between them); see the class comment for why. */
-    private final MetadataRegistry metadata = scoped(GeneratedFoundgineMetadata.build());
+    private final MetadataRegistry metadata = scoped(new SupplyChainFoundgineModel().build());
     private final OrmRegistry registry;
     private final SemanticContractSnapshot contract;
     private final Planner planner = new Planner();

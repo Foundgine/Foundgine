@@ -13,8 +13,51 @@ public final class FoundgineConfigurationContext {
     final List<EntityMapDefinition> maps = new ArrayList<>();
     final List<ConnectionDefinition> connections = new ArrayList<>();
     final List<ModelConnectionDefinition> modelConnections = new ArrayList<>();
+    private final Map<Class<?>, Object> features = new LinkedHashMap<>();
+    private final List<Runnable> extensionValidators = new ArrayList<>();
 
     FoundgineConfigurationContext() {}
+
+    /** A relationship declared on a semantic model: its explicit name (or null) and its navigation member name. */
+    public record RelationshipDeclaration(String name, String navigation) {}
+
+    /**
+     * Extension slot for layers above Core (for example Runtime authorization). Core never interprets the
+     * contents.
+     */
+    public <T> T feature(Class<T> type) {
+        return type.cast(features.get(java.util.Objects.requireNonNull(type, "type")));
+    }
+
+    public <T> void setFeature(Class<T> type, T value) {
+        features.put(java.util.Objects.requireNonNull(type, "type"), java.util.Objects.requireNonNull(value, "value"));
+    }
+
+    /** Registers a check that {@link FoundgineModel#build()} runs after the configuration has been collected. */
+    public void addValidator(Runnable validator) {
+        extensionValidators.add(java.util.Objects.requireNonNull(validator, "validator"));
+    }
+
+    void validateExtensions() {
+        for (Runnable validator : extensionValidators) validator.run();
+    }
+
+    /** Entity name per configured semantic model type, including models that only appear in an entity map. */
+    public Map<Class<?>, String> semanticEntityNames() {
+        Map<Class<?>, String> names = new LinkedHashMap<>();
+        models.forEach((type, model) -> names.put(type, model.entityName != null ? model.entityName : type.getSimpleName()));
+        maps.forEach(map -> names.putIfAbsent(map.modelType, map.modelType.getSimpleName()));
+        return names;
+    }
+
+    /** The relationships declared on a configured semantic model, or null when the model is not configured. */
+    public List<RelationshipDeclaration> relationships(Class<?> modelType) {
+        ModelDefinition model = models.get(modelType);
+        if (model == null) return null;
+        List<RelationshipDeclaration> result = new ArrayList<>();
+        for (RelationshipDefinition r : model.relationships) result.add(new RelationshipDeclaration(r.name, r.navigation.name()));
+        return result;
+    }
 
     ModelDefinition addModel(Class<?> modelType) {
         if (models.containsKey(modelType))

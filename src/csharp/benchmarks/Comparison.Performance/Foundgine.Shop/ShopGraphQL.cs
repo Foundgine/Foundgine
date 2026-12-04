@@ -1,23 +1,21 @@
 using Foundgine.Extensions.GraphQL.HotChocolate;
 using Foundgine.Extensions.GraphQL.Http;
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.Shop;
 
 /// <summary>Shop's GraphQL rules; the HTTP endpoint itself lives in Foundgine.Extensions.GraphQL.</summary>
 public static class ShopGraphQL
 {
-    public static void Configure(GraphQLHttpEndpointOptions o)
+    public static void Configure(GraphQLHttpEndpointOptions o, FoundgineAuthorizationModel authorization)
     {
-        // Customers hold OrderLine.read so their own orders can include lines, but only Customer and Order have
-        // row-level predicates, so a customer must not START a query at the OrderLine root.
-        o.QueryRootRoles["customer"] = ["manager", "customer"];
-        o.QueryRootRoles["order"] = ["manager", "customer"];
-        o.QueryRootRoles["product"] = ["manager", "customer"];
-        o.QueryRootRoles["orderLine"] = ["manager"];
-
-        // customer_id is a validated token claim, never a GraphQL argument.
-        o.Authorize = ctx => ctx.User.IsInRole("customer") && !int.TryParse(ctx.User.FindFirst("customer_id")?.Value, out _)
-            ? new GraphQLAdapterError("FORBIDDEN", "A customer_id claim is required for customer operations.", Category: "FORBIDDEN")
+        o.QueryRootRoles["customer"] = authorization.RootRoles("Customer").ToArray();
+        o.QueryRootRoles["order"] = authorization.RootRoles("Order").ToArray();
+        o.QueryRootRoles["product"] = authorization.RootRoles("Product").ToArray();
+        o.QueryRootRoles["orderLine"] = authorization.RootRoles("OrderLine").ToArray();
+        o.Authorize = ctx => authorization.MissingClaimError(ctx.User) is { } error
+            ? new GraphQLAdapterError("FORBIDDEN", error, Category: "FORBIDDEN")
             : null;
     }
 }

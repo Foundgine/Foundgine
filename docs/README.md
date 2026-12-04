@@ -23,6 +23,7 @@ This is a suggested reading path. Start at [Getting started](GETTING-STARTED.md)
 12. [Security](SECURITY.md) — the untrusted-input boundary and fail-closed rules.
 13. [Runtime](RUNTIME.md) — how a request actually moves through resolution, planning, and execution.
 14. [.NET AOT](AOT.md) — the .NET source-generator path; the [AOT overview](wiki/aot.md) compares .NET and Java.
+    - Authorization generation contract: [shared authorization IR](architecture/aot/authorization-generation-contract.md) and [version 1 schema](architecture/aot/authorization-ir.schema.json).
 15. [Public API](PUBLIC-API.md) — the shape of the day-to-day application surface.
 16. [AI agents](AI-AGENT.md) — exposing capabilities to agents and MCP without granting database authority.
 17. [PostgreSQL E2E](POSTGRES-E2E.md) — the real database integration path.

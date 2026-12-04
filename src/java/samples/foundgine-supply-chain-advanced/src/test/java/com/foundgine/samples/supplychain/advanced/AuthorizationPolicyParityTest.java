@@ -1,5 +1,6 @@
 package com.foundgine.samples.supplychain.advanced;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.AuthorizationOperation;
@@ -65,8 +66,7 @@ class AuthorizationPolicyParityTest {
                 operator.getEntityAccess(
                                 com.foundgine.samples.supplychain.advanced.semantics
                                         .SupplyChainSemanticModel.INVENTORY_LOT,
-                                AuthorizationOperation.WRITE,
-                                new AuthorizationOperationName("update"))
+                                AuthorizationOperation.WRITE)
                         .isAllowed());
     }
 
@@ -208,6 +208,73 @@ class AuthorizationPolicyParityTest {
                         AuthorizationOperation.READ);
         assertNotNull(predicate);
         assertEquals(AuthorizationPredicateKind.EQUAL, predicate.kind());
+    }
+
+    @Test
+    void commandEntityGrantsAreDeclaredSeparatelyFromPersistedDomainEntities() {
+        var customer = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.CUSTOMER);
+        var manager = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.SUPPLY_CHAIN_MANAGER);
+        var operator = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.WAREHOUSE_OPERATOR);
+        var placeOrder = com.foundgine.core.abstractions.EntityId.create("PlaceOrderCommand");
+        var cancelOrder = com.foundgine.core.abstractions.EntityId.create("CancelOrderCommand");
+        assertTrue(customer.canWriteEntity(placeOrder));
+        assertTrue(customer.canWriteEntity(cancelOrder));
+        assertTrue(customer.canWriteField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "CustomerId")));
+        assertTrue(customer.canAccessField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "OrderId")));
+        assertFalse(customer.canAccessField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "Actor")));
+        assertTrue(manager.canWriteEntity(placeOrder));
+        assertTrue(manager.canWriteEntity(cancelOrder));
+        assertFalse(operator.canWriteEntity(placeOrder));
+        assertFalse(operator.canWriteEntity(cancelOrder));
+        assertTrue(FoundgineAuthorization.buildAuthorization(new com.foundgine.samples.supplychain.advanced.authorization.CommandAuthorizationModel()).rootRoles("PlaceOrderCommand").isEmpty());
+
+        var readOnly = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.CUSTOMER, Map.of("scope", "read-only"));
+        assertFalse(readOnly.canWriteEntity(placeOrder));
+    }
+
+    @Test
+    void multiWarehouseClaimIsValidatedAndCompiledAsAnOrAllowList() {
+        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        assertFalse(validated.isSpoofingAttempt());
+        assertEquals(java.util.List.of(12, 13), validated.typedAccepted().get("warehouse"));
+        var policy = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.ANALYST, validated.accepted());
+        var predicate = policy.getPredicate(
+                com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.WAREHOUSE,
+                AuthorizationOperation.READ);
+        assertNotNull(predicate);
+        assertEquals(AuthorizationPredicateKind.AND, predicate.kind());
+        assertEquals(AuthorizationPredicateKind.OR, predicate.right().kind());
+
+        var malformed = Claims.validate(Map.of("warehouse", "12,not-an-id"), NOW);
+        assertFalse(malformed.isSpoofingAttempt());
+        assertFalse(malformed.accepted().containsKey("warehouse"));
+    }
+
+    @Test
+    void validatedMultiWarehouseClaimNarrowsTheTrustedActorAllowList() {
+        var identity = new com.foundgine.samples.supplychain.advanced.authorization.Authorization.Context(
+                "tenant-a", java.util.Set.of(10, 12, 13),
+                com.foundgine.samples.supplychain.advanced.authorization.Authorization.Role.ANALYST, false);
+        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        var scoped = com.foundgine.samples.supplychain.advanced.authorization.Authorization.applyClaims(identity, validated);
+        assertEquals(java.util.Set.of(12, 13), scoped.allowedWarehouses());
+    }
+
+    @Test
+    void managerRelationshipWriteIsDeclaredAndOperatorRelationshipWriteIsDenied() {
+        var manager = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.SUPPLY_CHAIN_MANAGER);
+        var operator = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.WAREHOUSE_OPERATOR);
+        var warehouse = com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.WAREHOUSE;
+        var inventory = SupplyChainAuthorization.relationship("Warehouse", "inventory");
+        assertTrue(manager.canWriteRelationship(warehouse, inventory));
+        assertFalse(operator.canWriteRelationship(warehouse, inventory));
     }
 
     @Test

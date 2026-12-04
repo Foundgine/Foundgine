@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Security.Warrants;
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Core.Semantic.Tests.Security.Warrants;
 

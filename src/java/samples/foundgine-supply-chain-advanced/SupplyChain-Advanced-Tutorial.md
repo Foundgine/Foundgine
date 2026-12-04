@@ -241,7 +241,7 @@ mvn -pl samples/foundgine-supply-chain-advanced -am compile
 ### Claims — untrusted, narrowing-only evidence
 
 `authorization/claims/Claims.java` validates a `Map<String, String>` of claims a caller might
-attach to a request (`scope=read-only`, `warehouse=1`, `max_rows=100`, `reason=...`,
+attach to a request (`scope=read-only`, `warehouse=1,2`, `max_rows=100`, `reason=...`,
 `change_ticket=CHG-1234`, `not_after=<ISO-8601>`). Three things matter here:
 
 1. **Reserved/hostile keys are rejected outright.** `role`, `tenant`, `isAdmin`, `permissions`,
@@ -249,42 +249,52 @@ attach to a request (`scope=read-only`, `warehouse=1`, `max_rows=100`, `reason=.
    whole claim set as a spoofing attempt (`Severity.HOSTILE`/`SUSPICIOUS`), and
    `Authorization.applyClaims` throws rather than silently drop just that key.
 2. **Every validator is a narrowing function**, not a widening one: `scope=read-only` can only make
-   an identity more restricted, never less. There is no claim that grants additional warehouses,
-   roles, or write access.
+   an identity more restricted, never less. `warehouse` accepts a comma-separated allow-list of up to
+   64 positive integer IDs; it intersects the host-established warehouse set and cannot add a warehouse,
+   role, or write grant.
 3. **Evidence has an expiry.** If `not_after` is present and expired (or exceeds the maximum
    validity horizon), the associated evidence claims (`reason`, `change_ticket`) are stripped too —
    stale evidence is treated as no evidence.
 
 ### Authorization policy
 
-`authorization/SupplyChainAuthorization.java` wires role-based rules into Foundgine's
-`ConfiguredSemanticAuthorizationPolicy`:
+`model/SupplyChainFoundgineModel.java` is the authoritative fluent declaration for
+persisted domain entities. Its `FoundgineAuthorization.authorization(model, AuthorizationActor.class)` blocks
+bind `tenant_id` and declare role-specific entity, field, relationship, write-operation,
+and evidence-conditioned capability grants. The same declaration is consumed by
+`AdvancedJpaPolicy`, the semantic intent path, and the runtime adapter in
+`authorization/SupplyChainAuthorization.java`.
 
-```java
-var config = new SemanticAuthorizationConfiguration()
-    .addEntityRule((ctx, id, op) -> op == AuthorizationOperation.READ
-        ? canReadEntity(id, role) : canWriteEntity(id, role, ctx.safeClaims()))
-    .addFieldRule((ctx, entity, field, op) -> op == AuthorizationOperation.READ
-        ? canReadField(entity, field, role) : canWriteField(entity, field, role, ctx.safeClaims()))
-    .addRelationshipRule(...)
-    .addPredicateRule(SupplyChainAuthorization::predicate)
-    .addOperationRule((ctx, entity, op, name) -> namedOperation(ctx, op, name, role));
-```
+The runtime adapter does not reconstruct the role matrix. It compiles the fluent
+model and applies only validated request-specific narrowing:
+
+- A `warehouse` claim is a comma-separated allow-list of 1–64 positive integer IDs.
+  It intersects the host-created `Authorization.Context.allowedWarehouses` set.
+- An absent warehouse claim leaves the host allow-list unchanged; an empty effective
+  allow-list denies warehouse-scoped rows.
+- `scope=read-only` removes write permissions without adding or changing read grants.
+- `inventory.reconcile` remains manager-only and requires both `reason` and
+  `change_ticket` evidence claims.
+
+The non-persisted `PlaceOrderCommand` and `CancelOrderCommand` entities are declared
+separately in `authorization/CommandAuthorizationModel.java`; they are not added to
+the JPA domain metadata. Only `CUSTOMER` and `SUPPLY_CHAIN_MANAGER` receive command
+create grants. The command services still enforce tenant ownership, customer
+ownership, role and read-only rules before committing mutations.
 
 Concrete rules worth noticing:
 
-- `CUSTOMER` cannot read `Supplier`, `SupplierCertification`, `Warehouse`, or `InventoryLot` at all
-  — those are internal supply-side entities.
-- `Supplier.RiskScore` is restricted to `ANALYST`/`SUPPLY_CHAIN_MANAGER` even for roles that can
-  otherwise read the `Supplier` entity — the same **field-level** authorization-beneath-capability
-  pattern the C# advanced sample demonstrates with `Supplier.NegotiatedCost`.
-- `InventoryLot.Quarantined` is restricted to `WAREHOUSE_OPERATOR`/`SUPPLY_CHAIN_MANAGER`.
-- Only `SUPPLY_CHAIN_MANAGER` may write through the `inventory` relationship, and only when the
-  caller's claims haven't reduced them to read-only.
+- `CUSTOMER` cannot read `Supplier`, `SupplierCertification`, `Warehouse`, or
+  `InventoryLot` — those are internal supply-side entities.
+- `Supplier.RiskScore` is readable only by `ANALYST`/`SUPPLY_CHAIN_MANAGER`.
+- `InventoryLot.Quarantined` is readable only by
+  `WAREHOUSE_OPERATOR`/`SUPPLY_CHAIN_MANAGER`.
+- The manager role is the only role with relationship-write declarations; read
+  relationship grants remain role-specific.
 
-This is the same order of operations the starter's simpler `Authorization.Context` predicates
-gesture at, now enforced _by the planner itself_ through a configured policy object rather than by
-application code remembering to call a check.
+This keeps the role contract in the fluent model and the host-derived optional
+restrictions in a deny-only adapter, rather than maintaining a second set of
+entity/field/relationship rule callbacks.
 
 ---
 

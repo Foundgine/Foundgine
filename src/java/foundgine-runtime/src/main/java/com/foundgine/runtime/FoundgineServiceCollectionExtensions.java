@@ -3,7 +3,7 @@ package com.foundgine.runtime;
 import com.foundgine.core.execution.*;
 import com.foundgine.core.semantic.SemanticContractSnapshot;
 import com.foundgine.core.semantic.SemanticModel;
-import com.foundgine.core.semantic.authorization.AllowAllSemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.security.SecurityInvariantContractValidator;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
@@ -47,7 +47,7 @@ public final class FoundgineServiceCollectionExtensions {
 
         SemanticContractSnapshot contract = model.freeze().createSnapshot();
         SecurityInvariantContractValidator.ensureContractValid(
-                com.foundgine.core.semantic.capabilities.SemanticCapabilityContractDiscovery
+                com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery
                         .describe(model, authorizationPolicy));
 
         services.addSingletonInstance(FoundgineOptions.class, options);
@@ -96,8 +96,7 @@ public final class FoundgineServiceCollectionExtensions {
         if (options.authorizationPolicy() == null) {
             if (options.authorizationConfiguration() != null)
                 options.authorizationPolicy(
-                        new com.foundgine.core.semantic.authorization
-                                .ConfiguredSemanticAuthorizationPolicy(
+                        new com.foundgine.runtime.authorization.ConfiguredSemanticAuthorizationPolicy(
                                 options.authorizationConfiguration(),
                                 options.authorizationContext()));
             else

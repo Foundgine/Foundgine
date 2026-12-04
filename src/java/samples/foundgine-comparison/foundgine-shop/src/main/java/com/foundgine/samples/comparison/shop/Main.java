@@ -1,8 +1,11 @@
 package com.foundgine.samples.comparison.shop;
 
 import com.foundgine.core.semantic.metadata.SemanticModelDiscovery;
-import com.foundgine.core.semantic.security.warrants.MemorySecurityWarrantReplayStore;
-import com.foundgine.core.semantic.security.warrants.MemorySecurityWarrantRevocationStore;
+import com.foundgine.samples.comparison.shop.Domain.*;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.generation.AuthorizationDeclarationIr;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantReplayStore;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantRevocationStore;
 import com.foundgine.extensions.graphql.FoundgineGraphQLQueryExecutor;
 import com.foundgine.extensions.graphql.GraphQLSemanticAdapter;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
@@ -27,11 +30,17 @@ import java.util.concurrent.Executors;
 /** Foundgine side of the comparison: same API as spring-shop, on :5001. */
 public final class Main {
     public static void main(String[] args) throws Exception {
+        if (GeneratedShopAuthorizationDeclaration.SCHEMA_VERSION != AuthorizationDeclarationIr.CURRENT_SCHEMA_VERSION)
+            throw new IllegalStateException("Generated Shop authorization declaration schema version is incompatible.");
         String db = env("SHOP_DB_URL", "jdbc:postgresql://localhost:5433/shop");
         String signingKey = env("JWT_SIGNING_KEY", "dev-only-signing-key-change-me-32bytes!!");
 
         // ---- Foundgine: model, JPA provider, warrant bridge, engine ----
-        var metadata = new ShopModel().build();
+        var shopModel = new ShopModel();
+        var metadata = shopModel.build();
+        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(Map.of(
+                "Customer", Customer.class, "Order", Order.class,
+                "OrderLine", OrderLine.class, "Product", Product.class));
         var semanticModel = SemanticModelDiscovery.fromMetadata(metadata).build().freeze();
         var emf = Persistence.createEntityManagerFactory("foundgine-shop", Map.of(
                 "jakarta.persistence.jdbc.url", db, "jakarta.persistence.jdbc.user", "shop", "jakarta.persistence.jdbc.password", "shop"));
@@ -56,13 +65,13 @@ public final class Main {
         keycloak.warrantIssuer = "shop-jwt-bridge";
         keycloak.warrantAudience = "foundgine";
         keycloak.warrantKeyId = "shop-warrant-1";
-        ShopAuth.mapGrants(keycloak);
+        ShopAuth.mapGrants(keycloak, authorizationModel);
         var keys = PemWarrantSigningKeyProvider.createEphemeral(keycloak.warrantKeyId); // single instance only; use a KMS/mounted key to scale out
         var issuer = new FoundgineKeycloakWarrantIssuer(keycloak, keys);
 
         var options = new FoundgineOptions()
                 .model(semanticModel)
-                .authorizationPolicy(new ShopPolicy(metadata))
+                .authorizationPolicy(authorizationModel.createPolicy(Main::currentIdentity))
                 .warrantKeyResolver(FoundgineWarrantKeyResolver.create(keycloak, keys))
                 .expectedWarrantIssuer(keycloak.warrantIssuer)
                 .warrantReplayStore(new MemorySecurityWarrantReplayStore())
@@ -73,14 +82,19 @@ public final class Main {
         // ---- Protocol 1: GraphQL ----
         var queries = new FoundgineGraphQLQueryExecutor(
                 services.getRequiredService(IFoundgineExecutor.class), new GraphQLSemanticAdapter(semanticModel),
-                new ShopAuth.JwtSecurityContextProvider(issuer), ShopPolicy::context);
+                new ShopAuth.JwtSecurityContextProvider(issuer), () -> authorizationModel.createExecutionContext(currentIdentity()));
         var graphql = new GraphQLHttpHandler.Options();
-        ShopGraphQL.configure(graphql);
+        ShopGraphQL.configure(graphql, authorizationModel);
 
         var server = HttpServer.create(new InetSocketAddress(5001), 0);
         new GraphQLHttpHandler(queries, null, semanticModel, new ShopAuth.Jwt(signingKey), graphql).register(server);
         server.setExecutor(Executors.newFixedThreadPool(16)); // the default executor serves one request at a time
         server.start();
+    }
+
+    private static AuthorizationIdentity currentIdentity() {
+        var principal = GraphQLHttpHandler.currentPrincipal();
+        return ShopGraphQL.identity(principal);
     }
 
     private static String env(String name, String fallback) {

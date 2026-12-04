@@ -10,7 +10,7 @@ namespace Foundgine.SupplyChain.Advanced.Tests;
 /// only asserts a single negative case in passing (Analyst cannot read
 /// InventoryLot.Quarantined); this fixture is the dedicated, exhaustive
 /// coverage for both field-level policies in
-/// see SupplyChainAuthorization.CanReadField.
+/// the fluent field declarations in SupplyChainModel.
 /// </summary>
 public sealed class SensitiveFieldAuthorizationTests
 {

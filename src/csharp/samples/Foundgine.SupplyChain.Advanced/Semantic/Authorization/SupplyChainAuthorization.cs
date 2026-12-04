@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Authorization;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Semantics;
 
 namespace Foundgine.SupplyChain.Advanced.Authorization;
@@ -13,42 +15,75 @@ public enum SupplyChainRole
 }
 
 /// <summary>
-/// Sample-only application configuration. The authorization mechanics live in
-/// Foundgine.Core.Semantic; this file contains only Supply Chain policy data and
-/// actor-specific values.
+/// Runtime adapter for the fluent authorization declaration in SupplyChainModel.
+/// Static role grants live in the model; this class only projects trusted identity
+/// and applies validated request-specific restrictions that can narrow those grants.
 /// </summary>
 public static class SupplyChainAuthorization
 {
-    public static ConfiguredSemanticAuthorizationPolicy Create(
-        string tenantId,
-        SupplyChainRole role,
-        IReadOnlyDictionary<string, string>? claims = null)
-    {
-        var context = new SemanticAuthorizationContext(tenantId, role.ToString(), claims);
-        var config = new SemanticAuthorizationConfiguration()
-            .AddEntityRule((ctx, id, operation) =>
-                operation == AuthorizationOperation.Read
-                    ? CanReadEntity(id, role)
-                    : CanWriteEntity(id, role, ctx.SafeClaims))
-            .AddFieldRule((ctx, entity, field, operation) =>
-                operation == AuthorizationOperation.Read
-                    ? CanReadField(entity, field, role)
-                    : CanWriteField(entity, field, role, ctx.SafeClaims))
-            .AddRelationshipRule((ctx, entity, relationship, operation) =>
-                operation == AuthorizationOperation.Read
-                    ? CanReadRelationship(entity, relationship, role)
-                    : !IsReadOnly(ctx.SafeClaims) && role == SupplyChainRole.SupplyChainManager)
-            .AddPredicateRule((ctx, entity, operation) => GetPredicate(ctx, entity, operation))
-            .AddOperationRule((ctx, entity, operation, name) => GetNamedOperation(ctx, entity, operation, name, role));
-
-        return new ConfiguredSemanticAuthorizationPolicy(config, context);
-    }
+    private static readonly FoundgineAuthorizationModel FluentModel = new SupplyChainModel().BuildAuthorization();
 
     /// <summary>
-    /// Authorization refers to semantic names and resolves generated identities
-    /// through the discovered model. Numeric metadata IDs never become part of
-    /// application policy source code.
+    /// Creates the sample policy from the canonical fluent declaration in SupplyChainModel.
+    /// Claims are accepted here only after the sample's host-side claim validator has approved them.
+    /// An omitted warehouse scope means no additional warehouse narrowing; a supplied collection is
+    /// an allow-list and an empty collection denies every warehouse-scoped row.
     /// </summary>
+    public static ISemanticAuthorizationPolicy Create(
+        string tenantId,
+        SupplyChainRole role,
+        IReadOnlyDictionary<string, string>? claims = null) =>
+        Create(tenantId, role, claims, warehouseIds: null);
+
+    public static ISemanticAuthorizationPolicy Create(
+        string tenantId,
+        SupplyChainRole role,
+        IReadOnlyDictionary<string, string>? claims,
+        IReadOnlyCollection<string>? warehouseIds)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        var acceptedClaims = claims ?? new Dictionary<string, string>();
+        var principal = CreatePrincipal(tenantId, role, acceptedClaims);
+        var inner = FluentModel.CreatePolicy(() => principal);
+        var claimScope = acceptedClaims.TryGetValue("warehouse", out var warehouse)
+            ? warehouse.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.Ordinal).ToArray()
+            : null;
+        var scope = warehouseIds is null
+            ? claimScope
+            : claimScope is null
+                ? warehouseIds.Distinct(StringComparer.Ordinal).ToArray()
+                : warehouseIds.Intersect(claimScope, StringComparer.Ordinal).Distinct(StringComparer.Ordinal).ToArray();
+        var readOnly = acceptedClaims.TryGetValue("scope", out var value) &&
+                       value.Equals("read-only", StringComparison.OrdinalIgnoreCase);
+        return new FluentPolicyAdapter(inner, readOnly, scope);
+    }
+
+    /// <summary>Read-only policy used by the canonical read-intent pipeline.</summary>
+    public static ISemanticAuthorizationPolicy CreateReadPolicy(string tenantId, SupplyChainRole role)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        var principal = CreatePrincipal(tenantId, role, new Dictionary<string, string>());
+        return new FluentPolicyAdapter(FluentModel.CreatePolicy(() => principal), readOnly: true, warehouseIds: null);
+    }
+
+    private static ClaimsPrincipal CreatePrincipal(
+        string tenantId, SupplyChainRole role, IReadOnlyDictionary<string, string> claims)
+    {
+        var values = new List<Claim>
+        {
+            new("tenant_id", tenantId),
+            new(ClaimTypes.Role, role.ToString())
+        };
+        values.AddRange(claims
+            .Where(pair => !pair.Key.Equals("tenant_id", StringComparison.OrdinalIgnoreCase) &&
+                           !pair.Key.Equals("role", StringComparison.OrdinalIgnoreCase) &&
+                           !pair.Key.Equals(ClaimTypes.Role, StringComparison.OrdinalIgnoreCase))
+            .Select(pair => new Claim(pair.Key, pair.Value)));
+        return new ClaimsPrincipal(new ClaimsIdentity(values, "Foundgine.Sample", ClaimTypes.Name, ClaimTypes.Role));
+    }
+
+    /// <summary>Authorization addresses semantic names, never generated numeric metadata IDs.</summary>
     public static class FieldIds
     {
         public static FieldId SupplierRiskScore => SupplyChainSemanticModel.Field("Supplier", "RiskScore");
@@ -59,110 +94,61 @@ public static class SupplyChainAuthorization
 
     public static class RelationshipIds
     {
-        public static RelationshipId SupplierCertifications =>
-            SupplyChainSemanticModel.Relationship("Supplier", "certifications");
-
-        public static RelationshipId SupplierIncidents =>
-            SupplyChainSemanticModel.Relationship("Supplier", "incidents");
-
-        public static RelationshipId WarehouseInventory =>
-            SupplyChainSemanticModel.Relationship("Warehouse", "inventory");
+        public static RelationshipId SupplierCertifications => SupplyChainSemanticModel.Relationship("Supplier", "certifications");
+        public static RelationshipId SupplierIncidents => SupplyChainSemanticModel.Relationship("Supplier", "incidents");
+        public static RelationshipId WarehouseInventory => SupplyChainSemanticModel.Relationship("Warehouse", "inventory");
     }
 
-    private static bool CanReadEntity(EntityId id, SupplyChainRole role) => id switch
+    /// <summary>
+    /// Runtime-only narrowing for validated optional warehouse scopes and read-only actors. All role,
+    /// entity, field, relationship and named-capability decisions come from the fluent model.
+    /// This adapter can only remove permissions; it never adds a grant.
+    /// </summary>
+    private sealed class FluentPolicyAdapter(
+        ISemanticAuthorizationPolicy inner,
+        bool readOnly,
+        IReadOnlyCollection<string>? warehouseIds) : ISemanticAuthorizationPolicy
     {
-        var x when x == SupplyChainSemanticModel.Product => true,
-        var x when x == SupplyChainSemanticModel.Supplier => role != SupplyChainRole.Customer,
-        var x when x == SupplyChainSemanticModel.Certification => role != SupplyChainRole.Customer,
-        var x when x == SupplyChainSemanticModel.ComplianceIncident => role is SupplyChainRole.Analyst
-            or SupplyChainRole.SupplyChainManager,
-        var x when x == SupplyChainSemanticModel.Warehouse => role != SupplyChainRole.Customer,
-        var x when x == SupplyChainSemanticModel.InventoryLot => role != SupplyChainRole.Customer,
-        _ => role != SupplyChainRole.Customer
-    };
+        public bool CanAccessEntity(EntityId id) => inner.CanAccessEntity(id);
+        public bool CanAccessField(EntityId id, FieldId field) => inner.CanAccessField(id, field);
+        public bool CanAccessRelationship(EntityId id, RelationshipId relationship) => inner.CanAccessRelationship(id, relationship);
+        public bool CanWriteEntity(EntityId id) => !readOnly && inner.CanWriteEntity(id);
+        public bool CanWriteField(EntityId id, FieldId field) => !readOnly && inner.CanWriteField(id, field);
+        public bool CanWriteRelationship(EntityId id, RelationshipId relationship) => !readOnly && inner.CanWriteRelationship(id, relationship);
 
-    private static bool CanReadField(EntityId entity, FieldId field, SupplyChainRole role)
-    {
-        if (entity == SupplyChainSemanticModel.InventoryLot && field == FieldIds.InventoryQuarantined)
-            return role is SupplyChainRole.WarehouseOperator or SupplyChainRole.SupplyChainManager;
-        if (entity == SupplyChainSemanticModel.Supplier && field == FieldIds.SupplierRiskScore)
-            return role is SupplyChainRole.Analyst or SupplyChainRole.SupplyChainManager;
-        return true;
-    }
-
-    private static bool CanReadRelationship(EntityId entity, RelationshipId relationship, SupplyChainRole role) =>
-        relationship switch
+        public AuthorizationPredicate? GetPredicate(EntityId id, AuthorizationOperation operation)
         {
-            var x when x == RelationshipIds.SupplierCertifications => role != SupplyChainRole.Customer,
-            var x when x == RelationshipIds.SupplierIncidents => role is SupplyChainRole.Analyst
-                or SupplyChainRole.SupplyChainManager,
-            var x when x == RelationshipIds.WarehouseInventory => role != SupplyChainRole.Customer,
-            _ => true
-        };
+            var predicate = inner.GetPredicate(id, operation);
+            if (operation != AuthorizationOperation.Read || warehouseIds is null ||
+                (id != SupplyChainSemanticModel.Warehouse && id != SupplyChainSemanticModel.InventoryLot))
+                return predicate;
 
-    private static bool CanWriteEntity(EntityId _, SupplyChainRole role, IReadOnlyDictionary<string, string> claims) =>
-        !IsReadOnly(claims) && role is SupplyChainRole.WarehouseOperator or SupplyChainRole.SupplyChainManager;
+            if (warehouseIds.Count == 0)
+                return predicate is null
+                    ? AuthorizationPredicate.Constant("false")
+                    : AuthorizationPredicate.And(predicate, AuthorizationPredicate.Constant("false"));
 
-    private static bool CanWriteField(EntityId entity, FieldId field, SupplyChainRole role,
-        IReadOnlyDictionary<string, string> claims)
-    {
-        if (IsReadOnly(claims)) return false;
-        if (entity == SupplyChainSemanticModel.InventoryLot)
-            return field == FieldIds.InventoryOnHand || field == FieldIds.InventoryReserved;
-        return role == SupplyChainRole.SupplyChainManager;
-    }
-
-    private static AuthorizationPredicate? GetPredicate(SemanticAuthorizationContext context, EntityId entity,
-        AuthorizationOperation operation)
-    {
-        AuthorizationPredicate? predicate = null;
-        if (operation == AuthorizationOperation.Read &&
-            (entity == SupplyChainSemanticModel.Supplier || entity == SupplyChainSemanticModel.Warehouse))
-            predicate = TenantPredicate("TenantId");
-
-        if (operation == AuthorizationOperation.Read && context.SafeClaims.TryGetValue("warehouse", out var warehouse))
-        {
-            var scope = entity == SupplyChainSemanticModel.Warehouse
-                ? WarehouseIdPredicate("Id", warehouse)
-                : entity == SupplyChainSemanticModel.InventoryLot
-                    ? WarehouseIdPredicate("WarehouseId", warehouse)
-                    : null;
-            if (scope is not null)
-                predicate = predicate is null ? scope : AuthorizationPredicate.And(predicate, scope);
+            var member = id == SupplyChainSemanticModel.Warehouse ? "Id" : "WarehouseId";
+            AuthorizationPredicate? scope = null;
+            foreach (var warehouseId in warehouseIds.Distinct(StringComparer.Ordinal))
+            {
+                var equals = AuthorizationPredicate.Equal(
+                    AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), member),
+                    AuthorizationPredicate.Constant(warehouseId));
+                scope = scope is null ? equals : AuthorizationPredicate.Or(scope, equals);
+            }
+            return predicate is null ? scope : AuthorizationPredicate.And(predicate, scope!);
         }
 
-        return predicate;
+        public AuthorizationDecision GetEntityAccess(EntityId id, AuthorizationOperation operation) =>
+            operation == AuthorizationOperation.Write && readOnly
+                ? AuthorizationDecision.Denied
+                : inner.GetEntityAccess(id, operation);
+
+        public AuthorizationDecision GetEntityAccess(
+            EntityId id, AuthorizationOperation operation, AuthorizationOperationName? name) =>
+            operation == AuthorizationOperation.Write && readOnly
+                ? AuthorizationDecision.Denied
+                : inner.GetEntityAccess(id, operation, name);
     }
-
-    private static AuthorizationDecision? GetNamedOperation(
-        SemanticAuthorizationContext context,
-        EntityId _,
-        AuthorizationOperation operation,
-        AuthorizationOperationName? name,
-        SupplyChainRole role)
-    {
-        if (operation != AuthorizationOperation.Write || name is null ||
-            !name.Value.Value.Equals("inventory.reconcile", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        if (role != SupplyChainRole.SupplyChainManager)
-            return AuthorizationDecision.Denied;
-
-        return context.SafeClaims.ContainsKey("reason") && context.SafeClaims.ContainsKey("change_ticket")
-            ? AuthorizationDecision.Allowed
-            : AuthorizationDecision.Denied;
-    }
-
-    private static bool IsReadOnly(IReadOnlyDictionary<string, string> claims) =>
-        claims.TryGetValue("scope", out var scope) && scope.Equals("read-only", StringComparison.OrdinalIgnoreCase);
-
-    private static AuthorizationPredicate TenantPredicate(string property) =>
-        AuthorizationPredicate.Equal(
-            AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), property),
-            AuthorizationPredicate.Member(AuthorizationPredicate.ContextParameter("context"), "TenantId"));
-
-    private static AuthorizationPredicate WarehouseIdPredicate(string property, string warehouseId) =>
-        AuthorizationPredicate.Equal(
-            AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), property),
-            AuthorizationPredicate.Constant(warehouseId));
 }

@@ -3,7 +3,8 @@ package com.foundgine.samples.supplychain.jpa;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.AuthorizationOperation;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
+import com.foundgine.core.execution.ExecutionContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.metadata.EntityMetadata;
 import com.foundgine.samples.supplychain.Authorization;
 import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
@@ -35,7 +36,7 @@ class SupplyChainPolicyWriteTest {
                 .findFirst()
                 .orElseThrow();
         var caller = new Authorization.Context("tenant-a", Set.of(1), Authorization.Role.WAREHOUSE_OPERATOR, false);
-        ConfiguredSemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
+        ISemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
 
         assertTrue(policy.canWriteEntity(warehouse.entityId()));
         assertTrue(policy.canWriteField(warehouse.entityId(), name.id()));
@@ -43,6 +44,9 @@ class SupplyChainPolicyWriteTest {
         assertFalse(policy.canWriteEntity(supplier.entityId()));
         assertNotNull(policy.getPredicate(warehouse.entityId(), AuthorizationOperation.WRITE),
                 "warehouse writes must retain the tenant predicate");
+        ExecutionContext execution = SupplyChainPolicy.executionContext(caller);
+        assertEquals("tenant-a", execution.effectiveValues().get("user.TenantId"),
+                "the trusted tenant claim must be projected to the fluent actor context");
     }
 
     @Test
@@ -50,7 +54,13 @@ class SupplyChainPolicyWriteTest {
         var metadata = new SupplyChainFoundgineModel().build();
         var warehouse = findEntity(metadata.entities(), "Warehouse");
         var caller = new Authorization.Context("tenant-a", Set.of(1), Authorization.Role.WAREHOUSE_OPERATOR, true);
-        ConfiguredSemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
+        ISemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
         assertFalse(policy.canWriteEntity(warehouse.entityId()));
+        var name = warehouse.effectiveFields().stream()
+                .filter(f -> f.name().equalsIgnoreCase("name"))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(policy.canWriteField(warehouse.entityId(), name.id()));
+        assertFalse(policy.getEntityAccess(warehouse.entityId(), AuthorizationOperation.WRITE).isAllowed());
     }
 }

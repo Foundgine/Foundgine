@@ -1,9 +1,12 @@
 package com.foundgine.samples.supplychain.advanced.jpa;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.foundgine.core.abstractions.AuthorizationOperation;
 import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionRow;
@@ -61,6 +64,39 @@ class AdvancedJpaSemanticsTest {
     void customersCannotReadWarehouses() {
         assertThrows(SemanticAuthorizationException.class,
                 () -> read(caller("tenant-a", Authorization.Role.CUSTOMER), "tenantId", "tenant-a"));
+    }
+
+
+    @Test
+    void fluentJpaPolicyPreservesRoleFieldAndTenantRules() {
+        var analyst = caller("tenant-a", Authorization.Role.ANALYST);
+        var analystPolicy = AdvancedJpaPolicy.create(semantics.orm().metadata(), analyst);
+        var warehouse = semantics.entity("Warehouse").entityId();
+        var lot = semantics.entity("InventoryLot").entityId();
+
+        assertTrue(analystPolicy.canAccessEntity(warehouse));
+        assertTrue(analystPolicy.canAccessEntity(lot));
+        assertFalse(analystPolicy.canAccessField(lot, semantics.field("InventoryLot", "quarantined")));
+        assertNotNull(analystPolicy.getPredicate(warehouse, AuthorizationOperation.READ));
+        assertEquals("tenant-a", AdvancedJpaPolicy.executionContext(analyst)
+                .tryGetValue("user.TenantId").orElseThrow());
+
+        var customerPolicy = AdvancedJpaPolicy.create(
+                semantics.orm().metadata(), caller("tenant-a", Authorization.Role.CUSTOMER));
+        assertFalse(customerPolicy.canAccessEntity(warehouse));
+        assertFalse(customerPolicy.canAccessEntity(lot));
+        assertTrue(customerPolicy.canAccessEntity(semantics.entity("Product").entityId()));
+    }
+
+    @Test
+    void advancedJpaPolicyRemainsReadOnlyForEveryRole() {
+        for (var role : Authorization.Role.values()) {
+            var policy = AdvancedJpaPolicy.create(semantics.orm().metadata(), caller("tenant-a", role));
+            var warehouse = semantics.entity("Warehouse").entityId();
+            assertFalse(policy.canWriteEntity(warehouse), role + " must not write through the JPA read sample");
+            assertFalse(policy.canWriteField(warehouse, semantics.field("Warehouse", "name")));
+            assertFalse(policy.getEntityAccess(warehouse, AuthorizationOperation.WRITE).isAllowed());
+        }
     }
 
     private List<ExecutionRow> read(Authorization.Context caller, String filterField, Object value) {

@@ -58,10 +58,7 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
         var model = mutationModel();
         var schema = schema(model);
         var policy =
-                SupplyChainAuthorization.create(
-                        auth.tenantId(),
-                        SupplyChainAuthorization.Role.valueOf(auth.role().name()),
-                        Map.of());
+                SupplyChainAuthorization.create(auth, Map.of());
         this.engine =
                 new FoundgineMutationEngine(
                         schema,

@@ -7,6 +7,8 @@ using Foundgine.Core.Semantic.Query;
 using Foundgine.Core.Semantic.IR;
 using Foundgine.Core.Semantic.IR.Graph;
 using Xunit;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Capabilities;
 
 namespace Foundgine.Core.Semantic.Tests;
 

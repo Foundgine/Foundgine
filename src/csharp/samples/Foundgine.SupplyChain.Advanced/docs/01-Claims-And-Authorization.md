@@ -9,7 +9,7 @@ The starter sample's authorization (`Foundgine.SupplyChain/Application/Authoriza
 only has one kind of input: an `actor` + `token` pair, resolved server-side
 into a fixed identity. This sample adds a second, deliberately weaker kind of
 input: **claims** — extra context the _caller_ asserts on top of that
-identity (`scope=read-only`, `warehouse=12`, `reason=...`, `change_ticket=...`).
+identity (`scope=read-only`, `warehouse=12,13`, `reason=...`, `change_ticket=...`).
 
 The single rule that makes this safe, stated in `ClientClaimsValidator`'s own
 doc comment and worth repeating because everything else follows from it:
@@ -43,7 +43,7 @@ treats every claim as hostile until proven otherwise, in this order:
 2. **Per-key format validation.** Every _recognized_, non-identity key
    (`scope`, `warehouse`, `max_rows`, `reason`, `change_ticket`, `not_after`)
    has its own `IClaimValidator` registered on `SupplyChainClaimSchema.Default`
-   — e.g. `warehouse` must parse as a positive integer, `change_ticket` must
+   — e.g. `warehouse` must be a comma-separated list of positive integer IDs, `change_ticket` must
    match `^CHG-\d{4,}$`. A malformed value is rejected _individually_; it
    doesn't fail the whole request, but any privilege that depended on it is
    evaluated as if the claim were absent.
@@ -71,39 +71,45 @@ instance and reuse `IdentitySpoofingValidator` / `CrossFieldClaimValidator` /
 _any_ `ClaimSchema`, and this file is the only place SupplyChain-specific
 claim rules live.
 
-## The authorization policy itself: five rule kinds, not one
+## The authorization policy itself: one fluent declaration
 
-`SupplyChainAuthorization.Create(tenantId, role, claims)` builds a
-`SemanticAuthorizationConfiguration` from five independent rule callbacks.
-Each answers a narrower question than "is this allowed," and Foundgine's
-authorizer combines them — this sample doesn't reimplement that combination
-logic, only supplies the SupplyChain-specific answers:
+The authoritative role contract is declared in
+`Semantic/Semantics/SupplyChainModel.cs` with `model.Authorization<SupplyChainActor>(...)`.
+That declaration owns entity grants, row predicates, field selection, relationship
+permissions, write operations, and the evidence-conditioned
+`inventory.reconcile` capability. It is compiled by `BuildAuthorization()` and
+consumed by `SupplyChainAuthorization.Create(...)`; the sample no longer rebuilds
+those static rules through `SemanticAuthorizationConfiguration` callbacks.
 
-| Rule                 | Question it answers                                                                  | Example from this sample                                                                                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entity rule          | Can this role touch this entity at all?                                              | `Customer` role can never read `Supplier`, `Certification`, `ComplianceIncident`.                                                                                                                                           |
-| Field rule           | Can this role see/write this _specific field_?                                       | `InventoryLot.Quarantined` is readable only by `WarehouseOperator`/`SupplyChainManager`; `Supplier.RiskScore` only by `Analyst`/`SupplyChainManager` — see `SensitiveFieldAuthorizationTests.cs` for the exhaustive matrix. |
-| Relationship rule    | Can this role traverse this edge?                                                    | `Supplier.incidents` is only traversable by `Analyst`/`SupplyChainManager` — a `Customer` querying `Supplier` never even sees that edge exists.                                                                             |
-| Predicate rule       | What _row-level_ filter applies even when the entity/field/relationship checks pass? | Every `Supplier`/`Warehouse` read gets a `TenantId == context.TenantId` predicate; if the caller's `warehouse` claim was accepted, an additional `WarehouseId == <claimed warehouse>` predicate is **AND**ed on top.        |
-| Named-operation rule | Is this specific _named write operation_ (not just "any write") allowed?             | `"inventory.reconcile"` requires the `SupplyChainManager` role **and** both a `reason` and `change_ticket` claim to have survived validation — an ordinary `"update"` on the same entity does not require either.           |
+`SupplyChainAuthorization` is now a narrow runtime adapter. It projects the
+server-authenticated tenant and role into a `ClaimsPrincipal`, compiles the
+fluent model policy, and applies only request-specific restrictions that the
+current typed declaration does not express:
 
-`AuthorizationPolicyTests.cs` exercises all five in one test to show they're
-genuinely independent axes, not layers of the same check — an
-`Analyst` can access `ComplianceIncident` (entity ✅) but not
-`InventoryLot.Quarantined` (field ❌); a `WarehouseOperator` can perform
-`update` but not `inventory.reconcile` on the same entity (named-operation ❌
-while the general write rule would say ✅).
+- An optional `warehouse` claim is a comma-separated allow-list of 1–64 positive
+  integer IDs. Each value is validated before use. Multiple values become an
+  OR allow-list, and that list is ANDed with the fluent tenant predicate.
+- An explicitly supplied empty warehouse scope denies every warehouse-scoped
+  row. An absent scope does not add a warehouse restriction.
+- `scope=read-only` denies writes without changing read grants.
+- Evidence claims are projected only after `ClientClaimsValidator` accepts
+  them; the fluent `inventory.reconcile` capability requires both `reason` and
+  `change_ticket` and remains manager-only.
+
+The role/entity/field/relationship/capability matrix is therefore authored once
+in the fluent model. The adapter can narrow a decision but cannot introduce a
+new role grant. `AuthorizationPolicyTests.cs`,
+`SensitiveFieldAuthorizationTests.cs`, and `SemanticModelTests.cs` cover those
+contracts and the runtime narrowing behavior.
 
 ## Why claims narrow predicates instead of replacing them
 
-Look at `GetPredicate`: the tenant predicate is always applied for
-`Supplier`/`Warehouse` reads, _and then_, only if the caller supplied a valid
-`warehouse` claim, a second predicate is ANDed on top narrowing to that one
-warehouse. There's no path where a claim can _replace_ the tenant predicate
-or grant access to a warehouse outside the tenant — claims can only add
-`AND`ed restrictions, never `OR`ed exceptions. That asymmetry is what makes
-"claims never add privilege" actually true in the implementation, not just
-true in the doc comment.
+The fluent model always supplies the tenant predicate for `Supplier` and
+`Warehouse` reads. If a validated `warehouse` allow-list is present, the runtime
+adapter adds a second predicate and ANDs it with the tenant predicate. A claim
+cannot replace the tenant predicate or create an OR exception around it. For
+`InventoryLot`, which has no tenant predicate in this sample's fluent contract,
+the warehouse allow-list is still applied directly to `WarehouseId`.
 
 ## A note on how relationship/field ids are resolved here — and why
 

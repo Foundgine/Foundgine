@@ -3,6 +3,7 @@ using Foundgine.Core.Semantic.Planning;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Authorization;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.Security.Tests.Penetration;
 

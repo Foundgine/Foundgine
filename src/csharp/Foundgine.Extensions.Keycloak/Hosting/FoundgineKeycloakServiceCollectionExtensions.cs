@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
+using Foundgine.Runtime.Authorization;
 using Foundgine.Extensions.Keycloak.Admin;
 using Foundgine.Extensions.Keycloak.Authentication;
 using Foundgine.Extensions.Keycloak.Configuration;
@@ -82,6 +83,21 @@ public static class FoundgineKeycloakServiceCollectionExtensions
         this IServiceCollection services, IConfiguration section, Action<FoundgineKeycloakOptions>? configure = null) =>
         services.AddFoundgineKeycloak(o => { section.Bind(o); configure?.Invoke(o); });
 
+    // Roles declared through AddFoundgineAuthorization become warrant role grants. An explicit RoleGrants entry wins.
+    private static void AddDeclaredRoleGrants(IServiceCollection services, FoundgineKeycloakOptions options)
+    {
+        var model = services.LastOrDefault(d => d.ServiceType == typeof(FoundgineAuthorizationModel))?.ImplementationInstance
+            as FoundgineAuthorizationModel;
+        if (model is null) return;
+        foreach (var role in model.Roles)
+        {
+            if (options.RoleGrants.ContainsKey(role)) continue;
+            var grants = model.RoleCapabilities(role)
+                .Select(c => new FoundgineKeycloakGrant { Capability = c.Capability, Operation = c.Operation }).ToList();
+            if (grants.Count > 0) options.RoleGrants[role] = grants;
+        }
+    }
+
     /// <summary>
     /// Warrant issuance only (no HTTP authentication): for worker and background hosts. Does not register an
     /// <see cref="ISecurityExecutionContextProvider"/>.
@@ -94,6 +110,7 @@ public static class FoundgineKeycloakServiceCollectionExtensions
 
         var options = new FoundgineKeycloakOptions();
         configure(options);
+        AddDeclaredRoleGrants(services, options);
         options.ValidateWarrantSettings();
 
         services.AddSingleton(options);

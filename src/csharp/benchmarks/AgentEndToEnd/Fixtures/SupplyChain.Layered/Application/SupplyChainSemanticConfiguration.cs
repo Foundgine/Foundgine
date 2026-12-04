@@ -1,5 +1,5 @@
 using Foundgine.Core.Abstractions;
-using Foundgine.Generated;
+using Foundgine.SupplyChain.Domain;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Semantic;
 
@@ -8,38 +8,35 @@ namespace Foundgine.SupplyChain.Application;
 /// <summary>
 /// Application-specific semantic enrichment for the Supply Chain sample.
 /// Structural entities, fields, identities and direct relationships are
-/// discovered from Foundgine.Core.Semantic.Metadata. This class only adds meaning that
+/// compiled from the fluent SupplyChainModel (Foundgine.Core.Semantic.Metadata). This class only adds meaning that
 /// infrastructure metadata cannot infer, such as the logical
 /// Customer.transactions traversal.
 /// </summary>
 public static class SupplyChainSemanticConfiguration
 {
-    public static MetadataRegistry Metadata { get; } = GeneratedMetadata.Registry;
+    public static MetadataRegistry Metadata { get; } = new SupplyChainModel().Build();
 
     public static SemanticModel Model { get; } = Build();
 
-    public static EntityId Customer => GeneratedSemanticModel.Customer.Entity;
-    public static EntityId SalesOrder => GeneratedSemanticModel.SalesOrder.Entity;
-    public static EntityId SalesOrderLine => GeneratedSemanticModel.SalesOrderLine.Entity;
-    public static EntityId CatalogProduct => GeneratedSemanticModel.CatalogProduct.Entity;
-    public static EntityId Supplier => GeneratedSemanticModel.Supplier.Entity;
-    public static EntityId Category => GeneratedSemanticModel.Category.Entity;
-    public static EntityId InventoryPosition => GeneratedSemanticModel.InventoryPosition.Entity;
-    public static EntityId Warehouse => GeneratedSemanticModel.Warehouse.Entity;
-    public static EntityId Shipment => GeneratedSemanticModel.Shipment.Entity;
-    public static EntityId Carrier => GeneratedSemanticModel.Carrier.Entity;
+    public static EntityId Customer => SupplyChainSemantics.Customer.Entity;
+    public static EntityId SalesOrder => SupplyChainSemantics.SalesOrder.Entity;
+    public static EntityId SalesOrderLine => SupplyChainSemantics.SalesOrderLine.Entity;
+    public static EntityId CatalogProduct => SupplyChainSemantics.CatalogProduct.Entity;
+    public static EntityId Supplier => SupplyChainSemantics.Supplier.Entity;
+    public static EntityId InventoryPosition => SupplyChainSemantics.InventoryPosition.Entity;
+    public static EntityId Shipment => SupplyChainSemantics.Shipment.Entity;
 
-    public static readonly RelationshipId CustomerOrders = Relationship("CustomerERP", "Orders");
-    public static readonly RelationshipId OrderLines = Relationship("SalesOrderERP", "Lines");
-    public static readonly RelationshipId LineProduct = Relationship("SalesOrderLineERP", "Product");
-    public static readonly RelationshipId ProductSupplier = Relationship("CatalogProductERP", "Supplier");
-    public static readonly RelationshipId ProductCategory = Relationship("CatalogProductERP", "Category");
-    public static readonly RelationshipId ProductInventory = Relationship("CatalogProductERP", "InventoryPositions");
-    public static readonly RelationshipId InventoryWarehouse = Relationship("InventoryPositionERP", "Warehouse");
-    public static readonly RelationshipId OrderShipments = Relationship("SalesOrderERP", "Shipments");
-    public static readonly RelationshipId ShipmentCarrier = Relationship("ShipmentERP", "Carrier");
-    public static readonly RelationshipId ShipmentWarehouse = Relationship("ShipmentERP", "Warehouse");
-    public static readonly RelationshipId ShipmentOrder = Relationship("ShipmentERP", "Order");
+    public static readonly RelationshipId CustomerOrders = Relationship("Customer", "Orders");
+    public static readonly RelationshipId OrderLines = Relationship("SalesOrder", "Lines");
+    public static readonly RelationshipId LineProduct = Relationship("SalesOrderLine", "Product");
+    public static readonly RelationshipId ProductSupplier = Relationship("CatalogProduct", "Supplier");
+    public static readonly RelationshipId ProductCategory = Relationship("CatalogProduct", "Category");
+    public static readonly RelationshipId ProductInventory = Relationship("CatalogProduct", "InventoryPositions");
+    public static readonly RelationshipId InventoryWarehouse = Relationship("InventoryPosition", "Warehouse");
+    public static readonly RelationshipId OrderShipments = Relationship("SalesOrder", "Shipments");
+    public static readonly RelationshipId ShipmentCarrier = Relationship("Shipment", "Carrier");
+    public static readonly RelationshipId ShipmentWarehouse = Relationship("Shipment", "Warehouse");
+    public static readonly RelationshipId ShipmentOrder = Relationship("Shipment", "Order");
 
     /// <summary>
     /// Business meaning that cannot be inferred from storage metadata:
@@ -69,7 +66,7 @@ public static class SupplyChainSemanticConfiguration
     {
         model = null!;
 
-        var customer = FindEntity("CustomerERP");
+        var customer = FindEntity("Customer");
         var relationship = Metadata.Relationships.FirstOrDefault(x =>
             x.Source == customer &&
             string.Equals(x.Name, "CustomerRelationships", StringComparison.OrdinalIgnoreCase));

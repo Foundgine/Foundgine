@@ -8,6 +8,8 @@ using Foundgine.Core.Semantic.Capabilities;
 using Foundgine.Core.Semantic.IR;
 using Xunit;
 using Foundgine.E2E.Tests.Banking;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Capabilities;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.E2E.Tests;

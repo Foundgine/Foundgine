@@ -1,16 +1,15 @@
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Metadata;
-using Foundgine.Generated;
 
 namespace Foundgine.SupplyChain.Advanced.OpenIntent;
 
 /// <summary>
 /// Compatibility lookup for the closed sample handlers. It exposes identities
-/// from generated metadata; it does not construct or own a semantic model.
+/// from the fluent model's metadata; it does not construct or own a semantic model.
 /// </summary>
 public static class OpenIntentSemanticIds
 {
-    private static readonly IMetadataCatalog Metadata = GeneratedMetadata.Build();
+    private static readonly IMetadataCatalog Metadata = OpenIntentSemanticModel.Metadata;
 
     public static EntityId Entity(string name) =>
         Metadata.Entities.Single(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)).EntityId;
