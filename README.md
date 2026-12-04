@@ -17,6 +17,9 @@
 [![TypeScript Version](https://img.shields.io/npm/v/@foundgine/typescript?label=npm%20Typescript)](https://www.npmjs.com/package/@foundgine/typescript)
 [![WASM Version](https://img.shields.io/npm/v/@foundgine/wasm?label=npm%20WASM)](https://www.npmjs.com/package/@foundgine/wasm)
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Foundgine/Foundgine/badge)](https://scorecard.dev/viewer/?uri=github.com/Foundgine/Foundgine)
+[![CodeQL](https://github.com/Foundgine/Foundgine/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Foundgine/Foundgine/actions/workflows/codeql.yml)
+
 # Foundgine
  
 **A configurable semantic and execution boundary for application capabilities.**
