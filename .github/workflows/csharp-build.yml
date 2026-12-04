@@ -305,6 +305,11 @@ jobs:
     needs:
       - build-pack
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FOUNDGINE_POSTGRES_CONNECTION_STRING: Host=localhost;Port=55441;Database=foundgine_e2e;Username=foundgine;Password=foundgine
+      FOUNDGINE_POSTGRES_CONNECTION: Host=localhost;Port=55441;Database=foundgine_e2e;Username=foundgine;Password=foundgine
+      FOUNDGINE_REDIS: 127.0.0.1:56391
 
     steps:
       - name: Checkout
@@ -323,6 +328,15 @@ jobs:
       - name: Build
         run: dotnet build src/csharp/Foundgine.sln --no-restore --configuration Release
 
+      - name: Start PostgreSQL and Redis
+        env:
+          POSTGRES_HOST_PORT: "55441"
+          REDIS_HOST_PORT: "56391"
+        run: |
+          set -euo pipefail
+          docker compose -p foundgine-ci-pg -f docker-compose.postgres.yml up -d --wait postgres
+          docker compose -p foundgine-ci-redis -f docker-compose.redis.yml up -d --wait redis
+
       - name: Run unit tests
         shell: bash
         run: |
@@ -330,6 +344,8 @@ jobs:
 
           # These suites are executed in dedicated jobs.
           exclude=(
+            "src/csharp/tests/Foundgine.Security.Authority.Tests/Foundgine.Security.Authority.Tests.csproj"
+            "src/csharp/tests/Foundgine.Security.Tests/Foundgine.Security.Tests.csproj"
             "src/csharp/tests/Foundgine.E2E.Tests/Foundgine.E2E.Tests.csproj"
             "src/csharp/tests/Foundgine.EventStore.Tests/Foundgine.EventStore.Tests.csproj"
             "src/csharp/tests/Foundgine.Redis.Tests/Foundgine.Redis.Tests.csproj"
@@ -367,12 +383,23 @@ jobs:
             dotnet test "$project" \
               --no-build \
               --configuration Release \
-              --logger "console;verbosity=normal" || status=$?
+              --logger "console;verbosity=normal" \
+              --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m || status=$?
 
             echo "::endgroup::"
           done
 
           exit "$status"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unit-tests-results
+          path: artifacts/test-results/**
+          if-no-files-found: error
+          retention-days: 14
+
 
   # ============================================================
   # SupplyChain sample tests
@@ -401,7 +428,17 @@ jobs:
         run: dotnet build src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.Layered/Foundgine.SupplyChain.sln --no-restore --configuration Release
 
       - name: Run SupplyChain tests
-        run: dotnet test src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.Layered/Tests/Foundgine.SupplyChain.Tests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
+        run: dotnet test src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.Layered/Tests/Foundgine.SupplyChain.Tests.csproj --no-build --configuration Release --logger "console;verbosity=normal" --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: supplychain-sample-tests-results
+          path: artifacts/test-results/**
+          if-no-files-found: error
+          retention-days: 14
+
 
   # ============================================================
   # SupplyChain semantic end-to-end tests
@@ -411,6 +448,10 @@ jobs:
     needs:
       - build-pack
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FOUNDGINE_POSTGRES_CONNECTION_STRING: Host=localhost;Port=55442;Database=foundgine_e2e;Username=foundgine;Password=foundgine
+      FOUNDGINE_POSTGRES_CONNECTION: Host=localhost;Port=55442;Database=foundgine_e2e;Username=foundgine;Password=foundgine
 
     steps:
       - name: Checkout
@@ -429,8 +470,25 @@ jobs:
       - name: Build sample
         run: dotnet build src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.sln --no-restore --configuration Release
 
+      - name: Start PostgreSQL
+        env:
+          POSTGRES_HOST_PORT: "55442"
+        run: |
+          set -euo pipefail
+          docker compose -p foundgine-ci-pg -f docker-compose.postgres.yml up -d --wait postgres
+
       - name: Run semantic SupplyChain tests
-        run: dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj --no-build --configuration Release --logger "console;verbosity=normal"
+        run: dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj --no-build --configuration Release --filter "FullyQualifiedName!~IntentRedTeamPenetrationTests&FullyQualifiedName!~IntentInjectionCorpusTests" --logger "console;verbosity=normal" --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: supplychain-semantic-sample-tests-results
+          path: artifacts/test-results/**
+          if-no-files-found: error
+          retention-days: 14
+
 
   # ============================================================
   # PostgreSQL integration tests
@@ -499,7 +557,8 @@ jobs:
             src/csharp/tests/Foundgine.E2E.Tests/Foundgine.E2E.Tests.csproj \
             --no-build \
             --configuration Release \
-            --filter "FullyQualifiedName~Foundgine.E2E.Tests" \
+            --filter "FullyQualifiedName~Foundgine.E2E.Tests&FullyQualifiedName!~BlackBoxAdversarialEngineTests&FullyQualifiedName!~Hostile_model_corpus_is_replayed_through_the_real_engine" \
+            --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m \
             --logger "console;verbosity=normal"
 
       - name: Run PostgreSQL Event Store
@@ -512,6 +571,7 @@ jobs:
             --no-build \
             --configuration Release \
             --filter "FullyQualifiedName~Foundgine.EventStore.Tests" \
+            --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m \
             --logger "console;verbosity=normal"
 
       - name: PostgreSQL diagnostics on failure
@@ -531,6 +591,16 @@ jobs:
             down \
             --volumes \
             --remove-orphans
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: integration-tests-results
+          path: artifacts/test-results/**
+          if-no-files-found: error
+          retention-days: 14
+
 
   # ============================================================
   # Redis provider integration tests
@@ -590,16 +660,25 @@ jobs:
         run: |
           docker compose -p foundgine-redis -f docker-compose.redis.yml exec -T redis redis-cli ping
 
+      - name: Start PostgreSQL
+        env:
+          POSTGRES_HOST_PORT: "55443"
+        run: |
+          set -euo pipefail
+          docker compose -p foundgine-ci-pg -f docker-compose.postgres.yml up -d --wait postgres
+
       - name: Run Redis provider tests
         working-directory: src/csharp
         env:
           FOUNDGINE_REDIS: "127.0.0.1:56379"
+          FOUNDGINE_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=55443;Database=foundgine_e2e;Username=foundgine;Password=foundgine"
         run: |
           dotnet test \
             tests/Foundgine.Redis.Tests/Foundgine.Redis.Tests.csproj \
             --no-restore \
             --configuration Release \
-            --logger "console;verbosity=normal"
+            --logger "console;verbosity=normal" \
+            --results-directory "$GITHUB_WORKSPACE/artifacts/test-results" --logger trx --blame-hang-timeout 5m
 
       - name: Redis diagnostics on failure
         if: failure()
@@ -610,6 +689,16 @@ jobs:
         if: always()
         run: |
           docker compose -p foundgine-redis -f docker-compose.redis.yml down --volumes --remove-orphans
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: redis-integration-tests-results
+          path: artifacts/test-results/**
+          if-no-files-found: error
+          retention-days: 14
+
 
   # ============================================================
   # Performance smoke — Hot Chocolate + EF Core
@@ -974,12 +1063,13 @@ jobs:
           set -euo pipefail
 
           export FOUNDGINE_POSTGRES_CONNECTION='Host=localhost;Port=55435;Database=foundgine_e2e;Username=foundgine;Password=foundgine'
+          export FOUNDGINE_POSTGRES_CONNECTION_STRING="$FOUNDGINE_POSTGRES_CONNECTION"
 
           dotnet test \
             src/csharp/tests/Foundgine.Security.Authority.Tests/Foundgine.Security.Authority.Tests.csproj \
             --no-build \
             --configuration Release \
-            --filter 'FullyQualifiedName~TransferFundsPenetrationTests' \
+            --blame-hang-timeout 5m \
             --results-directory artifacts/pentest/security-penetration \
             --logger "trx;LogFileName=security-penetration-1.trx" \
             --logger 'console;verbosity=normal'
@@ -1274,7 +1364,7 @@ jobs:
             src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest/Tests/Foundgine.SupplyChain.PenTest.Tests.csproj \
             --no-build \
             --configuration Release \
-            --filter 'FullyQualifiedName~McpPenetrationTests' \
+            --filter 'FullyQualifiedName!~GraphPenetrationTests' \
             --results-directory artifacts/pentest/security-penetration-mcp \
             --logger "trx;LogFileName=security-penetration-mcp-1.trx" \
             --logger 'console;verbosity=normal'
@@ -1395,97 +1485,7 @@ jobs:
           sys.exit(1 if failed else 0)
           PY
 
-  # ============================================================
-  # Security sweep: every test project, with real PostgreSQL and Redis.
-  # Several security suites skip themselves when a service is missing. This job provides
-  # every service, runs everything, then tools/ci/verify_security_tests.py fails the build
-  # if any security test was skipped or no job ran it.
-  # ============================================================
-  security-full-sweep:
-    name: Security Sweep — all security tests, PostgreSQL + Redis
-    needs:
-      - build-pack
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      DOCKER_HOST: unix:///var/run/docker.sock
-      FOUNDGINE_POSTGRES_CONNECTION_STRING: Host=localhost;Port=55436;Database=foundgine_e2e;Username=foundgine;Password=foundgine
-      FOUNDGINE_POSTGRES_CONNECTION: Host=localhost;Port=55436;Database=foundgine_e2e;Username=foundgine;Password=foundgine
-      FOUNDGINE_REDIS: 127.0.0.1:56381
-      FOUNDGINE_SUPPLYCHAIN_PENTEST: "1"
-      SupplyChainConnectionString: Host=localhost;Port=4431;Database=foundgine_supply_chain_pentest;Username=benchmark;Password=benchmark
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Start PostgreSQL 17 and Redis 7
-        env:
-          POSTGRES_HOST_PORT: "55436"
-          REDIS_HOST_PORT: "56381"
-        run: |
-          set -euo pipefail
-          docker compose -p foundgine-sweep-pg -f docker-compose.postgres.yml up -d --wait postgres
-          docker compose -p foundgine-sweep-redis -f docker-compose.redis.yml up -d --wait redis
-
-      - name: Start and seed the SupplyChain pentest database
-        run: |
-          set -euo pipefail
-          fixture=src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest
-          docker compose -f "$fixture/docker-compose.yml" up -d --wait postgres
-          docker compose -f "$fixture/docker-compose.yml" run --rm seed
-
-      - name: Run every test project
-        shell: bash
-        run: |
-          set -uo pipefail
-          mapfile -t projects < <(find src/csharp -name '*.Tests.csproj' -not -path '*/bin/*' -not -path '*/obj/*' | sort)
-          if [[ "${#projects[@]}" -eq 0 ]]; then
-            echo "::error::No test projects were found."
-            exit 1
-          fi
-          status=0
-          for project in "${projects[@]}"; do
-            name="$(basename "$project" .csproj)"
-            echo "::group::dotnet test $project"
-            dotnet test "$project" \
-              --configuration Release \
-              --results-directory "artifacts/security-sweep/$name" \
-              --logger "trx;LogFileName=$name.trx" \
-              --logger "console;verbosity=minimal" || status=$?
-            echo "::endgroup::"
-          done
-          exit "$status"
-
-      - name: Teardown services
-        if: always()
-        run: |
-          fixture=src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest
-          docker compose -f "$fixture/docker-compose.yml" down --volumes --remove-orphans || true
-          docker compose -p foundgine-sweep-pg -f docker-compose.postgres.yml down --volumes --remove-orphans || true
-          docker compose -p foundgine-sweep-redis -f docker-compose.redis.yml down --volumes --remove-orphans || true
-
-      - name: Upload sweep evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: security-full-sweep-results
-          path: artifacts/security-sweep/**
-          if-no-files-found: warn
-          retention-days: 14
-
-      - name: Verify no security test was skipped or left unrun
-        if: always()
-        run: python3 tools/ci/verify_security_tests.py --language dotnet --reports artifacts/security-sweep
-
-  # ============================================================
-  # Live protocol fuzzing of the running MCP host (was weekly only)
-  # ============================================================
   security-live-mcp-fuzz:
     name: Security — live MCP protocol fuzz
     needs:
@@ -1541,7 +1541,11 @@ jobs:
       - security-semantic-penetration
       - security-penetration-mcp
       - security-penetration-intent
-      - security-full-sweep
+      - unit-tests
+      - supplychain-sample-tests
+      - supplychain-semantic-sample-tests
+      - integration-tests
+      - redis-integration-tests
       - security-live-mcp-fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1561,6 +1565,19 @@ jobs:
             fi
           done
           echo "All penetration jobs passed."
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download every test report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: "*-results"
+          path: artifacts/all-results
+
+      - name: Verify no security test was skipped or left unrun
+        run: python3 tools/ci/verify_security_tests.py --language dotnet --reports artifacts/all-results
+
 
   # ============================================================
   # Security gate
