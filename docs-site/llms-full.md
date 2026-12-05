@@ -1,4 +1,4 @@
-# Foundgine 3.4.4 — Website full technical context
+# Foundgine 3.4.5 — Website full technical context
 
 Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
 
@@ -133,7 +133,7 @@ The source reactor also contains `foundgine-migrations` and `foundgine-aot-gener
 
 ## Current release
 
-**3.4.4 · .NET 10 and Java 27**
+**3.4.5 · .NET 10 and Java 27**
 
 The fluent configuration API was introduced in 2.3.0 and remains part of the current model API (`FoundgineModel`, with semantic, persistence, entity-map, connection and model-connection configuration classes) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator; see `docs/MAPPING.md`.
 
