@@ -50,11 +50,11 @@ cd src/java/samples/foundgine-supply-chain-advanced
 
 ```xml
 <dependencies>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-core</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-runtime</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-providers</artifactId><version>${revision}</version></dependency>
   <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId
     >jackson-databind</artifactId></dependency>

@@ -50,7 +50,7 @@ FoundgineOrmCustomizer<MyCaller> foundgineModel() {
 
 ```xml
 <dependency>
-  <groupId>io.github.cristianbarragan</groupId>
+  <groupId>io.foundgine</groupId>
   <artifactId>foundgine-spring</artifactId>
   <version>3.4.5</version>
 </dependency>

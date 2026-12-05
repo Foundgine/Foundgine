@@ -40,7 +40,7 @@ Assistant assistant = AiServices.builder(Assistant.class)
 
 ```xml
 <dependency>
-  <groupId>io.github.cristianbarragan</groupId>
+  <groupId>io.foundgine</groupId>
   <artifactId>foundgine-langchain4j</artifactId>
   <version>3.4.5</version>
 </dependency>

@@ -2,7 +2,7 @@
 
 LangChain4j tool adapter for Foundgine (Java). It exposes the tools of a `FoundgineMcpServer` to LangChain4j agents, so a LangChain4j `AiServices` assistant gets Foundgine's governed semantic boundary as its data access instead of SQL or credentials.
 
-> Included in the `io.github.cristianbarragan:foundgine-providers` artifact. LangChain4j APIs are optional dependencies; add LangChain4j to your application when using this adapter. Version pins are managed by the Foundgine parent POM.
+> Included in the `io.foundgine:foundgine-providers` artifact. LangChain4j APIs are optional dependencies; add LangChain4j to your application when using this adapter. Version pins are managed by the Foundgine parent POM.
 
 ## What is in the module
 
@@ -40,7 +40,7 @@ Assistant assistant = AiServices.builder(Assistant.class)
 
 ```xml
 <dependency>
-  <groupId>io.github.cristianbarragan</groupId>
+  <groupId>io.foundgine</groupId>
   <artifactId>foundgine-providers</artifactId>
   <version>3.4.5</version>
 </dependency>

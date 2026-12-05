@@ -946,7 +946,7 @@ services:
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../../pom.xml</relativePath>
@@ -955,10 +955,10 @@ services:
   <description>Foundgine side of the Java comparison: the same shop API as spring-shop, on Foundgine + JPA.</description>
 
   <dependencies>
-    <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-core</artifactId><version>${revision}</version></dependency>
-    <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-runtime</artifactId><version>${revision}</version></dependency>
-    <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-providers</artifactId><version>${revision}</version></dependency>
-    <dependency><groupId>io.github.cristianbarragan</groupId><artifactId>foundgine-extensions</artifactId><version>${revision}</version></dependency>
+    <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-core</artifactId><version>${revision}</version></dependency>
+    <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-runtime</artifactId><version>${revision}</version></dependency>
+    <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-providers</artifactId><version>${revision}</version></dependency>
+    <dependency><groupId>io.foundgine</groupId><artifactId>foundgine-extensions</artifactId><version>${revision}</version></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId></dependency>
     <dependency><groupId>jakarta.persistence</groupId><artifactId>jakarta.persistence-api</artifactId></dependency>
@@ -976,7 +976,7 @@ services:
           </compilerArgs>
           <annotationProcessorPaths>
             <path>
-              <groupId>io.github.cristianbarragan</groupId>
+              <groupId>io.foundgine</groupId>
               <artifactId>foundgine-providers</artifactId>
               <version>${revision}</version>
             </path>
@@ -1638,7 +1638,7 @@ esac
     <version>3.5.0</version>
     <relativePath/>
   </parent>
-  <groupId>io.github.cristianbarragan.samples</groupId>
+  <groupId>io.foundgine.samples</groupId>
   <artifactId>spring-shop</artifactId>
   <version>1.0.0</version>
   <description>Baseline: the usual Java stack (Spring Boot, JPA, Spring for GraphQL, Spring Security JWT).</description>
@@ -3063,11 +3063,11 @@ cd src/java/samples/foundgine-supply-chain-advanced
 
 ```xml
 <dependencies>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-core</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-runtime</artifactId><version>${revision}</version></dependency>
-  <dependency><groupId>io.github.cristianbarragan</groupId><artifactId
+  <dependency><groupId>io.foundgine</groupId><artifactId
     >foundgine-providers</artifactId><version>${revision}</version></dependency>
   <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId
     >jackson-databind</artifactId></dependency>
@@ -3611,7 +3611,7 @@ services:
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -3621,24 +3621,24 @@ services:
 
   <dependencies>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-core</artifactId>
       <version>${revision}</version>
     </dependency>
 
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
     </dependency>
 
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-migrations</artifactId>
       <version>${revision}</version>
     </dependency>
@@ -3692,7 +3692,7 @@ services:
           </compilerArgs>
           <annotationProcessorPaths>
             <path>
-              <groupId>io.github.cristianbarragan</groupId>
+              <groupId>io.foundgine</groupId>
               <artifactId>foundgine-providers</artifactId>
               <version>${revision}</version>
             </path>
@@ -17041,7 +17041,7 @@ exec mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../../pom.xml</relativePath>
@@ -17051,7 +17051,7 @@ exec mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 
   <dependencies>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-core</artifactId>
       <version>${revision}</version>
     </dependency>
@@ -17080,7 +17080,7 @@ exec mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     </dependency>
     <!-- EF-style migrations: generates db/migration/V*.sql from the fluent model (run through migrations.sh / .cmd). -->
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-migrations</artifactId>
       <version>${revision}</version>
     </dependency>
@@ -17090,13 +17090,13 @@ exec mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
     </dependency>
 
     <dependency>
-      <groupId>io.github.cristianbarragan</groupId>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>
@@ -17115,7 +17115,7 @@ exec mvn -q compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 
           <annotationProcessorPaths>
             <path>
-              <groupId>io.github.cristianbarragan</groupId>
+              <groupId>io.foundgine</groupId>
               <artifactId>foundgine-providers</artifactId>
               <version>${revision}</version>
             </path>

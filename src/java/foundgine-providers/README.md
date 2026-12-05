@@ -13,7 +13,7 @@ Spring Boot and LangChain4j framework APIs are optional Maven dependencies. Add 
 
 ```xml
 <dependency>
-  <groupId>io.github.cristianbarragan</groupId>
+  <groupId>io.foundgine</groupId>
   <artifactId>foundgine-providers</artifactId>
   <version>3.4.5</version>
 </dependency>

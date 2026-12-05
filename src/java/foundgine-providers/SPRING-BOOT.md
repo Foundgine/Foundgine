@@ -2,7 +2,7 @@
 
 Spring Boot auto-configuration for Foundgine (Java). It wires the Foundgine MCP server, an optional MCP HTTP controller and the JPA ORM provider into a Spring Boot application, **secure by default**: nothing is registered until you opt in and supply the host-owned pieces.
 
-> Included in the `io.github.cristianbarragan:foundgine-providers` artifact. Spring Boot APIs are optional dependencies; add Spring Boot to your application to activate the auto-configuration. Version pins are managed by the Foundgine parent POM.
+> Included in the `io.foundgine:foundgine-providers` artifact. Spring Boot APIs are optional dependencies; add Spring Boot to your application to activate the auto-configuration. Version pins are managed by the Foundgine parent POM.
 
 ## What is in the module
 
@@ -50,7 +50,7 @@ FoundgineOrmCustomizer<MyCaller> foundgineModel() {
 
 ```xml
 <dependency>
-  <groupId>io.github.cristianbarragan</groupId>
+  <groupId>io.foundgine</groupId>
   <artifactId>foundgine-providers</artifactId>
   <version>3.4.5</version>
 </dependency>

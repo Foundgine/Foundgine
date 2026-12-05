@@ -3186,7 +3186,7 @@ var trustResolver = new StaticWarrantIssuerTrustResolver(options =&gt;
             <h4>Artifact Provenance &amp; Minimal Dependency Footprint</h4>
             <ul>
               <li><strong>Zero Bloat Core:</strong> <code>Foundgine.Core</code> and <code>foundgine-core</code> maintain minimal external dependencies to minimize transitive CVE exposure.</li>
-              <li><strong>Deterministic Builds:</strong> NuGet packages (<code>dero</code>), Maven Central artifacts (<code>io.github.cristianbarragan</code>), npm packages (<code>@foundgine/*</code>), and PyPI releases (<code>foundgine</code>) are built from tagged releases in CI with reproducible SourceLink / GPG signatures.</li>
+              <li><strong>Deterministic Builds:</strong> NuGet packages (<code>dero</code>), Maven Central artifacts (<code>io.foundgine</code>), npm packages (<code>@foundgine/*</code>), and PyPI releases (<code>foundgine</code>) are built from tagged releases in CI with reproducible SourceLink / GPG signatures.</li>
             </ul>
           </div>
         </div>
@@ -4028,7 +4028,7 @@ var response = await agent.RunAsync("Which purchase orders are overdue?", sessio
         <div id="ag-lc4j" class="tab-panel" data-tab-group="agent-tabs">
           <div class="code-wrap">
             <div class="code-head"><span>Java 27 — LangChain4j Tool Map &amp; Spring Boot Auto-Configuration</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-            <pre><code>// 1. LangChain4j AiServices integration (io.github.cristianbarragan:foundgine-providers)
+            <pre><code>// 1. LangChain4j AiServices integration (io.foundgine:foundgine-providers)
 FoundgineMcpServer server = FoundgineMcpServer.builder()
         .serverInfo("foundgine", "3.4.4")
         .withReadTools(tools)
@@ -4494,22 +4494,22 @@ dotnet add package Foundgine.Extensions --version 3.4.4</code></pre>
             <div class="code-wrap">
               <div class="code-head"><span>Java 27 — Maven pom.xml Dependencies (v3.4.4)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
               <pre><code>&lt;dependency&gt;
-  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-core&lt;/artifactId&gt;
   &lt;version&gt;3.4.4&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
-  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-runtime&lt;/artifactId&gt;
   &lt;version&gt;3.4.4&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
-  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-providers&lt;/artifactId&gt;
   &lt;version&gt;3.4.4&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
-  &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+  &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-extensions&lt;/artifactId&gt;
   &lt;version&gt;3.4.4&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
@@ -5329,7 +5329,7 @@ CREATE INDEX CONCURRENTLY ix_foundgine_outbox_ready
             </ul>
           </div>
           <div class="card">
-            <h3>Java 27 (Maven · <code>io.github.cristianbarragan</code>)</h3>
+            <h3>Java 27 (Maven · <code>io.foundgine</code>)</h3>
             <ul>
               <li><code>foundgine-core</code> — semantic model, metadata, intent, planning, lexical resolver</li>
               <li><code>foundgine-runtime</code> — runtime orchestration, warrant revalidation, governance</li>
@@ -6183,7 +6183,7 @@ echo "All Foundgine v3.4.4 release gates passed."</code></pre>
               <span class="tree-caret">▶</span>
               <span class="tree-path">src/java/</span>
               <span class="badge">Java 27 · Maven</span>
-              <span class="tree-desc">Multi-module Java 27 reactor (<code>io.github.cristianbarragan</code>) with full semantic, security, provider, extension, migration, and AOT parity.</span>
+              <span class="tree-desc">Multi-module Java 27 reactor (<code>io.foundgine</code>) with full semantic, security, provider, extension, migration, and AOT parity.</span>
             </summary>
 
             <details class="tree-node">
@@ -6870,7 +6870,7 @@ public interface ISemanticLexicalCandidateSource
               <tr>
                 <th>Architectural Layer</th>
                 <th>.NET 10 Module / Assembly</th>
-                <th>Java 27 Maven Module (<code>io.github.cristianbarragan</code>)</th>
+                <th>Java 27 Maven Module (<code>io.foundgine</code>)</th>
                 <th>Responsibility</th>
               </tr>
             </thead>
@@ -6933,12 +6933,12 @@ public interface ISemanticLexicalCandidateSource
             <div class="code-head"><span>Java 27 — pom.xml with foundgine-aot-generator Annotation Processor</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
             <pre><code>&lt;dependencies&gt;
   &lt;dependency&gt;
-    &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+    &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
     &lt;artifactId&gt;foundgine-core&lt;/artifactId&gt;
     &lt;version&gt;3.4.4&lt;/version&gt;
   &lt;/dependency&gt;
   &lt;dependency&gt;
-    &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+    &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
     &lt;artifactId&gt;foundgine-runtime&lt;/artifactId&gt;
     &lt;version&gt;3.4.4&lt;/version&gt;
   &lt;/dependency&gt;
@@ -6957,7 +6957,7 @@ public interface ISemanticLexicalCandidateSource
       &lt;configuration&gt;
         &lt;annotationProcessorPaths&gt;
           &lt;path&gt;
-            &lt;groupId&gt;io.github.cristianbarragan&lt;/groupId&gt;
+            &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
             &lt;artifactId&gt;foundgine-aot-generator&lt;/artifactId&gt;
             &lt;version&gt;3.4.4&lt;/version&gt;
           &lt;/path&gt;
@@ -7101,7 +7101,7 @@ public interface ISemanticLexicalCandidateSource
               </tr>
               <tr>
                 <td><strong>Java 27</strong></td>
-                <td>Maven Central (<code>io.github.cristianbarragan</code>)</td>
+                <td>Maven Central (<code>io.foundgine</code>)</td>
                 <td><code>foundgine-core</code>, <code>foundgine-runtime</code>, <code>foundgine-providers</code>, <code>foundgine-extensions</code>, <code>foundgine-aot-generator</code></td>
               </tr>
               <tr>

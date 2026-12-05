@@ -6,9 +6,9 @@ Foundgine ships its framework adapters inside the existing provider packages. Th
 |---|---|---|---|
 | Microsoft Agent Framework | C# / .NET | `Foundgine.Providers` (bundled adapter assembly) | [`Foundgine.Providers.AgentFramework/README.md`](../../src/csharp/Foundgine.Providers.AgentFramework/README.md) |
 | Redis / Valkey / Garnet | C# / .NET | `Foundgine.Providers.Redis` | [`Redis/README.md`](../../src/csharp/Foundgine.Providers.Redis/README.md) |
-| LangChain4j | Java | `io.github.cristianbarragan:foundgine-providers` | [`LANGCHAIN4J.md`](../../src/java/foundgine-providers/LANGCHAIN4J.md) |
-| Spring Boot | Java | `io.github.cristianbarragan:foundgine-providers` | [`SPRING-BOOT.md`](../../src/java/foundgine-providers/SPRING-BOOT.md) |
-| Redis / Valkey / Garnet | Java | `io.github.cristianbarragan:foundgine-providers` | Redis implementation under `com.foundgine.providers.security.redis` |
+| LangChain4j | Java | `io.foundgine:foundgine-providers` | [`LANGCHAIN4J.md`](../../src/java/foundgine-providers/LANGCHAIN4J.md) |
+| Spring Boot | Java | `io.foundgine:foundgine-providers` | [`SPRING-BOOT.md`](../../src/java/foundgine-providers/SPRING-BOOT.md) |
+| Redis / Valkey / Garnet | Java | `io.foundgine:foundgine-providers` | Redis implementation under `com.foundgine.providers.security.redis` |
 
 ## Package dependencies
 
@@ -50,7 +50,7 @@ var assistant = AiServices.builder(Assistant.class)
         .build();
 ```
 
-Add `io.github.cristianbarragan:foundgine-providers`; add the LangChain4j framework dependency to the application when using this adapter. Tool execution still calls the Foundgine MCP server.
+Add `io.foundgine:foundgine-providers`; add the LangChain4j framework dependency to the application when using this adapter. Tool execution still calls the Foundgine MCP server.
 
 ## Spring Boot (Java)
 

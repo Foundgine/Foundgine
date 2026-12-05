@@ -7,7 +7,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.github.cristianbarragan</groupId>
+    <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
   </parent>

@@ -23,7 +23,7 @@ Spring Boot and LangChain4j integrations, the build-time generator, security
 tests and sample applications. The AOT generator is excluded from standalone
 publication; the Supply Chain sample resolves its annotation processor through
 `foundgine-providers` in the reactor using the coordinate
-`io.github.cristianbarragan:foundgine-providers:${revision}`.
+`io.foundgine:foundgine-providers:${revision}`.
 
 The Spring Boot and LangChain4j modules have source and test definitions, but
 their dependency pins and runtime verification remain unverified in this
