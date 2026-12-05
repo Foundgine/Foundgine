@@ -1,6 +1,7 @@
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Xunit;
+using Foundgine.Runtime.Security;
 
 namespace Foundgine.Core.Semantic.Tests.Security.Execution;
 

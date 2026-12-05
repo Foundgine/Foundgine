@@ -101,3 +101,26 @@ public sealed class OrderModelConnections : FoundgineModelConnectionConfiguratio
 - Composite keys and composite foreign keys.
 - Type conversions on entity maps (`To(...)` and `Convention()` require identical CLR types); conversions are available on model connections only.
 - Convention-based connection fields (matching members by name); list each `Maps(...)` explicitly.
+
+## Fluent authorization (initial runtime foundation)
+
+A model can declare typed claim bindings and role/entity read rules alongside semantic and persistence configuration:
+
+```csharp
+model.Authorization<ShopActor>(auth =>
+{
+    auth.Claim(actor => actor.CustomerId, "customer_id");
+    auth.Role("customer")
+        .Read<Customer>((actor, customer) => actor.CustomerId == customer.Id)
+        .Read<Order>((actor, order) => actor.CustomerId == order.CustomerId)
+        .ReadNested<OrderLine>();
+    auth.Role("manager")
+        .Read<Customer>()
+        .Read<Order>()
+        .Read<OrderLine>();
+});
+```
+
+Compile the declaration with `BuildAuthorization()`. The resulting `FoundgineAuthorizationModel` can create an `ISemanticAuthorizationPolicy`, project configured claims from an authenticated `ClaimsPrincipal` into `ExecutionContext`, report missing/malformed claims, and derive query-root roles. Claim validation/authentication remains the host's responsibility. The current role composition is least-privilege: predicates from all active roles are ANDed, so an unrestricted grant in one role does not erase a restriction in another. Repeated `Authorization<TActor>(...)` calls with the same actor type support additive overlays; `OverrideRead(...)` is the explicit replacement operation.
+
+**Status:** this is a runtime authorization-model foundation. It is not yet source-generated AOT output. The source generator, field/relationship/write declarations, named capabilities, full overlay conflict diagnostics, and REST/MCP root integration are still on the migration roadmap. The Java runtime API is being added in parallel; see `docs/implementation/fluent-authorization-migration.md`. See `docs/implementation/fluent-authorization-migration.md` for scope and acceptance criteria.

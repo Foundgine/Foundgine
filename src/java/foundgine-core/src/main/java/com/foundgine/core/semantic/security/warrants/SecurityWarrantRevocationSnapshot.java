@@ -14,7 +14,7 @@ public record SecurityWarrantRevocationSnapshot(long sequence) {
     }
 
     /**
-     * Compares against a snapshot returned by a fresh, bracketed {@link SecurityWarrantRevocationGuard#validate},
+     * Compares against a snapshot returned by a fresh, bracketed {@code SecurityWarrantRevocationGuard#validate},
      * avoiding a second round of store reads just to re-observe the sequence.
      */
     public void assertUnchanged(SecurityWarrantRevocationSnapshot current) {

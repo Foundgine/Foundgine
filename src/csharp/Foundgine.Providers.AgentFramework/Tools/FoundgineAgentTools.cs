@@ -4,6 +4,7 @@ using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Providers.Tools.MCP;
 using Foundgine.Runtime;
 using Microsoft.Extensions.AI;
+using Foundgine.Runtime.Security;
 
 namespace Foundgine.Providers.AgentFramework.Tools;
 

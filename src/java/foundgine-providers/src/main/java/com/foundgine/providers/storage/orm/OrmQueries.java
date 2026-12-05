@@ -284,7 +284,7 @@ final class OrmQueries {
                     if (target.kind() == AuthorizationPredicateKind.RESOURCE_PARAMETER) {
                         String name = Objects.requireNonNull(p.name(), "Resource member has no name.");
                         return Operand.ofField(
-                                map.fieldByName(name)
+                                map.fieldBySemanticName(name)
                                         .orElseThrow(
                                                 () ->
                                                         new IllegalStateException(

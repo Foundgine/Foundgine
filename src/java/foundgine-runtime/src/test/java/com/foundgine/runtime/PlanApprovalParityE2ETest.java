@@ -12,7 +12,7 @@ import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.execution.security.IProviderSecurityConformanceEvaluator;
 import com.foundgine.core.execution.security.ProviderSecurityConformanceResult;
 import com.foundgine.core.semantic.*;
-import com.foundgine.core.semantic.authorization.AllowAllSemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.security.SecurityInvariantRegistry;
 
 import org.junit.jupiter.api.Test;

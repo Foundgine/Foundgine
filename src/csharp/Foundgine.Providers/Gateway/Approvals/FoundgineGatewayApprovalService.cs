@@ -4,6 +4,7 @@ using Foundgine.Core.Semantic.Mutation;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Providers.Gateway.Execution;
 using Foundgine.Runtime;
+using Foundgine.Runtime.Security;
 
 namespace Foundgine.Providers.Gateway.Approvals;
 

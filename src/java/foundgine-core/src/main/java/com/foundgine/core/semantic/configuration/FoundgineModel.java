@@ -23,7 +23,9 @@ public abstract class FoundgineModel {
     /** Validates the configuration and returns a new registry; throws one exception listing every problem found. */
     public MetadataRegistry build() {
         MetadataRegistry registry = new MetadataRegistry();
-        FoundgineModelCompiler.compile(collect(), registry);
+        FoundgineConfigurationContext context = collect();
+        context.validateExtensions();
+        FoundgineModelCompiler.compile(context, registry);
         return registry;
     }
 
@@ -74,7 +76,8 @@ public abstract class FoundgineModel {
         for (AuthorizationMetadata authorization : built.authorizations()) registry.register(authorization);
     }
 
-    private FoundgineConfigurationContext collect() {
+    /** Collects the declared configuration without building it; used by layers above Core such as Runtime authorization. */
+    public FoundgineConfigurationContext collect() {
         FoundgineConfigurationContext context = new FoundgineConfigurationContext();
         configure(new FoundgineModelRegistrar(context));
         return context;

@@ -35,6 +35,7 @@ using Foundgine.SupplyChain.Advanced.Data;
 using Foundgine.SupplyChain.Advanced.Domain;
 using Foundgine.SupplyChain.Advanced.Scenarios;
 using Foundgine.SupplyChain.Advanced.Semantics;
+using Foundgine.Runtime.Capabilities;
 
 var (iterations, warmup) = ParseArgs(args);
 

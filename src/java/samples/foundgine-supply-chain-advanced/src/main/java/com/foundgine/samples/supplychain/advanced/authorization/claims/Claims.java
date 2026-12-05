@@ -99,13 +99,19 @@ public final class Claims {
                 "warehouse",
                 val(
                         "warehouse",
-                        x ->
-                                positiveInt(x)
-                                        ? new Parsed(true, null, Integer.parseInt(x))
-                                        : new Parsed(
-                                                false,
-                                                "Must be a positive integer warehouse id.",
-                                                0)));
+                        x -> {
+                            Set<Integer> ids = new LinkedHashSet<>();
+                            for (String item : x.split(",", -1)) {
+                                String trimmed = item.trim();
+                                if (!positiveInt(trimmed))
+                                    return new Parsed(false,
+                                            "Must be a comma-separated list of positive integer warehouse ids.", List.of());
+                                ids.add(Integer.parseInt(trimmed));
+                            }
+                            return !ids.isEmpty() && ids.size() <= 64
+                                    ? new Parsed(true, null, List.copyOf(ids))
+                                    : new Parsed(false, "Must contain between 1 and 64 warehouse ids.", List.of());
+                        }));
         v.put(
                 "max_rows",
                 val(
@@ -209,8 +215,9 @@ public final class Claims {
                 rejected.add(new RejectedClaim(e.getKey(), e.getValue(), p.reason()));
                 continue;
             }
-            accepted.put(e.getKey(), e.getValue());
-            typed.put(e.getKey(), p.value());
+            String normalizedKey = e.getKey().toLowerCase(Locale.ROOT);
+            accepted.put(normalizedKey, e.getValue());
+            typed.put(normalizedKey, p.value());
         }
         if (accepted.containsKey(s.expiryKey())) {
             String rawExpiry = accepted.get(s.expiryKey());

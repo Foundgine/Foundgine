@@ -24,20 +24,20 @@ import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.execution.ProviderPlanCacheExtensions;
 import com.foundgine.core.execution.SecurityInvariantExecutionGate;
 import com.foundgine.core.execution.SecurityInvariantProofGate;
-import com.foundgine.core.execution.SemanticExecutionAuthorizationRevalidator;
+import com.foundgine.runtime.authorization.SemanticExecutionAuthorizationRevalidator;
 import com.foundgine.core.semantic.SemanticContractSnapshot;
 import com.foundgine.core.semantic.SemanticModel;
 import com.foundgine.core.semantic.SemanticRequest;
 import com.foundgine.core.semantic.SemanticVersionSet;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationCapabilities;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationCapabilityDiscovery;
+import com.foundgine.runtime.authorization.SemanticAuthorizationCapabilityDiscovery;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationEvidence;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationResult;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.capabilities.SemanticCapability;
 import com.foundgine.core.semantic.capabilities.SemanticCapabilityContract;
-import com.foundgine.core.semantic.capabilities.SemanticCapabilityContractDiscovery;
+import com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery;
 import com.foundgine.core.semantic.intent.ReadIntent;
 import com.foundgine.core.semantic.intent.ReadIntentCompiler;
 import com.foundgine.core.semantic.ir.SemanticOperation;
@@ -53,7 +53,7 @@ import com.foundgine.core.semantic.planning.SemanticPlanNode;
 import com.foundgine.core.semantic.planning.SemanticPlanOptimizationResult;
 import com.foundgine.core.semantic.planning.SemanticPlanOptimizer;
 import com.foundgine.core.semantic.resolution.SemanticRequestResolver;
-import com.foundgine.core.semantic.security.SecurityCapabilityComposition;
+import com.foundgine.runtime.security.SecurityCapabilityComposition;
 import com.foundgine.core.semantic.security.SecurityCapabilityCompositionResult;
 import com.foundgine.core.semantic.security.SecurityInvariantContractValidator;
 import com.foundgine.core.semantic.security.SecurityInvariantRegistry;
@@ -65,11 +65,11 @@ import com.foundgine.core.semantic.security.warrants.ISecurityWarrantReplayStore
 import com.foundgine.core.semantic.security.warrants.ISecurityWarrantRevocationStore;
 import com.foundgine.core.semantic.security.warrants.ISecurityWarrantDelegationTrustResolver;
 import com.foundgine.core.semantic.security.warrants.SecurityWarrant;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantExecutionTrust;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantReplayGuard;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantRevocationGuard;
+import com.foundgine.runtime.security.warrants.SecurityWarrantExecutionTrust;
+import com.foundgine.runtime.security.warrants.SecurityWarrantReplayGuard;
+import com.foundgine.runtime.security.warrants.SecurityWarrantRevocationGuard;
 import com.foundgine.core.semantic.security.warrants.SecurityWarrantRevocationSnapshot;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantVerifier;
+import com.foundgine.runtime.security.warrants.SecurityWarrantVerifier;
 import com.foundgine.runtime.controlplane.auditlog.AuditEvent;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
@@ -301,8 +301,7 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
                 contract.capabilities().stream()
                         .filter(
                                 capability ->
-                                        com.foundgine.core.semantic.security.warrants
-                                                .SecurityWarrantAuthorization.allows(
+                                        com.foundgine.runtime.security.warrants.SecurityWarrantAuthorization.allows(
                                                 security.warrant(),
                                                 security.subject(),
                                                 security.audience(),

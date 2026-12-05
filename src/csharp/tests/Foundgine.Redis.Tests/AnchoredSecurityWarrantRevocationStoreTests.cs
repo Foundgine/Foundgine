@@ -1,6 +1,7 @@
 using Foundgine.Core.Semantic.Security.Warrants;
 using Foundgine.Providers.Redis;
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Redis.Tests;
 

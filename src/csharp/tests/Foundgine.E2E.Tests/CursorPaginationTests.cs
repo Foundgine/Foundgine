@@ -10,6 +10,7 @@ using Foundgine.Core.Semantic.Resolution;
 using Foundgine.Providers.Storage.Sql;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 using BankingModel = Foundgine.E2E.Tests.Banking.BankingSemanticModel;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 

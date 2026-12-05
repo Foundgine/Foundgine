@@ -28,7 +28,7 @@ import com.foundgine.runtime.FoundgineOptions;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
 import com.foundgine.runtime.IFoundgine;
-import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+import com.foundgine.samples.supplychain.advanced.jpa.AdvancedJpaPolicy;
 import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
@@ -74,8 +74,8 @@ import java.util.concurrent.ExecutionException;
  * <p>Data is a snapshot of the {@link SupplyChainData} fixture taken at construction.
  */
 public final class SupplyChainIntentService {
-    /** The execution-context key the tenant predicate reads ({@code context.TenantId}). */
-    public static final String TENANT_CONTEXT_KEY = "context.TenantId";
+    /** The execution-context key the tenant predicate reads ({@code user.TenantId}). */
+    public static final String TENANT_CONTEXT_KEY = "user.TenantId";
 
     private static final SemanticModel MODEL = SupplyChainSemanticModel.MODEL;
     private static final SemanticContractSnapshot CONTRACT = MODEL.freeze().createSnapshot();
@@ -436,7 +436,7 @@ public final class SupplyChainIntentService {
                     var services = new FoundgineServiceRegistry();
                     var options = new FoundgineOptions()
                             .model(MODEL)
-                            .authorizationPolicy(SupplyChainAuthorization.create(c.tenantId(), c.role()))
+                            .authorizationPolicy(AdvancedJpaPolicy.createReadPolicy(c.tenantId(), c.role()))
                             .auditLog(auditLog);
                     FoundgineServiceCollectionExtensions.addFoundgine(
                             services, options, compiler, provider);

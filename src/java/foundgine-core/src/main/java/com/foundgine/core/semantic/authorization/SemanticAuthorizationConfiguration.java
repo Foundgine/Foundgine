@@ -78,16 +78,16 @@ public final class SemanticAuthorizationConfiguration {
         return this;
     }
 
-    boolean canAccessEntity(SemanticAuthorizationContext c, EntityId e, AuthorizationOperation o) {
+    public boolean canAccessEntity(SemanticAuthorizationContext c, EntityId e, AuthorizationOperation o) {
         return !entities.isEmpty() && entities.stream().allMatch(r -> r.test(c, e, o));
     }
 
-    boolean canAccessField(
+    public boolean canAccessField(
             SemanticAuthorizationContext c, EntityId e, FieldId f, AuthorizationOperation o) {
         return !fields.isEmpty() && fields.stream().allMatch(r -> r.test(c, e, f, o));
     }
 
-    boolean canAccessRelationship(
+    public boolean canAccessRelationship(
             SemanticAuthorizationContext c,
             EntityId e,
             RelationshipId r,
@@ -95,7 +95,7 @@ public final class SemanticAuthorizationConfiguration {
         return !relationships.isEmpty() && relationships.stream().allMatch(x -> x.test(c, e, r, o));
     }
 
-    AuthorizationPredicate getPredicate(
+    public AuthorizationPredicate getPredicate(
             SemanticAuthorizationContext c, EntityId e, AuthorizationOperation o) {
         AuthorizationPredicate result = null;
         for (var r : predicates) {
@@ -105,7 +105,7 @@ public final class SemanticAuthorizationConfiguration {
         return result;
     }
 
-    AuthorizationDecision getOperationDecision(
+    public AuthorizationDecision getOperationDecision(
             SemanticAuthorizationContext c,
             EntityId e,
             AuthorizationOperation o,

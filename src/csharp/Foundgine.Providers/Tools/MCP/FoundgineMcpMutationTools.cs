@@ -10,6 +10,7 @@ using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Runtime;
 using Foundgine.Runtime.Recovery;
 using ModelContextProtocol.Server;
+using Foundgine.Runtime.Security;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.Providers.Tools.MCP;

@@ -1,4 +1,5 @@
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Core.Semantic.Security.Warrants;
 

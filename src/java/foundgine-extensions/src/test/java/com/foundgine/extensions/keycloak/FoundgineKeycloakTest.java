@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.foundgine.core.execution.CancellationToken;
-import com.foundgine.core.semantic.security.warrants.SecurityWarrantVerifier;
+import com.foundgine.runtime.security.warrants.SecurityWarrantVerifier;
 import com.foundgine.extensions.keycloak.authentication.KeycloakBearerAuthorizer;
 import com.foundgine.extensions.keycloak.authentication.KeycloakJwtValidator;
 import com.foundgine.extensions.keycloak.authentication.KeycloakTokenException;

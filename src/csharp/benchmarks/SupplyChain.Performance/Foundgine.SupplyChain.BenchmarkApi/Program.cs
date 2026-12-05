@@ -8,6 +8,7 @@ using Foundgine.Extensions.GraphQL.HotChocolate;
 using Foundgine.Extensions.GraphQL.Http;
 using Foundgine.Extensions.Keycloak.Hosting;
 using Foundgine.Runtime;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain;
 using Foundgine.SupplyChain.Domain;
 using Foundgine.SupplyChain.Infrastructure;
@@ -19,6 +20,7 @@ using Foundgine.Providers.Redis;
 using Foundgine.Providers.Security.Warrants.Postgres;
 using Npgsql;
 using StackExchange.Redis;
+using Foundgine.Runtime.Security.Warrants;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,7 +50,9 @@ var metadata = SupplyChainDomain.Metadata;
 var httpContextAccessor = new HttpContextAccessor();
 builder.Services.AddSingleton<IHttpContextAccessor>(httpContextAccessor);
 var semanticModel = metadata.Discover();
-var authorizationPolicy = new WarrantSemanticAuthorizationPolicy(httpContextAccessor);
+// Fluent role/row authorization (SupplyChainBenchmarkModel). Claims are projected from the validated Keycloak principal.
+var authorizationModel = new SupplyChainBenchmarkModel().BuildAuthorization();
+var authorizationPolicy = authorizationModel.CreatePolicy(() => httpContextAccessor.HttpContext?.User);
 
 // Register the Foundgine EF provider against the canonical fluent SupplyChain metadata.
 builder.Services.AddFoundgineEf(
@@ -96,15 +100,7 @@ builder.Services.AddScoped(sp => new FoundgineGraphQLQueryExecutor(
     sp.GetRequiredService<IFoundgine>(),
     sp.GetRequiredService<HotChocolateSemanticAdapter>(),
     sp.GetRequiredService<ISecurityExecutionContextProvider>(),
-    () =>
-    {
-        var values = new Dictionary<string, object?>(StringComparer.Ordinal);
-        var principal = httpContextAccessor.HttpContext?.User;
-        if (principal?.IsInRole("sc-customer") == true &&
-            int.TryParse(principal.FindFirst("customer_id")?.Value, out var customerId))
-            values["user.CustomerId"] = customerId;
-        return new ExecutionContext(values);
-    }));
+    () => authorizationModel.CreateExecutionContext(httpContextAccessor.HttpContext?.User)));
 builder.Services.AddScoped<FoundgineGraphQLMutationExecutor>();
 
 var app = builder.Build();

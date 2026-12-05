@@ -86,7 +86,7 @@ public sealed class FoundgineKeycloakOptions
             throw new ArgumentOutOfRangeException(nameof(WarrantLifetime), "Warrants must live between 1 second and 1 hour.");
         if (WorkerWarrantLifetime < TimeSpan.FromSeconds(1) || WorkerWarrantLifetime > TimeSpan.FromHours(1))
             throw new ArgumentOutOfRangeException(nameof(WorkerWarrantLifetime));
-        if (RoleGrants.Count == 0) throw new ArgumentException("RoleGrants must map at least one Keycloak role to grants.");
+        if (RoleGrants.Count == 0) throw new ArgumentException("RoleGrants must map at least one Keycloak role to grants, or call AddFoundgineAuthorization(...) first.");
         foreach (var (role, grants) in RoleGrants)
             foreach (var g in grants)
             {

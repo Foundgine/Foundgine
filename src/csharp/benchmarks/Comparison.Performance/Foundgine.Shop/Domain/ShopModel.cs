@@ -68,3 +68,4 @@ public sealed class ShopModel : FoundgineModel
         model.Configure<IdentityEntityMap<OrderLine>>();
     }
 }
+

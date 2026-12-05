@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Security.Tests.Penetration;
 

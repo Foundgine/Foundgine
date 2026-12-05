@@ -137,4 +137,6 @@ public final class ShopModel extends FoundgineModel {
                     .hasForeignKeyOnSource(OrderLine::productId).references(Product::id);
         }
     }
+
+
 }

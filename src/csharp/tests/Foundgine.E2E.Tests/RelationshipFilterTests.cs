@@ -11,6 +11,7 @@ using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Abstractions;
 using BankingModel = Foundgine.E2E.Tests.Banking.BankingSemanticModel;
 using Foundgine.E2E.Tests.Banking;
+using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 namespace Foundgine.E2E.Tests;

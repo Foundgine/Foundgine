@@ -13,6 +13,12 @@ public interface IFoundgineConfiguration
     void Apply(FoundgineConfigurationContext context);
 }
 
+/// <summary>Configuration contributed by a layer above Core and validated by <see cref="FoundgineModel.Build"/>.</summary>
+internal interface IFoundgineConfigurationFeature
+{
+    void Validate(FoundgineConfigurationContext context);
+}
+
 /// <summary>Collects configuration state. Opaque to applications; created by <see cref="FoundgineModel"/>.</summary>
 public sealed class FoundgineConfigurationContext
 {
@@ -26,6 +32,20 @@ public sealed class FoundgineConfigurationContext
     internal List<ConnectionDefinition> Connections { get; } = [];
     internal List<ModelConnectionDefinition> ModelConnections { get; } = [];
     internal List<Foundgine.Core.Mapping.MappingModel> Mappings { get; } = [];
+
+    // Extension slot for layers above Core (for example Runtime authorization). Core never interprets the contents.
+    private readonly Dictionary<Type, IFoundgineConfigurationFeature> _features = new();
+
+    internal TFeature? Feature<TFeature>() where TFeature : class, IFoundgineConfigurationFeature =>
+        _features.TryGetValue(typeof(TFeature), out var feature) ? (TFeature)feature : null;
+
+    internal void SetFeature<TFeature>(TFeature feature) where TFeature : class, IFoundgineConfigurationFeature =>
+        _features[typeof(TFeature)] = feature;
+
+    internal void ValidateFeatures()
+    {
+        foreach (var feature in _features.Values) feature.Validate(this);
+    }
 
     internal ModelDefinition AddModel(Type modelType)
     {
@@ -78,6 +98,8 @@ public sealed class FoundgineModelBuilder
     private readonly FoundgineConfigurationContext _context;
 
     internal FoundgineModelBuilder(FoundgineConfigurationContext context) => _context = context;
+
+    internal FoundgineConfigurationContext Context => _context;
 
     /// <summary>
     /// Adds Domain -> Persistence mappings (one domain type to several tables, several domain types over one table,
@@ -144,6 +166,7 @@ public abstract class FoundgineModel
     {
         var registry = new MetadataRegistry();
         var context = Collect();
+        context.ValidateFeatures();
         FoundgineModelCompiler.Compile(context, registry);
         Foundgine.Core.Mapping.MappingIntegration.Apply(context.Mappings, registry);
         return registry;
@@ -194,7 +217,7 @@ public abstract class FoundgineModel
         foreach (var authorization in built.Authorizations) registry.Register(authorization);
     }
 
-    private FoundgineConfigurationContext Collect()
+    internal FoundgineConfigurationContext Collect()
     {
         var context = new FoundgineConfigurationContext();
         Configure(new FoundgineModelBuilder(context));

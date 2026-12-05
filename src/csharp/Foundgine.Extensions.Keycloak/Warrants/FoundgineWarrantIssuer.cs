@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Foundgine.Extensions.Keycloak.Configuration;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Extensions.Keycloak.Warrants;
 

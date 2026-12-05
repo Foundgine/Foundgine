@@ -58,15 +58,22 @@ public static class SupplyChainClaimSchema
                     ? (true, null, value)
                     : (false, "Must be 'read-only' or 'full'.", null)),
 
-            [SupplyChainClaimKey.Warehouse.WireName()] = new DelegateClaimValidator<int>(
+            [SupplyChainClaimKey.Warehouse.WireName()] = new DelegateClaimValidator<int[]>(
                 SupplyChainClaimKey.Warehouse.WireName(),
-                value => int.TryParse(
-                    value,
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out var warehouseId) && warehouseId > 0
-                    ? (true, null, warehouseId)
-                    : (false, "Must be a positive integer warehouse id.", 0)),
+                value =>
+                {
+                    var ids = new List<int>();
+                    foreach (var item in value.Split(',', StringSplitOptions.TrimEntries))
+                    {
+                        if (!int.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
+                            return (false, "Must be a comma-separated list of positive integer warehouse ids.", Array.Empty<int>());
+                        ids.Add(id);
+                    }
+                    var distinct = ids.Distinct().ToArray();
+                    return distinct.Length is > 0 and <= 64
+                        ? (true, null, distinct)
+                        : (false, "Must contain between 1 and 64 warehouse ids.", Array.Empty<int>());
+                }),
 
             [SupplyChainClaimKey.MaxRows.WireName()] = new DelegateClaimValidator<int>(
                 SupplyChainClaimKey.MaxRows.WireName(),

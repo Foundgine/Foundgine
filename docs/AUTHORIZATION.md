@@ -94,6 +94,12 @@ In both Java and C#, when authorizing a `SemanticOperation` (the engine path), o
 `MutationPlanner` remains structural. `MutationAuthorizer` applies the
 semantic policy after planning and before provider compilation.
 
+### Fluent grant authoring
+
+The runtime fluent role builders expose entity mutation grants (`Create` / `Update` / `Delete` in C#, `create` / `update` / `delete` in Java), field grants (`FieldRead` / `FieldWrite`, `fieldRead` / `fieldWrite`), relationship grants (`RelationshipRead` / `RelationshipWrite`, `relationshipRead` / `relationshipWrite`), and named capabilities (`Capability`, `capability`). These declarations add to the same entity grant and do not implicitly grant entity read access or query-root eligibility. Declare `Read<TEntity>()` / `read(Entity.class)` separately when read access is intended.
+
+Both languages support relationship grants by typed member reference and by semantic name (`RelationshipRead<TEntity>("semanticName")` / `relationshipRead(Entity.class, "semanticName")`, with matching write forms) for models whose semantic relationship names differ from CLR/Java member names. The AOT generators preserve literal semantic relationship names in generated IR. The model compiler validates named grants against declared relationships. Unsupported generator expressions must fail rather than silently omit restrictions; generated policy registration remains a separate integration step.
+
 ## Caching boundary
 
 Authorization predicates must remain part of execution semantics.

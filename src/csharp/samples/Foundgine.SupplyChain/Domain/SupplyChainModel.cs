@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain;
@@ -11,7 +12,7 @@ namespace Foundgine.SupplyChain.Domain;
 /// Each domain class is both semantic model and EF entity, so <see cref="IdentityEntityMap{T}"/> replaces the
 /// model-to-storage mapping layer.
 /// </summary>
-public sealed class SupplyChainModel : FoundgineModel
+public class SupplyChainModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
@@ -49,5 +50,49 @@ public sealed class SupplyChainModel : FoundgineModel
 
         // Relationship -> foreign key
         model.Configure<SupplyChainConnections>();
+
+        // Semantic authorization declaration. The starter's application facade still performs its
+        // actor/token/capability checks; this declaration makes the semantic role contract explicit
+        // and keeps it available to generated authorization tooling and future protocol adapters.
+        model.Authorization<SupplyChainActor>(auth =>
+        {
+            auth.Claim(x => x.ActorId, "sub");
+
+            auth.Role("CUSTOMER")
+                .Read<CatalogProduct>();
+
+            auth.Role("ANALYST")
+                .Read<Supplier>()
+                .Read<Warehouse>()
+                .Read<CatalogProduct>()
+                .Read<Customer>()
+                .Read<SalesOrder>()
+                .Read<SalesOrderLine>()
+                .Read<InventoryPosition>()
+                .Read<Shipment>();
+
+            auth.Role("WAREHOUSE_OPERATOR")
+                .Read<Supplier>()
+                .Read<Warehouse>()
+                .Read<CatalogProduct>()
+                .Read<Customer>()
+                .Read<SalesOrder>()
+                .Read<SalesOrderLine>()
+                .Read<InventoryPosition>()
+                .Read<Shipment>();
+
+            auth.Role("SUPPLY_CHAIN_MANAGER")
+                .Read<Supplier>()
+                .Read<Warehouse>()
+                .Read<CatalogProduct>()
+                .Read<Customer>()
+                .Read<SalesOrder>()
+                .Read<SalesOrderLine>()
+                .Read<InventoryPosition>()
+                .Read<Shipment>();
+        });
     }
 }
+
+/// <summary>Trusted actor data projected from the authenticated host identity. <c>CustomerId</c> is bound only by hosts that declare the <c>customer_id</c> claim.</summary>
+public sealed record SupplyChainActor(string ActorId, int CustomerId = 0);

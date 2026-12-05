@@ -38,6 +38,11 @@ public final class Authorization {
         Set<Integer> warehouses = new HashSet<>(identity.allowedWarehouses());
         Object w = claims.typedAccepted().get("warehouse");
         if (w instanceof Integer i) warehouses.retainAll(Set.of(i));
+        else if (w instanceof Collection<?> values) {
+            Set<Integer> allowed = new HashSet<>();
+            for (Object value : values) if (value instanceof Integer id) allowed.add(id);
+            warehouses.retainAll(allowed);
+        }
         boolean readOnly = identity.readOnly();
         Object scope = claims.typedAccepted().get("scope");
         if ("read-only".equals(scope)) readOnly = true;

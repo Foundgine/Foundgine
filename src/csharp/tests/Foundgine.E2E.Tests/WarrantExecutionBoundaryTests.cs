@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Xunit;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.E2E.Tests;
 

@@ -43,8 +43,8 @@ namespace Foundgine.SupplyChain.Advanced.Intent;
 /// </summary>
 public sealed class SupplyChainIntentService
 {
-    /// <summary>The execution-context key the tenant predicate reads (<c>context.TenantId</c>).</summary>
-    public const string TenantContextKey = "context.TenantId";
+    /// <summary>The execution-context key the tenant predicate reads (<c>user.TenantId</c>).</summary>
+    public const string TenantContextKey = "user.TenantId";
 
     private static readonly SemanticModel Model = SupplyChainSemanticModel.Model;
     private static readonly SemanticContractSnapshot Contract = Model.Freeze().CreateSnapshot();
@@ -366,7 +366,7 @@ public sealed class SupplyChainIntentService
         _engines.GetOrAdd(caller, c =>
         {
             var services = new ServiceCollection();
-            services.AddFoundgine(Model, SupplyChainAuthorization.Create(c.TenantId, c.Role));
+            services.AddFoundgine(Model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
             services.AddSingleton<IProviderPlanCompiler>(_compiler);
             services.AddSingleton<IExecutionProvider>(_provider);
             return services.BuildServiceProvider().GetRequiredService<IFoundgine>();

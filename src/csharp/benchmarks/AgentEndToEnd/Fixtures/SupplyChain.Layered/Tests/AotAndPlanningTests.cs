@@ -1,6 +1,6 @@
 using Foundgine.Core.Abstractions;
 using Foundgine.Providers.Aot;
-using Foundgine.Generated;
+using Foundgine.SupplyChain.Domain;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Planning;
 using Foundgine.Core.Semantic.IR;
@@ -14,23 +14,23 @@ namespace Foundgine.SupplyChain.Tests;
 public sealed class AotAndPlanningTests
 {
     [Fact]
-    public void Aot_metadata_keeps_model_names_separate_from_storage_names()
+    public void Fluent_metadata_names_entities_after_the_model_and_storage_after_the_erp_row()
     {
-        var customer = GeneratedMetadata.Registry.GetEntity(SupplyChainSemanticConfiguration.Customer);
-        var order = GeneratedMetadata.Registry.GetEntity(SupplyChainSemanticConfiguration.SalesOrder);
+        var customer = SupplyChainSemanticConfiguration.Metadata.GetEntity(SupplyChainSemanticConfiguration.Customer);
+        var order = SupplyChainSemanticConfiguration.Metadata.GetEntity(SupplyChainSemanticConfiguration.SalesOrder);
 
-        Assert.Equal("CustomerERP", customer.Name);
+        Assert.Equal("Customer", customer.Name);
         Assert.Equal("customers", customer.EffectiveStorageName);
-        Assert.Equal("SalesOrderERP", order.Name);
+        Assert.Equal("SalesOrder", order.Name);
         Assert.Equal("orders", order.EffectiveStorageName);
     }
 
     [Fact]
-    public void Generated_semantic_surface_exposes_named_fields_without_numeric_ids()
+    public void Semantic_handles_expose_named_fields_without_numeric_ids()
     {
-        Assert.Equal("QuantityOnHand", GeneratedSemanticModel.InventoryPosition.QuantityOnHand.Name);
+        Assert.Equal("QuantityOnHand", SupplyChainSemantics.InventoryPosition.QuantityOnHand.Name);
         Assert.Equal(SupplyChainSemanticConfiguration.InventoryPosition,
-            GeneratedSemanticModel.InventoryPosition.Entity);
+            SupplyChainSemantics.InventoryPosition.Entity);
     }
 
     [Fact]
@@ -39,18 +39,18 @@ public sealed class AotAndPlanningTests
         var operation = new SemanticOperation(new SemanticReadNode(
             1,
             SupplyChainSemanticConfiguration.CatalogProduct,
-            GeneratedSemanticModel.CatalogProduct.All,
+            SupplyChainSemantics.CatalogProduct.All,
             null,
             null,
             [],
             new SemanticQueryOptions(
-                GeneratedSemanticModel.CatalogProduct.Id.Eq(42))));
+                SupplyChainSemantics.CatalogProduct.Id.Eq(42))));
 
         var plan = new Planner().Plan(operation) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")
         };
-        var sql = new SqlCompiler(GeneratedMetadata.Registry).Compile(plan);
+        var sql = new SqlCompiler(SupplyChainSemanticConfiguration.Metadata).Compile(plan);
 
         Assert.Contains("products", sql.CommandText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("WHERE", sql.CommandText, StringComparison.OrdinalIgnoreCase);

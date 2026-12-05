@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Foundgine.Runtime.Security;
 namespace Foundgine.Providers.Gateway.Http;
 
 /// <summary>Maps the transport adapter for the Foundgine gateway onto an ASP.NET Core endpoint route builder.</summary>

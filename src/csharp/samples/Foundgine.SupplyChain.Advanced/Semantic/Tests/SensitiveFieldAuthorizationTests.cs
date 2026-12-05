@@ -10,7 +10,7 @@ namespace Foundgine.SupplyChain.Advanced.Tests;
 /// only asserts a single negative case in passing (Analyst cannot read
 /// InventoryLot.Quarantined); this fixture is the dedicated, exhaustive
 /// coverage for both field-level policies in
-/// see SupplyChainAuthorization.CanReadField.
+/// the fluent field declarations in SupplyChainModel.
 /// </summary>
 public sealed class SensitiveFieldAuthorizationTests
 {
@@ -53,6 +53,15 @@ public sealed class SensitiveFieldAuthorizationTests
     public void Ordinary_inventory_fields_remain_readable_for_every_role_that_can_read_the_entity(SupplyChainRole role)
     {
         var policy = SupplyChainAuthorization.Create("tenant-a", role);
+
+        // A role that cannot read the entity (Customer reads Product only) gets no field access either:
+        // authorization is deny-by-default and never grants fields without an entity grant.
+        if (!policy.CanAccessEntity(SupplyChainSemanticModel.InventoryLot))
+        {
+            Assert.False(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
+                SupplyChainAuthorization.FieldIds.InventoryOnHand));
+            return;
+        }
 
         // Field-level sensitivity is scoped to the specific gated fields; it
         // must not accidentally shadow every other field on the entity.

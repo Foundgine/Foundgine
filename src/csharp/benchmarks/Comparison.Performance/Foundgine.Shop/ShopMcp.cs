@@ -11,7 +11,7 @@ public static class ShopMcp
 {
     public static IServiceCollection AddShopMcp(this IServiceCollection services, Func<ExecutionContext> context)
     {
-        services.AddFoundgineMcp(context); // the caller's SecurityExecutionContext comes from the registered JwtSecurityContextProvider
+        services.AddFoundgineMcp(context); // the caller's SecurityExecutionContext comes from the provider registered by AddGeneratedShopAuthorization
         services.AddMcpServer().WithHttpTransport(o => o.Stateless = true).WithTools<FoundgineMcpTools>();
         return services;
     }

@@ -68,6 +68,24 @@ public final class OrmEntityMapping {
         return Optional.ofNullable(byName.get(attributeName));
     }
 
+    /**
+     * Resolves a member named by an authorization predicate. Fluent declarations store semantic (PascalCase) member
+     * names such as {@code TenantId}, while bindings are keyed by attribute name, which may be camelCase. Tries the
+     * exact name, then the semantic field id, then the first-letter-lowercased spelling. Unresolved stays empty so
+     * the caller fails closed.
+     */
+    public Optional<OrmFieldBinding> fieldBySemanticName(String member) {
+        var exact = byName.get(member);
+        if (exact != null) return Optional.of(exact);
+        var byField = byId.get(FieldId.create(name, member));
+        if (byField != null) return Optional.of(byField);
+        if (member != null && !member.isEmpty()) {
+            var declared = Character.toLowerCase(member.charAt(0)) + member.substring(1);
+            return Optional.ofNullable(byName.get(declared));
+        }
+        return Optional.empty();
+    }
+
     public Optional<FieldId> fieldForColumn(ColumnId column) {
         return Optional.ofNullable(byColumn.get(column));
     }

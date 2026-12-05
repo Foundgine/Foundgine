@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Foundgine.Core.Semantic.Security.Warrants;
 using Foundgine.Runtime;
+using Foundgine.Runtime.Security.Warrants;
 
 namespace Foundgine.Runtime.Capabilities;
 

@@ -6,6 +6,7 @@ import com.foundgine.core.semantic.security.execution.ISecurityExecutionContextP
 import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler.Principal;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
 import com.foundgine.extensions.keycloak.configuration.FoundgineKeycloakGrant;
 import com.foundgine.extensions.keycloak.configuration.FoundgineKeycloakOptions;
 import com.foundgine.extensions.keycloak.warrants.IFoundgineWarrantIssuer;
@@ -24,10 +25,10 @@ public final class ShopAuth {
     private ShopAuth() {}
 
     /** Role -> entity read capabilities. Roots a role may START at are checked in ShopGraphQL. */
-    static void mapGrants(FoundgineKeycloakOptions o) {
-        for (var role : List.of("manager", "customer")) {
+    static void mapGrants(FoundgineKeycloakOptions o, FoundgineAuthorizationModel authorization) {
+        for (var role : authorization.roles()) {
             var grants = new java.util.ArrayList<FoundgineKeycloakGrant>();
-            for (var entity : List.of("Customer", "Order", "OrderLine", "Product")) {
+            for (var entity : authorization.readableEntities(role)) {
                 var g = new FoundgineKeycloakGrant();
                 g.capability = entity + ".read";
                 g.operation = "read";

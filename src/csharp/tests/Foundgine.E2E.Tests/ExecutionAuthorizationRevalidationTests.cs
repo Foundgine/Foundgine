@@ -2,6 +2,7 @@ using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Authorization;
 using Xunit;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.E2E.Tests;
 
