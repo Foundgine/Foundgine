@@ -4,11 +4,11 @@ Single-file bundles of the Foundgine samples and client SDKs, written for AI ass
 
 | Bundle | Contents | Files | Size in tokens (estimate) |
 |---|---|---:|---:|
-| [`samples-csharp.xml`](samples-csharp.xml) | All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, and the Providers Gateway.MinimalApi sample. | 238 | ~246k |
-| [`samples-java.xml`](samples-java.xml) | All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, and the Providers gateway samples. | 178 | ~226k |
+| [`samples-csharp.xml`](samples-csharp.xml) | All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mapping benchmark, and the Providers Gateway.MinimalApi sample. | 239 | ~251k |
+| [`samples-java.xml`](samples-java.xml) | All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, foundgine-comparison, and the Providers gateway samples. | 180 | ~234k |
 | [`sdk-python.xml`](sdk-python.xml) | The foundgine Python client SDK (source, tests, packaging). | 24 | ~31k |
-| [`sdk-typescript.xml`](sdk-typescript.xml) | The @foundgine/typescript client SDK (source, tests, packaging). | 13 | ~16k |
-| [`sdk-webassembly.xml`](sdk-webassembly.xml) | The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). | 25 | ~40k |
+| [`sdk-typescript.xml`](sdk-typescript.xml) | The @foundgine/typescript client SDK (source, tests, packaging). | 13 | ~17k |
+| [`sdk-webassembly.xml`](sdk-webassembly.xml) | The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). | 25 | ~41k |
 
 - Website: `https://foundgine.io/repomix/<file>`
 - Raw from GitHub: `https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/<file>`
@@ -20,7 +20,7 @@ Each bundle uses the Repomix XML layout: a `file_summary`, a `directory_structur
 
 Excluded from every bundle: build output (`bin`, `obj`, `target`, `node_modules`, `dist`), lock files, images, fonts, compiled artifacts and non-UTF-8 files.
 
-The two sample bundles are each about 1 MB (roughly 230k to 250k tokens by a characters-divided-by-four estimate), so they exceed most context windows. Fetch them in pieces or read the individual projects from the repository instead; `directory_structure` at the top of each bundle lists every file.
+The two sample bundles are each about 1 MB (roughly 230k to 255k tokens by a characters-divided-by-four estimate), so they exceed most context windows. Fetch them in pieces or read the individual projects from the repository instead; `directory_structure` at the top of each bundle lists every file.
 
 ## Keeping them current
 

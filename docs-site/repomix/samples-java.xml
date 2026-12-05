@@ -22,7 +22,7 @@ All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, found
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>178 files, 907218 characters</stats>
+<stats>180 files, 937308 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -56,9 +56,9 @@ src/
                           OrderLineEntity.java
                           ProductEntity.java
                           ShopAuth.java
+                          ShopAuthorizationModel.java
                           ShopGraphQL.java
                           ShopModel.java
-                          ShopPolicy.java
               resources/
                 META-INF/
                   persistence.xml
@@ -134,7 +134,6 @@ src/
                       Authorization.java
                       Main.java
                       Scenarios.java
-                      SupplyChainDomain.java
             resources/
               META-INF/
                 persistence.xml
@@ -159,6 +158,7 @@ src/
                         SupplyChainOrmTest.java
                         SupplyChainPolicyWriteTest.java
                         SupplyChainSemanticsTest.java
+                      FluentAuthorizationDeclarationTest.java
                       SimpleMigrationGeneratorTest.java
                       SimpleSchemaModelParityTest.java
         README.md
@@ -193,6 +193,7 @@ src/
                           claims/
                             Claims.java
                           Authorization.java
+                          CommandAuthorizationModel.java
                           SupplyChainAuthorization.java
                         data/
                           SupplyChainData.java
@@ -281,6 +282,7 @@ src/
                         AuthorizationPolicyParityTest.java
                         CanonicalIntentEndpointTest.java
                         CapabilityBoundaryParityTest.java
+                        FluentAuthorizationDeclarationTest.java
                         FluentConfigurationCoverageTest.java
                         FluentModelMetadataIntegrationTest.java
                         FulfillmentPlanningParityTest.java
@@ -986,7 +988,7 @@ services:
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
-        <version>3.5.0</version>
+        <version>3.8.0</version>
         <configuration><mainClass>com.foundgine.samples.comparison.shop.Main</mainClass></configuration>
       </plugin>
     </plugins>
@@ -1042,8 +1044,11 @@ public final class Domain {
 package com.foundgine.samples.comparison.shop;
 
 import com.foundgine.core.semantic.metadata.SemanticModelDiscovery;
-import com.foundgine.core.semantic.security.warrants.MemorySecurityWarrantReplayStore;
-import com.foundgine.core.semantic.security.warrants.MemorySecurityWarrantRevocationStore;
+import com.foundgine.samples.comparison.shop.Domain.*;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.generation.AuthorizationDeclarationIr;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantReplayStore;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantRevocationStore;
 import com.foundgine.extensions.graphql.FoundgineGraphQLQueryExecutor;
 import com.foundgine.extensions.graphql.GraphQLSemanticAdapter;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
@@ -1068,11 +1073,17 @@ import java.util.concurrent.Executors;
 /** Foundgine side of the comparison: same API as spring-shop, on :5001. */
 public final class Main {
     public static void main(String[] args) throws Exception {
+        if (GeneratedShopAuthorizationDeclaration.SCHEMA_VERSION != AuthorizationDeclarationIr.CURRENT_SCHEMA_VERSION)
+            throw new IllegalStateException("Generated Shop authorization declaration schema version is incompatible.");
         String db = env("SHOP_DB_URL", "jdbc:postgresql://localhost:5433/shop");
         String signingKey = env("JWT_SIGNING_KEY", "dev-only-signing-key-change-me-32bytes!!");
 
         // ---- Foundgine: model, JPA provider, warrant bridge, engine ----
-        var metadata = new ShopModel().build();
+        var shopModel = new ShopModel();
+        var metadata = shopModel.build();
+        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(Map.of(
+                "Customer", Customer.class, "Order", Order.class,
+                "OrderLine", OrderLine.class, "Product", Product.class));
         var semanticModel = SemanticModelDiscovery.fromMetadata(metadata).build().freeze();
         var emf = Persistence.createEntityManagerFactory("foundgine-shop", Map.of(
                 "jakarta.persistence.jdbc.url", db, "jakarta.persistence.jdbc.user", "shop", "jakarta.persistence.jdbc.password", "shop"));
@@ -1097,13 +1108,13 @@ public final class Main {
         keycloak.warrantIssuer = "shop-jwt-bridge";
         keycloak.warrantAudience = "foundgine";
         keycloak.warrantKeyId = "shop-warrant-1";
-        ShopAuth.mapGrants(keycloak);
+        ShopAuth.mapGrants(keycloak, authorizationModel);
         var keys = PemWarrantSigningKeyProvider.createEphemeral(keycloak.warrantKeyId); // single instance only; use a KMS/mounted key to scale out
         var issuer = new FoundgineKeycloakWarrantIssuer(keycloak, keys);
 
         var options = new FoundgineOptions()
                 .model(semanticModel)
-                .authorizationPolicy(new ShopPolicy(metadata))
+                .authorizationPolicy(authorizationModel.createPolicy(Main::currentIdentity))
                 .warrantKeyResolver(FoundgineWarrantKeyResolver.create(keycloak, keys))
                 .expectedWarrantIssuer(keycloak.warrantIssuer)
                 .warrantReplayStore(new MemorySecurityWarrantReplayStore())
@@ -1114,14 +1125,19 @@ public final class Main {
         // ---- Protocol 1: GraphQL ----
         var queries = new FoundgineGraphQLQueryExecutor(
                 services.getRequiredService(IFoundgineExecutor.class), new GraphQLSemanticAdapter(semanticModel),
-                new ShopAuth.JwtSecurityContextProvider(issuer), ShopPolicy::context);
+                new ShopAuth.JwtSecurityContextProvider(issuer), () -> authorizationModel.createExecutionContext(currentIdentity()));
         var graphql = new GraphQLHttpHandler.Options();
-        ShopGraphQL.configure(graphql);
+        ShopGraphQL.configure(graphql, authorizationModel);
 
         var server = HttpServer.create(new InetSocketAddress(5001), 0);
         new GraphQLHttpHandler(queries, null, semanticModel, new ShopAuth.Jwt(signingKey), graphql).register(server);
         server.setExecutor(Executors.newFixedThreadPool(16)); // the default executor serves one request at a time
         server.start();
+    }
+
+    private static AuthorizationIdentity currentIdentity() {
+        var principal = GraphQLHttpHandler.currentPrincipal();
+        return ShopGraphQL.identity(principal);
     }
 
     private static String env(String name, String fallback) {
@@ -1229,6 +1245,7 @@ import com.foundgine.core.semantic.security.execution.ISecurityExecutionContextP
 import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler.Principal;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
 import com.foundgine.extensions.keycloak.configuration.FoundgineKeycloakGrant;
 import com.foundgine.extensions.keycloak.configuration.FoundgineKeycloakOptions;
 import com.foundgine.extensions.keycloak.warrants.IFoundgineWarrantIssuer;
@@ -1247,10 +1264,10 @@ public final class ShopAuth {
     private ShopAuth() {}
 
     /** Role -> entity read capabilities. Roots a role may START at are checked in ShopGraphQL. */
-    static void mapGrants(FoundgineKeycloakOptions o) {
-        for (var role : List.of("manager", "customer")) {
+    static void mapGrants(FoundgineKeycloakOptions o, FoundgineAuthorizationModel authorization) {
+        for (var role : authorization.roles()) {
             var grants = new java.util.ArrayList<FoundgineKeycloakGrant>();
-            for (var entity : List.of("Customer", "Order", "OrderLine", "Product")) {
+            for (var entity : authorization.readableEntities(role)) {
                 var g = new FoundgineKeycloakGrant();
                 g.capability = entity + ".read";
                 g.operation = "read";
@@ -1330,31 +1347,68 @@ public final class ShopAuth {
 }
 </file>
 
+<file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopAuthorizationModel.java">
+package com.foundgine.samples.comparison.shop;
+
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
+import com.foundgine.core.semantic.configuration.FoundgineModel;
+import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
+import com.foundgine.samples.comparison.shop.Domain.*;
+
+/** Compile-time input for the generated Shop authorization declaration. */
+public final class ShopAuthorizationModel extends FoundgineModel {
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
+        FoundgineAuthorization.authorization(model, ShopActor.class)
+                .claim(ShopActor::customerId, "customer_id")
+                .role("customer")
+                    .readWhere(Customer.class, ShopActor::customerId, Customer::id)
+                    .readWhere(Order.class, ShopActor::customerId, Order::customerId)
+                    .readNested(OrderLine.class)
+                    .read(Product.class);
+        FoundgineAuthorization.authorization(model, ShopActor.class)
+                .role("manager")
+                    .read(Customer.class)
+                    .read(Order.class)
+                    .read(OrderLine.class)
+                    .read(Product.class);
+    }
+
+    public record ShopActor(int customerId) {}
+}
+</file>
+
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopGraphQL.java">
 package com.foundgine.samples.comparison.shop;
 
 import com.foundgine.extensions.graphql.GraphQLAdapterError;
 import com.foundgine.extensions.graphql.GraphQLAdapterErrorCode;
+import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
 import com.foundgine.extensions.graphql.http.GraphQLHttpHandler.Options;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import java.util.Map;
 import java.util.Set;
 
 /** Shop's GraphQL rules; the HTTP handler itself lives in foundgine-extensions. */
 final class ShopGraphQL {
     private ShopGraphQL() {}
 
-    static void configure(Options o) {
-        // Customers hold OrderLine.read so their own orders can include lines, but only Customer and Order have
-        // row-level predicates, so a customer must not START a query at the OrderLine root.
-        o.queryRootRoles.put("customer", Set.of("manager", "customer"));
-        o.queryRootRoles.put("order", Set.of("manager", "customer"));
-        o.queryRootRoles.put("product", Set.of("manager", "customer"));
-        o.queryRootRoles.put("orderLine", Set.of("manager"));
+    static void configure(Options o, FoundgineAuthorizationModel authorization) {
+        o.queryRootRoles.put("customer", Set.copyOf(authorization.rootRoles("Customer")));
+        o.queryRootRoles.put("order", Set.copyOf(authorization.rootRoles("Order")));
+        o.queryRootRoles.put("product", Set.copyOf(authorization.rootRoles("Product")));
+        o.queryRootRoles.put("orderLine", Set.copyOf(authorization.rootRoles("OrderLine")));
+        o.authorize = ctx -> authorization.missingClaimError(identity(ctx.user())) == null
+                ? null
+                : new GraphQLAdapterError(GraphQLAdapterErrorCode.FORBIDDEN,
+                        authorization.missingClaimError(identity(ctx.user())), null, GraphQLAdapterErrorCode.FORBIDDEN);
+    }
 
-        // customer_id is a validated token claim, never a GraphQL argument.
-        o.authorize = ctx -> ctx.user().isInRole("customer") && ShopPolicy.customerId(ctx.user()) == null
-                ? new GraphQLAdapterError(GraphQLAdapterErrorCode.FORBIDDEN,
-                        "A customer_id claim is required for customer operations.", null, GraphQLAdapterErrorCode.FORBIDDEN)
-                : null;
+    static AuthorizationIdentity identity(GraphQLHttpHandler.Principal principal) {
+        return principal == null
+                ? new AuthorizationIdentity(false, Set.of(), Map.of())
+                : new AuthorizationIdentity(true, principal.roles(), principal.claims());
     }
 }
 </file>
@@ -1499,72 +1553,8 @@ public final class ShopModel extends FoundgineModel {
                     .hasForeignKeyOnSource(OrderLine::productId).references(Product::id);
         }
     }
-}
-</file>
 
-<file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopPolicy.java">
-package com.foundgine.samples.comparison.shop;
 
-import com.foundgine.core.abstractions.AuthorizationOperation;
-import com.foundgine.core.abstractions.AuthorizationPredicate;
-import com.foundgine.core.abstractions.EntityId;
-import com.foundgine.core.abstractions.FieldId;
-import com.foundgine.core.abstractions.RelationshipId;
-import com.foundgine.core.execution.ExecutionContext;
-import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.metadata.MetadataRegistry;
-import com.foundgine.extensions.graphql.http.GraphQLHttpHandler;
-import java.util.HashMap;
-
-/**
- * Row-level rule: a customer only sees their own Customer row and their own Orders. One predicate, applied by the
- * planner at every level of every query (roots and nested), whatever protocol carried the request.
- */
-final class ShopPolicy implements ISemanticAuthorizationPolicy {
-    private final EntityId customer;
-    private final EntityId order;
-
-    ShopPolicy(MetadataRegistry metadata) {
-        this.customer = find(metadata, "Customer");
-        this.order = find(metadata, "Order");
-    }
-
-    @Override public boolean canAccessEntity(EntityId id) { return true; }
-    @Override public boolean canAccessField(EntityId entity, FieldId field) { return true; }
-    @Override public boolean canAccessRelationship(EntityId source, RelationshipId relationship) { return true; }
-    // Writes are denied by the interface defaults: this API is read-only.
-
-    @Override
-    public AuthorizationPredicate getPredicate(EntityId entity, AuthorizationOperation operation) {
-        var user = GraphQLHttpHandler.currentPrincipal();
-        if (operation != AuthorizationOperation.READ || user == null || !user.isInRole("customer")) return null;
-        String member;
-        if (entity.equals(customer)) member = "id";
-        else if (entity.equals(order)) member = "customerId";
-        else return null;
-        var row = AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), member);
-        // Fail closed when the claim is missing.
-        if (customerId(user) == null) return AuthorizationPredicate.equal(row, AuthorizationPredicate.constant("-1"));
-        return AuthorizationPredicate.equal(row,
-                AuthorizationPredicate.member(AuthorizationPredicate.contextParameter("user"), "customerId"));
-    }
-
-    /** What the rule may reference at execution time: a validated claim, never GraphQL input. Shared by every protocol. */
-    static ExecutionContext context() {
-        var values = new HashMap<String, Object>();
-        var user = GraphQLHttpHandler.currentPrincipal();
-        if (user != null && user.isInRole("customer") && customerId(user) != null) values.put("user.customerId", customerId(user));
-        return new ExecutionContext(values);
-    }
-
-    static Integer customerId(GraphQLHttpHandler.Principal user) {
-        try { return Integer.valueOf(user.claim("customer_id")); } catch (RuntimeException missingOrMalformed) { return null; }
-    }
-
-    private static EntityId find(MetadataRegistry metadata, String name) {
-        for (var e : metadata.entities()) if (e.name().equals(name)) return e.entityId();
-        throw new IllegalStateException("Entity '" + name + "' is not in the metadata.");
-    }
 }
 </file>
 
@@ -2664,7 +2654,7 @@ The sample's `AdvancedMcpFacade.auditLog()` exposes the shared hash-chained in-m
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/Dockerfile">
 # Advanced Java sample: HTTP / GraphQL / MCP server (AdvancedMcpServer). Build context is src/java:
-#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.4 .
+#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.5 .
 FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /workspace
 COPY . .
@@ -2735,7 +2725,7 @@ status is recorded above.
 | `model`         | fluent configuration                                            | `SupplyChainFoundgineModel` registers the semantic, persistence, entity-map and connection configurations that produce the metadata registry. `SupplyChainModelConnections` adds a model-to-entity connection (`PurchaseOrder` to `Supplier`) with a field map and a same-tenant authorization predicate; a type conversion is a third argument to `maps(...)`, e.g. `.maps(Contract::code, ContractRow::codeNumber, PARSE)`. |
 | `domain`        | `Semantic/Domain`                                               | The application model as annotation-free `record`s. |
 | `semantics`     | `Semantic/Semantics`                                            | `SupplyChainSemanticModel` builds the Foundgine `SemanticModel` from the domain, including weighted alias evidence (`Vendor`/`Seller` for `Supplier`, `PO`/`POs`/`Buy`/`Buys` for `PurchaseOrder`) and the `PlaceOrderCommand`/`CancelOrderCommand` mutation entities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `authorization` | `Semantic/Authorization`                                        | `SupplyChainAuthorization` wires tenant/role rules into a `ConfiguredSemanticAuthorizationPolicy` — entity, field, relationship, predicate, and named-operation rules. `Claims` validates untrusted client-supplied claims (scope, warehouse, max rows, change ticket, expiry) and rejects reserved/hostile keys outright.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `authorization` | `Semantic/Authorization`                                        | `SupplyChainFoundgineModel` is the authoritative fluent role/entity/field/relationship/capability declaration. `SupplyChainAuthorization` compiles that declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `Claims` validates untrusted client claims and rejects reserved/hostile keys outright. |
 | `mutation`      | `Semantic/Application` + `mcp/AdvancedMcpServer.java`                        | `AdvancedMutationPipeline` drives Foundgine's `FoundgineMutationEngine` end to end (intent → plan → authorization → ExecutionIR → provider). `PlaceOrderService`/`CancelOrderService` are the in-memory high-assurance domain services; `AdvancedMcpFacade` builds typed semantic commands and dispatches them through the shared runtime handler for HTTP, GraphQL and MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `postgres`      | `mcp/AdvancedMcpServer.java` (SQL boundary)                                  | `PostgresSupplyChainStore` owns the physical transaction, advisory locks, server-side pricing, and exact inventory-lot allocation for `place_order`/`cancel_order` against real PostgreSQL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `mcp`           | `mcp/AdvancedMcpServer.java` + `Semantic/McpClient` | `AdvancedMcpServer` exposes JSON-RPC-over-HTTP MCP (`/mcp`) with `foundgine_query`, `foundgine_mutation` and `foundgine_intent`. The MCP transport uses JDK `HttpServer` and Jackson; the combined sample server also mounts the GraphQL intent adapter using `graphql-java`. `AdvancedMcpClientDemo` is a raw-HTTP MCP client; no MCP SDK is required. |
@@ -2787,7 +2777,7 @@ Authorization is tenant- and role-scoped (`CUSTOMER`, `ANALYST`, `WAREHOUSE_OPER
 but it enforces the same principles: entity/field/relationship/predicate rules run before planning,
 `Supplier.RiskScore` and `InventoryLot.Quarantined` are restricted to roles that need them, and
 client-supplied claims are validated and can only ever _narrow_ an identity's access
-(`Authorization.applyClaims`), never expand it — a claim trying to smuggle in `role` or `isAdmin` is
+(`Authorization.applyClaims` and the fluent-policy runtime adapter), never expand it — a claim trying to smuggle in `role` or `isAdmin` is
 rejected as a spoofing attempt before it reaches the policy at all.
 
 ## High-assurance mutation
@@ -3254,7 +3244,7 @@ mvn -pl samples/foundgine-supply-chain-advanced -am compile
 ### Claims — untrusted, narrowing-only evidence
 
 `authorization/claims/Claims.java` validates a `Map<String, String>` of claims a caller might
-attach to a request (`scope=read-only`, `warehouse=1`, `max_rows=100`, `reason=...`,
+attach to a request (`scope=read-only`, `warehouse=1,2`, `max_rows=100`, `reason=...`,
 `change_ticket=CHG-1234`, `not_after=<ISO-8601>`). Three things matter here:
 
 1. **Reserved/hostile keys are rejected outright.** `role`, `tenant`, `isAdmin`, `permissions`,
@@ -3262,42 +3252,52 @@ attach to a request (`scope=read-only`, `warehouse=1`, `max_rows=100`, `reason=.
    whole claim set as a spoofing attempt (`Severity.HOSTILE`/`SUSPICIOUS`), and
    `Authorization.applyClaims` throws rather than silently drop just that key.
 2. **Every validator is a narrowing function**, not a widening one: `scope=read-only` can only make
-   an identity more restricted, never less. There is no claim that grants additional warehouses,
-   roles, or write access.
+   an identity more restricted, never less. `warehouse` accepts a comma-separated allow-list of up to
+   64 positive integer IDs; it intersects the host-established warehouse set and cannot add a warehouse,
+   role, or write grant.
 3. **Evidence has an expiry.** If `not_after` is present and expired (or exceeds the maximum
    validity horizon), the associated evidence claims (`reason`, `change_ticket`) are stripped too —
    stale evidence is treated as no evidence.
 
 ### Authorization policy
 
-`authorization/SupplyChainAuthorization.java` wires role-based rules into Foundgine's
-`ConfiguredSemanticAuthorizationPolicy`:
+`model/SupplyChainFoundgineModel.java` is the authoritative fluent declaration for
+persisted domain entities. Its `FoundgineAuthorization.authorization(model, AuthorizationActor.class)` blocks
+bind `tenant_id` and declare role-specific entity, field, relationship, write-operation,
+and evidence-conditioned capability grants. The same declaration is consumed by
+`AdvancedJpaPolicy`, the semantic intent path, and the runtime adapter in
+`authorization/SupplyChainAuthorization.java`.
 
-```java
-var config = new SemanticAuthorizationConfiguration()
-    .addEntityRule((ctx, id, op) -> op == AuthorizationOperation.READ
-        ? canReadEntity(id, role) : canWriteEntity(id, role, ctx.safeClaims()))
-    .addFieldRule((ctx, entity, field, op) -> op == AuthorizationOperation.READ
-        ? canReadField(entity, field, role) : canWriteField(entity, field, role, ctx.safeClaims()))
-    .addRelationshipRule(...)
-    .addPredicateRule(SupplyChainAuthorization::predicate)
-    .addOperationRule((ctx, entity, op, name) -> namedOperation(ctx, op, name, role));
-```
+The runtime adapter does not reconstruct the role matrix. It compiles the fluent
+model and applies only validated request-specific narrowing:
+
+- A `warehouse` claim is a comma-separated allow-list of 1–64 positive integer IDs.
+  It intersects the host-created `Authorization.Context.allowedWarehouses` set.
+- An absent warehouse claim leaves the host allow-list unchanged; an empty effective
+  allow-list denies warehouse-scoped rows.
+- `scope=read-only` removes write permissions without adding or changing read grants.
+- `inventory.reconcile` remains manager-only and requires both `reason` and
+  `change_ticket` evidence claims.
+
+The non-persisted `PlaceOrderCommand` and `CancelOrderCommand` entities are declared
+separately in `authorization/CommandAuthorizationModel.java`; they are not added to
+the JPA domain metadata. Only `CUSTOMER` and `SUPPLY_CHAIN_MANAGER` receive command
+create grants. The command services still enforce tenant ownership, customer
+ownership, role and read-only rules before committing mutations.
 
 Concrete rules worth noticing:
 
-- `CUSTOMER` cannot read `Supplier`, `SupplierCertification`, `Warehouse`, or `InventoryLot` at all
-  — those are internal supply-side entities.
-- `Supplier.RiskScore` is restricted to `ANALYST`/`SUPPLY_CHAIN_MANAGER` even for roles that can
-  otherwise read the `Supplier` entity — the same **field-level** authorization-beneath-capability
-  pattern the C# advanced sample demonstrates with `Supplier.NegotiatedCost`.
-- `InventoryLot.Quarantined` is restricted to `WAREHOUSE_OPERATOR`/`SUPPLY_CHAIN_MANAGER`.
-- Only `SUPPLY_CHAIN_MANAGER` may write through the `inventory` relationship, and only when the
-  caller's claims haven't reduced them to read-only.
+- `CUSTOMER` cannot read `Supplier`, `SupplierCertification`, `Warehouse`, or
+  `InventoryLot` — those are internal supply-side entities.
+- `Supplier.RiskScore` is readable only by `ANALYST`/`SUPPLY_CHAIN_MANAGER`.
+- `InventoryLot.Quarantined` is readable only by
+  `WAREHOUSE_OPERATOR`/`SUPPLY_CHAIN_MANAGER`.
+- The manager role is the only role with relationship-write declarations; read
+  relationship grants remain role-specific.
 
-This is the same order of operations the starter's simpler `Authorization.Context` predicates
-gesture at, now enforced _by the planner itself_ through a configured policy object rather than by
-application code remembering to call a check.
+This keeps the role contract in the fluent model and the host-derived optional
+restrictions in a deny-only adapter, rather than maintaining a second set of
+entity/field/relationship rule callbacks.
 
 ---
 
@@ -3483,7 +3483,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.4
+          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.5
           ports:
             - {name: http, containerPort: 4783}
           env:
@@ -4608,6 +4608,11 @@ public final class Authorization {
         Set<Integer> warehouses = new HashSet<>(identity.allowedWarehouses());
         Object w = claims.typedAccepted().get("warehouse");
         if (w instanceof Integer i) warehouses.retainAll(Set.of(i));
+        else if (w instanceof Collection<?> values) {
+            Set<Integer> allowed = new HashSet<>();
+            for (Object value : values) if (value instanceof Integer id) allowed.add(id);
+            warehouses.retainAll(allowed);
+        }
         boolean readOnly = identity.readOnly();
         Object scope = claims.typedAccepted().get("scope");
         if ("read-only".equals(scope)) readOnly = true;
@@ -4618,17 +4623,104 @@ public final class Authorization {
 }
 </file>
 
+<file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/authorization/CommandAuthorizationModel.java">
+package com.foundgine.samples.supplychain.advanced.authorization;
+
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
+import com.foundgine.core.semantic.configuration.FieldNaming;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationBuilder;
+import com.foundgine.core.semantic.configuration.FoundgineModel;
+import com.foundgine.core.semantic.configuration.FoundgineModelBuilder;
+import com.foundgine.core.semantic.configuration.FoundgineModelConfiguration;
+import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
+
+/**
+ * Authorization-only semantic model for the two command entities consumed by the mutation pipeline.
+ * They deliberately live outside the persisted SupplyChain model: command payloads are not database entities.
+ */
+public final class CommandAuthorizationModel extends FoundgineModel {
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
+        model.configure(PlaceOrderCommandSemantics.class);
+        model.configure(CancelOrderCommandSemantics.class);
+
+        FoundgineAuthorizationBuilder<CommandActor> authorization = FoundgineAuthorization.authorization(model, CommandActor.class);
+        authorization.role("CUSTOMER")
+                .readNested(PlaceOrderCommand.class)
+                .create(PlaceOrderCommand.class)
+                .fieldRead(PlaceOrderCommand.class, PlaceOrderCommand::orderId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::actor)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::customerId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::productId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::quantity)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::idempotencyKey)
+                .readNested(CancelOrderCommand.class)
+                .create(CancelOrderCommand.class)
+                .fieldRead(CancelOrderCommand.class, CancelOrderCommand::orderId)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::actor)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::orderId)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::idempotencyKey);
+        authorization.role("SUPPLY_CHAIN_MANAGER")
+                .readNested(PlaceOrderCommand.class)
+                .create(PlaceOrderCommand.class)
+                .fieldRead(PlaceOrderCommand.class, PlaceOrderCommand::orderId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::actor)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::customerId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::productId)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::quantity)
+                .fieldWrite(PlaceOrderCommand.class, PlaceOrderCommand::idempotencyKey)
+                .readNested(CancelOrderCommand.class)
+                .create(CancelOrderCommand.class)
+                .fieldRead(CancelOrderCommand.class, CancelOrderCommand::orderId)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::actor)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::orderId)
+                .fieldWrite(CancelOrderCommand.class, CancelOrderCommand::idempotencyKey);
+    }
+
+    public record PlaceOrderCommand(String actor, int customerId, int productId, int quantity,
+            String idempotencyKey, Integer orderId) {}
+    public record CancelOrderCommand(String actor, int orderId, String idempotencyKey) {}
+    public record CommandActor(String tenantId) {}
+
+    public static final class PlaceOrderCommandSemantics extends FoundgineModelConfiguration<PlaceOrderCommand> {
+        @Override public void configure(FoundgineModelBuilder<PlaceOrderCommand> model) {
+            model.toEntity("PlaceOrderCommand").hasFieldNaming(FieldNaming.PASCAL_CASE);
+        }
+    }
+
+    public static final class CancelOrderCommandSemantics extends FoundgineModelConfiguration<CancelOrderCommand> {
+        @Override public void configure(FoundgineModelBuilder<CancelOrderCommand> model) {
+            model.toEntity("CancelOrderCommand").hasFieldNaming(FieldNaming.PASCAL_CASE);
+        }
+    }
+}
+</file>
+
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/authorization/SupplyChainAuthorization.java">
 package com.foundgine.samples.supplychain.advanced.authorization;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.abstractions.*;
-import com.foundgine.core.semantic.authorization.*;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
 import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
 import java.util.*;
 
-/** Supply-chain-specific policy data; authorization mechanics remain in Foundgine Core. */
+/**
+ * Runtime adapter for the canonical fluent authorization declaration in {@link SupplyChainFoundgineModel}.
+ * The only policy logic retained here is request-specific narrowing for validated warehouse allow-lists
+ * and read-only callers; role, entity, field, relationship and named-capability grants live in the model.
+ */
 public final class SupplyChainAuthorization {
+    private static final String TENANT_CLAIM = "tenant_id";
+    private static final FoundgineAuthorizationModel FLUENT_MODEL =
+            FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+    private static final FoundgineAuthorizationModel COMMAND_MODEL =
+            FoundgineAuthorization.buildAuthorization(new CommandAuthorizationModel());
+
     public enum Role {
         CUSTOMER,
         ANALYST,
@@ -4636,36 +4728,83 @@ public final class SupplyChainAuthorization {
         SUPPLY_CHAIN_MANAGER
     }
 
-    public static ConfiguredSemanticAuthorizationPolicy create(String tenantId, Role role) {
+    public static ISemanticAuthorizationPolicy create(String tenantId, Role role) {
         return create(tenantId, role, Map.of());
     }
 
-    public static ConfiguredSemanticAuthorizationPolicy create(
-            String tenantId, Role role, Map<String, String> claims) {
-        var context = new SemanticAuthorizationContext(tenantId, role.name(), claims);
-        var config =
-                new SemanticAuthorizationConfiguration()
-                        .addEntityRule(
-                                (ctx, id, op) ->
-                                        op == AuthorizationOperation.READ
-                                                ? canReadEntity(id, role)
-                                                : canWriteEntity(id, role, ctx.safeClaims()))
-                        .addFieldRule(
-                                (ctx, entity, field, op) ->
-                                        op == AuthorizationOperation.READ
-                                                ? canReadField(entity, field, role)
-                                                : canWriteField(
-                                                        entity, field, role, ctx.safeClaims()))
-                        .addRelationshipRule(
-                                (ctx, entity, relationship, op) ->
-                                        op == AuthorizationOperation.READ
-                                                ? canReadRelationship(relationship, role)
-                                                : !readOnly(ctx.safeClaims())
-                                                        && role == Role.SUPPLY_CHAIN_MANAGER)
-                        .addPredicateRule(SupplyChainAuthorization::predicate)
-                        .addOperationRule(
-                                (ctx, entity, op, name) -> namedOperation(ctx, op, name, role));
-        return new ConfiguredSemanticAuthorizationPolicy(config, context);
+    public static ISemanticAuthorizationPolicy create(
+            String tenantId, Role role, Map<String, String> validatedClaims) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(role, "role");
+        if (tenantId.isBlank()) throw new IllegalArgumentException("tenantId is required.");
+        Map<String, String> claims = normalizeClaims(validatedClaims);
+        claims.put(TENANT_CLAIM, tenantId); // trusted host identity always wins over supplied claim data
+        Set<Integer> warehouseScope = parseWarehouseScope(claims.get("warehouse"));
+        boolean hasWarehouseScope = claims.containsKey("warehouse");
+        boolean readOnly = "read-only".equalsIgnoreCase(claims.get("scope"));
+        return createPolicy(role, claims, hasWarehouseScope ? warehouseScope : null, readOnly);
+    }
+
+    /**
+     * Creates a policy from a host-created caller context. A non-null warehouse set is an allow-list;
+     * an empty set intentionally denies all warehouse-scoped rows. Caller claims must already be validated.
+     */
+    public static ISemanticAuthorizationPolicy create(
+            Authorization.Context caller, Map<String, String> validatedClaims) {
+        Objects.requireNonNull(caller, "caller");
+        Map<String, String> claims = normalizeClaims(validatedClaims);
+        claims.put(TENANT_CLAIM, caller.tenantId());
+        Set<Integer> scope = new LinkedHashSet<>(caller.allowedWarehouses());
+        if (claims.containsKey("warehouse")) scope.retainAll(parseWarehouseScope(claims.get("warehouse")));
+        boolean readOnly = caller.readOnly() || "read-only".equalsIgnoreCase(claims.get("scope"));
+        return createPolicy(Role.valueOf(caller.role().name()), claims, scope, readOnly);
+    }
+
+    /** Same caller scope as {@link #create(Authorization.Context, Map)}, with all writes denied for the JPA read path. */
+    public static ISemanticAuthorizationPolicy createReadOnly(
+            Authorization.Context caller, Map<String, String> validatedClaims) {
+        Objects.requireNonNull(caller, "caller");
+        Map<String, String> claims = normalizeClaims(validatedClaims);
+        claims.put(TENANT_CLAIM, caller.tenantId());
+        Set<Integer> scope = new LinkedHashSet<>(caller.allowedWarehouses());
+        if (claims.containsKey("warehouse")) scope.retainAll(parseWarehouseScope(claims.get("warehouse")));
+        return createPolicy(Role.valueOf(caller.role().name()), claims, scope, true);
+    }
+
+    public static ISemanticAuthorizationPolicy createReadPolicy(String tenantId, Role role) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(role, "role");
+        if (tenantId.isBlank()) throw new IllegalArgumentException("tenantId is required.");
+        return createPolicy(role, Map.of(TENANT_CLAIM, tenantId), null, true);
+    }
+
+    private static ISemanticAuthorizationPolicy createPolicy(
+            Role role, Map<String, String> claims, Set<Integer> warehouseScope, boolean readOnly) {
+        AuthorizationIdentity identity = new AuthorizationIdentity(true, Set.of(role.name()), Map.copyOf(claims));
+        ISemanticAuthorizationPolicy declared = FLUENT_MODEL.createPolicy(() -> identity);
+        ISemanticAuthorizationPolicy commands = COMMAND_MODEL.createPolicy(() -> identity);
+        return new FluentPolicyAdapter(declared, commands, warehouseScope, readOnly);
+    }
+
+    private static Map<String, String> normalizeClaims(Map<String, String> source) {
+        Map<String, String> normalized = new LinkedHashMap<>();
+        if (source != null) source.forEach((key, value) -> normalized.put(key.toLowerCase(Locale.ROOT), value));
+        return normalized;
+    }
+
+    private static Set<Integer> parseWarehouseScope(String value) {
+        if (value == null) return Set.of();
+        Set<Integer> result = new LinkedHashSet<>();
+        for (String item : value.split(",")) {
+            String trimmed = item.trim();
+            if (trimmed.isEmpty()) continue;
+            try {
+                result.add(Integer.parseInt(trimmed));
+            } catch (NumberFormatException ex) {
+                throw new IllegalArgumentException("Validated warehouse claim must contain integer IDs.", ex);
+            }
+        }
+        return Set.copyOf(result);
     }
 
     public static FieldId field(String entity, String field) {
@@ -4676,110 +4815,79 @@ public final class SupplyChainAuthorization {
         return SupplyChainSemanticModel.relationship(entity, relationship);
     }
 
-    private static boolean canReadEntity(EntityId id, Role role) {
-        if (id.equals(SupplyChainSemanticModel.PRODUCT)) return true;
-        if (id.equals(SupplyChainSemanticModel.SUPPLIER)
-                || id.equals(SupplyChainSemanticModel.CERTIFICATION)
-                || id.equals(SupplyChainSemanticModel.WAREHOUSE)
-                || id.equals(SupplyChainSemanticModel.INVENTORY_LOT)) return role != Role.CUSTOMER;
-        if (id.equals(SupplyChainSemanticModel.COMPLIANCE_INCIDENT))
-            return role == Role.ANALYST || role == Role.SUPPLY_CHAIN_MANAGER;
-        return role != Role.CUSTOMER;
-    }
+    private static final class FluentPolicyAdapter implements ISemanticAuthorizationPolicy {
+        private final ISemanticAuthorizationPolicy inner;
+        private final ISemanticAuthorizationPolicy commands;
+        private final Set<Integer> warehouseScope;
+        private final boolean readOnly;
 
-    private static boolean canReadField(EntityId entity, FieldId field, Role role) {
-        if (entity.equals(SupplyChainSemanticModel.INVENTORY_LOT)
-                && field.equals(field("InventoryLot", "Quarantined")))
-            return role == Role.WAREHOUSE_OPERATOR || role == Role.SUPPLY_CHAIN_MANAGER;
-        if (entity.equals(SupplyChainSemanticModel.SUPPLIER)
-                && field.equals(field("Supplier", "RiskScore")))
-            return role == Role.ANALYST || role == Role.SUPPLY_CHAIN_MANAGER;
-        return true;
-    }
-
-    private static boolean canReadRelationship(RelationshipId relationship, Role role) {
-        if (relationship.equals(relationship("Supplier", "certifications")))
-            return role != Role.CUSTOMER;
-        if (relationship.equals(relationship("Supplier", "incidents")))
-            return role == Role.ANALYST || role == Role.SUPPLY_CHAIN_MANAGER;
-        if (relationship.equals(relationship("Warehouse", "inventory")))
-            return role != Role.CUSTOMER;
-        return true;
-    }
-
-    private static boolean canWriteEntity(EntityId entity, Role role, Map<String, String> claims) {
-        if (readOnly(claims)) return false;
-        // Command entities are semantic capabilities backed by domain services.
-        // The domain service remains the final enforcement point for actor/tenant
-        // ownership; the semantic boundary must therefore allow the command itself.
-        if (entity.equals(EntityId.create("PlaceOrderCommand"))
-                || entity.equals(EntityId.create("CancelOrderCommand"))) return true;
-        return role == Role.WAREHOUSE_OPERATOR || role == Role.SUPPLY_CHAIN_MANAGER;
-    }
-
-    private static boolean canWriteField(
-            EntityId entity, FieldId field, Role role, Map<String, String> claims) {
-        if (readOnly(claims)) return false;
-        if (entity.equals(EntityId.create("PlaceOrderCommand"))
-                || entity.equals(EntityId.create("CancelOrderCommand"))) return true;
-        if (entity.equals(SupplyChainSemanticModel.INVENTORY_LOT))
-            return field.equals(field("InventoryLot", "OnHand"))
-                    || field.equals(field("InventoryLot", "Reserved"));
-        return role == Role.SUPPLY_CHAIN_MANAGER;
-    }
-
-    private static AuthorizationPredicate predicate(
-            SemanticAuthorizationContext context, EntityId entity, AuthorizationOperation op) {
-        AuthorizationPredicate result = null;
-        if (op == AuthorizationOperation.READ
-                && (entity.equals(SupplyChainSemanticModel.SUPPLIER)
-                        || entity.equals(SupplyChainSemanticModel.WAREHOUSE)))
-            result = tenantPredicate("TenantId");
-        String warehouse = context.safeClaims().get("warehouse");
-        if (op == AuthorizationOperation.READ && warehouse != null) {
-            AuthorizationPredicate scope = null;
-            if (entity.equals(SupplyChainSemanticModel.WAREHOUSE))
-                scope = warehousePredicate("Id", warehouse);
-            else if (entity.equals(SupplyChainSemanticModel.INVENTORY_LOT))
-                scope = warehousePredicate("WarehouseId", warehouse);
-            if (scope != null)
-                result = result == null ? scope : AuthorizationPredicate.and(result, scope);
+        private FluentPolicyAdapter(
+                ISemanticAuthorizationPolicy inner, ISemanticAuthorizationPolicy commands,
+                Set<Integer> warehouseScope, boolean readOnly) {
+            this.inner = Objects.requireNonNull(inner);
+            this.commands = Objects.requireNonNull(commands);
+            this.warehouseScope = warehouseScope == null ? null : Set.copyOf(warehouseScope);
+            this.readOnly = readOnly;
         }
-        return result;
-    }
 
-    private static AuthorizationDecision namedOperation(
-            SemanticAuthorizationContext context,
-            AuthorizationOperation op,
-            AuthorizationOperationName name,
-            Role role) {
-        if (op != AuthorizationOperation.WRITE
-                || name == null
-                || !"inventory.reconcile".equalsIgnoreCase(name.value())) return null;
-        if (role != Role.SUPPLY_CHAIN_MANAGER) return AuthorizationDecision.DENIED;
-        return context.safeClaims().containsKey("reason")
-                        && context.safeClaims().containsKey("change_ticket")
-                ? AuthorizationDecision.ALLOWED
-                : AuthorizationDecision.DENIED;
-    }
+        @Override public boolean canAccessEntity(EntityId id) {
+            return isCommand(id) ? commands.canAccessEntity(id) : inner.canAccessEntity(id);
+        }
+        @Override public boolean canAccessField(EntityId entity, FieldId field) {
+            return isCommand(entity) ? commands.canAccessField(entity, field) : inner.canAccessField(entity, field);
+        }
+        @Override public boolean canAccessRelationship(EntityId entity, RelationshipId relationship) {
+            return inner.canAccessRelationship(entity, relationship);
+        }
+        @Override public boolean canWriteEntity(EntityId id) {
+            if (readOnly) return false;
+            return isCommand(id) ? commands.canWriteEntity(id) : inner.canWriteEntity(id);
+        }
+        @Override public boolean canWriteField(EntityId entity, FieldId field) {
+            if (readOnly) return false;
+            return isCommand(entity) ? commands.canWriteField(entity, field) : inner.canWriteField(entity, field);
+        }
+        @Override public boolean canWriteRelationship(EntityId entity, RelationshipId relationship) {
+            return !readOnly && inner.canWriteRelationship(entity, relationship);
+        }
 
-    private static boolean readOnly(Map<String, String> claims) {
-        return "read-only".equalsIgnoreCase(claims.get("scope"));
-    }
+        @Override
+        public AuthorizationPredicate getPredicate(EntityId id, AuthorizationOperation operation) {
+            AuthorizationPredicate base = inner.getPredicate(id, operation);
+            if (operation != AuthorizationOperation.READ || warehouseScope == null ||
+                    !(id.equals(SupplyChainSemanticModel.WAREHOUSE) || id.equals(SupplyChainSemanticModel.INVENTORY_LOT)))
+                return base;
+            if (warehouseScope.isEmpty()) {
+                AuthorizationPredicate deny = AuthorizationPredicate.constant("false");
+                return base == null ? deny : AuthorizationPredicate.and(base, deny);
+            }
+            String member = id.equals(SupplyChainSemanticModel.WAREHOUSE) ? "Id" : "WarehouseId";
+            AuthorizationPredicate scope = null;
+            for (Integer warehouseId : warehouseScope) {
+                AuthorizationPredicate equals = AuthorizationPredicate.equal(
+                        AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), member),
+                        AuthorizationPredicate.constant(warehouseId.toString()));
+                scope = scope == null ? equals : AuthorizationPredicate.or(scope, equals);
+            }
+            return base == null ? scope : AuthorizationPredicate.and(base, scope);
+        }
 
-    private static AuthorizationPredicate tenantPredicate(String property) {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(
-                        AuthorizationPredicate.resourceParameter("resource"), property),
-                AuthorizationPredicate.member(
-                        AuthorizationPredicate.contextParameter("context"), "TenantId"));
-    }
+        @Override
+        public AuthorizationDecision getEntityAccess(EntityId id, AuthorizationOperation operation) {
+            if (operation == AuthorizationOperation.WRITE && readOnly) return AuthorizationDecision.DENIED;
+            return isCommand(id) ? commands.getEntityAccess(id, operation) : inner.getEntityAccess(id, operation);
+        }
 
-    private static AuthorizationPredicate warehousePredicate(String property, String warehouse) {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(
-                        AuthorizationPredicate.resourceParameter("resource"), property),
-                AuthorizationPredicate.constant(warehouse));
+        @Override
+        public AuthorizationDecision getEntityAccess(
+                EntityId id, AuthorizationOperation operation, AuthorizationOperationName name) {
+            if (operation == AuthorizationOperation.WRITE && readOnly) return AuthorizationDecision.DENIED;
+            return isCommand(id) ? commands.getEntityAccess(id, operation, name) : inner.getEntityAccess(id, operation, name);
+        }
+
+        private static boolean isCommand(EntityId id) {
+            return id.equals(EntityId.create("PlaceOrderCommand")) || id.equals(EntityId.create("CancelOrderCommand"));
+        }
     }
 
     private SupplyChainAuthorization() {}
@@ -4888,13 +4996,19 @@ public final class Claims {
                 "warehouse",
                 val(
                         "warehouse",
-                        x ->
-                                positiveInt(x)
-                                        ? new Parsed(true, null, Integer.parseInt(x))
-                                        : new Parsed(
-                                                false,
-                                                "Must be a positive integer warehouse id.",
-                                                0)));
+                        x -> {
+                            Set<Integer> ids = new LinkedHashSet<>();
+                            for (String item : x.split(",", -1)) {
+                                String trimmed = item.trim();
+                                if (!positiveInt(trimmed))
+                                    return new Parsed(false,
+                                            "Must be a comma-separated list of positive integer warehouse ids.", List.of());
+                                ids.add(Integer.parseInt(trimmed));
+                            }
+                            return !ids.isEmpty() && ids.size() <= 64
+                                    ? new Parsed(true, null, List.copyOf(ids))
+                                    : new Parsed(false, "Must contain between 1 and 64 warehouse ids.", List.of());
+                        }));
         v.put(
                 "max_rows",
                 val(
@@ -4998,8 +5112,9 @@ public final class Claims {
                 rejected.add(new RejectedClaim(e.getKey(), e.getValue(), p.reason()));
                 continue;
             }
-            accepted.put(e.getKey(), e.getValue());
-            typed.put(e.getKey(), p.value());
+            String normalizedKey = e.getKey().toLowerCase(Locale.ROOT);
+            accepted.put(normalizedKey, e.getValue());
+            typed.put(normalizedKey, p.value());
         }
         if (accepted.containsKey(s.expiryKey())) {
             String rawExpiry = accepted.get(s.expiryKey());
@@ -5753,7 +5868,7 @@ import com.foundgine.runtime.FoundgineOptions;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
 import com.foundgine.runtime.IFoundgine;
-import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+import com.foundgine.samples.supplychain.advanced.jpa.AdvancedJpaPolicy;
 import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
@@ -5799,8 +5914,8 @@ import java.util.concurrent.ExecutionException;
  * <p>Data is a snapshot of the {@link SupplyChainData} fixture taken at construction.
  */
 public final class SupplyChainIntentService {
-    /** The execution-context key the tenant predicate reads ({@code context.TenantId}). */
-    public static final String TENANT_CONTEXT_KEY = "context.TenantId";
+    /** The execution-context key the tenant predicate reads ({@code user.TenantId}). */
+    public static final String TENANT_CONTEXT_KEY = "user.TenantId";
 
     private static final SemanticModel MODEL = SupplyChainSemanticModel.MODEL;
     private static final SemanticContractSnapshot CONTRACT = MODEL.freeze().createSnapshot();
@@ -6161,7 +6276,7 @@ public final class SupplyChainIntentService {
                     var services = new FoundgineServiceRegistry();
                     var options = new FoundgineOptions()
                             .model(MODEL)
-                            .authorizationPolicy(SupplyChainAuthorization.create(c.tenantId(), c.role()))
+                            .authorizationPolicy(AdvancedJpaPolicy.createReadPolicy(c.tenantId(), c.role()))
                             .auditLog(auditLog);
                     FoundgineServiceCollectionExtensions.addFoundgine(
                             services, options, compiler, provider);
@@ -6482,7 +6597,7 @@ import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineMode
  * relationship is declared once in the model's connections and Foundgine, not a JPA association, joins it.
  * Entity maps and direct-access models are generated from {@code @FoundgineOrmEntity}.
  *
- * <p>UNVERIFIED: not compiled or run where it was written.
+ * <p>Authorization is compiled from the model fluent declaration by {@link AdvancedJpaPolicy}.
  */
 public final class AdvancedJpaOrm {
     static final FoundgineOrm.Authorization<Authorization.Context> AUTHORIZATION =
@@ -6517,68 +6632,62 @@ public final class AdvancedJpaOrm {
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/jpa/AdvancedJpaPolicy.java">
 package com.foundgine.samples.supplychain.advanced.jpa;
 
-import com.foundgine.core.abstractions.AuthorizationOperation;
-import com.foundgine.core.abstractions.AuthorizationPredicate;
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.execution.ExecutionContext;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationConfiguration;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.samples.supplychain.advanced.authorization.Authorization;
+import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-/**
- * Read policy for the advanced JPA path (Warehouse, InventoryLot and Product). Writes go through
- * {@code application/AdvancedCrud}, which adds the write and tenant rules on top of this read policy.
- *
- * <ul>
- *   <li>Every role may read {@code Product}; a {@code CUSTOMER} may read neither Warehouse nor InventoryLot, every
- *       other role may read all three.
- *   <li>{@code Warehouse} rows carry the predicate {@code resource.tenantId == context.tenantId}, ANDed onto the
- *       query by the ORM provider. {@code InventoryLot} has no tenant column, so lots are reachable only through
- *       their (tenant-filtered) warehouse and are never read as a root.
- *   <li>The Warehouse -> InventoryLot relationship is readable; writes are denied (this path is read-only).
- * </ul>
- */
+/** Runtime adapter for the advanced sample's canonical fluent authorization declaration on the JPA path. */
 public final class AdvancedJpaPolicy {
-    static final String TENANT_CONTEXT_KEY = "context.tenantId";
+    private static final String TENANT_CLAIM = "tenant_id";
+    private static final FoundgineAuthorizationModel AUTHORIZATION =
+            FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
 
     private AdvancedJpaPolicy() {}
 
-    /** Metadata-addressed form: the {@code FoundgineOrm} authorization binding resolves entities by name. */
-    public static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, Authorization.Context caller) {
-        var warehouse = entityId(metadata, "Warehouse");
-        var lot = entityId(metadata, "InventoryLot");
-        var product = entityId(metadata, "Product");
-        var config = new SemanticAuthorizationConfiguration()
-                .addEntityRule((ctx, entity, op) -> op == AuthorizationOperation.READ
-                        && (entity.equals(product)
-                                || ((entity.equals(warehouse) || entity.equals(lot))
-                                        && caller.role() != Authorization.Role.CUSTOMER)))
-                .addFieldRule((ctx, entity, field, op) -> op == AuthorizationOperation.READ)
-                .addRelationshipRule((ctx, entity, relationship, op) -> op == AuthorizationOperation.READ)
-                .addPredicateRule((ctx, entity, op) ->
-                        op == AuthorizationOperation.READ && entity.equals(warehouse) ? tenantPredicate() : null);
-        return new ConfiguredSemanticAuthorizationPolicy(
-                config, new SemanticAuthorizationContext(caller.tenantId(), caller.role().name(), Map.of()));
+    /**
+     * Compiles the same fluent declaration used by semantic intent and mutation execution. The JPA
+     * demonstration is read-only, so the host context's read-only flag is preserved as deny-only narrowing.
+     */
+    public static ISemanticAuthorizationPolicy create(
+            MetadataRegistry metadata, Authorization.Context caller) {
+        Objects.requireNonNull(metadata, "metadata");
+        Objects.requireNonNull(caller, "caller");
+        requireEntity(metadata, "Warehouse");
+        requireEntity(metadata, "InventoryLot");
+        requireEntity(metadata, "Product");
+        return SupplyChainAuthorization.createReadOnly(caller, Map.of());
     }
 
-    private static com.foundgine.core.abstractions.EntityId entityId(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, String name) {
-        for (var e : metadata.entities()) if (e.name().equals(name)) return e.entityId();
-        throw new IllegalStateException("Entity '" + name + "' is not in the metadata.");
+    /** Read-only policy for the canonical semantic intent pipeline, compiled from the same fluent model. */
+    public static ISemanticAuthorizationPolicy createReadPolicy(
+            String tenantId, SupplyChainAuthorization.Role role) {
+        return SupplyChainAuthorization.createReadPolicy(tenantId, role);
     }
 
-    /** The values the tenant predicate reads at execution time; a missing value fails closed. */
+    /** Actor claims are projected only from the trusted host-created caller context. */
     public static ExecutionContext executionContext(Authorization.Context caller) {
-        return new ExecutionContext(Map.of(TENANT_CONTEXT_KEY, caller.tenantId()));
+        Objects.requireNonNull(caller, "caller");
+        return AUTHORIZATION.createExecutionContext(identity(caller));
     }
 
-    private static AuthorizationPredicate tenantPredicate() {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), "tenantId"),
-                AuthorizationPredicate.member(AuthorizationPredicate.contextParameter("context"), "tenantId"));
+    private static AuthorizationIdentity identity(Authorization.Context caller) {
+        return new AuthorizationIdentity(
+                true, Set.of(caller.role().name()), Map.of(TENANT_CLAIM, caller.tenantId()));
+    }
+
+    private static void requireEntity(MetadataRegistry metadata, String name) {
+        for (var entity : metadata.entities()) if (entity.name().equals(name)) return;
+        throw new IllegalStateException("Entity '" + name + "' is not in the JPA metadata.");
     }
 }
 </file>
@@ -8533,8 +8642,10 @@ final class SupplyChainConnections extends FoundgineConnectionConfiguration {
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainFoundgineModel.java">
 package com.foundgine.samples.supplychain.advanced.model;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
+import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
 
 /**
  * Single registration point for the Advanced Supply Chain model. {@link #build()} produces the
@@ -8607,8 +8718,123 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
 
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);
+
+        // Fluent authorization declaration shared with the C# sample. Relationship names are explicit
+        // because these immutable record models intentionally have no persistence navigation properties.
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .claim(AuthorizationActor::tenantId, "tenant_id")
+                .role("CUSTOMER")
+                    .read(Product.class);
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("ANALYST")
+                    .read(Company.class)
+                    .read(BusinessUnit.class)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .read(SupplierSite.class)
+                    .read(SupplierCertification.class)
+                    .read(Product.class)
+                    .read(ProductComponent.class)
+                    .read(PurchaseOrder.class)
+                    .read(PurchaseOrderLine.class)
+                    .read(Shipment.class)
+                    .read(InventoryLot.class)
+                    .read(CustomerOrder.class)
+                    .read(CustomerOrderLine.class)
+                    .read(InventoryMovement.class)
+                    .read(ProductionOutput.class)
+                    .read(ComplianceIncident.class)
+                    .relationshipRead(Supplier.class, "certifications")
+                    .relationshipRead(Supplier.class, "incidents")
+                    .relationshipRead(Supplier.class, "purchaseOrders")
+                    .relationshipRead(Warehouse.class, "inventory")
+                    .relationshipRead(Warehouse.class, "businessUnit")
+                    .fields(InventoryLot.class, f -> f.exclude(InventoryLot::quarantined));
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("WAREHOUSE_OPERATOR")
+                    .read(Company.class)
+                    .read(BusinessUnit.class)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .read(SupplierSite.class)
+                    .read(SupplierCertification.class)
+                    .read(Product.class)
+                    .read(ProductComponent.class)
+                    .read(PurchaseOrder.class)
+                    .read(PurchaseOrderLine.class)
+                    .read(Shipment.class)
+                    .read(InventoryLot.class)
+                    .read(CustomerOrder.class)
+                    .read(CustomerOrderLine.class)
+                    .read(InventoryMovement.class)
+                    .read(ProductionOutput.class)
+                    .update(InventoryLot.class)
+                    .relationshipRead(Supplier.class, "certifications")
+                    .relationshipRead(Supplier.class, "purchaseOrders")
+                    .relationshipRead(Warehouse.class, "inventory")
+                    .relationshipRead(Warehouse.class, "businessUnit")
+                    .fields(Supplier.class, f -> f.exclude(Supplier::riskScore))
+                    .fieldWrite(InventoryLot.class, InventoryLot::onHand)
+                    .fieldWrite(InventoryLot.class, InventoryLot::reserved);
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("SUPPLY_CHAIN_MANAGER")
+                    .read(Company.class)
+                    .read(BusinessUnit.class)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .read(SupplierSite.class)
+                    .read(SupplierCertification.class)
+                    .read(Product.class)
+                    .read(ProductComponent.class)
+                    .read(PurchaseOrder.class)
+                    .read(PurchaseOrderLine.class)
+                    .read(Shipment.class)
+                    .read(InventoryLot.class)
+                    .read(CustomerOrder.class)
+                    .read(CustomerOrderLine.class)
+                    .read(InventoryMovement.class)
+                    .read(ProductionOutput.class)
+                    .read(ComplianceIncident.class)
+                    .create(InventoryLot.class)
+                    .update(InventoryLot.class)
+                    .delete(InventoryLot.class)
+                    .update(Warehouse.class)
+                    .update(Supplier.class)
+                    .update(Product.class)
+                    .update(ProductComponent.class)
+                    .update(PurchaseOrder.class)
+                    .update(PurchaseOrderLine.class)
+                    .update(CustomerOrder.class)
+                    .relationshipRead(Supplier.class, "certifications")
+                    .relationshipRead(Supplier.class, "incidents")
+                    .relationshipRead(Supplier.class, "purchaseOrders")
+                    .relationshipRead(Warehouse.class, "inventory")
+                    .relationshipRead(Warehouse.class, "businessUnit")
+                    .fieldWrite(InventoryLot.class, InventoryLot::onHand)
+                    .fieldWrite(InventoryLot.class, InventoryLot::reserved)
+                    .relationshipWrite(Warehouse.class, "businessUnit")
+                    .relationshipWrite(Warehouse.class, "inventory")
+                    .relationshipWrite(Supplier.class, "certifications")
+                    .relationshipWrite(Supplier.class, "incidents")
+                    .relationshipWrite(Supplier.class, "purchaseOrders")
+                    .relationshipWrite(Product.class, "components")
+                    .relationshipWrite(Product.class, "purchaseOrderLines")
+                    .relationshipWrite(Product.class, "usedInComponents")
+                    .relationshipWrite(ProductComponent.class, "componentProduct")
+                    .relationshipWrite(PurchaseOrder.class, "lines")
+                    .relationshipWrite(PurchaseOrder.class, "shipments")
+                    .relationshipWrite(PurchaseOrder.class, "supplier")
+                    .relationshipWrite(PurchaseOrderLine.class, "purchaseOrder")
+                    .relationshipWrite(InventoryLot.class, "warehouse")
+                    .relationshipWrite(CustomerOrder.class, "lines")
+                    .capability(InventoryLot.class, "inventory.reconcile", c -> c
+                            .requiresEvidence("reason")
+                            .requiresEvidence("change_ticket"));
     }
 }
+
+/** Trusted tenant claim projected from the authenticated host identity. */
+record AuthorizationActor(String tenantId) {}
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainModelConnections.java">
@@ -9072,10 +9298,7 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
         var model = mutationModel();
         var schema = schema(model);
         var policy =
-                SupplyChainAuthorization.create(
-                        auth.tenantId(),
-                        SupplyChainAuthorization.Role.valueOf(auth.role().name()),
-                        Map.of());
+                SupplyChainAuthorization.create(auth, Map.of());
         this.engine =
                 new FoundgineMutationEngine(
                         schema,
@@ -12487,6 +12710,7 @@ class AuthorizationMcpPenetrationParityTest {
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/AuthorizationPolicyParityTest.java">
 package com.foundgine.samples.supplychain.advanced;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.AuthorizationOperation;
@@ -12552,8 +12776,7 @@ class AuthorizationPolicyParityTest {
                 operator.getEntityAccess(
                                 com.foundgine.samples.supplychain.advanced.semantics
                                         .SupplyChainSemanticModel.INVENTORY_LOT,
-                                AuthorizationOperation.WRITE,
-                                new AuthorizationOperationName("update"))
+                                AuthorizationOperation.WRITE)
                         .isAllowed());
     }
 
@@ -12695,6 +12918,73 @@ class AuthorizationPolicyParityTest {
                         AuthorizationOperation.READ);
         assertNotNull(predicate);
         assertEquals(AuthorizationPredicateKind.EQUAL, predicate.kind());
+    }
+
+    @Test
+    void commandEntityGrantsAreDeclaredSeparatelyFromPersistedDomainEntities() {
+        var customer = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.CUSTOMER);
+        var manager = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.SUPPLY_CHAIN_MANAGER);
+        var operator = SupplyChainAuthorization.create("tenant-a", SupplyChainAuthorization.Role.WAREHOUSE_OPERATOR);
+        var placeOrder = com.foundgine.core.abstractions.EntityId.create("PlaceOrderCommand");
+        var cancelOrder = com.foundgine.core.abstractions.EntityId.create("CancelOrderCommand");
+        assertTrue(customer.canWriteEntity(placeOrder));
+        assertTrue(customer.canWriteEntity(cancelOrder));
+        assertTrue(customer.canWriteField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "CustomerId")));
+        assertTrue(customer.canAccessField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "OrderId")));
+        assertFalse(customer.canAccessField(placeOrder,
+                com.foundgine.core.abstractions.FieldId.create("PlaceOrderCommand", "Actor")));
+        assertTrue(manager.canWriteEntity(placeOrder));
+        assertTrue(manager.canWriteEntity(cancelOrder));
+        assertFalse(operator.canWriteEntity(placeOrder));
+        assertFalse(operator.canWriteEntity(cancelOrder));
+        assertTrue(FoundgineAuthorization.buildAuthorization(new com.foundgine.samples.supplychain.advanced.authorization.CommandAuthorizationModel()).rootRoles("PlaceOrderCommand").isEmpty());
+
+        var readOnly = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.CUSTOMER, Map.of("scope", "read-only"));
+        assertFalse(readOnly.canWriteEntity(placeOrder));
+    }
+
+    @Test
+    void multiWarehouseClaimIsValidatedAndCompiledAsAnOrAllowList() {
+        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        assertFalse(validated.isSpoofingAttempt());
+        assertEquals(java.util.List.of(12, 13), validated.typedAccepted().get("warehouse"));
+        var policy = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.ANALYST, validated.accepted());
+        var predicate = policy.getPredicate(
+                com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.WAREHOUSE,
+                AuthorizationOperation.READ);
+        assertNotNull(predicate);
+        assertEquals(AuthorizationPredicateKind.AND, predicate.kind());
+        assertEquals(AuthorizationPredicateKind.OR, predicate.right().kind());
+
+        var malformed = Claims.validate(Map.of("warehouse", "12,not-an-id"), NOW);
+        assertFalse(malformed.isSpoofingAttempt());
+        assertFalse(malformed.accepted().containsKey("warehouse"));
+    }
+
+    @Test
+    void validatedMultiWarehouseClaimNarrowsTheTrustedActorAllowList() {
+        var identity = new com.foundgine.samples.supplychain.advanced.authorization.Authorization.Context(
+                "tenant-a", java.util.Set.of(10, 12, 13),
+                com.foundgine.samples.supplychain.advanced.authorization.Authorization.Role.ANALYST, false);
+        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        var scoped = com.foundgine.samples.supplychain.advanced.authorization.Authorization.applyClaims(identity, validated);
+        assertEquals(java.util.Set.of(12, 13), scoped.allowedWarehouses());
+    }
+
+    @Test
+    void managerRelationshipWriteIsDeclaredAndOperatorRelationshipWriteIsDenied() {
+        var manager = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.SUPPLY_CHAIN_MANAGER);
+        var operator = SupplyChainAuthorization.create(
+                "tenant-a", SupplyChainAuthorization.Role.WAREHOUSE_OPERATOR);
+        var warehouse = com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.WAREHOUSE;
+        var inventory = SupplyChainAuthorization.relationship("Warehouse", "inventory");
+        assertTrue(manager.canWriteRelationship(warehouse, inventory));
+        assertFalse(operator.canWriteRelationship(warehouse, inventory));
     }
 
     @Test
@@ -13377,6 +13667,124 @@ class CapabilityBoundaryParityTest {
 }
 </file>
 
+<file path="src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/FluentAuthorizationDeclarationTest.java">
+package com.foundgine.samples.supplychain.advanced;
+
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.foundgine.core.abstractions.AuthorizationOperation;
+import com.foundgine.core.abstractions.AuthorizationOperationName;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
+import com.foundgine.samples.supplychain.advanced.jpa.AdvancedJpaPolicy;
+import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class FluentAuthorizationDeclarationTest {
+    @Test
+    void advancedModelCompilesRoleRowFieldAndCapabilityDeclarations() {
+        var authorization = FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+
+        assertTrue(authorization.roles().containsAll(Set.of(
+                "CUSTOMER", "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER")));
+        assertTrue(authorization.readableEntities("ANALYST").contains("ComplianceIncident"));
+        assertTrue(authorization.readableEntities("CUSTOMER").contains("Product"));
+        assertTrue(authorization.readableEntities("CUSTOMER").stream().noneMatch("Supplier"::equals));
+    }
+
+    @Test
+    void runtimeAdapterPreservesFluentEntityAndFieldDecisionsForEveryRole() {
+        var declaration = FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+        for (var role : SupplyChainAuthorization.Role.values()) {
+            var identity = new AuthorizationIdentity(true, Set.of(role.name()), Map.of("tenant_id", "tenant-a"));
+            var fluent = declaration.createPolicy(() -> identity);
+            var adapter = SupplyChainAuthorization.create("tenant-a", role);
+            for (var entity : SupplyChainSemanticModel.MODEL.entities()) {
+                assertEquals(adapter.canAccessEntity(entity.id()), fluent.canAccessEntity(entity.id()),
+                        "entity " + entity.name() + " for " + role);
+                if (!fluent.canAccessEntity(entity.id())) continue;
+                for (var field : entity.fields()) {
+                    assertEquals(adapter.canAccessField(entity.id(), field.id()), fluent.canAccessField(entity.id(), field.id()),
+                            "field " + entity.name() + "." + field.name() + " for " + role);
+                }
+                for (var relationship : entity.relationships()) {
+                    assertEquals(adapter.canAccessRelationship(entity.id(), relationship.id()),
+                            fluent.canAccessRelationship(entity.id(), relationship.id()),
+                            "relationship " + entity.name() + "." + relationship.name() + " for " + role);
+                }
+            }
+        }
+    }
+
+    @Test
+    void fluentTenantPredicatesArePresentAndFailClosedWhenTheClaimIsMissing() {
+        var declaration = FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+        var missingClaim = new AuthorizationIdentity(true, Set.of("ANALYST"), Map.of());
+        var missingPolicy = declaration.createPolicy(() -> missingClaim);
+        assertNotNull(missingPolicy.getPredicate(SupplyChainSemanticModel.WAREHOUSE, AuthorizationOperation.READ));
+        assertNotNull(missingPolicy.getPredicate(SupplyChainSemanticModel.SUPPLIER, AuthorizationOperation.READ));
+
+        var valid = new AuthorizationIdentity(true, Set.of("ANALYST"), Map.of("tenant_id", "tenant-a"));
+        var validPolicy = declaration.createPolicy(() -> valid);
+        assertNotNull(validPolicy.getPredicate(SupplyChainSemanticModel.WAREHOUSE, AuthorizationOperation.READ));
+        assertNull(validPolicy.getPredicate(SupplyChainSemanticModel.PRODUCT, AuthorizationOperation.READ));
+    }
+
+    @Test
+    void namedReconciliationCapabilityRequiresBothEvidenceClaims() {
+        var declaration = FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+        var withoutEvidence = new AuthorizationIdentity(true, Set.of("SUPPLY_CHAIN_MANAGER"), Map.of("tenant_id", "tenant-a"));
+        var denied = declaration.createPolicy(() -> withoutEvidence).getEntityAccess(
+                SupplyChainSemanticModel.INVENTORY_LOT, AuthorizationOperation.WRITE,
+                new AuthorizationOperationName("inventory.reconcile"));
+        assertEquals(com.foundgine.core.abstractions.AuthorizationDecision.DENIED, denied);
+
+        var withEvidence = new AuthorizationIdentity(true, Set.of("SUPPLY_CHAIN_MANAGER"),
+                Map.of("tenant_id", "tenant-a", "reason", "cycle-count", "change_ticket", "CHG-42"));
+        var allowed = declaration.createPolicy(() -> withEvidence).getEntityAccess(
+                SupplyChainSemanticModel.INVENTORY_LOT, AuthorizationOperation.WRITE,
+                new AuthorizationOperationName("inventory.reconcile"));
+        assertEquals(com.foundgine.core.abstractions.AuthorizationDecision.ALLOWED, allowed);
+    }
+    @Test
+    void jpaAdapterPreservesCallerWarehouseScopeAndAlwaysRemainsReadOnly() {
+        var metadata = new SupplyChainFoundgineModel().build();
+        var caller = new com.foundgine.samples.supplychain.advanced.authorization.Authorization.Context(
+                "tenant-a", Set.of(1, 2),
+                com.foundgine.samples.supplychain.advanced.authorization.Authorization.Role.SUPPLY_CHAIN_MANAGER,
+                false);
+        var policy = AdvancedJpaPolicy.create(metadata, caller);
+        assertTrue(!policy.canWriteEntity(SupplyChainSemanticModel.INVENTORY_LOT));
+        var predicate = policy.getPredicate(SupplyChainSemanticModel.WAREHOUSE, AuthorizationOperation.READ);
+        assertNotNull(predicate);
+        assertEquals(com.foundgine.core.abstractions.AuthorizationPredicateKind.AND, predicate.kind());
+        assertEquals(com.foundgine.core.abstractions.AuthorizationPredicateKind.OR, predicate.right().kind());
+    }
+
+    @Test
+    void readIntentAndJpaAdaptersEnforceFluentRelationshipGrantsAndRemainReadOnly() {
+        var analyst = AdvancedJpaPolicy.createReadPolicy("tenant-a", SupplyChainAuthorization.Role.ANALYST);
+        var operator = AdvancedJpaPolicy.createReadPolicy("tenant-a", SupplyChainAuthorization.Role.WAREHOUSE_OPERATOR);
+        assertTrue(analyst.canAccessRelationship(SupplyChainSemanticModel.SUPPLIER,
+                SupplyChainSemanticModel.relationship("Supplier", "incidents")));
+        assertTrue(operator.canAccessRelationship(SupplyChainSemanticModel.SUPPLIER,
+                SupplyChainSemanticModel.relationship("Supplier", "certifications")));
+        assertTrue(!operator.canAccessRelationship(SupplyChainSemanticModel.SUPPLIER,
+                SupplyChainSemanticModel.relationship("Supplier", "incidents")));
+        assertTrue(!operator.canWriteEntity(SupplyChainSemanticModel.INVENTORY_LOT));
+        assertNotNull(analyst.getPredicate(SupplyChainSemanticModel.WAREHOUSE, AuthorizationOperation.READ));
+    }
+
+}
+</file>
+
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/FluentConfigurationCoverageTest.java">
 package com.foundgine.samples.supplychain.advanced;
 
@@ -13699,7 +14107,7 @@ package com.foundgine.samples.supplychain.advanced;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.intent.ReadIntent;
 import com.foundgine.core.semantic.intent.ReadIntentCompiler;
 import com.foundgine.core.semantic.intent.ReadSelection;
@@ -15355,6 +15763,16 @@ class SensitiveFieldAuthorizationParityTest {
     void ordinaryInventoryFieldsRemainReadable() {
         for (var role : SupplyChainAuthorization.Role.values()) {
             var policy = SupplyChainAuthorization.create("tenant-a", role);
+            // A role that cannot read the entity (Customer reads Product only) gets no field access either:
+            // authorization is deny-by-default and never grants fields without an entity grant.
+            if (!policy.canAccessEntity(SupplyChainSemanticModel.INVENTORY_LOT)) {
+                assertFalse(
+                        policy.canAccessField(
+                                SupplyChainSemanticModel.INVENTORY_LOT,
+                                SupplyChainAuthorization.field("InventoryLot", "OnHand")),
+                        role.name());
+                continue;
+            }
             assertTrue(
                     policy.canAccessField(
                             SupplyChainSemanticModel.INVENTORY_LOT,
@@ -16710,9 +17128,12 @@ class AdvancedJpaOrmTest {
 package com.foundgine.samples.supplychain.advanced.jpa;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.foundgine.core.abstractions.AuthorizationOperation;
 import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionRow;
@@ -16770,6 +17191,39 @@ class AdvancedJpaSemanticsTest {
     void customersCannotReadWarehouses() {
         assertThrows(SemanticAuthorizationException.class,
                 () -> read(caller("tenant-a", Authorization.Role.CUSTOMER), "tenantId", "tenant-a"));
+    }
+
+
+    @Test
+    void fluentJpaPolicyPreservesRoleFieldAndTenantRules() {
+        var analyst = caller("tenant-a", Authorization.Role.ANALYST);
+        var analystPolicy = AdvancedJpaPolicy.create(semantics.orm().metadata(), analyst);
+        var warehouse = semantics.entity("Warehouse").entityId();
+        var lot = semantics.entity("InventoryLot").entityId();
+
+        assertTrue(analystPolicy.canAccessEntity(warehouse));
+        assertTrue(analystPolicy.canAccessEntity(lot));
+        assertFalse(analystPolicy.canAccessField(lot, semantics.field("InventoryLot", "quarantined")));
+        assertNotNull(analystPolicy.getPredicate(warehouse, AuthorizationOperation.READ));
+        assertEquals("tenant-a", AdvancedJpaPolicy.executionContext(analyst)
+                .tryGetValue("user.TenantId").orElseThrow());
+
+        var customerPolicy = AdvancedJpaPolicy.create(
+                semantics.orm().metadata(), caller("tenant-a", Authorization.Role.CUSTOMER));
+        assertFalse(customerPolicy.canAccessEntity(warehouse));
+        assertFalse(customerPolicy.canAccessEntity(lot));
+        assertTrue(customerPolicy.canAccessEntity(semantics.entity("Product").entityId()));
+    }
+
+    @Test
+    void advancedJpaPolicyRemainsReadOnlyForEveryRole() {
+        for (var role : Authorization.Role.values()) {
+            var policy = AdvancedJpaPolicy.create(semantics.orm().metadata(), caller("tenant-a", role));
+            var warehouse = semantics.entity("Warehouse").entityId();
+            assertFalse(policy.canWriteEntity(warehouse), role + " must not write through the JPA read sample");
+            assertFalse(policy.canWriteField(warehouse, semantics.field("Warehouse", "name")));
+            assertFalse(policy.getEntityAccess(warehouse, AuthorizationOperation.WRITE).isAllowed());
+        }
     }
 
     private List<ExecutionRow> read(Authorization.Context caller, String filterField, Object value) {
@@ -17467,167 +17921,6 @@ public final class Scenarios {
 }
 </file>
 
-<file path="src/java/samples/foundgine-supply-chain/src/main/java/com/foundgine/samples/supplychain/SupplyChainDomain.java">
-package com.foundgine.samples.supplychain;
-
-import com.foundgine.providers.aot.*;
-
-import java.math.BigDecimal;
-import java.time.*;
-
-/** Complete provider-neutral Supply Chain sample domain. */
-public final class SupplyChainDomain {
-    private SupplyChainDomain() {}
-
-    public record CompanyId(int value) {}
-
-    public record BusinessUnitId(int value) {}
-
-    public record WarehouseId(int value) {}
-
-    public record SupplierId(int value) {}
-
-    public record SupplierSiteId(int value) {}
-
-    public record CertificationId(int value) {}
-
-    public record ProductId(int value) {}
-
-    public record PurchaseOrderId(int value) {}
-
-    public record PurchaseOrderLineId(int value) {}
-
-    public record ShipmentId(int value) {}
-
-    public record InventoryLotId(int value) {}
-
-    public record CustomerOrderId(int value) {}
-
-    public record CustomerOrderLineId(int value) {}
-
-    @FoundgineEntity(name = "Company")
-    public record Company(
-            int id, String name, @FoundgineSemanticDimension("tenant") String tenantId) {}
-
-    @FoundgineEntity(name = "BusinessUnit")
-    public record BusinessUnit(
-            int id, @FoundgineSemanticDimension("company") int companyId, String name) {}
-
-    @FoundgineEntity(name = "Warehouse")
-    public record Warehouse(
-            int id,
-            @FoundgineSemanticDimension("businessUnit") int businessUnitId,
-            String name,
-            @FoundgineSemanticDimension("tenant") String tenantId) {}
-
-    @FoundgineEntity(name = "Supplier")
-    @FoundgineAlias(value = "Vendor", weight = 95)
-    @FoundgineAlias(value = "Seller", weight = 90)
-    public record Supplier(
-            int id,
-            String name,
-            @FoundgineSemanticDimension("country") String country,
-            BigDecimal riskScore,
-            @FoundgineSemanticDimension("tenant") String tenantId) {}
-
-    @FoundgineEntity(name = "SupplierSite")
-    public record SupplierSite(
-            int id,
-            int supplierId,
-            @FoundgineSemanticDimension("country") String country,
-            String name) {}
-
-    @FoundgineEntity(name = "SupplierCertification")
-    public record SupplierCertification(
-            int id, int supplierId, String type, LocalDate validFrom, LocalDate validTo) {}
-
-    @FoundgineEntity(name = "Product")
-    public record Product(
-            int id,
-            String sku,
-            String name,
-            @FoundgineSemanticDimension("category") String category,
-            BigDecimal safetyStock) {}
-
-    @FoundgineEntity(name = "ProductComponent")
-    public record ProductComponent(
-            int parentProductId,
-            int componentProductId,
-            BigDecimal quantityPerParent,
-            LocalDate effectiveFrom,
-            LocalDate effectiveTo,
-            String revision,
-            boolean phantom,
-            BigDecimal yieldLossPercent,
-            BigDecimal scrapFactor) {}
-
-    public enum PurchaseOrderStatus {
-        OPEN,
-        PARTIALLY_RECEIVED,
-        CANCELLED,
-        CLOSED
-    }
-
-    @FoundgineEntity(name = "PurchaseOrder")
-    @FoundgineAlias(value = "PO", weight = 100)
-    @FoundgineAlias(value = "purchase", weight = 90)
-    public record PurchaseOrder(
-            int id,
-            int supplierId,
-            int warehouseId,
-            LocalDate expectedDate,
-            LocalDate receivedDate,
-            PurchaseOrderStatus status) {}
-
-    @FoundgineEntity(name = "PurchaseOrderLine")
-    public record PurchaseOrderLine(
-            int id, int purchaseOrderId, int productId, int quantity, BigDecimal unitCost) {}
-
-    public enum ShipmentStatus {
-        IN_TRANSIT,
-        DELAYED,
-        PARTIALLY_RECEIVED,
-        RECEIVED
-    }
-
-    @FoundgineEntity(name = "Shipment")
-    public record Shipment(
-            int id,
-            int purchaseOrderId,
-            int warehouseId,
-            int quantity,
-            LocalDate expectedArrival,
-            ShipmentStatus status) {}
-
-    @FoundgineEntity(name = "InventoryLot")
-    public record InventoryLot(
-            int id,
-            int warehouseId,
-            int productId,
-            int onHand,
-            int reserved,
-            int quarantined,
-            LocalDate expiryDate) {}
-
-    @FoundgineEntity(name = "CustomerOrder")
-    public record CustomerOrder(int id, int customerId, LocalDate orderDate, String status) {}
-
-    @FoundgineEntity(name = "CustomerOrderLine")
-    public record CustomerOrderLine(
-            int id, int customerOrderId, int productId, int quantity, BigDecimal unitPrice) {}
-
-    @FoundgineEntity(name = "Customer")
-    public record Customer(int id, String name, String tenantId) {}
-
-    @FoundgineEntity(name = "ComplianceIncident")
-    public record ComplianceIncident(
-            int id, int supplierId, String severity, String description, LocalDate occurredAt) {}
-
-    @FoundgineEntity(name = "Carrier")
-    public record Carrier(int id, String name, String trackingUrlTemplate) {}
-}
-</file>
-
 <file path="src/java/samples/foundgine-supply-chain/src/main/java/com/foundgine/samples/supplychain/application/SupplyChainCrud.java">
 package com.foundgine.samples.supplychain.application;
 
@@ -18101,103 +18394,122 @@ public final class SupplyChainOrm {
 <file path="src/java/samples/foundgine-supply-chain/src/main/java/com/foundgine/samples/supplychain/jpa/SupplyChainPolicy.java">
 package com.foundgine.samples.supplychain.jpa;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.abstractions.AuthorizationOperation;
 import com.foundgine.core.abstractions.AuthorizationPredicate;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationConfiguration;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizationContext;
+import com.foundgine.core.execution.ExecutionContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
+import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.samples.supplychain.Authorization;
+import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-/**
- * The starter's real authorization policy, built from the caller's {@link Authorization.Context}.
- *
- * <ul>
- *   <li><b>Entity access:</b> a {@code CUSTOMER} may read only {@code Product}; every other role may read the
- *       three mapped entities.
- *   <li><b>Field access:</b> {@code Supplier.riskScore} needs {@link Authorization#canReadSupplierRisk}.
- *       Unauthorized fields are dropped from the plan rather than failing the request.
- *   <li><b>Row-level tenant isolation:</b> reads of {@code Supplier} and {@code Warehouse} carry the predicate
- *       {@code resource.tenantId == context.tenantId}, which the ORM provider ANDs onto the query. A caller
- *       filter on another tenant therefore returns no rows instead of that tenant's data.
- *   <li><b>Writes:</b> warehouse-name updates are allowed only to non-read-only operators/managers and remain tenant-scoped;
- *       product and supplier writes are denied. Relationships are not mapped.
- * </ul>
- *
- * <p>The tenant value is supplied at execution time through {@link #executionContext}; a missing value fails
- * closed. Warehouse-level scoping ({@code allowedWarehouses}) is not enforced here.
- */
+/** Runtime adapter for the starter's canonical fluent authorization declaration. */
 public final class SupplyChainPolicy {
-    /** Resource member (JPA attribute) and context path used by the tenant predicate. */
-    static final String TENANT_ATTRIBUTE = "tenantId";
-    static final String TENANT_CONTEXT_KEY = "context.tenantId";
+    private static final String TENANT_CLAIM = "tenant_id";
+    private static final FoundgineAuthorizationModel FLUENT_MODEL =
+            FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
 
     private SupplyChainPolicy() {}
 
-    /** Metadata-addressed policy used by {@link SupplyChainOrm} (the {@code FoundgineOrm} authorization binding). */
-    public static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, Authorization.Context caller) {
-        var supplier = find(metadata, "Supplier");
-        var riskScore = supplier.effectiveFields().stream().filter(f -> f.name().equalsIgnoreCase("riskScore"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Supplier.riskScore is not in the metadata.")).id();
-        var warehouse = find(metadata, "Warehouse");
-        var warehouseName = warehouse.effectiveFields().stream()
-                .filter(f -> f.name().equalsIgnoreCase("name"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Warehouse.name is not in the metadata.")).id();
-        return create(supplier.entityId(), warehouse.entityId(),
-                find(metadata, "Product").entityId(), riskScore, warehouseName, caller);
+    /**
+     * Compiles the model declaration and binds it to the trusted caller. The caller's warehouse set
+     * is an additional allow-list: an empty set denies warehouse rows; tenant predicates remain those
+     * declared in the fluent model. Read-only mode is a deny-only host restriction.
+     */
+    public static ISemanticAuthorizationPolicy create(MetadataRegistry metadata, Authorization.Context caller) {
+        Objects.requireNonNull(metadata, "metadata");
+        Objects.requireNonNull(caller, "caller");
+        requireEntity(metadata, "Supplier");
+        requireEntity(metadata, "Warehouse");
+        requireEntity(metadata, "Product");
+        ISemanticAuthorizationPolicy declared = FLUENT_MODEL.createPolicy(() -> identity(caller));
+        return new CallerRestrictions(declared, caller.allowedWarehouses(), caller.readOnly());
     }
 
-    private static com.foundgine.core.semantic.metadata.EntityMetadata find(
-            com.foundgine.core.semantic.metadata.MetadataRegistry metadata, String name) {
-        for (var e : metadata.entities()) if (e.name().equals(name)) return e;
-        throw new IllegalStateException("Entity '" + name + "' is not in the metadata.");
+    /** Actor claim values are projected from the trusted, server-created caller context only. */
+    public static ExecutionContext executionContext(Authorization.Context caller) {
+        Objects.requireNonNull(caller, "caller");
+        return FLUENT_MODEL.createExecutionContext(identity(caller));
     }
 
-    private static ConfiguredSemanticAuthorizationPolicy create(
-            com.foundgine.core.abstractions.EntityId supplier, com.foundgine.core.abstractions.EntityId warehouse,
-            com.foundgine.core.abstractions.EntityId product, com.foundgine.core.abstractions.FieldId riskScore,
-            com.foundgine.core.abstractions.FieldId warehouseName, Authorization.Context caller) {
-        var config = new SemanticAuthorizationConfiguration()
-                .addEntityRule((ctx, entity, op) -> {
-                    if (op == AuthorizationOperation.READ) {
-                        if (entity.equals(product)) return true;
-                        return (entity.equals(supplier) || entity.equals(warehouse))
-                                && caller.role() != Authorization.Role.CUSTOMER;
-                    }
-                    // The benchmark exposes one real write: an authorized operator/manager may
-                    // update a warehouse belonging to their tenant. Product and supplier remain read-only.
-                    return op == AuthorizationOperation.WRITE && entity.equals(warehouse)
-                            && Authorization.canWrite(caller);
-                })
-                .addFieldRule((ctx, entity, field, op) -> {
-                    if (op == AuthorizationOperation.READ)
-                        return !field.equals(riskScore) || Authorization.canReadSupplierRisk(caller);
-                    // Only the warehouse name is mutable through the benchmark GraphQL operation.
-                    return op == AuthorizationOperation.WRITE && entity.equals(warehouse)
-                            && field.equals(warehouseName) && Authorization.canWrite(caller);
-                })
-                .addRelationshipRule((ctx, entity, relationship, op) -> false)
-                .addPredicateRule((ctx, entity, op) ->
-                        (entity.equals(supplier) && op == AuthorizationOperation.READ)
-                                || (entity.equals(warehouse) && (op == AuthorizationOperation.READ
-                                || op == AuthorizationOperation.WRITE))
-                                ? tenantPredicate()
-                                : null);
-        return new ConfiguredSemanticAuthorizationPolicy(
-                config, new SemanticAuthorizationContext(caller.tenantId(), caller.role().name(), Map.of()));
+    private static AuthorizationIdentity identity(Authorization.Context caller) {
+        return new AuthorizationIdentity(true, Set.of(caller.role().name()), Map.of(TENANT_CLAIM, caller.tenantId()));
     }
 
-    /** The values the tenant predicate reads at execution time. */
-    public static com.foundgine.core.execution.ExecutionContext executionContext(Authorization.Context caller) {
-        return new com.foundgine.core.execution.ExecutionContext(Map.of(TENANT_CONTEXT_KEY, caller.tenantId()));
+    private static void requireEntity(MetadataRegistry metadata, String name) {
+        for (var entity : metadata.entities()) if (entity.name().equals(name)) return;
+        throw new IllegalStateException("Entity '" + name + "' is not in the starter metadata.");
     }
 
-    private static AuthorizationPredicate tenantPredicate() {
-        return AuthorizationPredicate.equal(
-                AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), TENANT_ATTRIBUTE),
-                AuthorizationPredicate.member(AuthorizationPredicate.contextParameter("context"), "tenantId"));
+    private static final class CallerRestrictions implements ISemanticAuthorizationPolicy {
+        private final ISemanticAuthorizationPolicy inner;
+        private final Set<Integer> warehouses;
+        private final boolean readOnly;
+
+        private CallerRestrictions(ISemanticAuthorizationPolicy inner, Set<Integer> warehouses, boolean readOnly) {
+            this.inner = inner;
+            this.warehouses = Set.copyOf(warehouses);
+            this.readOnly = readOnly;
+        }
+
+        @Override public boolean canAccessEntity(com.foundgine.core.abstractions.EntityId id) {
+            return inner.canAccessEntity(id);
+        }
+        @Override public boolean canAccessField(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.FieldId field) {
+            return inner.canAccessField(entity, field);
+        }
+        @Override public boolean canAccessRelationship(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.RelationshipId relationship) {
+            return inner.canAccessRelationship(entity, relationship);
+        }
+        @Override public boolean canWriteEntity(com.foundgine.core.abstractions.EntityId id) {
+            return !readOnly && inner.canWriteEntity(id);
+        }
+        @Override public boolean canWriteField(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.FieldId field) {
+            return !readOnly && inner.canWriteField(entity, field);
+        }
+        @Override public boolean canWriteRelationship(com.foundgine.core.abstractions.EntityId entity,
+                com.foundgine.core.abstractions.RelationshipId relationship) {
+            return !readOnly && inner.canWriteRelationship(entity, relationship);
+        }
+
+        @Override
+        public AuthorizationPredicate getPredicate(
+                com.foundgine.core.abstractions.EntityId id, AuthorizationOperation operation) {
+            AuthorizationOperation scopedOperation = operation == AuthorizationOperation.WRITE
+                    ? AuthorizationOperation.READ : operation;
+            AuthorizationPredicate base = inner.getPredicate(id, scopedOperation);
+            if ((operation != AuthorizationOperation.READ && operation != AuthorizationOperation.WRITE) ||
+                    !id.equals(com.foundgine.core.abstractions.EntityId.create("Warehouse"))) return base;
+            if (warehouses.isEmpty()) {
+                AuthorizationPredicate deny = AuthorizationPredicate.constant("false");
+                return base == null ? deny : AuthorizationPredicate.and(base, deny);
+            }
+            AuthorizationPredicate scope = null;
+            for (Integer warehouse : warehouses) {
+                AuthorizationPredicate equals = AuthorizationPredicate.equal(
+                        AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), "Id"),
+                        AuthorizationPredicate.constant(warehouse.toString()));
+                scope = scope == null ? equals : AuthorizationPredicate.or(scope, equals);
+            }
+            return base == null ? scope : AuthorizationPredicate.and(base, scope);
+        }
+
+        @Override public com.foundgine.core.abstractions.AuthorizationDecision getEntityAccess(
+                com.foundgine.core.abstractions.EntityId id, AuthorizationOperation operation,
+                com.foundgine.core.abstractions.AuthorizationOperationName name) {
+            if (operation == AuthorizationOperation.WRITE && readOnly)
+                return com.foundgine.core.abstractions.AuthorizationDecision.DENIED;
+            return inner.getEntityAccess(id, operation, name);
+        }
     }
 }
 </file>
@@ -18210,14 +18522,14 @@ import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.execution.ExecutionIRCompiler;
 import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.semantic.SemanticContractSnapshot;
-import com.foundgine.core.semantic.authorization.SemanticAuthorizer;
+import com.foundgine.runtime.authorization.SemanticAuthorizer;
 import com.foundgine.core.semantic.ir.SemanticQuery;
 import com.foundgine.core.semantic.metadata.EntityMetadata;
 import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.core.semantic.metadata.SemanticModelDiscovery;
 import com.foundgine.core.semantic.planning.Planner;
 import com.foundgine.samples.supplychain.Authorization;
-import com.foundgine.samples.supplychain.generated.GeneratedFoundgineMetadata;
+import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
 import com.foundgine.providers.storage.orm.OrmPlanCompiler;
 import com.foundgine.providers.storage.orm.OrmRegistry;
 
@@ -18228,16 +18540,14 @@ import java.util.Map;
 import java.util.stream.StreamSupport;
 
 /**
- * The persistence-neutral half of the read path: generated metadata -> ORM registry -> frozen contract, and
+ * The persistence-neutral half of the read path: fluent model metadata -> ORM registry -> frozen contract, and
  * semantic read -> authorization (with provenance) -> plan -> ExecutionIR -> provider plan. It has no JPA
  * dependency, so it can be exercised against any {@code IOrmQuerySource}. It is the hand-written baseline; the JPA
  * path is {@link SupplyChainOrm}, wrapped by {@link SupplyChainJpa}.
  *
- * <p>The contract is scoped to the mapped entities: the generated metadata for the full domain cannot be turned
- * into a semantic contract because {@code ProductComponent} has a composite key and no {@code id} field, and
- * the ORM provider can only execute mapped entities anyway.
+ * <p>The contract is scoped to the entities the ORM provider can execute (those in {@link #ENTITY_TYPES}).
  *
- * <p>Generated semantic field names are PascalCase ({@code RiskScore}); JPA attributes are camelCase
+ * <p>Semantic field names are PascalCase ({@code RiskScore}, from {@code FieldNaming.PASCAL_CASE} in the fluent model); JPA attributes are camelCase
  * ({@code riskScore}). The registry is given that mapping explicitly, and callers may use either casing.
  */
 public final class SupplyChainSemantics {
@@ -18249,7 +18559,7 @@ public final class SupplyChainSemantics {
 
     private final String provider;
     /** Only the mapped entities (and relationships between them); see the class comment for why. */
-    private final MetadataRegistry metadata = scoped(GeneratedFoundgineMetadata.build());
+    private final MetadataRegistry metadata = scoped(new SupplyChainFoundgineModel().build());
     private final OrmRegistry registry;
     private final SemanticContractSnapshot contract;
     private final Planner planner = new Planner();
@@ -18615,8 +18925,10 @@ public final class SimplePhysicalSchemaModel extends FoundgineModel {
 <file path="src/java/samples/foundgine-supply-chain/src/main/java/com/foundgine/samples/supplychain/model/SupplyChainFoundgineModel.java">
 package com.foundgine.samples.supplychain.model;
 
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
+import com.foundgine.samples.supplychain.domain.Domain.*;
 
 /** Single registration point for the starter's Foundgine model; {@link #build()} yields the metadata registry. */
 public final class SupplyChainFoundgineModel extends FoundgineModel {
@@ -18633,8 +18945,38 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(EntityMaps.SupplierMap.class);
         model.configure(EntityMaps.WarehouseMap.class);
         model.configure(EntityMaps.ProductMap.class);
+
+        // Authoritative declarative role contract. SupplyChainPolicy compiles this model and applies only
+        // caller-derived warehouse allow-list and read-only restrictions at runtime.
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .claim(AuthorizationActor::tenantId, "tenant_id")
+                .role("CUSTOMER")
+                    .read(Product.class);
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("ANALYST")
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .read(Product.class);
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("WAREHOUSE_OPERATOR")
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .read(Product.class)
+                    .update(Warehouse.class)
+                    .fieldWrite(Warehouse.class, Warehouse::name)
+                    .fields(Supplier.class, f -> f.exclude(Supplier::riskScore));
+        FoundgineAuthorization.authorization(model, AuthorizationActor.class)
+                .role("SUPPLY_CHAIN_MANAGER")
+                    .readWhere(Supplier.class, AuthorizationActor::tenantId, Supplier::tenantId)
+                    .readWhere(Warehouse.class, AuthorizationActor::tenantId, Warehouse::tenantId)
+                    .read(Product.class)
+                    .update(Warehouse.class)
+                    .fieldWrite(Warehouse.class, Warehouse::name);
     }
 }
+
+/** Trusted tenant claim projected from the authenticated host identity. */
+record AuthorizationActor(String tenantId) {}
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain/src/main/java/com/foundgine/samples/supplychain/openintent/OpenIntent.java">
@@ -18803,6 +19145,103 @@ CREATE TABLE "warehouses" (
     CONSTRAINT "pk_warehouses" PRIMARY KEY ("warehouse_id")
 );
 CREATE INDEX "ix_warehouses_tenant_id" ON "warehouses" ("tenant_id");
+</file>
+
+<file path="src/java/samples/foundgine-supply-chain/src/test/java/com/foundgine/samples/supplychain/FluentAuthorizationDeclarationTest.java">
+package com.foundgine.samples.supplychain;
+
+import com.foundgine.runtime.authorization.FoundgineAuthorization;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.foundgine.core.abstractions.AuthorizationOperation;
+import com.foundgine.runtime.authorization.AuthorizationIdentity;
+import com.foundgine.samples.supplychain.jpa.SupplyChainPolicy;
+import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class FluentAuthorizationDeclarationTest {
+    @Test
+    void starterModelCompilesItsFluentAuthorizationDeclaration() {
+        var model = new SupplyChainFoundgineModel();
+        var authorization = FoundgineAuthorization.buildAuthorization(model);
+
+        assertTrue(authorization.roles().containsAll(
+                Set.of("CUSTOMER", "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER")));
+        assertTrue(authorization.readableEntities("CUSTOMER").contains("Product"));
+        assertTrue(authorization.readableEntities("CUSTOMER").stream().noneMatch("Supplier"::equals));
+    }
+
+    @Test
+    void runtimeAdapterPreservesFluentEntityFieldAndWarehouseWriteDecisions() {
+        var model = new SupplyChainFoundgineModel();
+        var metadata = model.build();
+        var declaration = FoundgineAuthorization.buildAuthorization(model);
+        for (var role : Authorization.Role.values()) {
+            var caller = new Authorization.Context("tenant-a", Set.of(1, 2), role, false);
+            var identity = new AuthorizationIdentity(true, Set.of(role.name()), Map.of("tenant_id", "tenant-a"));
+            var fluent = declaration.createPolicy(() -> identity);
+            var adapter = SupplyChainPolicy.create(metadata, caller);
+            for (var entity : metadata.entities()) {
+                assertEquals(adapter.canAccessEntity(entity.entityId()), fluent.canAccessEntity(entity.entityId()),
+                        "entity " + entity.name() + " for " + role);
+                assertEquals(adapter.canWriteEntity(entity.entityId()), fluent.canWriteEntity(entity.entityId()),
+                        "write entity " + entity.name() + " for " + role);
+                if (!fluent.canAccessEntity(entity.entityId())) continue;
+                for (var field : entity.effectiveFields()) {
+                    assertEquals(adapter.canAccessField(entity.entityId(), field.id()),
+                            fluent.canAccessField(entity.entityId(), field.id()),
+                            "field " + entity.name() + "." + field.name() + " for " + role);
+                    assertEquals(adapter.canWriteField(entity.entityId(), field.id()),
+                            fluent.canWriteField(entity.entityId(), field.id()),
+                            "write field " + entity.name() + "." + field.name() + " for " + role);
+                }
+            }
+        }
+    }
+
+    @Test
+    void tenantScopedDeclarationsKeepTheirRowPredicate() {
+        var authorization = FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+        var identity = new AuthorizationIdentity(true, Set.of("ANALYST"), Map.of("tenant_id", "tenant-a"));
+        var policy = authorization.createPolicy(() -> identity);
+        var supplier = com.foundgine.core.abstractions.EntityId.create("Supplier");
+        var warehouse = com.foundgine.core.abstractions.EntityId.create("Warehouse");
+        assertNotNull(policy.getPredicate(supplier, AuthorizationOperation.READ));
+        assertNotNull(policy.getPredicate(warehouse, AuthorizationOperation.READ));
+    }
+
+    @Test
+    void multiWarehouseScopeIsAndedWithTenantAndEmptyScopeDeniesWarehouseRows() {
+        var metadata = new SupplyChainFoundgineModel().build();
+        var caller = new Authorization.Context("tenant-a", Set.of(10, 12, 13), Authorization.Role.ANALYST, false);
+        var policy = SupplyChainPolicy.create(metadata, caller);
+        var warehouse = com.foundgine.core.abstractions.EntityId.create("Warehouse");
+        var predicate = policy.getPredicate(warehouse, AuthorizationOperation.READ);
+        assertNotNull(predicate);
+        assertEquals(com.foundgine.core.abstractions.AuthorizationPredicateKind.AND, predicate.kind());
+        assertEquals(com.foundgine.core.abstractions.AuthorizationPredicateKind.OR, predicate.right().kind());
+        assertNotNull(policy.getPredicate(warehouse, AuthorizationOperation.WRITE));
+
+        var empty = new Authorization.Context("tenant-a", Set.of(), Authorization.Role.ANALYST, false);
+        var denied = SupplyChainPolicy.create(metadata, empty).getPredicate(warehouse, AuthorizationOperation.READ);
+        assertEquals(com.foundgine.core.abstractions.AuthorizationPredicateKind.AND, denied.kind());
+        assertEquals("false", denied.right().value());
+    }
+
+    @Test
+    void readOnlyModeRemainsAnApplicationRuntimeGate() {
+        var metadata = new SupplyChainFoundgineModel().build();
+        var readOnlyCaller = new Authorization.Context("tenant-a", Set.of(1), Authorization.Role.WAREHOUSE_OPERATOR, true);
+        var adapter = SupplyChainPolicy.create(metadata, readOnlyCaller);
+        var warehouse = java.util.stream.StreamSupport.stream(metadata.entities().spliterator(), false)
+                .filter(e -> e.name().equals("Warehouse")).findFirst().orElseThrow();
+        assertTrue(!adapter.canWriteEntity(warehouse.entityId()));
+    }
+}
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain/src/test/java/com/foundgine/samples/supplychain/SimpleMigrationGeneratorTest.java">
@@ -19167,7 +19606,8 @@ package com.foundgine.samples.supplychain.jpa;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.AuthorizationOperation;
-import com.foundgine.core.semantic.authorization.ConfiguredSemanticAuthorizationPolicy;
+import com.foundgine.core.execution.ExecutionContext;
+import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.metadata.EntityMetadata;
 import com.foundgine.samples.supplychain.Authorization;
 import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
@@ -19199,7 +19639,7 @@ class SupplyChainPolicyWriteTest {
                 .findFirst()
                 .orElseThrow();
         var caller = new Authorization.Context("tenant-a", Set.of(1), Authorization.Role.WAREHOUSE_OPERATOR, false);
-        ConfiguredSemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
+        ISemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
 
         assertTrue(policy.canWriteEntity(warehouse.entityId()));
         assertTrue(policy.canWriteField(warehouse.entityId(), name.id()));
@@ -19207,6 +19647,9 @@ class SupplyChainPolicyWriteTest {
         assertFalse(policy.canWriteEntity(supplier.entityId()));
         assertNotNull(policy.getPredicate(warehouse.entityId(), AuthorizationOperation.WRITE),
                 "warehouse writes must retain the tenant predicate");
+        ExecutionContext execution = SupplyChainPolicy.executionContext(caller);
+        assertEquals("tenant-a", execution.effectiveValues().get("user.TenantId"),
+                "the trusted tenant claim must be projected to the fluent actor context");
     }
 
     @Test
@@ -19214,8 +19657,14 @@ class SupplyChainPolicyWriteTest {
         var metadata = new SupplyChainFoundgineModel().build();
         var warehouse = findEntity(metadata.entities(), "Warehouse");
         var caller = new Authorization.Context("tenant-a", Set.of(1), Authorization.Role.WAREHOUSE_OPERATOR, true);
-        ConfiguredSemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
+        ISemanticAuthorizationPolicy policy = SupplyChainPolicy.create(metadata, caller);
         assertFalse(policy.canWriteEntity(warehouse.entityId()));
+        var name = warehouse.effectiveFields().stream()
+                .filter(f -> f.name().equalsIgnoreCase("name"))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(policy.canWriteField(warehouse.entityId(), name.id()));
+        assertFalse(policy.getEntityAccess(warehouse.entityId(), AuthorizationOperation.WRITE).isAllowed());
     }
 }
 </file>
