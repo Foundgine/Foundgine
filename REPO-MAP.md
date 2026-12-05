@@ -54,7 +54,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 |---|---:|---:|---|
 | [`.cursor/`](.cursor/) | 1 | 259 B | Cursor MCP server configuration |
 | [`.devin/`](.devin/) | 1 | 3.3 KB | DeepWiki steering notes (wiki.json) |
-| [`.github/`](.github/) | 19 | 137.2 KB |  |
+| [`.github/`](.github/) | 19 | 139.9 KB |  |
 | [`.well-known/`](.well-known/) | 1 | 3.5 KB | Discovery metadata (mcp.json) |
 | [`docs/`](docs/) | 190 | 927.8 KB | Shared technical reference: architecture, authorization, security, runtime, mapping, grounding, guides |
 | [`docs-site/`](docs-site/) | 116 | 4.4 MB | Static public website published with GitHub Pages (HTML, Markdown mirrors, assets) |

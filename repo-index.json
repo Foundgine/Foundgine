@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 3648,
-  "totalBytes": 21334246,
+  "totalBytes": 21337001,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1378,
@@ -66,7 +66,7 @@
   {"path": ".github/ISSUE_TEMPLATE/feature_request.md", "bytes": 214},
   {"path": ".github/PULL_REQUEST_TEMPLATE.md", "bytes": 376},
   {"path": ".github/copilot-instructions.md", "bytes": 234},
-  {"path": ".github/dependabot.yml", "bytes": 1961},
+  {"path": ".github/dependabot.yml", "bytes": 4716},
   {"path": ".github/workflows/badge.svg", "bytes": 2355},
   {"path": ".github/workflows/codeql.yml", "bytes": 6034},
   {"path": ".github/workflows/csharp-build.yml", "bytes": 63484},
