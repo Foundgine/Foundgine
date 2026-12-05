@@ -1,77 +1,77 @@
-﻿{
+{
   "run": "Run3",
   "aggregate": [
     {
       "customers": 10,
       "concurrency": 8,
       "implementation": "Conventional",
-      "rps": 603.29049719432214,
-      "avgWallMs": 13.26061,
-      "toolCalls": 56,
-      "estimatedContextTokens": 7568
+      "rps": 343.35721811981887,
+      "avgWallMs": 23.299349999999997,
+      "toolCalls": 56.0,
+      "estimatedContextTokens": 7568.0
     },
     {
       "customers": 10,
       "concurrency": 8,
       "implementation": "Foundgine",
-      "rps": 473.31284677561553,
-      "avgWallMs": 16.902139999999996,
-      "toolCalls": 32,
-      "estimatedContextTokens": 2520
+      "rps": 320.63335775936065,
+      "avgWallMs": 24.95061666666667,
+      "toolCalls": 32.0,
+      "estimatedContextTokens": 4068.0
     },
     {
       "customers": 100,
       "concurrency": 64,
       "implementation": "Conventional",
-      "rps": 989.35010982559174,
-      "avgWallMs": 64.688929999999985,
-      "toolCalls": 448,
-      "estimatedContextTokens": 61713
+      "rps": 510.2460326643564,
+      "avgWallMs": 125.4296866666667,
+      "toolCalls": 448.0,
+      "estimatedContextTokens": 61713.0
     },
     {
       "customers": 100,
       "concurrency": 64,
       "implementation": "Foundgine",
-      "rps": 686.46812578327081,
-      "avgWallMs": 93.23084,
-      "toolCalls": 256,
-      "estimatedContextTokens": 20215
+      "rps": 455.6368363682107,
+      "avgWallMs": 140.46274333333338,
+      "toolCalls": 256.0,
+      "estimatedContextTokens": 32721.0
     },
     {
       "customers": 1000,
       "concurrency": 64,
       "implementation": "Conventional",
-      "rps": 863.74130084298451,
-      "avgWallMs": 74.09626,
-      "toolCalls": 448,
-      "estimatedContextTokens": 61713
+      "rps": 481.4177391354233,
+      "avgWallMs": 132.9406766666667,
+      "toolCalls": 448.0,
+      "estimatedContextTokens": 29867.0
     },
     {
       "customers": 1000,
       "concurrency": 64,
       "implementation": "Foundgine",
-      "rps": 642.36377020158784,
-      "avgWallMs": 99.63202,
-      "toolCalls": 256,
-      "estimatedContextTokens": 20215
+      "rps": 484.24750434725627,
+      "avgWallMs": 132.16382000000002,
+      "toolCalls": 256.0,
+      "estimatedContextTokens": 27442.0
     },
     {
       "customers": 10000,
       "concurrency": 64,
       "implementation": "Conventional",
-      "rps": 181.28435090599973,
-      "avgWallMs": 353.03653999999995,
-      "toolCalls": 448,
-      "estimatedContextTokens": 61713
+      "rps": 517.6140837616051,
+      "avgWallMs": 123.64424,
+      "toolCalls": 448.0,
+      "estimatedContextTokens": 30215.0
     },
     {
       "customers": 10000,
       "concurrency": 64,
       "implementation": "Foundgine",
-      "rps": 245.36026612081162,
-      "avgWallMs": 260.84093,
-      "toolCalls": 256,
-      "estimatedContextTokens": 20215
+      "rps": 489.3585167421018,
+      "avgWallMs": 130.78346,
+      "toolCalls": 256.0,
+      "estimatedContextTokens": 27622.0
     }
   ]
 }

@@ -1,3 +1,38 @@
-{
-  "SampleCount": 0
+﻿{
+    "Status":  "samples-collected",
+    "SampleCount":  4,
+    "ErrorCount":  0,
+    "ErrorLog":  "C:\\Foundgine\\src\\csharp\\benchmarks\\AgentEndToEnd\\Run2\\artifacts\\00010-customers\\concurrency-008\\docker-metrics.csv.errors.log",
+    "FirstTimestampUtc":  "2026-12-05T18:55:20.3939662+00:00",
+    "LastTimestampUtc":  "2026-12-05T18:55:25.8293667+00:00",
+    "Services":  [
+                     {
+                         "Service":  "postgres",
+                         "Samples":  2,
+                         "CpuAvgPercent":  55.8,
+                         "CpuMaxPercent":  108.19,
+                         "MemoryAvgBytes":  73033318.4,
+                         "MemoryMaxBytes":  91593113.6,
+                         "NetworkRxLastBytes":  3690000,
+                         "NetworkTxLastBytes":  3390000,
+                         "BlockReadLastBytes":  5520000,
+                         "BlockWriteLastBytes":  64800000,
+                         "CpuSecondsEstimated":  0.18534715705,
+                         "MemoryGBSecondsEstimated":  0.275751031225586
+                     },
+                     {
+                         "Service":  "foundgine-warm",
+                         "Samples":  2,
+                         "CpuAvgPercent":  26.67,
+                         "CpuMaxPercent":  46.68,
+                         "MemoryAvgBytes":  50871664.64,
+                         "MemoryMaxBytes":  65672314.88,
+                         "NetworkRxLastBytes":  1970000,
+                         "NetworkTxLastBytes":  2250000,
+                         "BlockReadLastBytes":  4420000,
+                         "BlockWriteLastBytes":  0,
+                         "CpuSecondsEstimated":  0.36199767330000004,
+                         "MemoryGBSecondsEstimated":  0.182595485546875
+                     }
+                 ]
 }

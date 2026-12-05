@@ -66,6 +66,7 @@ nav:
           - Providers and storage: wiki/providers-storage.md
       - Extensions (GraphQL, Keycloak, Temporal): wiki/extensions.md
       - AI agents and MCP: wiki/agents-mcp.md
+      - Agent token economics (service versus agent): wiki/agent-token-economics.md
       - Agent and framework integrations (MAF, LangChain4j, Spring Boot): wiki/agent-framework-integrations.md
       - Client SDKs (TypeScript, Python, WebAssembly): wiki/client-sdks.md
       - MCP protocol, sessions and approval tokens: wiki/mcp-protocol-and-tokens.md

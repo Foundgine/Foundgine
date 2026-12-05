@@ -106,7 +106,7 @@ PY
 
 # Java side: build the checkout's artifacts and hand them to the ERP image build as a pre-seeded local Maven repo.
 mvn -B -q -f "$FG/src/java/pom.xml" -Drevision="$VERSION" -DskipTests -Dgpg.skip=true -pl foundgine-core,foundgine-providers -am install >&2
-mkdir -p "$OUT/m2-local/io/github"; cp -r "$HOME/.m2/repository/io/github/cristianbarragan" "$OUT/m2-local/io/github/"
+mkdir -p "$OUT/m2-local/io"; cp -r "$HOME/.m2/repository/io/foundgine" "$OUT/m2-local/io/"
 sed -i 's|^WORKDIR /src$|WORKDIR /src\nCOPY m2-local /root/.m2/repository|' "$OUT/infrastructure/docker/erp.Dockerfile"
 grep -q "m2-local" "$OUT/infrastructure/docker/erp.Dockerfile" || { echo "ERROR: could not patch erp.Dockerfile" >&2; exit 2; }
 printf 'foundgine_commit=%s\nfoundgine_version=%s\ne2e_commit=%s\n' "$COMMIT" "$VERSION" "$(git -C "$E2E" rev-parse HEAD 2>/dev/null || echo unknown)" > "$OUT/.readiness-refs"

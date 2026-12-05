@@ -577,6 +577,89 @@
             </div>
           </div>
         </section>
+        <section class="benchmark-evidence-frame" id="token-economics">
+          <div class="evidence-frame-head">
+            <div>
+              <div class="run-label">Token economics · agent versus service</div>
+              <h2 id="where-do-the-tokens-go">Where do the tokens go: the agent or the service?</h2>
+              <p>
+                An AI agent pays for every token that passes through its context: the tool
+                definitions, each argument it writes and each result it reads, again on every turn.
+                Work done inside the service &mdash; resolving relationships, filtering, checking
+                authorization, validating and applying a mutation &mdash; never enters that context.
+                It runs on compute you already operate instead of on metered model tokens.
+                Foundgine puts that work behind one semantic capability, so the agent makes fewer
+                calls and, in the graph scenarios, carries less context.
+              </p>
+            </div>
+          </div>
+          <div id="token-economics-body" style="overflow-x: auto">
+            <p class="run-label">Loading token summary&hellip;</p>
+          </div>
+          <p>
+            <strong>Reading the table.</strong> Tool calls are measured. Context is the benchmark's
+            chars/4 estimate of agent-facing tool payload per logical operation, from replay mode.
+            It is <strong>not</strong> provider-billed usage and excludes model reasoning and
+            response tokens. Where a cell says &ldquo;less&rdquo;, the Foundgine flow put fewer
+            estimated tokens through the agent; &ldquo;more&rdquo; means it put more.
+          </p>
+          <p>
+            <strong>What this does and does not show.</strong> The saving is large when the
+            conventional agent has to read many intermediate rows (Run&nbsp;4, and the smaller
+            tiers of Runs&nbsp;1&ndash;3) and narrows when both flows return similarly sized
+            results (the 1,000- and 10,000-customer tiers of Runs&nbsp;1&ndash;3). In Run&nbsp;5
+            and Run&nbsp;5b the Foundgine call carries a richer semantic payload than a single
+            hand-written transfer call, so it uses <em>more</em> estimated context per operation;
+            the gain there is throughput and, in Run&nbsp;5b, 8&nbsp;&rarr;&nbsp;1 tool calls. This
+            benchmark does not price service-side compute, so it supports &ldquo;fewer agent
+            tokens&rdquo;, not a measured dollar saving.
+          </p>
+        </section>
+        <script>
+          (function () {
+            var body = document.getElementById("token-economics-body");
+            function pctCell(v) {
+              if (v == null || !isFinite(v)) return "&mdash;";
+              var abs = Math.abs(v).toFixed(0) + "%";
+              return v >= 0
+                ? "<strong>" + abs + " less</strong>"
+                : abs + " more";
+            }
+            fetch("../assets/agent-benchmark/token-summary.json")
+              .then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.json();
+              })
+              .then(function (d) {
+                var tiers = [10, 100, 1000, 10000];
+                var head =
+                  "<table class=\"impact-table\"><thead><tr><th>Run</th><th>Scenario</th><th>Tool calls</th>" +
+                  tiers.map(function (n) { return "<th>Context @ " + n.toLocaleString() + " customers</th>"; }).join("") +
+                  "</tr></thead><tbody>";
+                var rows = d.runs.map(function (run) {
+                  var byTier = {};
+                  run.tiers.forEach(function (t) { byTier[t.customers] = t; });
+                  var first = run.tiers[0];
+                  var calls = first
+                    ? first.conventionalToolCalls + " &rarr; " + first.foundgineToolCalls +
+                      (first.toolCallReductionPercent > 0 ? " (" + first.toolCallReductionPercent.toFixed(0) + "% fewer)" : "")
+                    : "&mdash;";
+                  return (
+                    "<tr><td>Run " + run.run + "</td><td>" + run.label + "</td><td>" + calls + "</td>" +
+                    tiers.map(function (n) {
+                      return "<td>" + (byTier[n] ? pctCell(byTier[n].contextReductionPercent) : "&mdash;") + "</td>";
+                    }).join("") + "</tr>"
+                  );
+                });
+                body.innerHTML = head + rows.join("") + "</tbody></table>" +
+                  "<p class=\"run-label\">Estimated, replay mode. " + d.method + ".</p>";
+              })
+              .catch(function () {
+                body.innerHTML =
+                  "<p>The token summary could not be loaded. See <code>assets/agent-benchmark/token-summary.json</code>.</p>";
+              });
+          })();
+        </script>
         <section class="benchmark-evidence-frame" id="reduction-estimate">
           <div class="evidence-frame-head">
             <div>
@@ -614,7 +697,7 @@
             <strong>Estimated context tokens</strong> are included because they describe the amount
             of agent-facing context carried through the workflow. They should not be presented as
             exact model-provider usage unless the benchmark is run against a live model with
-            provider usage reporting.
+            provider usage reporting. The per-run comparison of agent-facing context is in <a href="#token-economics">Where do the tokens go</a>.
           </p>
         </section>
         <p class="sitenav">

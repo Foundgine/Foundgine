@@ -18,6 +18,10 @@ Read and mutation tools should be distinct. Mutations should use the controlled 
 
 Microsoft Agent Framework (C#), LangChain4j and Spring Boot (Java) integrations are documented in [Agent and framework integrations](agent-framework-integrations.md).
 
+## Token cost: work in the service, not in the agent
+
+Because Foundgine plans, authorizes and executes a semantic intent inside the service, the agent makes fewer tool calls and, in the graph scenarios, carries less context. The measured results, including the runs where this does not hold, are in [Agent token economics](agent-token-economics.md).
+
 ## Calling these tools from your own code
 
 The repository includes thin MCP clients for [TypeScript, Python and WebAssembly](client-sdks.md) (`src/typescript/`, `src/python/`, `src/wasm/`). They discover capabilities and execute tools over Streamable HTTP, and they can drive the Temporal workflow routes. They are transport only: the server still resolves, authorizes and executes every call, and an agent built on an SDK gets no authority from it.

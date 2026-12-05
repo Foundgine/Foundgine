@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "utc": "2026-09-01T11:02:58.2558602+00:00",
+  "utc": "2026-12-05T19:48:06.3692815+00:00",
   "runs": 30,
   "warmups": 5,
   "customers": 10000,
@@ -15,7 +15,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 105.4729,
+      "WallMs": 97.1838,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -26,7 +26,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.2722,
+      "WallMs": 98.3229,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -37,7 +37,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.3166,
+      "WallMs": 96.9061,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -48,7 +48,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 105.1226,
+      "WallMs": 91.5717,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -59,7 +59,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.7849,
+      "WallMs": 96.8398,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -70,7 +70,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 101.8229,
+      "WallMs": 98.9502,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -81,7 +81,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 105.1728,
+      "WallMs": 98.8722,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -92,7 +92,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 111.2019,
+      "WallMs": 92.1109,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -103,7 +103,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.406,
+      "WallMs": 86.7935,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -114,7 +114,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.1571,
+      "WallMs": 90.3739,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -125,7 +125,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.6872,
+      "WallMs": 83.6464,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -136,7 +136,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.8122,
+      "WallMs": 90.2758,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -147,7 +147,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.0439,
+      "WallMs": 90.5854,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -158,7 +158,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.9057,
+      "WallMs": 93.8462,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -169,7 +169,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.3471,
+      "WallMs": 90.0444,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -180,7 +180,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.6817,
+      "WallMs": 89.9053,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -191,7 +191,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.0338,
+      "WallMs": 91.6434,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -202,7 +202,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.4451,
+      "WallMs": 92.3718,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -213,7 +213,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.5882,
+      "WallMs": 95.5069,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -224,7 +224,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.4172,
+      "WallMs": 99.1418,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -235,7 +235,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.4855,
+      "WallMs": 92.7991,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -246,7 +246,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.4259,
+      "WallMs": 89.9639,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -257,7 +257,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.1894,
+      "WallMs": 91.1435,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -268,7 +268,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.2496,
+      "WallMs": 92.7347,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -279,7 +279,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.0384,
+      "WallMs": 88.5114,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -290,7 +290,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 83.6424,
+      "WallMs": 88.0071,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -301,7 +301,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 91.8188,
+      "WallMs": 83.1009,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -312,7 +312,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.0214,
+      "WallMs": 89.0517,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -323,7 +323,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.671,
+      "WallMs": 92.2272,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -334,7 +334,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 84.7329,
+      "WallMs": 82.9972,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -345,7 +345,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.7769,
+      "WallMs": 87.9056,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -356,7 +356,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.3876,
+      "WallMs": 90.266,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -367,7 +367,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.9041,
+      "WallMs": 89.9334,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -378,7 +378,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.1779,
+      "WallMs": 84.5448,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -389,7 +389,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.3231,
+      "WallMs": 88.454,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -400,7 +400,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.3452,
+      "WallMs": 82.576,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -411,7 +411,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.4079,
+      "WallMs": 88.3819,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -422,7 +422,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.1055,
+      "WallMs": 90.4141,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -433,7 +433,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.1661,
+      "WallMs": 90.1726,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -444,7 +444,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 102.0315,
+      "WallMs": 91.1455,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -455,7 +455,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 101.9994,
+      "WallMs": 84.5471,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -466,7 +466,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 104.4281,
+      "WallMs": 84.3858,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -477,7 +477,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 106.2622,
+      "WallMs": 84.333,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -488,7 +488,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.279,
+      "WallMs": 83.4393,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -499,7 +499,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 107.2205,
+      "WallMs": 83.3955,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -510,7 +510,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.6202,
+      "WallMs": 83.4198,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -521,7 +521,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.835,
+      "WallMs": 82.479,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -532,7 +532,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.6197,
+      "WallMs": 83.2744,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -543,7 +543,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.5581,
+      "WallMs": 95.5813,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -554,7 +554,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.3471,
+      "WallMs": 97.8628,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -565,7 +565,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.244,
+      "WallMs": 97.8226,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -576,7 +576,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.5686,
+      "WallMs": 97.8408,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -587,7 +587,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.45,
+      "WallMs": 96.7981,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -598,7 +598,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.0125,
+      "WallMs": 97.719,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -609,7 +609,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.8373,
+      "WallMs": 98.4094,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -620,7 +620,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.6998,
+      "WallMs": 98.2551,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -631,7 +631,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 110.0794,
+      "WallMs": 81.5686,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -642,7 +642,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.6529,
+      "WallMs": 86.5278,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -653,7 +653,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 104.3451,
+      "WallMs": 83.7745,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -664,7 +664,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 104.3016,
+      "WallMs": 85.1981,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -675,458 +675,18 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 109.7159,
+      "WallMs": 88.9829,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
       "LogicalOps": 8,
       "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 113.2721,
-      "InputBytes": 3188,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5172,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 113.0782,
-      "InputBytes": 3189,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5173,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 104.0148,
-      "InputBytes": 3190,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5174,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.9486,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 89.3743,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 88.2678,
-      "InputBytes": 3185,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5169,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 94.02,
-      "InputBytes": 3186,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5170,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 92.2525,
-      "InputBytes": 3187,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 93.8319,
-      "InputBytes": 3188,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5172,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 93.7367,
-      "InputBytes": 3189,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5173,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 96.9865,
-      "InputBytes": 3190,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5174,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 100.6836,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 105.9692,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 107.0743,
-      "InputBytes": 3185,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5169,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 98.8693,
-      "InputBytes": 3186,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5170,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 98.744,
-      "InputBytes": 3187,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 98.5774,
-      "InputBytes": 3188,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5172,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 98.8965,
-      "InputBytes": 3189,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5173,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 96.7604,
-      "InputBytes": 3190,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5174,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 95.0061,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.1403,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.6621,
-      "InputBytes": 3185,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5169,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 88.4168,
-      "InputBytes": 3186,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5170,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.5932,
-      "InputBytes": 3187,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 96.2219,
-      "InputBytes": 3188,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5172,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 99.2224,
-      "InputBytes": 3189,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5173,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 101.9742,
-      "InputBytes": 3190,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5174,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.5392,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.4004,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 91.04,
-      "InputBytes": 3185,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5169,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 89.6691,
-      "InputBytes": 3186,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5170,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 90.7576,
-      "InputBytes": 3187,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 89.9864,
-      "InputBytes": 3188,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5172,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 89.9586,
-      "InputBytes": 3189,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5173,
       "error": null
     },
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
       "WallMs": 88.9587,
-      "InputBytes": 3190,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5174,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 88.78,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 86.1607,
-      "InputBytes": 3184,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5168,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 86.3456,
-      "InputBytes": 3185,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5169,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 89.4501,
-      "InputBytes": 3186,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5170,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 85.5266,
-      "InputBytes": 3187,
-      "OutputBytes": 1984,
-      "ToolCalls": 8,
-      "LogicalOps": 8,
-      "TotalPayloadBytes": 5171,
-      "error": null
-    },
-    {
-      "implementation": "MCP \u002B EF Core (same client, individual calls)",
-      "Success": true,
-      "WallMs": 85.342,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1137,7 +697,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.1405,
+      "WallMs": 88.5049,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1148,7 +708,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.2708,
+      "WallMs": 95.1393,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1159,7 +719,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.728,
+      "WallMs": 81.7949,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1170,7 +730,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.6276,
+      "WallMs": 81.3224,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1181,7 +741,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 84.6844,
+      "WallMs": 84.3809,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1192,7 +752,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 85.7011,
+      "WallMs": 86.8054,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1203,7 +763,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 84.7131,
+      "WallMs": 81.3451,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1214,7 +774,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.1192,
+      "WallMs": 79.7164,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1225,7 +785,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.7819,
+      "WallMs": 78.8784,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1236,7 +796,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 82.3534,
+      "WallMs": 82.7061,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1247,7 +807,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.6828,
+      "WallMs": 87.3053,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1258,7 +818,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.9937,
+      "WallMs": 88.1897,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1269,7 +829,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.3417,
+      "WallMs": 86.4072,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1280,7 +840,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.9082,
+      "WallMs": 87.0071,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1291,7 +851,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.1614,
+      "WallMs": 86.3401,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1302,7 +862,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.4024,
+      "WallMs": 87.7651,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1313,7 +873,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.0217,
+      "WallMs": 91.9501,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1324,7 +884,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.0258,
+      "WallMs": 84.6935,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1335,7 +895,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.3742,
+      "WallMs": 86.1152,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1346,7 +906,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.2981,
+      "WallMs": 87.7298,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1357,7 +917,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.893,
+      "WallMs": 77.0106,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1368,7 +928,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 91.0183,
+      "WallMs": 84.7327,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1379,7 +939,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.2714,
+      "WallMs": 83.9516,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1390,7 +950,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.4995,
+      "WallMs": 83.8057,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1401,7 +961,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.0232,
+      "WallMs": 85.5798,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1412,7 +972,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.7256,
+      "WallMs": 88.7735,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1423,7 +983,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.5489,
+      "WallMs": 78.9699,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1434,7 +994,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.0356,
+      "WallMs": 88.7656,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1445,7 +1005,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.5296,
+      "WallMs": 85.6394,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1456,7 +1016,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.1554,
+      "WallMs": 90.073,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1467,7 +1027,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.1592,
+      "WallMs": 88.292,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1478,7 +1038,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.0139,
+      "WallMs": 91.4032,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1489,7 +1049,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.1202,
+      "WallMs": 88.456,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1500,7 +1060,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.9671,
+      "WallMs": 88.8438,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1511,7 +1071,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.2068,
+      "WallMs": 103.8674,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1522,7 +1082,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.0293,
+      "WallMs": 105.7599,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1533,7 +1093,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 81.2679,
+      "WallMs": 110.5399,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1544,7 +1104,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 85.9392,
+      "WallMs": 102.7392,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1555,7 +1115,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 87.7629,
+      "WallMs": 105.2223,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1566,7 +1126,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.4039,
+      "WallMs": 106.3685,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1577,7 +1137,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 91.0234,
+      "WallMs": 103.4376,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1588,7 +1148,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.9307,
+      "WallMs": 97.2644,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1599,7 +1159,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 102.9054,
+      "WallMs": 118.0749,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1610,7 +1170,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 108.4506,
+      "WallMs": 119.0202,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1621,7 +1181,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.0217,
+      "WallMs": 117.9759,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1632,7 +1192,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 108.2046,
+      "WallMs": 117.2693,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1643,7 +1203,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 109.2067,
+      "WallMs": 117.1721,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1654,7 +1214,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 108.0953,
+      "WallMs": 122.4962,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1665,7 +1225,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 110.1723,
+      "WallMs": 122.8065,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1676,7 +1236,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 106.6209,
+      "WallMs": 125.6508,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1687,7 +1247,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.4649,
+      "WallMs": 112.2561,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1698,7 +1258,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.1296,
+      "WallMs": 116.3304,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1709,7 +1269,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.1002,
+      "WallMs": 116.7113,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1720,7 +1280,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 91.239,
+      "WallMs": 116.6764,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1731,7 +1291,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 91.14,
+      "WallMs": 120.9574,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1742,7 +1302,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.9218,
+      "WallMs": 118.8213,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1753,7 +1313,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 101.8245,
+      "WallMs": 112.7338,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1764,7 +1324,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 89.9243,
+      "WallMs": 122.0542,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1775,7 +1335,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.4009,
+      "WallMs": 146.5891,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1786,7 +1346,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.3802,
+      "WallMs": 136.9111,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1797,7 +1357,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 101.9726,
+      "WallMs": 146.1648,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1808,7 +1368,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.0075,
+      "WallMs": 146.0568,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1819,7 +1379,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.9817,
+      "WallMs": 145.9031,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1830,7 +1390,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.5194,
+      "WallMs": 137.3172,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1841,7 +1401,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.4436,
+      "WallMs": 145.7777,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1852,7 +1412,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.5283,
+      "WallMs": 145.7288,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1863,7 +1423,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.6893,
+      "WallMs": 118.2238,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1874,7 +1434,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.9706,
+      "WallMs": 105.3843,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1885,7 +1445,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.9308,
+      "WallMs": 115.6228,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1896,7 +1456,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.7604,
+      "WallMs": 116.4875,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1907,7 +1467,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.6486,
+      "WallMs": 110.3451,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1918,7 +1478,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.6113,
+      "WallMs": 102.0717,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1929,7 +1489,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.4955,
+      "WallMs": 108.7951,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1940,7 +1500,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.71,
+      "WallMs": 111.336,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1951,7 +1511,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 86.2971,
+      "WallMs": 134.8842,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1962,7 +1522,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 83.8177,
+      "WallMs": 136.6455,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1973,7 +1533,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 84.4112,
+      "WallMs": 143.5983,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1984,7 +1544,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 88.5545,
+      "WallMs": 143.5386,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -1995,7 +1555,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 85.1853,
+      "WallMs": 145.6832,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2006,7 +1566,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 84.0742,
+      "WallMs": 152.1199,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2017,7 +1577,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 83.9767,
+      "WallMs": 134.1191,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2028,7 +1588,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 83.909,
+      "WallMs": 129.9879,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2039,7 +1599,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.0381,
+      "WallMs": 125.1863,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2050,7 +1610,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.408,
+      "WallMs": 132.3962,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2061,7 +1621,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.0954,
+      "WallMs": 130.4732,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2072,7 +1632,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.104,
+      "WallMs": 125.7427,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2083,7 +1643,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.9809,
+      "WallMs": 125.6833,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2094,7 +1654,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.7408,
+      "WallMs": 124.7959,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2105,7 +1665,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.3756,
+      "WallMs": 124.8348,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2116,7 +1676,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.6166,
+      "WallMs": 123.5379,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2127,7 +1687,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.2185,
+      "WallMs": 116.9978,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2138,7 +1698,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.291,
+      "WallMs": 119.8321,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2149,7 +1709,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 92.7613,
+      "WallMs": 116.0048,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2160,7 +1720,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 90.0157,
+      "WallMs": 115.8982,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2171,7 +1731,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.983,
+      "WallMs": 118.5686,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2182,7 +1742,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.8041,
+      "WallMs": 117.4026,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2193,7 +1753,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.5338,
+      "WallMs": 120.8328,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2204,7 +1764,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.966,
+      "WallMs": 118.0459,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2215,7 +1775,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 100.2316,
+      "WallMs": 123.2883,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2226,7 +1786,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 101.7342,
+      "WallMs": 122.6206,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2237,7 +1797,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 107.987,
+      "WallMs": 125.0565,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2248,7 +1808,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 114.7833,
+      "WallMs": 122.3495,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2259,7 +1819,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 114.8101,
+      "WallMs": 122.3444,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2270,7 +1830,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 114.556,
+      "WallMs": 122.243,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2281,7 +1841,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 102.7904,
+      "WallMs": 120.0701,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2292,7 +1852,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.9472,
+      "WallMs": 123.5222,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2303,7 +1863,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 106.4803,
+      "WallMs": 121.4652,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2314,7 +1874,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 105.3412,
+      "WallMs": 127.664,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2325,7 +1885,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.88,
+      "WallMs": 139.2749,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2336,7 +1896,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.61,
+      "WallMs": 143.192,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2347,7 +1907,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 97.5343,
+      "WallMs": 137.3729,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2358,7 +1918,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 96.2036,
+      "WallMs": 136.3532,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2369,7 +1929,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 95.744,
+      "WallMs": 122.3965,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2380,7 +1940,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.3175,
+      "WallMs": 137.5246,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2391,7 +1951,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 113.7612,
+      "WallMs": 126.6348,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2402,7 +1962,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 113.3808,
+      "WallMs": 126.6266,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2413,7 +1973,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.1897,
+      "WallMs": 123.9925,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2424,7 +1984,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 102.1027,
+      "WallMs": 122.6402,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2435,7 +1995,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.4655,
+      "WallMs": 125.0347,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2446,7 +2006,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 112.4175,
+      "WallMs": 126.1861,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2457,7 +2017,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 116.1017,
+      "WallMs": 122.9228,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2468,7 +2028,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 111.6555,
+      "WallMs": 122.7815,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2479,7 +2039,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 98.4814,
+      "WallMs": 111.4447,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2490,7 +2050,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 104.3795,
+      "WallMs": 105.2591,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2501,7 +2061,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 105.4923,
+      "WallMs": 114.3766,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2512,7 +2072,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 103.1313,
+      "WallMs": 121.9032,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2523,7 +2083,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.3972,
+      "WallMs": 121.8367,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2534,7 +2094,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 94.7845,
+      "WallMs": 120.6688,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2545,7 +2105,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 99.0115,
+      "WallMs": 124.7783,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2556,7 +2116,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 93.7646,
+      "WallMs": 127.7431,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2567,7 +2127,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 125.0599,
+      "WallMs": 159.7409,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2578,7 +2138,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 111.0831,
+      "WallMs": 155.4065,
       "InputBytes": 3184,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2589,7 +2149,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 115.0047,
+      "WallMs": 171.5681,
       "InputBytes": 3185,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2600,7 +2160,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 119.2295,
+      "WallMs": 158.5116,
       "InputBytes": 3186,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2611,7 +2171,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 121.517,
+      "WallMs": 157.592,
       "InputBytes": 3187,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2622,7 +2182,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 127.9247,
+      "WallMs": 149.3546,
       "InputBytes": 3188,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2633,7 +2193,7 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 118.7556,
+      "WallMs": 154.9021,
       "InputBytes": 3189,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2644,7 +2204,447 @@
     {
       "implementation": "MCP \u002B EF Core (same client, individual calls)",
       "Success": true,
-      "WallMs": 110.1024,
+      "WallMs": 159.9232,
+      "InputBytes": 3190,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5174,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 109.1524,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 115.8693,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 120.2073,
+      "InputBytes": 3185,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5169,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 126.1778,
+      "InputBytes": 3186,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5170,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 126.3015,
+      "InputBytes": 3187,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5171,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 116.642,
+      "InputBytes": 3188,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5172,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 127.8182,
+      "InputBytes": 3189,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5173,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 132.8848,
+      "InputBytes": 3190,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5174,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 127.8749,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 121.9534,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 139.6991,
+      "InputBytes": 3185,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5169,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 120.3969,
+      "InputBytes": 3186,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5170,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 127.5719,
+      "InputBytes": 3187,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5171,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 129.9404,
+      "InputBytes": 3188,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5172,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 128.1143,
+      "InputBytes": 3189,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5173,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 131.6159,
+      "InputBytes": 3190,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5174,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 108.0057,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 109.5025,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 111.113,
+      "InputBytes": 3185,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5169,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 111.0678,
+      "InputBytes": 3186,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5170,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 110.3092,
+      "InputBytes": 3187,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5171,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 110.1428,
+      "InputBytes": 3188,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5172,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 103.7871,
+      "InputBytes": 3189,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5173,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 110.8116,
+      "InputBytes": 3190,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5174,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 113.7125,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 116.3099,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 109.7271,
+      "InputBytes": 3185,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5169,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 99.4464,
+      "InputBytes": 3186,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5170,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 101.2728,
+      "InputBytes": 3187,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5171,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 101.0341,
+      "InputBytes": 3188,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5172,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 109.7323,
+      "InputBytes": 3189,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5173,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 96.9012,
+      "InputBytes": 3190,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5174,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 107.8748,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 96.5928,
+      "InputBytes": 3184,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5168,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 97.5192,
+      "InputBytes": 3185,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5169,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 100.389,
+      "InputBytes": 3186,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5170,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 97.2857,
+      "InputBytes": 3187,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5171,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 105.5985,
+      "InputBytes": 3188,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5172,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 106.3829,
+      "InputBytes": 3189,
+      "OutputBytes": 1984,
+      "ToolCalls": 8,
+      "LogicalOps": 8,
+      "TotalPayloadBytes": 5173,
+      "error": null
+    },
+    {
+      "implementation": "MCP \u002B EF Core (same client, individual calls)",
+      "Success": true,
+      "WallMs": 105.4179,
       "InputBytes": 3190,
       "OutputBytes": 1984,
       "ToolCalls": 8,
@@ -2655,7 +2655,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.7364,
+      "WallMs": 7.3406,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2666,7 +2666,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.4551,
+      "WallMs": 14.285,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2677,7 +2677,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 17.29,
+      "WallMs": 17.3746,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2688,7 +2688,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.1787,
+      "WallMs": 29.8223,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2699,7 +2699,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.437,
+      "WallMs": 23.55,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2710,7 +2710,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.9152,
+      "WallMs": 10.7552,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2721,7 +2721,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.6406,
+      "WallMs": 26.5466,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2732,7 +2732,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.1727,
+      "WallMs": 20.2889,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2743,7 +2743,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 11.504,
+      "WallMs": 11.2661,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2754,7 +2754,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.0506,
+      "WallMs": 17.6423,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2765,7 +2765,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.8122,
+      "WallMs": 28.1987,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2776,7 +2776,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.8387,
+      "WallMs": 14.0952,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2787,7 +2787,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.8543,
+      "WallMs": 23.811,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2798,7 +2798,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.543,
+      "WallMs": 20.7623,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2809,7 +2809,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.6734,
+      "WallMs": 7.1263,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2820,7 +2820,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 32.2339,
+      "WallMs": 30.0708,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2831,7 +2831,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 11.1076,
+      "WallMs": 14.7113,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2842,7 +2842,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.7636,
+      "WallMs": 32.8632,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2853,7 +2853,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.3431,
+      "WallMs": 22.036,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2864,7 +2864,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 17.2623,
+      "WallMs": 29.088,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2875,7 +2875,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.6185,
+      "WallMs": 24.9298,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2886,7 +2886,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.5732,
+      "WallMs": 10.8112,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2897,7 +2897,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.8066,
+      "WallMs": 36.0933,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2908,7 +2908,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.7233,
+      "WallMs": 17.5708,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2919,7 +2919,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.6206,
+      "WallMs": 8.6636,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2930,7 +2930,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 17.5285,
+      "WallMs": 29.05,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2941,7 +2941,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 36.218,
+      "WallMs": 21.8274,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2952,7 +2952,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.6648,
+      "WallMs": 15.1761,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2963,7 +2963,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.7622,
+      "WallMs": 11.3769,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2974,7 +2974,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 39.0239,
+      "WallMs": 31.4571,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2985,7 +2985,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.7451,
+      "WallMs": 25.0342,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -2996,7 +2996,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 32.2486,
+      "WallMs": 19.5213,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3007,7 +3007,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.9008,
+      "WallMs": 8.1098,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3018,7 +3018,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.8875,
+      "WallMs": 25.0047,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3029,7 +3029,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.946,
+      "WallMs": 17.3984,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3040,7 +3040,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.9761,
+      "WallMs": 11.0686,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3051,7 +3051,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.3267,
+      "WallMs": 33.6749,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3062,7 +3062,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.1875,
+      "WallMs": 30.5184,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3073,7 +3073,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.7422,
+      "WallMs": 27.2699,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3084,7 +3084,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.0719,
+      "WallMs": 19.9421,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3095,7 +3095,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.4759,
+      "WallMs": 7.4844,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3106,7 +3106,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.662,
+      "WallMs": 19.9391,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3117,7 +3117,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.9201,
+      "WallMs": 13.5417,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3128,7 +3128,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.6436,
+      "WallMs": 23.0911,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3139,7 +3139,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.9781,
+      "WallMs": 29.2192,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3150,7 +3150,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 12.9296,
+      "WallMs": 25.8448,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3161,7 +3161,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.3842,
+      "WallMs": 10.2898,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3172,7 +3172,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.5769,
+      "WallMs": 16.0639,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3183,7 +3183,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.9824,
+      "WallMs": 12.2009,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3194,7 +3194,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.13,
+      "WallMs": 22.8268,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3205,7 +3205,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.6404,
+      "WallMs": 19.1875,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3216,7 +3216,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.1204,
+      "WallMs": 28.5951,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3227,7 +3227,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.51,
+      "WallMs": 31.6027,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3238,7 +3238,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.675,
+      "WallMs": 8.4781,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3249,7 +3249,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.5883,
+      "WallMs": 14.9206,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3260,7 +3260,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.579,
+      "WallMs": 25.2179,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3271,7 +3271,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.5849,
+      "WallMs": 9.9812,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3282,7 +3282,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 11.4845,
+      "WallMs": 12.66,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3293,7 +3293,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.0259,
+      "WallMs": 18.8012,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3304,7 +3304,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.3489,
+      "WallMs": 6.5218,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3315,7 +3315,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.7287,
+      "WallMs": 25.2693,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3326,7 +3326,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.8642,
+      "WallMs": 28.5558,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3337,7 +3337,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.4308,
+      "WallMs": 22.0271,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3348,7 +3348,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.8551,
+      "WallMs": 15.6549,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3359,7 +3359,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.8026,
+      "WallMs": 9.8319,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3370,7 +3370,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.2236,
+      "WallMs": 18.9917,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3381,7 +3381,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.2692,
+      "WallMs": 12.3954,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3392,7 +3392,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.9906,
+      "WallMs": 15.3461,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3403,7 +3403,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.8516,
+      "WallMs": 21.916,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3414,7 +3414,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.7581,
+      "WallMs": 28.3854,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3425,7 +3425,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.6248,
+      "WallMs": 25.1099,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3436,7 +3436,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.9504,
+      "WallMs": 31.8017,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3447,7 +3447,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.0187,
+      "WallMs": 11.5987,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3458,7 +3458,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.6606,
+      "WallMs": 7.5912,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3469,7 +3469,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.651,
+      "WallMs": 27.9836,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3480,7 +3480,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.2541,
+      "WallMs": 14.2901,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3491,7 +3491,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 15.9447,
+      "WallMs": 24.722,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3502,7 +3502,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.4977,
+      "WallMs": 18.7375,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3513,7 +3513,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.3504,
+      "WallMs": 20.8612,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3524,7 +3524,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.6615,
+      "WallMs": 31.268,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3535,7 +3535,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.2528,
+      "WallMs": 10.9033,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3546,7 +3546,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 35.3317,
+      "WallMs": 19.9489,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3557,7 +3557,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.7014,
+      "WallMs": 14.5382,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3568,7 +3568,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.6286,
+      "WallMs": 16.7628,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3579,7 +3579,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.3576,
+      "WallMs": 32.9912,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3590,7 +3590,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 32.044,
+      "WallMs": 7.4524,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3601,7 +3601,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.7287,
+      "WallMs": 25.5879,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3612,7 +3612,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 38.1598,
+      "WallMs": 36.3413,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3623,7 +3623,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.7991,
+      "WallMs": 7.5504,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3634,7 +3634,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.0155,
+      "WallMs": 18.5422,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3645,7 +3645,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.0165,
+      "WallMs": 28.2896,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3656,7 +3656,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.7674,
+      "WallMs": 24.9984,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3667,7 +3667,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 31.5334,
+      "WallMs": 31.8794,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3678,7 +3678,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.1914,
+      "WallMs": 15.3002,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3689,7 +3689,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.1513,
+      "WallMs": 11.0066,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3700,7 +3700,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 35.9108,
+      "WallMs": 21.6467,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3711,7 +3711,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 8.1282,
+      "WallMs": 10.2547,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3722,7 +3722,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 11.4945,
+      "WallMs": 23.7293,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3733,7 +3733,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 15.9606,
+      "WallMs": 26.7221,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3744,7 +3744,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.5571,
+      "WallMs": 30.0541,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3755,7 +3755,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 34.558,
+      "WallMs": 7.3991,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3766,7 +3766,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.0649,
+      "WallMs": 12.8339,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3777,7 +3777,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 31.4411,
+      "WallMs": 19.7897,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3788,7 +3788,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.3474,
+      "WallMs": 15.9833,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3799,7 +3799,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.0618,
+      "WallMs": 11.2725,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3810,7 +3810,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.7385,
+      "WallMs": 8.0524,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3821,7 +3821,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.2187,
+      "WallMs": 24.7326,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3832,7 +3832,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.0761,
+      "WallMs": 28.218,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3843,7 +3843,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.3826,
+      "WallMs": 14.6129,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3854,7 +3854,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.9798,
+      "WallMs": 35.2065,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3865,7 +3865,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.2973,
+      "WallMs": 31.6867,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3876,7 +3876,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.1816,
+      "WallMs": 20.3756,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3887,7 +3887,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.0537,
+      "WallMs": 8.0339,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3898,7 +3898,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.226,
+      "WallMs": 11.7695,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3909,7 +3909,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.1007,
+      "WallMs": 22.7939,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3920,7 +3920,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.0397,
+      "WallMs": 30.1156,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3931,7 +3931,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.2878,
+      "WallMs": 20.0476,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3942,7 +3942,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.9856,
+      "WallMs": 33.5257,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3953,7 +3953,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.5356,
+      "WallMs": 15.3234,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3964,7 +3964,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.7119,
+      "WallMs": 26.4141,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3975,7 +3975,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 8.242,
+      "WallMs": 7.1186,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3986,7 +3986,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.8389,
+      "WallMs": 29.4427,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -3997,7 +3997,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.6927,
+      "WallMs": 26.3524,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4008,7 +4008,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 15.4972,
+      "WallMs": 19.9287,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4019,7 +4019,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.819,
+      "WallMs": 10.3825,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4030,7 +4030,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.5149,
+      "WallMs": 23.0758,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4041,7 +4041,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.5855,
+      "WallMs": 13.4418,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4052,7 +4052,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 32.0572,
+      "WallMs": 16.3268,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4063,7 +4063,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.8135,
+      "WallMs": 11.5834,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4074,7 +4074,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.0899,
+      "WallMs": 15.1904,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4085,7 +4085,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.7907,
+      "WallMs": 7.5279,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4096,7 +4096,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.8847,
+      "WallMs": 20.3222,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4107,7 +4107,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 34.0451,
+      "WallMs": 29.8781,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4118,7 +4118,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.9001,
+      "WallMs": 17.1118,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4129,7 +4129,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.9336,
+      "WallMs": 26.3964,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4140,7 +4140,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 37.4197,
+      "WallMs": 23.6704,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4151,7 +4151,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.5593,
+      "WallMs": 13.3104,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4162,7 +4162,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 36.749,
+      "WallMs": 21.8513,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4173,7 +4173,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.5085,
+      "WallMs": 18.837,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4184,7 +4184,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.1013,
+      "WallMs": 24.7528,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4195,7 +4195,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 17.5638,
+      "WallMs": 27.6597,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4206,7 +4206,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 39.9593,
+      "WallMs": 7.1006,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4217,7 +4217,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.4956,
+      "WallMs": 10.0528,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4228,7 +4228,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 32.7758,
+      "WallMs": 15.6777,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4239,7 +4239,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.1444,
+      "WallMs": 10.3399,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4250,7 +4250,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.6792,
+      "WallMs": 16.8989,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4261,7 +4261,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 12.7422,
+      "WallMs": 20.02,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4272,7 +4272,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.4012,
+      "WallMs": 29.2592,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4283,7 +4283,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.8858,
+      "WallMs": 13.4713,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4294,7 +4294,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.6259,
+      "WallMs": 29.7457,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4305,7 +4305,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.1268,
+      "WallMs": 6.7008,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4316,7 +4316,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.0052,
+      "WallMs": 22.805,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4327,7 +4327,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.9155,
+      "WallMs": 9.0824,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4338,7 +4338,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.6713,
+      "WallMs": 14.2696,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4349,7 +4349,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.997,
+      "WallMs": 11.1886,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4360,7 +4360,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.7145,
+      "WallMs": 30.0187,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4371,7 +4371,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.0804,
+      "WallMs": 17.1766,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4382,7 +4382,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.2034,
+      "WallMs": 20.3333,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4393,7 +4393,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.4988,
+      "WallMs": 22.7613,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4404,7 +4404,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.335,
+      "WallMs": 26.1369,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4415,7 +4415,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.6926,
+      "WallMs": 7.9703,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4426,7 +4426,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.7621,
+      "WallMs": 11.0316,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4437,7 +4437,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.1218,
+      "WallMs": 14.6148,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4448,7 +4448,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.9064,
+      "WallMs": 17.9511,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4459,7 +4459,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.9676,
+      "WallMs": 21.4417,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4470,7 +4470,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.3264,
+      "WallMs": 27.2662,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4481,7 +4481,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.6601,
+      "WallMs": 30.7283,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4492,7 +4492,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.898,
+      "WallMs": 24.4138,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4503,7 +4503,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.6365,
+      "WallMs": 6.96,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4514,7 +4514,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.3913,
+      "WallMs": 26.4955,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4525,7 +4525,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.7485,
+      "WallMs": 16.3361,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4536,7 +4536,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.2308,
+      "WallMs": 13.1414,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4547,7 +4547,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.593,
+      "WallMs": 22.5101,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4558,7 +4558,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.8297,
+      "WallMs": 9.4473,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4569,7 +4569,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 17.4214,
+      "WallMs": 18.9953,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4580,7 +4580,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.865,
+      "WallMs": 28.9173,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4591,7 +4591,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.864,
+      "WallMs": 7.0599,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4602,7 +4602,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.4836,
+      "WallMs": 13.2232,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4613,7 +4613,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 14.6446,
+      "WallMs": 28.7837,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4624,7 +4624,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.9691,
+      "WallMs": 9.8788,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4635,7 +4635,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.815,
+      "WallMs": 20.448,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4646,7 +4646,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 31.5842,
+      "WallMs": 22.5326,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4657,7 +4657,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 24.8655,
+      "WallMs": 16.5181,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4668,7 +4668,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.9667,
+      "WallMs": 25.6921,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4679,7 +4679,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.459,
+      "WallMs": 6.6144,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4690,7 +4690,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.4668,
+      "WallMs": 28.5794,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4701,7 +4701,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.1081,
+      "WallMs": 22.5971,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4712,7 +4712,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.4643,
+      "WallMs": 12.8515,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4723,7 +4723,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.7718,
+      "WallMs": 16.5805,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4734,7 +4734,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.6952,
+      "WallMs": 9.5821,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4745,7 +4745,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.1155,
+      "WallMs": 31.3505,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4756,7 +4756,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.616,
+      "WallMs": 19.0356,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4767,7 +4767,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.4901,
+      "WallMs": 10.2237,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4778,7 +4778,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.1738,
+      "WallMs": 18.1058,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4789,7 +4789,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.8788,
+      "WallMs": 27.8265,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4800,7 +4800,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.7205,
+      "WallMs": 15.74,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4811,7 +4811,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.0756,
+      "WallMs": 21.0021,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4822,7 +4822,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.7309,
+      "WallMs": 6.5268,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4833,7 +4833,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.6177,
+      "WallMs": 23.8807,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4844,7 +4844,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.3701,
+      "WallMs": 12.1271,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4855,7 +4855,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.4496,
+      "WallMs": 11.6101,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4866,7 +4866,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.4466,
+      "WallMs": 18.9095,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4877,7 +4877,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.3186,
+      "WallMs": 7.0452,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4888,7 +4888,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.3102,
+      "WallMs": 24.8325,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4899,7 +4899,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.0457,
+      "WallMs": 31.0854,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4910,7 +4910,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.178,
+      "WallMs": 27.8781,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4921,7 +4921,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.5266,
+      "WallMs": 15.3375,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4932,7 +4932,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 30.4663,
+      "WallMs": 22.1258,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4943,7 +4943,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.7772,
+      "WallMs": 7.2136,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4954,7 +4954,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 15.3702,
+      "WallMs": 25.6015,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4965,7 +4965,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.0876,
+      "WallMs": 22.375,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4976,7 +4976,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 12.2623,
+      "WallMs": 16.3379,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4987,7 +4987,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 27.9878,
+      "WallMs": 28.4039,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -4998,7 +4998,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.439,
+      "WallMs": 20.2064,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5009,7 +5009,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.2853,
+      "WallMs": 10.0037,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5020,7 +5020,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 21.4391,
+      "WallMs": 13.0922,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5031,7 +5031,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.239,
+      "WallMs": 6.6984,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5042,7 +5042,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.0604,
+      "WallMs": 20.7422,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5053,7 +5053,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.5535,
+      "WallMs": 10.7484,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5064,7 +5064,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.4814,
+      "WallMs": 16.6612,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5075,7 +5075,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.1747,
+      "WallMs": 13.4537,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5086,7 +5086,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 19.2056,
+      "WallMs": 26.1745,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5097,7 +5097,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.3413,
+      "WallMs": 22.9732,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5108,7 +5108,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 9.6363,
+      "WallMs": 29.1669,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5119,7 +5119,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.8441,
+      "WallMs": 10.2146,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5130,7 +5130,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 6.8862,
+      "WallMs": 19.2613,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5141,7 +5141,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 28.4897,
+      "WallMs": 13.0825,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5152,7 +5152,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 12.4651,
+      "WallMs": 6.6445,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5163,7 +5163,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 22.1203,
+      "WallMs": 16.2415,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5174,7 +5174,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 25.0978,
+      "WallMs": 28.5665,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5185,7 +5185,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 15.5295,
+      "WallMs": 22.1318,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5196,7 +5196,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 18.6022,
+      "WallMs": 25.1384,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5207,7 +5207,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 7.2792,
+      "WallMs": 9.6457,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5218,7 +5218,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 13.8767,
+      "WallMs": 6.3407,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5229,7 +5229,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 10.2695,
+      "WallMs": 29.3632,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5240,7 +5240,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 20.4426,
+      "WallMs": 15.5099,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5251,7 +5251,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 23.6289,
+      "WallMs": 26.061,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5262,7 +5262,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 26.9389,
+      "WallMs": 19.325,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5273,7 +5273,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 29.2802,
+      "WallMs": 12.0176,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
@@ -5284,7 +5284,7 @@
     {
       "implementation": "MCP \u002B Foundgine (same client, semantic batch)",
       "Success": true,
-      "WallMs": 16.9643,
+      "WallMs": 22.2967,
       "InputBytes": 1802,
       "OutputBytes": 10330,
       "ToolCalls": 1,
