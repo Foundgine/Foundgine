@@ -54,6 +54,15 @@ public sealed class SensitiveFieldAuthorizationTests
     {
         var policy = SupplyChainAuthorization.Create("tenant-a", role);
 
+        // A role that cannot read the entity (Customer reads Product only) gets no field access either:
+        // authorization is deny-by-default and never grants fields without an entity grant.
+        if (!policy.CanAccessEntity(SupplyChainSemanticModel.InventoryLot))
+        {
+            Assert.False(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
+                SupplyChainAuthorization.FieldIds.InventoryOnHand));
+            return;
+        }
+
         // Field-level sensitivity is scoped to the specific gated fields; it
         // must not accidentally shadow every other field on the entity.
         Assert.True(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,

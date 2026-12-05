@@ -102,6 +102,13 @@ public static class SupplyChainSemantics
         public static IReadOnlyList<FieldId> All { get; } = AllFieldsOf(Entity);
     }
 
+    public static class Category
+    {
+        private const string EntityName = "Category";
+        public static readonly EntityId Entity = EntityOf(EntityName);
+        public static IReadOnlyList<FieldId> All { get; } = AllFieldsOf(Entity);
+    }
+
     public static class InventoryPosition
     {
         private const string EntityName = "InventoryPosition";
@@ -109,6 +116,20 @@ public static class SupplyChainSemantics
         public static readonly GeneratedSemanticField WarehouseId = FieldOf(Entity, EntityName, "WarehouseId");
         public static readonly GeneratedSemanticField ProductId = FieldOf(Entity, EntityName, "ProductId");
         public static readonly GeneratedSemanticField QuantityOnHand = FieldOf(Entity, EntityName, "QuantityOnHand");
+        public static IReadOnlyList<FieldId> All { get; } = AllFieldsOf(Entity);
+    }
+
+    public static class Warehouse
+    {
+        private const string EntityName = "Warehouse";
+        public static readonly EntityId Entity = EntityOf(EntityName);
+        public static IReadOnlyList<FieldId> All { get; } = AllFieldsOf(Entity);
+    }
+
+    public static class Carrier
+    {
+        private const string EntityName = "Carrier";
+        public static readonly EntityId Entity = EntityOf(EntityName);
         public static IReadOnlyList<FieldId> All { get; } = AllFieldsOf(Entity);
     }
 

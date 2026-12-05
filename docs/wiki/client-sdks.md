@@ -13,10 +13,10 @@ Foundgine ships three **thin transport clients** for talking to a running Foundg
 | Source | [`src/typescript/`](../../src/typescript/README.md) | [`src/python/`](../../src/python/README.md) | [`src/wasm/`](../../src/wasm/README.md) |
 | Runtime | Node.js 20+ or any runtime with `fetch` | Python 3.11+, `httpx` | Node.js 20+, browsers, Workers, Deno (host supplies `fetch`) |
 | Style | async, `camelCase`, `AbortSignal` | async **and** sync clients, `snake_case`, `asyncio.Event` cancel | async, `camelCase`, `AbortSignal`; pure-Rust sans-I/O core |
-| Version | `3.4.5` | `3.4.5` | `3.4.5` |
+| Version | `3.4.4` | `3.4.4` | `3.4.4` |
 | CI workflow | `typescript-build.yml` (Node 20, 22) | `python-build.yml` (3.11–3.14, ruff, mypy) | `wasm-build.yml` (Rust 1.75, wasm-bindgen, Node 20) |
 
-All three are at version 3.4.5 in source; published releases are listed at [`@foundgine/typescript`](https://www.npmjs.com/package/@foundgine/typescript) and [`@foundgine/wasm`](https://www.npmjs.com/package/@foundgine/wasm) on npm, and [`foundgine`](https://pypi.org/project/foundgine/) on PyPI. Integration against a real Foundgine server has limits; see [Verification status](#verification-status) and each README's "Status and known limits".
+All three are at version 3.4.4 in source; published releases are listed at [`@foundgine/typescript`](https://www.npmjs.com/package/@foundgine/typescript) and [`@foundgine/wasm`](https://www.npmjs.com/package/@foundgine/wasm) on npm, and [`foundgine`](https://pypi.org/project/foundgine/) on PyPI. Integration against a real Foundgine server has limits; see [Verification status](#verification-status) and each README's "Status and known limits".
 
 ## What every SDK does
 

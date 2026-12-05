@@ -566,7 +566,7 @@ internal sealed class FoundgineModelCompiler
                 : (connectionTargetKey, connectionSourceKey);
 
             _relationships.Add(new RelationshipMetadata(
-                RelationshipId.Create(source.Name, relationship.Member),
+                RelationshipId.Create(source.Name, relationship.Name ?? relationship.Member),
                 source.Id,
                 target.Id,
                 relationship.Name ?? relationship.Member,

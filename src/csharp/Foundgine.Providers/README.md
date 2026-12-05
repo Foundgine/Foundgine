@@ -53,7 +53,7 @@ For AOT and ORM map generation, no separate generator installation or package re
 ## Install
 
 ```bash
-dotnet add package Foundgine.Providers --version 3.4.5
+dotnet add package Foundgine.Providers --version 3.4.4
 ```
 
 ## Typical application stack

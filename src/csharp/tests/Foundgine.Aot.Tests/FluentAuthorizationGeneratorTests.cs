@@ -55,7 +55,8 @@ public sealed class FluentWriteAuthorizationModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        model.Semantic<CatalogItem>(_ => { });
+        model.Semantic<CatalogItem>(item => item.HasRelationship(x => x.Category).To<ShopCategory>());
+        model.Semantic<ShopCategory>(_ => { });
         model.Authorization<ShopActor>(auth => auth.Role("writer")
             .Read<CatalogItem>().Create<CatalogItem>().Update<CatalogItem>().Delete<CatalogItem>()
             .FieldRead<CatalogItem, string>(item => item.Name)

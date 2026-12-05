@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
+using Foundgine.SupplyChain.Domain.Storage;
 
 namespace Foundgine.SupplyChain.Domain;
 
@@ -15,13 +16,13 @@ internal sealed class SupplyChainConnections : FoundgineConnectionConfiguration
     {
         // SalesOrder 1 - * SalesOrderLine
         connections.HasRelationship<SalesOrder, SalesOrderLine>()
-            .Using<SalesOrder, SalesOrderLine>()
+            .Using<SalesOrderERP, SalesOrderLineERP>()
             .HasForeignKey(l => l.OrderId)
             .References(o => o.Id);
 
         // CatalogProduct 1 - * InventoryPosition
         connections.HasRelationship<CatalogProduct, InventoryPosition>()
-            .Using<CatalogProduct, InventoryPosition>()
+            .Using<CatalogProductERP, InventoryPositionERP>()
             .HasForeignKey(i => i.ProductId)
             .References(p => p.Id);
     }

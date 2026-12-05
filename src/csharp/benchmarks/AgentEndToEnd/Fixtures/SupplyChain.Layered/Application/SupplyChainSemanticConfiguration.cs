@@ -23,8 +23,11 @@ public static class SupplyChainSemanticConfiguration
     public static EntityId SalesOrderLine => SupplyChainSemantics.SalesOrderLine.Entity;
     public static EntityId CatalogProduct => SupplyChainSemantics.CatalogProduct.Entity;
     public static EntityId Supplier => SupplyChainSemantics.Supplier.Entity;
+    public static EntityId Category => SupplyChainSemantics.Category.Entity;
     public static EntityId InventoryPosition => SupplyChainSemantics.InventoryPosition.Entity;
+    public static EntityId Warehouse => SupplyChainSemantics.Warehouse.Entity;
     public static EntityId Shipment => SupplyChainSemantics.Shipment.Entity;
+    public static EntityId Carrier => SupplyChainSemantics.Carrier.Entity;
 
     public static readonly RelationshipId CustomerOrders = Relationship("Customer", "Orders");
     public static readonly RelationshipId OrderLines = Relationship("SalesOrder", "Lines");

@@ -205,6 +205,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CoffeeBeanery.LoadTest", "b
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.CoffeeBeanery.BenchmarkApi", "benchmarks\CoffeeBeanery.Performance\Foundgine.CoffeeBeanery.BenchmarkApi\Foundgine.CoffeeBeanery.BenchmarkApi.csproj", "{7DBC314A-960C-59BA-850E-30BC33C1BD63}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.CoffeeBeanery.BenchmarkApi.Tests", "benchmarks\CoffeeBeanery.Performance\Foundgine.CoffeeBeanery.BenchmarkApi.Tests\Foundgine.CoffeeBeanery.BenchmarkApi.Tests.csproj", "{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HotChocolate.CoffeeBeanery.BenchmarkApi", "benchmarks\CoffeeBeanery.Performance\HotChocolate.CoffeeBeanery.BenchmarkApi\HotChocolate.CoffeeBeanery.BenchmarkApi.csproj", "{0CD1C707-3567-54FA-B4B0-C2DD304BF23B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain", "samples\Foundgine.SupplyChain\Foundgine.SupplyChain.csproj", "{54BE168A-735B-5FE8-BE00-CA8632D1B529}"
@@ -439,6 +441,10 @@ Global
 		{7DBC314A-960C-59BA-850E-30BC33C1BD63}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7DBC314A-960C-59BA-850E-30BC33C1BD63}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7DBC314A-960C-59BA-850E-30BC33C1BD63}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913}.Release|Any CPU.Build.0 = Release|Any CPU
 		{0CD1C707-3567-54FA-B4B0-C2DD304BF23B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{0CD1C707-3567-54FA-B4B0-C2DD304BF23B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0CD1C707-3567-54FA-B4B0-C2DD304BF23B}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -714,6 +720,7 @@ Global
 		{120AD31C-2336-5AE6-A7EF-D2E10AAFDDA8} = {794ADAE9-2981-504F-90D3-2F098D24EAB7}
 		{8EA60B10-E0D6-5F3F-8BFC-38DFB3DABF32} = {B6B94E2C-038D-5124-8D86-A4E28C2040EF}
 		{7DBC314A-960C-59BA-850E-30BC33C1BD63} = {AE0239AA-B0CC-586A-B7D3-4FB41CFD24BD}
+		{5B1E7C42-9D3A-4F68-8A21-C0D4E6F7A913} = {A24258F9-344A-50C7-828D-918B1262E719}
 		{0CD1C707-3567-54FA-B4B0-C2DD304BF23B} = {8FFE6E5F-4127-5E01-B80C-4907C7FD3522}
 		{54BE168A-735B-5FE8-BE00-CA8632D1B529} = {CEE48977-F626-5ED8-8668-B3DE90743F16}
 		{BAA76518-4AB8-5A2D-AD7C-4BD066BDA0A4} = {D0F8DCEA-F78D-5340-8A6C-61680F84E591}

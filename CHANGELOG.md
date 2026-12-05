@@ -2,15 +2,13 @@
 
 ## Unreleased
 
-## 3.4.5 — December 5, 2026
+### Test-failure fixes (pen tests, layered fixture, Advanced sample)
 
-Samples and benchmarks now use the latest fluent configuration with the EF Core (C#) and JPA (Java) providers, Java authorization moved from Core to Runtime, and capability conditions were added to the fluent authorization builders. Behaviour changes are marked **Behaviour change** or **Breaking** below; read them before upgrading.
-
-### Verification
-
-- Not built or run by the author: the authoring sandbox had no .NET SDK or Maven, so none of the changes in this release (including the samples conversion, the Java authorization move and the fixes below) was compiled or tested there. One CI run of the .NET unit-test step on the pre-release tree failed; the output did not identify the project. Two defects in the samples conversion were found by review and fixed (see "Samples conversion (checkpoint 6)"), and have not been re-run in CI. Run `dotnet build Foundgine.sln && dotnet test Foundgine.sln` and `mvn -U clean verify` before tagging, and do not publish packages until both are green and the CI penetration gates pass.
-- Version bumped to 3.4.5 in `Directory.Build.props`, `src/java/pom.xml`, the TypeScript, Python and WebAssembly packages (including `package-lock.json` and `Cargo.lock`), their user-agent and `clientInfo` strings, `CITATION.cff`, `mcp.json` and `.well-known/mcp.json`, and the pinned versions in READMEs and deployment examples. Generated `.flattened-pom.xml` files and the website pages under `docs-site/` were not regenerated.
-
+- Fixed the C# and Java Advanced sample intent service passing the tenant as `context.TenantId` while the fluent row predicates read `user.TenantId`. Every tenant-scoped read returned no rows (13 C# and 38 Java intent, GraphQL, MCP and red-team failures). Regression coverage: the existing `CanonicalIntentEndpointTests`, `IntentRedTeamPenetrationTests` and Java `IntentInjectionCorpusTest`.
+- Fixed the C# model compiler hashing a relationship id from the navigation member instead of its semantic name when `Named(...)` is used. Grants such as `RelationshipRead<Supplier>("incidents")` therefore never matched the registered relationship (the manager could not traverse `Supplier.incidents`). The id now uses `Name ?? Member`, as Java already does.
+- Fixed the layered `SupplyChain.Layered` fixture declaring `Using<SalesOrder, SalesOrderLine>` with model types; connections must name the ERP storage types the maps use. This failed model compilation and every layered test and pen test host.
+- `FluentWriteAuthorizationModel` in `Foundgine.Aot.Tests` now declares the `Category` relationship it grants; the Advanced `Ordinary_inventory_fields...` test no longer expects field access for a role without an entity grant.
+- Not built or run: no .NET SDK or package access was available. Run `dotnet test Foundgine.sln` and `mvn -U clean verify`.
 
 ### Samples conversion (checkpoint 6)
 

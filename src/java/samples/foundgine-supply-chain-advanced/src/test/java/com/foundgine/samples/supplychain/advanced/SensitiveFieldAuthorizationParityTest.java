@@ -43,6 +43,16 @@ class SensitiveFieldAuthorizationParityTest {
     void ordinaryInventoryFieldsRemainReadable() {
         for (var role : SupplyChainAuthorization.Role.values()) {
             var policy = SupplyChainAuthorization.create("tenant-a", role);
+            // A role that cannot read the entity (Customer reads Product only) gets no field access either:
+            // authorization is deny-by-default and never grants fields without an entity grant.
+            if (!policy.canAccessEntity(SupplyChainSemanticModel.INVENTORY_LOT)) {
+                assertFalse(
+                        policy.canAccessField(
+                                SupplyChainSemanticModel.INVENTORY_LOT,
+                                SupplyChainAuthorization.field("InventoryLot", "OnHand")),
+                        role.name());
+                continue;
+            }
             assertTrue(
                     policy.canAccessField(
                             SupplyChainSemanticModel.INVENTORY_LOT,
