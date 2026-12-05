@@ -1,0 +1,60 @@
+name: Repomix bundles
+
+# Regenerates docs-site/repomix/ (served by foundgine.io and GitHub raw) when its sources change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/csharp/samples/**"
+      - "src/csharp/Foundgine.Providers/Samples/**"
+      - "src/java/samples/**"
+      - "src/java/foundgine-providers/samples/**"
+      - "src/python/**"
+      - "src/typescript/**"
+      - "src/wasm/**"
+      - "tools/pack-repomix.py"
+      - ".github/workflows/repomix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repomix
+  cancel-in-progress: false
+
+jobs:
+  repomix:
+    name: Regenerate and commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Regenerate bundles
+        run: python tools/pack-repomix.py
+      - name: Commit if changed
+        run: |
+          changed=$(git status --porcelain -- docs-site/repomix | awk '{print $2}')
+          if [ -z "$changed" ]; then
+            echo "Bundles are up to date."
+            exit 0
+          fi
+          # Only touch the dates of changed bundles; leave the other sitemap entries alone.
+          today=$(date -u +%F)
+          for f in $changed; do
+            name=${f#docs-site/}
+            sed -i -E "/foundgine\.io\/${name//\//\\/}</s/<lastmod>[^<]*/<lastmod>$today/" sitemap.xml docs-site/sitemap.xml
+          done
+          python tools/generate-repo-index.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs-site/repomix sitemap.xml docs-site/sitemap.xml repo-index.json REPO-MAP.md
+          git commit -m "Regenerate repomix bundles"
+          git push origin HEAD:main
