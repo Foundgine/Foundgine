@@ -51,7 +51,7 @@ jobs:
       - run: pytest --cov=foundgine --cov-report=term-missing
       - name: Build sdist and wheel
         if: matrix.python == '3.13'
-        run: pip install build twine && python -m build --outdir "$RUNNER_TEMP/py-dist" && twine check "$RUNNER_TEMP/py-dist"/*
+        run: pip install build==1.6.1 twine==7.0.0 && python -m build --outdir "$RUNNER_TEMP/py-dist" && twine check "$RUNNER_TEMP/py-dist"/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: matrix.python == '3.13'
         with:
@@ -83,7 +83,7 @@ jobs:
           set -euo pipefail
           wheel=$(ls dist/*.whl)
           version=$(unzip -p "$wheel" '*.dist-info/METADATA' | sed -n 's/^Version: //p' | head -1)
-          pip install --quiet packaging
+          pip install --quiet packaging==26.4
           # PEP 440 normalises 0.1.0-rc.1 to 0.1.0rc1, so compare normalised forms.
           tag=$(python3 -c "import sys; from packaging.version import Version; print(Version(sys.argv[1]))" "${GITHUB_REF_NAME#py-v}")
           test "$tag" = "$version" || { echo "::error::tag $GITHUB_REF_NAME does not match package version $version"; exit 1; }

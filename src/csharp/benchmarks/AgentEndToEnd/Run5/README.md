@@ -41,20 +41,22 @@ Reports are written under `artifacts/<tier>/concurrency-<n>/` and published usin
 
 ## Published result snapshot — 10 customers / concurrency 64
 
-The latest 30-run snapshot reports:
+The latest 30-run snapshot (5 December 2026 artifacts, batch size 8) reports:
 
-| Metric                                |      MCP + EF Core |  MCP + Foundgine UNNEST batch |
-| ------------------------------------- | -----------------: | ----------------------------: |
-| Average throughput                    |        980.1 ops/s |            **10,731.0 ops/s** |
-| Throughput delta                      |                  — |          **+994.8% / 10.95×** |
-| Average wall                          | 45.3 ms / transfer | 180.5 ms / 64-operation batch |
-| Effective amortized operation latency |            45.3 ms |                  **~2.82 ms** |
-| p50                                   |            36.3 ms |              129.5 ms / batch |
-| p95                                   |           118.9 ms |              401.9 ms / batch |
-| p99                                   |           126.8 ms |              520.7 ms / batch |
-| Failed                                |                  0 |                             0 |
+| Metric                                |      MCP + EF Core | MCP + Foundgine UNNEST batch |
+| ------------------------------------- | -----------------: | ---------------------------: |
+| Average throughput                    |      1,163.2 ops/s |            **2,309.1 ops/s** |
+| Throughput delta                      |                  — |      **+98.5% / 1.99×** |
+| Average wall                          | 37.3 ms / transfer | 116.4 ms / 8-operation batch |
+| Effective amortized operation latency |            37.3 ms |                  **~14.6 ms** |
+| p50                                   |            37.4 ms |        99.8 ms / batch |
+| p95                                   |           52.8 ms |        211.0 ms / batch |
+| p99                                   |           55.2 ms |        220.4 ms / batch |
+| Failed                                |        0 |                            0 |
 
-The batch latency and single-transfer latency are deliberately kept separate: Foundgine's one MCP request carries 64 logical operations. The throughput comparison is the primary cross-model metric; the amortized latency is a derived per-operation view.
+These figures come from `docs-site/assets/agent-benchmark/run5-aggregate.json`. The earlier snapshot in this file (10.95×, batch size 64) no longer matches the published artifacts and was replaced. The Foundgine side of this run is the hand-written Npgsql `UNNEST` executor (`PostgresTransferFundsService`), not an EF Core or semantic-pipeline path, so it measures that executor and not the normal Foundgine pipeline.
+
+The batch latency and single-transfer latency are deliberately kept separate: Foundgine's one MCP request carries 8 logical operations. The throughput comparison is the primary cross-model metric; the amortized latency is a derived per-operation view. This run is a throughput test, not a token-saving test: Foundgine carries more estimated context per operation here (see [Agent token economics](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/agent-token-economics.md)).
 
 ## Fixture data (seeded background)
 

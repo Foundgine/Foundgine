@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Supply-chain hardening (OpenSSF Scorecard: Pinned-Dependencies)
+
+- Pinned `pip install build twine` and `packaging` to exact versions in `python-build.yml`; `npm install --global npm@latest` to `npm@12.2.3` in the TypeScript and WASM publish jobs; removed the `npm install` fallback in `typescript-build.yml` (the job now always runs `npm ci`).
+- Added `docker` and `docker-compose` ecosystems to `.github/dependabot.yml` and `tools/pin-docker-digests.ps1`, which pins Dockerfile `FROM`, `docker pull` and compose images to `@sha256` digests. The script has not been run yet: run it with Docker available, then commit the result.
+- `tools/foundgine-perf/readiness/prepare-e2e.sh` copies `~/.m2/repository/io/foundgine` (was `io/github/cristianbarragan`).
+
+### Agent benchmarks
+
+- Rebuilt the Run 1, 2, 3, 4, 5 and 5b aggregates under `docs-site/assets/agent-benchmark/` from the 5 Dec 2026 artifacts with the `build-run*-aggregate.ps1` scripts.
+- Added `scripts/build-token-summary.py` and `docs-site/assets/agent-benchmark/token-summary.json`: per-run tool calls and estimated agent-facing context tokens per logical operation, conventional versus Foundgine. Estimates only (chars/4, replay mode), no dollar figure.
+- Benchmark page: new "Where do the tokens go: the agent or the service?" section. It reports the runs where Foundgine reduces agent context (Runs 1-4, 4-87% less depending on tier) and the runs where it does not (Runs 5 and 5b carry more estimated context per operation).
+- Homepage AI-agents section and wiki: new wiki page `agent-token-economics.md`, linked from the wiki index, nav, `agents-mcp.md` and `why-foundgine.md`.
+- Corrected the stale Run 5 README snapshot (was 10.95x at batch size 64; the 5 December artifacts show 1.99x at batch size 8 for 10 customers, concurrency 64).
+
 ## 3.4.5 — December 6, 2026
 
 ### Samples conversion

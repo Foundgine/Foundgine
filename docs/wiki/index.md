@@ -32,21 +32,22 @@ Foundgine is a configurable semantic and execution boundary for application capa
 
 12. [Extensions](extensions.md) — GraphQL, Keycloak and Temporal in one place (the old Integrations page now points here).
 13. [AI agents and MCP](agents-mcp.md) — safe tool discovery and invocation patterns.
-14. [Agent and framework integrations: MAF, LangChain4j, Spring Boot](agent-framework-integrations.md) — put Foundgine behind agent frameworks and host it in Spring.
-15. [Client SDKs: TypeScript, Python, WebAssembly](client-sdks.md) — thin clients for calling a running server's MCP and workflow endpoints.
+14. [Agent token economics](agent-token-economics.md) — what work in the service saves the agent, with measured results and their limits.
+15. [Agent and framework integrations: MAF, LangChain4j, Spring Boot](agent-framework-integrations.md) — put Foundgine behind agent frameworks and host it in Spring.
+16. [Client SDKs: TypeScript, Python, WebAssembly](client-sdks.md) — thin clients for calling a running server's MCP and workflow endpoints.
 
 **Trust, proof and operations**
 
-16. [Insights, evidence and auditing](insights-evidence-auditing.md) — receipts, audit, diagnostics and live events.
-17. [Approvals, audit and governance](approvals-audit-governance.md) — who said yes, and can we prove it.
-18. [Conformance and hardening](conformance-hardening.md) — what is proven versus only implemented.
-19. [AOT and generated metadata](aot.md) — build-time metadata generation and trimming-friendly deployment.
-20. [Operations and extension points](operations.md) — configuration, diagnostics, testing, and adding capabilities.
+17. [Insights, evidence and auditing](insights-evidence-auditing.md) — receipts, audit, diagnostics and live events.
+18. [Approvals, audit and governance](approvals-audit-governance.md) — who said yes, and can we prove it.
+19. [Conformance and hardening](conformance-hardening.md) — what is proven versus only implemented.
+20. [AOT and generated metadata](aot.md) — build-time metadata generation and trimming-friendly deployment.
+21. [Operations and extension points](operations.md) — configuration, diagnostics, testing, and adding capabilities.
 
 **Reference**
 
-21. [Cross-language implementation map](implementation-map.md) — where capabilities live in C# and Java.
-22. [Glossary (plain words)](glossary.md) — short, friendly definitions.
+22. [Cross-language implementation map](implementation-map.md) — where capabilities live in C# and Java.
+23. [Glossary (plain words)](glossary.md) — short, friendly definitions.
 
 > Looking for **EF Core** or **JPA**? Go to [ORM providers](orm-providers.md). Looking for GraphQL, Keycloak or Temporal? Go to [Extensions](extensions.md). Using Microsoft Agent Framework, LangChain4j or Spring Boot? Go to [Agent and framework integrations](agent-framework-integrations.md). Calling a server from TypeScript, Python or WebAssembly? Go to [Client SDKs](client-sdks.md).
 

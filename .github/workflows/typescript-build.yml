@@ -38,12 +38,8 @@ jobs:
       - name: Install
         working-directory: ${{ env.SDK_DIR }}
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo "::warning::no package-lock.json; commit one for reproducible installs"
-            npm install
-          fi
+          # package-lock.json is committed; fail loudly if it is missing or out of sync.
+          npm ci
 
       - name: Build and unit tests
         working-directory: ${{ env.SDK_DIR }}
@@ -84,7 +80,7 @@ jobs:
           package-manager-cache: false
 
       - name: Update npm to latest for OIDC publishing
-        run: npm install --global npm@latest
+        run: npm install --global npm@12.2.3
 
       - name: Validate release version
         working-directory: src/typescript

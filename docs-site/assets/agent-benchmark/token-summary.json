@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "kind": "estimated",
+  "method": "chars/4 heuristic over tool payloads, replay mode, normalised per logical operation",
+  "caveats": [
+    "Estimated agent-facing context, not provider-billed tokens; model reasoning and response tokens are not included.",
+    "Service-side work is not tokens: it runs on your own compute and is not priced here.",
+    "Absolute figures differ between benchmark sessions; compare the two flows within one run.",
+    "Negative values mean the Foundgine flow carried more estimated context per operation than the conventional flow."
+  ],
+  "runs": [
+    {
+      "run": "1",
+      "label": "Customer exposure review, graph read + mutation",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 7568.0,
+          "foundgineContextTokensPerOperation": 4068.0,
+          "contextReductionPercent": 46.2
+        },
+        {
+          "customers": 100,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 61713.0,
+          "foundgineContextTokensPerOperation": 32721.0,
+          "contextReductionPercent": 47.0
+        },
+        {
+          "customers": 1000,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 29867.0,
+          "foundgineContextTokensPerOperation": 27442.0,
+          "contextReductionPercent": 8.1
+        },
+        {
+          "customers": 10000,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 30215.0,
+          "foundgineContextTokensPerOperation": 27622.0,
+          "contextReductionPercent": 8.6
+        }
+      ],
+      "meanContextReductionPercent": 27.5,
+      "minContextReductionPercent": 8.1,
+      "maxContextReductionPercent": 47.0,
+      "meanToolCallReductionPercent": 42.9
+    },
+    {
+      "run": "2",
+      "label": "Stateful remediation scenario",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 4,
+          "conventionalToolCalls": 9.0,
+          "foundgineToolCalls": 6.0,
+          "toolCallReductionPercent": 33.3,
+          "conventionalContextTokensPerOperation": 1165.3,
+          "foundgineContextTokensPerOperation": 570.5,
+          "contextReductionPercent": 51.0
+        },
+        {
+          "customers": 100,
+          "cells": 1,
+          "conventionalToolCalls": 9.0,
+          "foundgineToolCalls": 6.0,
+          "toolCallReductionPercent": 33.3,
+          "conventionalContextTokensPerOperation": 1184.0,
+          "foundgineContextTokensPerOperation": 780.8,
+          "contextReductionPercent": 34.1
+        },
+        {
+          "customers": 1000,
+          "cells": 1,
+          "conventionalToolCalls": 9.0,
+          "foundgineToolCalls": 6.0,
+          "toolCallReductionPercent": 33.3,
+          "conventionalContextTokensPerOperation": 685.5,
+          "foundgineContextTokensPerOperation": 657.6,
+          "contextReductionPercent": 4.1
+        },
+        {
+          "customers": 10000,
+          "cells": 1,
+          "conventionalToolCalls": 9.0,
+          "foundgineToolCalls": 6.0,
+          "toolCallReductionPercent": 33.3,
+          "conventionalContextTokensPerOperation": 690.9,
+          "foundgineContextTokensPerOperation": 662.0,
+          "contextReductionPercent": 4.2
+        }
+      ],
+      "meanContextReductionPercent": 23.4,
+      "minContextReductionPercent": 4.1,
+      "maxContextReductionPercent": 51.0,
+      "meanToolCallReductionPercent": 33.3
+    },
+    {
+      "run": "3",
+      "label": "Customer exposure review, repeat harness",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 7568.0,
+          "foundgineContextTokensPerOperation": 4068.0,
+          "contextReductionPercent": 46.2
+        },
+        {
+          "customers": 100,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 61713.0,
+          "foundgineContextTokensPerOperation": 32721.0,
+          "contextReductionPercent": 47.0
+        },
+        {
+          "customers": 1000,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 29867.0,
+          "foundgineContextTokensPerOperation": 27442.0,
+          "contextReductionPercent": 8.1
+        },
+        {
+          "customers": 10000,
+          "cells": 1,
+          "conventionalToolCalls": 7.0,
+          "foundgineToolCalls": 4.0,
+          "toolCallReductionPercent": 42.9,
+          "conventionalContextTokensPerOperation": 30215.0,
+          "foundgineContextTokensPerOperation": 27622.0,
+          "contextReductionPercent": 8.6
+        }
+      ],
+      "meanContextReductionPercent": 27.5,
+      "minContextReductionPercent": 8.1,
+      "maxContextReductionPercent": 47.0,
+      "meanToolCallReductionPercent": 42.9
+    },
+    {
+      "run": "4",
+      "label": "MCP + Foundgine vs GraphQL + Hot Chocolate + EF Core",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 4,
+          "conventionalToolCalls": 6.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 83.3,
+          "conventionalContextTokensPerOperation": 1623.3,
+          "foundgineContextTokensPerOperation": 205.5,
+          "contextReductionPercent": 87.3
+        },
+        {
+          "customers": 100,
+          "cells": 4,
+          "conventionalToolCalls": 6.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 83.3,
+          "conventionalContextTokensPerOperation": 1631.0,
+          "foundgineContextTokensPerOperation": 205.6,
+          "contextReductionPercent": 87.4
+        },
+        {
+          "customers": 1000,
+          "cells": 4,
+          "conventionalToolCalls": 6.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 83.3,
+          "conventionalContextTokensPerOperation": 416.8,
+          "foundgineContextTokensPerOperation": 205.6,
+          "contextReductionPercent": 50.7
+        },
+        {
+          "customers": 10000,
+          "cells": 4,
+          "conventionalToolCalls": 6.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 83.3,
+          "conventionalContextTokensPerOperation": 404.5,
+          "foundgineContextTokensPerOperation": 205.6,
+          "contextReductionPercent": 49.2
+        }
+      ],
+      "meanContextReductionPercent": 68.7,
+      "minContextReductionPercent": 49.2,
+      "maxContextReductionPercent": 87.4,
+      "meanToolCallReductionPercent": 83.3
+    },
+    {
+      "run": "5",
+      "label": "High-assurance TransferFunds, single transfer vs UNNEST batch",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 4,
+          "conventionalToolCalls": 1.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 0.0,
+          "conventionalContextTokensPerOperation": 156.8,
+          "foundgineContextTokensPerOperation": 353.2,
+          "contextReductionPercent": -125.3
+        },
+        {
+          "customers": 100,
+          "cells": 4,
+          "conventionalToolCalls": 1.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 0.0,
+          "conventionalContextTokensPerOperation": 156.9,
+          "foundgineContextTokensPerOperation": 363.4,
+          "contextReductionPercent": -131.7
+        },
+        {
+          "customers": 1000,
+          "cells": 4,
+          "conventionalToolCalls": 1.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 0.0,
+          "conventionalContextTokensPerOperation": 156.9,
+          "foundgineContextTokensPerOperation": 365.3,
+          "contextReductionPercent": -132.9
+        },
+        {
+          "customers": 10000,
+          "cells": 4,
+          "conventionalToolCalls": 1.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 0.0,
+          "conventionalContextTokensPerOperation": 156.9,
+          "foundgineContextTokensPerOperation": 362.9,
+          "contextReductionPercent": -131.3
+        }
+      ],
+      "meanContextReductionPercent": -130.3,
+      "minContextReductionPercent": -132.9,
+      "maxContextReductionPercent": -125.3,
+      "meanToolCallReductionPercent": 0.0
+    },
+    {
+      "run": "5b",
+      "label": "Same client: 8 individual calls vs 1 batch call",
+      "tiers": [
+        {
+          "customers": 10,
+          "cells": 4,
+          "conventionalToolCalls": 8.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 87.5,
+          "conventionalContextTokensPerOperation": 161.5,
+          "foundgineContextTokensPerOperation": 350.7,
+          "contextReductionPercent": -117.1
+        },
+        {
+          "customers": 100,
+          "cells": 4,
+          "conventionalToolCalls": 8.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 87.5,
+          "conventionalContextTokensPerOperation": 161.8,
+          "foundgineContextTokensPerOperation": 366.1,
+          "contextReductionPercent": -126.3
+        },
+        {
+          "customers": 1000,
+          "cells": 4,
+          "conventionalToolCalls": 8.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 87.5,
+          "conventionalContextTokensPerOperation": 161.8,
+          "foundgineContextTokensPerOperation": 361.9,
+          "contextReductionPercent": -123.7
+        },
+        {
+          "customers": 10000,
+          "cells": 4,
+          "conventionalToolCalls": 8.0,
+          "foundgineToolCalls": 1.0,
+          "toolCallReductionPercent": 87.5,
+          "conventionalContextTokensPerOperation": 161.8,
+          "foundgineContextTokensPerOperation": 363.5,
+          "contextReductionPercent": -124.6
+        }
+      ],
+      "meanContextReductionPercent": -122.9,
+      "minContextReductionPercent": -126.3,
+      "maxContextReductionPercent": -117.1,
+      "meanToolCallReductionPercent": 87.5
+    }
+  ]
+}

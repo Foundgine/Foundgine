@@ -57,6 +57,8 @@ These are hypotheses to validate in each environment—not guaranteed savings or
 - operational cost and latency under equivalent workloads; and
 - adoption, hosting and ongoing maintenance costs.
 
+For AI-agent workloads, one input to that model is agent token use: work done in the service does not pass through the model's context. The benchmark evidence, with its limits, is in [Agent token economics](agent-token-economics.md).
+
 A practical ROI model is:
 
 `Net annual benefit = development savings + maintenance savings + expected risk-cost reduction − adoption and operating costs`
