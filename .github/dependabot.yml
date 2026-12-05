@@ -50,6 +50,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    ignore:
+      # Pinned with the Rust 1.75 toolchain in wasm-build.yml; newer releases need a newer rustc.
+      # Upgrade both together, by hand.
+      - dependency-name: "wasm-bindgen"
 
   # Base images in Dockerfiles and docker-compose files. Once images are pinned
   # to @sha256 digests, Dependabot opens PRs that bump tag and digest together.

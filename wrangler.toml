@@ -2,6 +2,10 @@ name = "foundgine"
 compatibility_date = "2026-11-23"
 main = "worker/index.js"
 
+# Every deploy regenerates the repomix bundles first; if packing fails, nothing is deployed.
+[build]
+command = "python tools/pack-repomix.py"
+
 [vars]
 ENVIRONMENT = "production"
 
