@@ -73,7 +73,13 @@ jobs:
       - name: Build and package
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -129,7 +135,13 @@ jobs:
       - name: Run penetration tests
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -223,7 +235,13 @@ jobs:
       - name: Run penetration tests
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -317,7 +335,13 @@ jobs:
       - name: Run penetration tests
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -411,7 +435,13 @@ jobs:
       - name: Run penetration tests
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -661,7 +691,13 @@ jobs:
           FOUNDGINE_REDIS: 127.0.0.1:56382
         run: |
           set -euo pipefail
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
@@ -732,7 +768,13 @@ jobs:
             exit 1
           fi
 
-          CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout)"
+          # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
+          if ! CANONICAL="$(mvn -f src/java/pom.xml --batch-mode --no-transfer-progress -q -N help:evaluate -Dexpression=revision -DforceStdout 2>/tmp/mvn-evaluate.err)"; then
+            echo "$CANONICAL"
+            cat /tmp/mvn-evaluate.err
+            echo "::error::mvn help:evaluate failed while reading <revision> from src/java/pom.xml; Maven output is above."
+            exit 1
+          fi
           if [[ -z "$CANONICAL" || "$CANONICAL" == "null object or invalid expression" ]]; then
             echo "::error::Unable to read <revision> from src/java/pom.xml."
             exit 1
