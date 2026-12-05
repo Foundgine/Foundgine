@@ -1,3 +1,52 @@
-{
-  "SampleCount": 0
+﻿{
+    "Status":  "samples-collected",
+    "SampleCount":  6,
+    "ErrorCount":  0,
+    "ErrorLog":  "C:\\Foundgine\\src\\csharp\\benchmarks\\AgentEndToEnd\\Run4\\artifacts\\00010-customers\\concurrency-032\\docker-metrics.csv.errors.log",
+    "FirstTimestampUtc":  "2026-12-05T19:36:14.8095668+00:00",
+    "LastTimestampUtc":  "2026-12-05T19:36:21.5319966+00:00",
+    "Services":  [
+                     {
+                         "Service":  "postgres",
+                         "Samples":  2,
+                         "CpuAvgPercent":  24.72,
+                         "CpuMaxPercent":  46.5,
+                         "MemoryAvgBytes":  247673651.2,
+                         "MemoryMaxBytes":  269798604.8,
+                         "NetworkRxLastBytes":  11700000,
+                         "NetworkTxLastBytes":  28900000,
+                         "BlockReadLastBytes":  14100000,
+                         "BlockWriteLastBytes":  54200000,
+                         "CpuSecondsEstimated":  3.125929857,
+                         "MemoryGBSecondsEstimated":  1.4121041503710936
+                     },
+                     {
+                         "Service":  "graphql-ef",
+                         "Samples":  2,
+                         "CpuAvgPercent":  88.61,
+                         "CpuMaxPercent":  177.15,
+                         "MemoryAvgBytes":  155765964.8,
+                         "MemoryMaxBytes":  170498457.6,
+                         "NetworkRxLastBytes":  33200000,
+                         "NetworkTxLastBytes":  38500000,
+                         "BlockReadLastBytes":  7210000,
+                         "BlockWriteLastBytes":  0,
+                         "CpuSecondsEstimated":  11.9087843907,
+                         "MemoryGBSecondsEstimated":  0.88297539853515616
+                     },
+                     {
+                         "Service":  "mcp-foundgine",
+                         "Samples":  2,
+                         "CpuAvgPercent":  0.075,
+                         "CpuMaxPercent":  0.11,
+                         "MemoryAvgBytes":  81636884.48,
+                         "MemoryMaxBytes":  83456163.84,
+                         "NetworkRxLastBytes":  6560000,
+                         "NetworkTxLastBytes":  2920000,
+                         "BlockReadLastBytes":  5570000,
+                         "BlockWriteLastBytes":  0,
+                         "CpuSecondsEstimated":  0.00268897192,
+                         "MemoryGBSecondsEstimated":  0.5224982302558594
+                     }
+                 ]
 }
