@@ -43,11 +43,8 @@ public sealed class FoundgineOptions
     /// <summary>Registers a named immutable semantic model. Labels are independent of contract fingerprints.</summary>
     public FoundgineOptions AddModel(string label, SemanticModel model, bool isDefault = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        label = ModelVersionLabel.Normalize(label, nameof(label));
         ArgumentNullException.ThrowIfNull(model);
-        label = label.Trim();
-        if (label.Length > 128 || label.Any(char.IsControl))
-            throw new ArgumentException("A model version label must be at most 128 characters and contain no control characters.", nameof(label));
         if (_models.Any(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"Semantic model label '{label}' is already registered.");
         _models.Add((label, model));
@@ -65,7 +62,7 @@ public sealed class FoundgineOptions
     {
         ArgumentNullException.ThrowIfNull(authorizationPolicy);
         AddModel(label, model, isDefault);
-        _modelAuthorizationPolicies.Add(label.Trim(), authorizationPolicy);
+        _modelAuthorizationPolicies.Add(ModelVersionLabel.Normalize(label, nameof(label)), authorizationPolicy);
         return this;
     }
 
@@ -75,10 +72,9 @@ public sealed class FoundgineOptions
         IMutationSchema schema,
         Foundgine.Core.Execution.Mutation.IMutationBatchExecutionProvider provider)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        label = ModelVersionLabel.Normalize(label, nameof(label));
         ArgumentNullException.ThrowIfNull(schema);
         ArgumentNullException.ThrowIfNull(provider);
-        label = label.Trim();
         if (!_models.Any(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException($"Cannot configure mutations for unregistered semantic model '{label}'.");
         if (!_modelMutationConfigurations.TryAdd(label, (schema, provider)))

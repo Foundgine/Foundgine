@@ -2,12 +2,13 @@ namespace Foundgine.Runtime.Recovery;
 
 /// <summary>Result of one recovery pass.</summary>
 public sealed record MutationRecoveryPassResult(
-    int Listed, int Attempted, int Committed, int Aborted, int InProgress, int Unresolved, int NotFound, int Failed);
+    int Listed, int Attempted, int Committed, int Aborted, int InProgress, int Unresolved, int NotFound, int Failed,
+    int Unroutable = 0);
 
 /// <summary>Cumulative counters of a <see cref="MutationRecoveryWorker"/>.</summary>
 public sealed record MutationRecoveryWorkerStatus(
     long Passes, long FailedPasses, long Committed, long Aborted, long InProgress, long Unresolved,
-    long RecordFailures, int ConsecutiveFailedPasses, DateTimeOffset? LastPassAt, string? LastFailureType, bool Running);
+    long RecordFailures, int ConsecutiveFailedPasses, DateTimeOffset? LastPassAt, string? LastFailureType, bool Running, long Unroutable = 0);
 
 /// <summary>
 /// Drives <see cref="MutationRecovery"/> on a schedule. It depends only on the provider-independent recovery API:
@@ -19,14 +20,14 @@ public sealed class MutationRecoveryWorker
 {
     private sealed record Deferral(DateTimeOffset NotBefore, int Streak);
 
-    private readonly MutationRecovery _recovery;
+    private readonly IMutationRecoveryRouter _router;
     private readonly MutationRecoveryWorkerOptions _options;
     private readonly TimeProvider _time;
     private readonly Func<double> _random;
     private readonly object _gate = new();
     private readonly Dictionary<string, Deferral> _deferred = [];
 
-    private long _passes, _failedPasses, _committed, _aborted, _inProgress, _unresolved, _recordFailures;
+    private long _passes, _failedPasses, _committed, _aborted, _inProgress, _unresolved, _recordFailures, _unroutable;
     private int _consecutiveFailedPasses;
     private long _lastPassTicks; // 0 = never
     private string? _lastFailureType;
@@ -35,8 +36,16 @@ public sealed class MutationRecoveryWorker
     public MutationRecoveryWorker(
         MutationRecovery recovery, MutationRecoveryWorkerOptions? options = null, TimeProvider? timeProvider = null,
         Func<double>? random = null)
+        : this(new SingleEngineMutationRecoveryRouter(recovery), options, timeProvider, random)
     {
-        _recovery = recovery ?? throw new ArgumentNullException(nameof(recovery));
+    }
+
+    /// <summary>Recovers executions of several model versions: each record goes to the engine of the version that wrote it.</summary>
+    public MutationRecoveryWorker(
+        IMutationRecoveryRouter router, MutationRecoveryWorkerOptions? options = null, TimeProvider? timeProvider = null,
+        Func<double>? random = null)
+    {
+        _router = router ?? throw new ArgumentNullException(nameof(router));
         _options = (options ?? MutationRecoveryWorkerOptions.Default).Validate();
         _time = timeProvider ?? TimeProvider.System;
         _random = random ?? Random.Shared.NextDouble;
@@ -56,7 +65,7 @@ public sealed class MutationRecoveryWorker
                     Interlocked.Read(ref _aborted), Interlocked.Read(ref _inProgress), Interlocked.Read(ref _unresolved),
                     Interlocked.Read(ref _recordFailures), Volatile.Read(ref _consecutiveFailedPasses),
                     ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero), _lastFailureType,
-                    Volatile.Read(ref _running) == 1);
+                    Volatile.Read(ref _running) == 1, Interlocked.Read(ref _unroutable));
             }
         }
     }
@@ -72,7 +81,7 @@ public sealed class MutationRecoveryWorker
         int deferredCount;
         lock (_gate) deferredCount = _deferred.Count;
         var scan = Math.Min(_options.MaxScan, _options.BatchSize + deferredCount);
-        var listed = await _recovery.ListUnresolvedAsync(scan, cancellationToken).ConfigureAwait(false);
+        var listed = await _router.ListUnresolvedAsync(scan, cancellationToken).ConfigureAwait(false);
 
         var work = new List<MutationExecutionRecord>();
         lock (_gate)
@@ -87,7 +96,7 @@ public sealed class MutationRecoveryWorker
             }
         }
 
-        int committed = 0, aborted = 0, inProgress = 0, unresolved = 0, notFound = 0, failed = 0;
+        int committed = 0, aborted = 0, inProgress = 0, unresolved = 0, notFound = 0, failed = 0, unroutable = 0;
         await Parallel.ForEachAsync(
             work,
             new ParallelOptions { MaxDegreeOfParallelism = _options.MaxConcurrency, CancellationToken = cancellationToken },
@@ -95,7 +104,15 @@ public sealed class MutationRecoveryWorker
             {
                 try
                 {
-                    var report = await _recovery.ReconcileAsync(
+                    using var route = _router.Route(rec);
+                    if (route is null)
+                    {
+                        // No engine may reconcile it (unknown, retired or changed version): never ask another version's provider.
+                        Interlocked.Increment(ref unroutable);
+                        DeferWithBackoff(rec);
+                        return;
+                    }
+                    var report = await route.Recovery.ReconcileAsync(
                         rec.Tenant, rec.Subject, rec.IdempotencyKey, rec.SemanticVersion, rec.ContractFingerprint, ct)
                         .ConfigureAwait(false);
                     switch (report.Outcome)
@@ -125,8 +142,9 @@ public sealed class MutationRecoveryWorker
         Interlocked.Add(ref _inProgress, inProgress);
         Interlocked.Add(ref _unresolved, unresolved);
         Interlocked.Add(ref _recordFailures, failed);
+        Interlocked.Add(ref _unroutable, unroutable);
         return new MutationRecoveryPassResult(
-            listed.Count, work.Count, committed, aborted, inProgress, unresolved, notFound, failed);
+            listed.Count, work.Count, committed, aborted, inProgress, unresolved, notFound, failed, unroutable);
     }
 
     /// <summary>

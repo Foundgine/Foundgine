@@ -14,6 +14,16 @@ Foundgine records mutation intent before provider dispatch. A `STARTED` or `IN_D
 
 A worker whose lease expires may finish an already-running provider reconciliation query, but its result cannot settle the ledger after another worker takes ownership. The next worker must re-read the ledger and reconcile again. Unknown provider outcomes remain `IN_DOUBT`.
 
+## Recovery with version-scoped mutations
+
+When model registrations carry their own mutation schema and provider, no host-level `IFoundgineMutations` exists. A recovery worker is still needed, and it must not ask one version's provider about another version's mutation (a provider that never saw the write answers "not applied", the execution is aborted and the key can be retried although the mutation was applied).
+
+- C#: `AddFoundgineMutationRecoveryWorker()` detects version-scoped mutations and builds the worker over `FoundgineVersionedMutationRecoveryRouter`. Java: `new FoundgineVersionedMutationRecoveryRouter(catalog, models).worker(options)`, then `start()`.
+- Every unresolved record carries the semantic version and contract fingerprint of the engine that wrote it. The router reconciles a record only through the engine of that version, while holding the version's lifecycle lease, and only if the version is registered, ACTIVE, and its current contract fingerprint equals the recorded one.
+- Anything else is **not reconciled**: it is counted as `Unroutable` (worker status and pass result), deferred with backoff, and stays unresolved in the ledger. That covers a retired version, an unregistered label, a model whose contract changed under the same label, and records written without a version. Resolve those by re-activating the version or with the operator override.
+- All versions share the ledger configured on the host (`MutationLedger` or the registered `IMutationExecutionLedger`), so one worker lists every version's records.
+- Retiring a version does not wait for its unresolved executions: watch `Unroutable` before retiring.
+
 ## Scope and limitations
 
 - The PostgreSQL implementation provides cross-replica ownership only when all workers use the same PostgreSQL ledger database.

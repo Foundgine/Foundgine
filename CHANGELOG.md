@@ -2,6 +2,73 @@
 
 ## Unreleased
 
+### Fluent API strict mode (C#)
+
+- New opt-in `model.Strict()` on `FoundgineModelBuilder`. `Build()` then also rejects what lenient mode fills in silently: a mapped model or storage type with no explicit `Semantic<T>` / `Persistence<T>` configuration, a storage key not declared with `HasKey` (the `Id` naming convention is not accepted), a semantic model with no entity map, and a persistence configuration that no map or connection uses. All violations are reported in the same exception as the other build problems, prefixed `Strict:`. Models that do not call `Strict()` behave exactly as before.
+- Tests: `FluentStrictModeTests` (8). Run against Core retargeted to net8 with a stand-in test runner; the real xUnit project was not run here.
+
+### Lease watchdog re-arms when it fires early (C# and Java)
+
+- Before: a hung renewal could leave a lease marked held forever if the watchdog timer fired slightly before the validity window ended (CI: `Hung_renewal_is_covered_by_the_watchdog`; 3 of 200 runs in a standalone harness). Now the watchdog re-arms for the remainder.
+
+### Java core compiles again
+
+- `SemanticModelFingerprint` used `Comparator.<SemanticTraversal>comparing(key, comparator)`, which needs two type arguments. Fixed. New cross-SDK golden test pins one model's fingerprint in both SDKs (`Cross_sdk_golden_fingerprint_is_pinned`, `crossSdkGoldenFingerprint`).
+
+### Recovery workers cover version-scoped mutation engines (C# and Java)
+
+- Before: with version-scoped mutations there is no host-level engine, so `AddFoundgineMutationRecoveryWorker` could not resolve one (it threw when the worker was created), and a worker built on any single engine would have reconciled every version's records with that engine's provider and reconciler, which can abort a mutation that was applied.
+- Now: `IMutationRecoveryRouter` (C#) / `MutationRecoveryRouter` (Java) lets `MutationRecoveryWorker` send each record to the engine of the version that wrote it. `FoundgineVersionedMutationRecoveryRouter` routes only to a registered, active version whose current contract fingerprint equals the recorded one, holding the version lease during reconciliation. Unroutable records (retired or unknown version, changed contract, no version) are left unresolved and counted: new `Unroutable` field on the pass result and worker status. The existing single-engine constructors and behaviour are unchanged; the new record fields are trailing and default to 0 in C#.
+- Java: positional `PassResult` and `Status` records gained a trailing `unroutable` component (source-breaking only for code that constructs them).
+- Tests: C# `MutationRecoveryVersionRoutingTests` (2), Java `MutationRecoveryVersionRoutingTest` (2). Not compiled or run here.
+
+### Java and C# produce the same contract fingerprint for the same model
+
+- Found while checking versioning-2: the two encoders disagreed on boolean casing, identity signedness, alias order, capability byte, scalar kind names, constraint ordering and decimal text. Java now follows the C# text: unsigned ids (printing and sorting), `True`/`False`, C# scalar kind names, unsigned capability byte, `OrdinalIgnoreCase`-style alias order, numeric constraint ordering. Both SDKs print constraint bounds as plain decimals without trailing zeros.
+- Breaking: every Java fingerprint changes; C# fingerprints change only for constraint bounds with trailing zeros or more than five decimal places. See `docs/SEMANTIC-MODEL-VERSIONING.md` for the rules and the upgrade note.
+- Tests: Java `SemanticModelFingerprintParityTest` (+1, and the pinned value moved to `2a9b2114...`, derived independently with a script that first reproduced the old pin), C# `SemanticModelFingerprintTests` (+1). Neither was run here (no javac/Jackson/.NET).
+
+### Model version labels use one strict ASCII rule (C# and Java)
+
+- Six places validated labels separately (`SemanticModel.WithVersionLabel`, `FoundgineOptions.AddModel`/`ConfigureModelMutations`, `FoundgineModelCatalog`, in each SDK) and each only checked length and control characters. .NET `OrdinalIgnoreCase` and Java `CASE_INSENSITIVE_ORDER` are not guaranteed to fold non-ASCII characters identically (not checked case by case), and labels with `/`, `:` or inner spaces reached lookups, and any key built from a label, unchecked. All six now call one helper, `ModelVersionLabel` (C# `Foundgine.Core.Semantic`, Java `com.foundgine.core.semantic`): 1 to 128 ASCII letters, digits, `.`, `_`, `-`, starting with a letter or digit; leading and trailing spaces are trimmed (U+0020 only).
+- Breaking: labels containing other characters (spaces inside the label, `/`, `:`, non-ASCII, tabs) are rejected at registration and lookup. Labels are not part of the contract fingerprint, so renaming does not change integrity identities. `v1`, `V1`, `2026-12` and `release_1.2` are unchanged.
+- Tests: C# `ModelVersionLabelTests` (new), Java `ModelVersionLabelTest` (5, new) and one new case in `FoundgineModelCatalogTest`. Java ran here against a stand-in for JUnit (5 of 5, and the 16 catalog tests including the new one pass; the real catalog, versioned runtime catalog and `FoundgineOptions` classes were compiled). The C# changes and tests have not been compiled or run (no .NET SDK here).
+
+### Contract fingerprint includes enum members (C# and Java)
+
+- The semantic contract fingerprint recorded an enum field only as `enum:<Name>`, so adding, removing or renaming an enum member changed what filters and mutations accept without changing `ContractFingerprint`, the integrity identity, plan approvals or ledger scopes. `SemanticType.Enum` (C#) and `SemanticType.EnumType` (Java) now carry the member names (distinct, ordinal order; declaration order does not matter) and the fingerprint encodes them in a self-delimiting form (`enum:<len>:<name>;<count>;<len>:<member>...`), also inside arrays.
+- Breaking: the `SemanticType.Enum(string)` / `EnumType(String)` constructors are replaced by `(name, members)`; `FromClrType` / `fromClass` fill the members. Models with enum fields get a new fingerprint, so approvals, pinned attestation fingerprints and idempotency ledger scopes derived from the old value stop matching: issue new approvals and update pinned values after upgrading. Models without enum fields are unchanged.
+- Tests: C# `SemanticModelFingerprintTests` (5 new) and Java `SemanticModelFingerprintParityTest` (5 new, including a pinned fingerprint for an enum field). Java ran here against a stand-in for JUnit (9 of 9; reverting the fingerprint to name-only fails 3). The C# changes and tests have not been compiled or run (no .NET SDK here).
+- Known and not changed: the C# and Java fingerprints of the same model are not equal today (for example C# writes booleans as `True`/`False`, Java as `true`/`false`; identities are `ulong` in C# but printed and sorted as signed `long` in Java). Each SDK is self-consistent; nothing in the docs promises cross-SDK equality.
+
+### Java security gate: four sample security tests now run in dedicated jobs
+
+- `java-security-penetration-gate` failed with "Security test file was never executed by any job" for `AuthorizationPolicyParityTest`, `SensitiveFieldAuthorizationParityTest`, `GraphSecurityBoundaryParityTest` and `OpenIntentMutationSecurityParityTest` (Advanced sample). They are now listed in the `-Dtest` and "verify executed" lists of `java-security-penetration` (authorization pair) and `java-security-adversarial` (graph and open-intent mutation pair), and excluded from the catch-all `java-postgres-e2e` job like every other named security class.
+
+### Repomix workflow opens a pull request instead of pushing to main
+
+- `.github/workflows/repomix.yml` no longer pushes to the protected `main` branch. It rebuilds the fixed branch `automation/repomix` from main, force-pushes it, opens (or reuses) one pull request and enables squash auto-merge with the `gh` CLI. If the bundles are already current it closes a stale PR instead. Needs the one-time repository settings listed at the top of the workflow; a `REPOMIX_PR_TOKEN` secret is needed if the ruleset has required status checks, because PRs opened with `GITHUB_TOKEN` do not start other workflows.
+
+### Redis lifecycle coordinator fails closed; automatic version-lease heartbeat (C# and Java)
+
+- `RedisFoundgineVersionLifecycleCoordinator` writes an `initialized` marker on first use. A missing, incomplete or malformed state of an initialized version now fails every operation closed instead of reverting to `ACTIVE`/epoch 1 (which could reopen admission to a retired version). Transitions only move forward, `acquire` no longer rewrites the state and `renew` only accepts `ACTIVE`/`RETIRING`. State names are stored upper-case in both SDKs so they can share a store; legacy mixed-case values are still read. The Lua scripts are identical in C# and Java.
+- `FoundgineVersionedRuntimeLease` renews itself in the background when the catalog has a coordinator (interval: one third of the lease duration, configurable through `heartbeatInterval`; zero disables). New `IsHeld`/`isHeld()`, `LostToken`/`lostSignal()`, `LostReason` and `ThrowIfLost()`. The lease is held only inside a local validity window measured from before the renewal call; a refused renewal, an outage longer than the window or a hung renewal call loses it, and loss is final. Explicit `Renew()`/`renew()` still works and still throws coordinator failures.
+- Verification: the Lua scripts and the Java coordinator pass against a fake Redis server (fakeredis); the Java lease heartbeat passes a stand-alone driver. The JUnit/xunit tests, the C# changes and the Java catalog tests have not been run (no Maven, no .NET SDK in the authoring sandbox).
+
+### Versioned runtime catalog: no remote calls under the lock, coordinator-driven retirement (C# and Java)
+
+- `FoundgineVersionedRuntimeCatalog` no longer calls the lifecycle coordinator while holding its lock. Before, `Get`, `Acquire`, the lifecycle-state reads and `CompleteRetirement` made Redis or PostgreSQL round trips under one process-wide lock, so a slow coordinator stalled every request for every version, including engine cache hits. Lease acquisition now reserves a local in-flight slot, then asks the coordinator to admit it, and frees the slot on failure; a concurrent retirement cannot dispose the engine while an acquisition is pending.
+- Retirement is driven by the coordinator. `BeginRetirement` is idempotent on any replica and `CompleteRetirement` takes the epoch from the coordinator's snapshot. Before, a replica that did not itself call `BeginRetirement` failed `CompleteRetirement` ("must enter retirement" or a missing-epoch exception in C#), and a replica could mark a cluster-retired version as Retiring locally. A replica that finds the cluster already retired now releases its own engine and converges to Retired; a replica with a local in-flight execution still refuses to dispose.
+- Releasing a lease is best effort. A coordinator failure in `Dispose()`/`close()` is swallowed (it used to propagate and could mask the result of a request) and the lease expires on the coordinator's clock. New optional `onLeaseReleaseFailure` callback (C# constructor parameter; Java five-argument constructor) reports these failures.
+- Behaviour change: with a coordinator, `Acquire` on a retiring version now fails with the coordinator's message ("Version 'v1' is Retiring and cannot admit executions.") instead of the catalog's. The exception type is unchanged.
+- Tests: C# `FoundgineVersionedRuntimeCatalogCoordinationTests` and Java `FoundgineVersionedRuntimeCatalogCoordinationTest` (7 each): a blocked coordinator call does not block other versions; a pending acquisition blocks disposal; a failed acquisition leaks no slot; a failed release does not throw and is reported; two replicas on one coordinator complete and converge retirement. Java run here against stand-ins for JUnit and the model classes (7 of 7; the lock test fails when a lock is put back around the coordinator call). The C# changes and tests have not been compiled or run (no .NET SDK here).
+
+### Container image pinning and Dependabot (OpenSSF Scorecard: Pinned-Dependencies)
+
+- Added `tools/ci/pin_docker_images.py`. It rewrites every `FROM image:tag` in the Dockerfiles and every compose `image:` to `image:tag@sha256:<digest>` (idempotent; skips `scratch` and build-stage references). Run it once with network access and `crane` or Docker buildx, commit the result, and use `--check` in CI to fail on any unpinned image. Until it has been run, the Scorecard Pinned-Dependencies alerts for the Dockerfiles stay open.
+- Dependabot: the `docker` and `docker-compose` ecosystems now ignore major-version bumps for the .NET, PostgreSQL, pgvector, Redis, Temurin, Maven and Keycloak images, and group their remaining updates into one weekly PR. Majors are upgraded by hand together with the framework, JDK or database version the code is tested against. This stops the `dotnet/sdk` 10.0 to 11.0 and `postgres` 17 to 19 PRs, which cannot pass CI (the 11.0 images cannot run the `net10.0` projects).
+- The Java samples' compose files (`foundgine-comparison`, `foundgine-supply-chain`, `foundgine-supply-chain-advanced`) move back from `postgres:19` to `postgres:17`, the version the Java CI and the parity validator use.
+
 ### Telemetry samples and dependency security
 
 - Security: the OpenTelemetry packages used by the samples are now 1.21.0. 1.12.0 pulled in `OpenTelemetry.Api` below 1.15.3, which is affected by GHSA-g94r-2vxg-569j (memory amplification when parsing oversized baggage, B3 and Jaeger propagation headers; moderate, patched in 1.15.3).

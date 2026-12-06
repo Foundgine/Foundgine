@@ -33,6 +33,9 @@ public sealed class FoundgineConfigurationContext
     internal List<ModelConnectionDefinition> ModelConnections { get; } = [];
     internal List<Foundgine.Core.Mapping.MappingModel> Mappings { get; } = [];
 
+    /// <summary>Set by <see cref="FoundgineModelBuilder.Strict"/>; makes <c>Build()</c> reject implicit configuration.</summary>
+    internal bool IsStrict { get; set; }
+
     // Extension slot for layers above Core (for example Runtime authorization). Core never interprets the contents.
     private readonly Dictionary<Type, IFoundgineConfigurationFeature> _features = new();
 
@@ -110,6 +113,19 @@ public sealed class FoundgineModelBuilder
     {
         ArgumentNullException.ThrowIfNull(mappings);
         _context.Mappings.Add(mappings);
+        return this;
+    }
+
+    /// <summary>
+    /// Opts this model into strict validation. <c>Build()</c> then also rejects what the lenient mode fills in silently:
+    /// a mapped model or storage type with no explicit <c>Semantic&lt;T&gt;</c> / <c>Persistence&lt;T&gt;</c> configuration,
+    /// a storage key that is not declared with <c>HasKey</c> (the <c>Id</c> naming convention is not enough), a semantic
+    /// model with no entity map, and a persistence configuration that nothing maps or connects to. Every violation is
+    /// reported together with the other build problems. Order of calls does not matter.
+    /// </summary>
+    public FoundgineModelBuilder Strict()
+    {
+        _context.IsStrict = true;
         return this;
     }
 

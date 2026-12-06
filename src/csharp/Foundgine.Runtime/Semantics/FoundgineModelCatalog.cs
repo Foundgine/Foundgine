@@ -71,14 +71,7 @@ public sealed class FoundgineModelCatalog : IFoundgineModelCatalog
         DefaultLabel = defaultLabel;
     }
 
-    private static string ValidateLabel(string label)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        label = label.Trim();
-        if (label.Length > 128 || label.Any(char.IsControl))
-            throw new ArgumentException("A model version label must be at most 128 characters and contain no control characters.", nameof(label));
-        return label;
-    }
+    private static string ValidateLabel(string label) => ModelVersionLabel.Normalize(label, nameof(label));
 
     public FoundgineModelRegistration Get(string label)
     {

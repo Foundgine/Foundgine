@@ -2,7 +2,9 @@ package com.foundgine.core.semantic;
 
 import java.math.BigDecimal;
 import java.time.temporal.TemporalAccessor;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,9 +20,18 @@ public sealed interface SemanticType
         }
     }
 
-    record EnumType(String name) implements SemanticType {
+    /**
+     * An enumeration and its member names. The members are part of the semantic contract (they are the
+     * values a filter or mutation may use), so they take part in the contract fingerprint. They are kept
+     * distinct and sorted by UTF-16 code unit order (the same canonical order the .NET SDK uses), so the
+     * declaration order of the members does not change the fingerprint.
+     */
+    record EnumType(String name, List<String> members) implements SemanticType {
         public EnumType {
             Objects.requireNonNull(name);
+            Objects.requireNonNull(members);
+            members.forEach(Objects::requireNonNull);
+            members = members.stream().distinct().sorted().toList();
         }
     }
 
@@ -40,7 +51,10 @@ public sealed interface SemanticType
         Objects.requireNonNull(type);
         if (type == byte[].class) return new Scalar(SemanticScalarKind.BYTES);
         if (type.isArray()) return new CollectionType(fromClass(type.getComponentType()));
-        if (type.isEnum()) return new EnumType(type.getSimpleName());
+        if (type.isEnum())
+            return new EnumType(
+                    type.getSimpleName(),
+                    Arrays.stream(type.getEnumConstants()).map(c -> ((Enum<?>) c).name()).toList());
         if (type == String.class || type == Character.class || type == char.class)
             return new Scalar(SemanticScalarKind.STRING);
         if (type == boolean.class || type == Boolean.class)

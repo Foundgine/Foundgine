@@ -132,6 +132,124 @@ public sealed class SemanticModelFingerprintTests
         Assert.Matches("^[0-9a-f]{64}$", fingerprint);
     }
 
+    // Same simple name, different members: the members are part of the contract.
+    public static class EnumBase { public enum Status { Open, Closed } }
+    public static class EnumAdded { public enum Status { Open, Closed, Archived } }
+    public static class EnumRenamed { public enum Status { Open, Shut } }
+    public static class EnumReordered { public enum Status { Closed, Open } }
+
+    [Fact]
+    public void Fingerprint_changes_when_an_enum_member_is_added_or_renamed()
+    {
+        var baseline = EnumModel<EnumBase.Status>().ContractFingerprint;
+
+        Assert.NotEqual(baseline, EnumModel<EnumAdded.Status>().ContractFingerprint);
+        Assert.NotEqual(baseline, EnumModel<EnumRenamed.Status>().ContractFingerprint);
+    }
+
+    [Fact]
+    public void Fingerprint_is_stable_when_enum_members_are_reordered()
+    {
+        Assert.Equal(EnumModel<EnumBase.Status>().ContractFingerprint, EnumModel<EnumReordered.Status>().ContractFingerprint);
+    }
+
+    [Fact]
+    public void Fingerprint_sees_enum_members_inside_arrays()
+    {
+        Assert.NotEqual(EnumArrayModel<EnumBase.Status>().ContractFingerprint, EnumArrayModel<EnumAdded.Status>().ContractFingerprint);
+    }
+
+    [Fact]
+    public void Enum_fingerprint_does_not_depend_on_clr_model_type_identity()
+    {
+        var typed = EnumModel<EnumBase.Status>();
+        var untyped = new SemanticModelBuilder()
+            .Entity(EntityId.Create("Product"), "Product", e => e
+                .Identity(FieldId.Create("Product", "Id"), "Id")
+                .Field(FieldId.Create("Product", "Name"), "Name", typeof(string))
+                .Field(FieldId.Create("Product", "Status"), "Status", typeof(EnumBase.Status)))
+            .Build();
+
+        Assert.Equal(typed.ContractFingerprint, untyped.ContractFingerprint);
+    }
+
+    [Fact]
+    public void Semantic_enum_type_keeps_distinct_ordinal_members_and_compares_by_value()
+    {
+        var type = new SemanticType.Enum("Status", ["b", "a", "b", "C"]);
+
+        Assert.Equal(["C", "a", "b"], type.Members);
+        Assert.Equal(type, new SemanticType.Enum("Status", ["C", "b", "a"]));
+        Assert.NotEqual(type, new SemanticType.Enum("Status", ["C", "a"]));
+        Assert.Equal(["Closed", "Open"], ((SemanticType.Enum)SemanticType.FromClrType(typeof(EnumBase.Status))).Members);
+    }
+
+    /// <summary>Numerically equal bounds print the same text whatever their scale, as the Java encoder does.</summary>
+    [Fact]
+    public void Fingerprint_ignores_decimal_scale_in_constraints()
+    {
+        Assert.Equal(RangeModel(1.50m, 100m).ContractFingerprint, RangeModel(1.5m, 1E+2m).ContractFingerprint);
+        Assert.NotEqual(RangeModel(1.5m, 100m).ContractFingerprint, RangeModel(1.5m, 10m).ContractFingerprint);
+    }
+
+    private static SemanticModel RangeModel(decimal min, decimal max) => new SemanticModelBuilder()
+        .Entity<TestProduct>(EntityId.Create("Product"), "Product", e => e
+            .Identity(x => x.Id)
+            .Field(x => x.Price)
+            .Constraint(x => x.Price, SemanticConstraint.Range(min, max)))
+        .Build();
+
+    private static SemanticModel EnumModel<TStatus>() where TStatus : struct, System.Enum => new SemanticModelBuilder()
+        .Entity<EnumProduct<TStatus>>(EntityId.Create("Product"), "Product", e => e
+            .Identity(x => x.Id)
+            .Field(x => x.Name)
+            .Field(x => x.Status))
+        .Build();
+
+    private static SemanticModel EnumArrayModel<TStatus>() where TStatus : struct, System.Enum => new SemanticModelBuilder()
+        .Entity<EnumHistory<TStatus>>(EntityId.Create("Product"), "Product", e => e
+            .Identity(x => x.Id)
+            .Field(x => x.History))
+        .Build();
+
+    private sealed class EnumProduct<TStatus> where TStatus : struct, System.Enum
+    {
+        public int Id { get; init; }
+        public string? Name { get; init; }
+        public TStatus Status { get; init; }
+    }
+
+    private sealed class EnumHistory<TStatus> where TStatus : struct, System.Enum
+    {
+        public int Id { get; init; }
+        public TStatus[] History { get; init; } = [];
+    }
+
+    /// <summary>Cross-SDK golden value. The Java test <c>crossSdkGoldenFingerprint</c> builds the same model and pins the same hash.
+    /// Java treats every non-primitive as nullable, so the nullable scalars here are <c>T?</c> (Java wrapper types);
+    /// <c>Quantity</c> is the one non-null field (Java <c>int</c>). Change this only with a deliberate contract version bump.</summary>
+    [Fact]
+    public void Cross_sdk_golden_fingerprint_is_pinned()
+    {
+        var price = FieldId.Create("Product", "Price");
+        var model = new SemanticModelBuilder().Entity(EntityId.Create("Product"), "Product", e => e
+            .Identity(FieldId.Create("Product", "Id"), "Id")
+            .Field(FieldId.Create("Product", "Name"), "Name", typeof(string))
+            .Field(price, "Price", typeof(decimal?), null, SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
+            .Field(FieldId.Create("Product", "Status"), "Status", typeof(Status?))
+            .Field(FieldId.Create("Product", "Active"), "Active", typeof(bool?))
+            .Field(FieldId.Create("Product", "CreatedAt"), "CreatedAt", typeof(DateTime?))
+            .Field(FieldId.Create("Product", "Quantity"), "Quantity", typeof(int))
+            .Field(FieldId.Create("Product", "Tags"), "Tags", typeof(string[]))
+            .Constraint(price, SemanticConstraint.Range(1.5m, 100m))
+            .FieldAlias(FieldId.Create("Product", "Name"), "DisplayName", 90)
+            .FieldAlias(FieldId.Create("Product", "Name"), "Title")).Build();
+
+        Assert.Equal("6016e2b8aa95a00cc9c875b2ee5addd5440bd8bf66a5cae36eb2b7165c93bf32", model.ContractFingerprint);
+    }
+
+    public enum Status { Open, Closed }
+
     private static SemanticModel BuildModel(bool reordered) => new SemanticModelBuilder()
         .Entity<TestProduct>(EntityId.Create("Product"), "Product", e =>
         {

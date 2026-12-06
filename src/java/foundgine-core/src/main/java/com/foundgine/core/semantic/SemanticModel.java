@@ -54,10 +54,7 @@ public final class SemanticModel {
 
     private static String validateVersionLabel(String label) {
         if (label == null) return null;
-        String value = label.trim();
-        if (value.isEmpty() || value.length() > 128 || value.chars().anyMatch(Character::isISOControl))
-            throw new IllegalArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.");
-        return value;
+        return ModelVersionLabel.normalize(label);
     }
 
     public boolean isFrozen() {

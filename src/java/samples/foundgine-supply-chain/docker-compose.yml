@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:19
+    image: postgres:17
     environment:
       POSTGRES_DB: foundgine_supply_chain
       POSTGRES_USER: benchmark

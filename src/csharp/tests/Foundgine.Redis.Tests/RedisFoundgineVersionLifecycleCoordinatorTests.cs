@@ -53,12 +53,43 @@ public sealed class RedisFoundgineVersionLifecycleCoordinatorTests
         Assert.Equal(FoundgineModelLifecycleState.Active, a.GetSnapshot("v2").State);
     }
 
+    [Fact]
+    public void Fails_closed_when_initialized_state_is_missing()
+    {
+        var coordinator = new RedisFoundgineVersionLifecycleCoordinator(new ErrBackend(), ["v1"]);
+        Assert.Throws<InvalidOperationException>(() => coordinator.GetSnapshot("v1"));
+        Assert.Throws<InvalidOperationException>(() => coordinator.BeginRetirement("v1"));
+        Assert.Throws<InvalidOperationException>(() => coordinator.AcquireLease("v1", "l", TimeSpan.FromSeconds(1)));
+    }
+
+    [Fact]
+    public void Accepts_legacy_mixed_case_state_replies()
+    {
+        var coordinator = new RedisFoundgineVersionLifecycleCoordinator(new FixedBackend(["Retired", "3", "0"]), ["v1"]);
+        Assert.Equal(FoundgineModelLifecycleState.Retired, coordinator.GetSnapshot("v1").State);
+    }
+
+    [Fact]
+    public void Passes_initialized_marker_as_fourth_key_in_the_same_slot()
+    {
+        var backend = new CaptureBackend();
+        _ = new RedisFoundgineVersionLifecycleCoordinator(backend, ["v1"]).GetSnapshot("v1");
+        Assert.Equal(4, backend.AllKeys[0].Count);
+        var tag = backend.AllKeys[0][0][backend.AllKeys[0][0].IndexOf('{')..(backend.AllKeys[0][0].IndexOf('}') + 1)];
+        Assert.All(backend.AllKeys[0], k => Assert.Contains(tag, k));
+    }
+
     private sealed class DownBackend : IRedisScriptBackend
     { public IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args) => throw new IOException("offline"); }
     private sealed class CaptureBackend : IRedisScriptBackend
     {
         public List<string> Keys { get; } = [];
+        public List<IReadOnlyList<string>> AllKeys { get; } = [];
         public IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args)
-        { Keys.Add(keys[0]); return ["Active", "1", "0"]; }
+        { Keys.Add(keys[0]); AllKeys.Add(keys); return ["ACTIVE", "1", "0"]; }
     }
+    private sealed class ErrBackend : IRedisScriptBackend
+    { public IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args) => ["ERR", "Lifecycle state is missing for an initialized version; failing closed."]; }
+    private sealed class FixedBackend(string[] reply) : IRedisScriptBackend
+    { public IReadOnlyList<string> Eval(string script, IReadOnlyList<string> keys, IReadOnlyList<string> args) => reply; }
 }

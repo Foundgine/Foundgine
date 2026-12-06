@@ -81,6 +81,22 @@ public sealed class OrderModelConnections : FoundgineModelConnectionConfiguratio
 - **Authorize** reads the expression tree (not the lambda body at run time) into `AuthorizationPredicate`. Supported: member access on the two parameters, constants, `==`, `!=`, `&&`, `||`, `!`. Anything else (method calls, captured variables) is reported by `Build()`. The first parameter is the caller context; the second is the connected entity. The id is derived from `modelName.connectionName` plus the authorization name unless one is passed.
 - Target members used by `Maps` become columns on the target entity, and the target type must be the storage type of an entity map.
 
+## Strict mode
+
+Lenient mode fills gaps in for you: an entity map alone defines both the semantic entity and the table, and a mapped member named `Id` is the key. `model.Strict()` turns those conveniences into errors, so every type is configured on purpose:
+
+```csharp
+public override void Configure(FoundgineModelBuilder model)
+{
+    model.Strict();
+    model.Semantic<Customer>(s => s.ToEntity("Customers"));
+    model.Persistence<CustomerRow>(p => p.ToTable("customers").HasKey(x => x.Id));
+    model.Configure<CustomerEntityMap>();
+}
+```
+
+`Build()` additionally reports, all at once and prefixed `Strict:`: a mapped type with no model or persistence configuration, a persistence configuration without `HasKey`, a model with no entity map, and a persistence configuration that no map or connection uses. Models that never call `Strict()` are unaffected. `IdentityMap<T>` needs the explicit `Semantic<T>` and `Persistence<T>` too.
+
 ## Behaviour worth knowing
 
 - **Identity** is derived exactly as the generator does: entity and field ids from semantic names, column ids from `schema.table` + column name. Fluent and attribute metadata for the same names therefore get the same ids.

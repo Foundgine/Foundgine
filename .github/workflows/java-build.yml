@@ -256,7 +256,7 @@ jobs:
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
             -pl foundgine-core,samples/foundgine-supply-chain-advanced \
             -am \
-            -Dtest='AdversarialAgentBoundaryParityTest,AdversarialSemanticSecurityParityTest,AdversarialInvariantParityTest' \
+            -Dtest='AdversarialAgentBoundaryParityTest,AdversarialSemanticSecurityParityTest,AdversarialInvariantParityTest,GraphSecurityBoundaryParityTest,OpenIntentMutationSecurityParityTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \
             verify
 
@@ -276,7 +276,7 @@ jobs:
         run: |
           set -euo pipefail
           # Guard against a silent zero-test pass: every expected class must have a report with executed tests.
-          python3 - AdversarialAgentBoundaryParityTest AdversarialSemanticSecurityParityTest AdversarialInvariantParityTest <<'PY'
+          python3 - AdversarialAgentBoundaryParityTest AdversarialSemanticSecurityParityTest AdversarialInvariantParityTest GraphSecurityBoundaryParityTest OpenIntentMutationSecurityParityTest <<'PY'
           import glob, sys
           import xml.etree.ElementTree as ET
 
@@ -356,7 +356,7 @@ jobs:
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
             -pl foundgine-core,samples/foundgine-supply-chain-advanced \
             -am \
-            -Dtest='MutationAuthorizationPenetrationParityTest,AuthorizationMcpPenetrationParityTest' \
+            -Dtest='MutationAuthorizationPenetrationParityTest,AuthorizationMcpPenetrationParityTest,AuthorizationPolicyParityTest,SensitiveFieldAuthorizationParityTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \
             verify
 
@@ -376,7 +376,7 @@ jobs:
         run: |
           set -euo pipefail
           # Guard against a silent zero-test pass: every expected class must have a report with executed tests.
-          python3 - MutationAuthorizationPenetrationParityTest AuthorizationMcpPenetrationParityTest <<'PY'
+          python3 - MutationAuthorizationPenetrationParityTest AuthorizationMcpPenetrationParityTest AuthorizationPolicyParityTest SensitiveFieldAuthorizationParityTest <<'PY'
           import glob, sys
           import xml.etree.ElementTree as ET
 
@@ -827,7 +827,7 @@ jobs:
             --errors \
             -Dgpg.skip=true \
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
-            -Dtest='!SemanticBoundaryPenetrationParityTest,!PlanIntegrityPenetrationParityTest,!SecurityProofRailsPenetrationParityTest,!CacheModelAndPredicatePenetrationParityTest,!ResourceExhaustionPenetrationParityTest,!GraphAndResourceDoSPenetrationParityTest,!JsonAndMcpBoundaryPenetrationParityTest,!CryptographicAndIdentityPenetrationParityTest,!WarrantTrustBoundaryPenetrationParityTest,!SecurityWarrantGuardRailsPenetrationParityTest,!IntentParserHardeningParityTest,!TransportAndSecretLeakageParityTest,!RedTeamHarnessPenetrationTest,!AdversarialAgentBoundaryParityTest,!AdversarialSemanticSecurityParityTest,!AdversarialInvariantParityTest,!MutationAuthorizationPenetrationParityTest,!AuthorizationMcpPenetrationParityTest,!IntentRedTeamPenetrationTest,!IntentInjectionCorpusTest,!QueryOptionsAuthorizationTest,!PostgresMutationRecoveryFailureInjectionTest,!PostgresMutationRecoveryOwnershipTest,!PostgresMutationExecutionLedgerTest' \
+            -Dtest='!SemanticBoundaryPenetrationParityTest,!PlanIntegrityPenetrationParityTest,!SecurityProofRailsPenetrationParityTest,!CacheModelAndPredicatePenetrationParityTest,!ResourceExhaustionPenetrationParityTest,!GraphAndResourceDoSPenetrationParityTest,!JsonAndMcpBoundaryPenetrationParityTest,!CryptographicAndIdentityPenetrationParityTest,!WarrantTrustBoundaryPenetrationParityTest,!SecurityWarrantGuardRailsPenetrationParityTest,!IntentParserHardeningParityTest,!TransportAndSecretLeakageParityTest,!RedTeamHarnessPenetrationTest,!AdversarialAgentBoundaryParityTest,!AdversarialSemanticSecurityParityTest,!AdversarialInvariantParityTest,!MutationAuthorizationPenetrationParityTest,!AuthorizationMcpPenetrationParityTest,!AuthorizationPolicyParityTest,!SensitiveFieldAuthorizationParityTest,!GraphSecurityBoundaryParityTest,!OpenIntentMutationSecurityParityTest,!IntentRedTeamPenetrationTest,!IntentInjectionCorpusTest,!QueryOptionsAuthorizationTest,!PostgresMutationRecoveryFailureInjectionTest,!PostgresMutationRecoveryOwnershipTest,!PostgresMutationExecutionLedgerTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \
             verify
 
