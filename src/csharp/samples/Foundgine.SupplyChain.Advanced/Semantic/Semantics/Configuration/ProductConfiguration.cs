@@ -19,5 +19,5 @@ internal static class ProductConfiguration
             p.ToTable("products");
             p.HasIndex(x => x.Category);
         })
-        .Configure<FoundgineIdentityEntityMap<Product>>();
+        .IdentityMap<Product>();
 }

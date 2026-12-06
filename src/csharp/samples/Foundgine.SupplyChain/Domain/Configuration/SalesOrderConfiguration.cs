@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -21,5 +20,5 @@ internal static class SalesOrderConfiguration
             p.Property(x => x.Status).HasColumnName("status");
             p.Property(x => x.TotalAmount).HasColumnName("total_amount");
         })
-        .Configure<IdentityEntityMap<SalesOrder>>();
+        .IdentityMap<SalesOrder>();
 }

@@ -3,7 +3,7 @@ using Foundgine.Runtime.Authorization;
 
 namespace Run4.McpFoundgine;
 
-// Model classes: each is also its own storage type (see FoundgineIdentityEntityMap below). Member names equal the
+// Model classes: each is also its own storage type (see IdentityMap below). Member names equal the
 // column names created by CoffeeBeanery.Database, so nothing needs a column mapping.
 public sealed class Customer
 {
@@ -85,10 +85,10 @@ public sealed class CoffeeBeaneryModel : FoundgineModel
         model.Persistence<Transaction>(p => p.ToTable("Transaction", "Lending"));
 
         // Model == storage type.
-        model.Configure<FoundgineIdentityEntityMap<Customer>>();
-        model.Configure<FoundgineIdentityEntityMap<CustomerBankingRelationship>>();
-        model.Configure<FoundgineIdentityEntityMap<Contract>>();
-        model.Configure<FoundgineIdentityEntityMap<Transaction>>();
+        model.IdentityMap<Customer>()
+             .IdentityMap<CustomerBankingRelationship>()
+             .IdentityMap<Contract>()
+             .IdentityMap<Transaction>();
     }
 }
 

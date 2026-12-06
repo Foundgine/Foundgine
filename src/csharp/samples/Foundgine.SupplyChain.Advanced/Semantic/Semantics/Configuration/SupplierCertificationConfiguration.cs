@@ -12,5 +12,5 @@ internal static class SupplierCertificationConfiguration
             p.ToTable("supplier_certifications");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<SupplierCertification>>();
+        .IdentityMap<SupplierCertification>();
 }

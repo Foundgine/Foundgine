@@ -73,6 +73,9 @@ internal sealed class EntityMapDefinition(Type modelType, Type entityType)
     public Type ModelType { get; } = modelType;
     public Type EntityType { get; } = entityType;
     public List<(MemberRef Model, MemberRef Entity)> Properties { get; } = [];
+
+    /// <summary>Model members deliberately left unmapped (<c>Ignore</c> or <c>Convention(ignore)</c>).</summary>
+    public HashSet<string> Ignored { get; } = new(StringComparer.Ordinal);
 }
 
 internal sealed class ConnectionDefinition(

@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18,5 +17,5 @@ internal static class SalesOrderLineConfiguration
             p.Property(x => x.Quantity).HasColumnName("quantity");
             p.Property(x => x.UnitPrice).HasColumnName("unit_price");
         })
-        .Configure<IdentityEntityMap<SalesOrderLine>>();
+        .IdentityMap<SalesOrderLine>();
 }

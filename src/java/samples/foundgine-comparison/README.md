@@ -33,7 +33,7 @@ A syntax-only pass is not a substitute for Maven compilation or integration test
 |---|---|---|
 | Semantic model | `FoundgineModelConfiguration<T>` | Entity names, fields and navigable relationships |
 | Persistence | `FoundginePersistenceConfiguration<T>` | Tables, keys and legacy column names |
-| Model mapping | `FoundgineEntityMap<TModel,TEntity>` | Mapping semantic model members to storage members |
+| Model mapping | `model.identityMaps(...)` (or `FoundgineEntityMap<TModel,TEntity>`) | Mapping semantic model members to storage members |
 | Connections | `FoundgineConnectionConfiguration` | Foreign keys and relationship direction |
 
 Example:
@@ -65,7 +65,7 @@ The Foundgine semantic model, table/column declarations, and foreign-key relatio
 
 ### Model-to-storage mapping
 
-The sample currently declares identity maps (`Customer -> Customer`, etc.) while the JPA entity classes are separately registered by generated metadata and name. These identity maps are explicit because this sample's semantic model and mapped model members have the same names and types. They are repetitive and should not be represented as a unique advantage. A future refinement should either support a validated identity-map convention or show a genuinely different legacy storage shape where explicit member mapping adds value. Do not remove these declarations until the provider's registration and mapping requirements are covered by tests.
+The sample maps each domain type onto itself with `model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class)` while the JPA entity classes are separately registered by generated metadata and name. The identity map is the validated convention: every value-like member maps to the member of the same name and the same type, and `build()` fails with a list of problems if one does not match. Use explicit `property(...).to(...)` lines only where model and storage differ (renames, different names); this sample has no such member, so it should not be represented as a unique advantage.
 
 ## What the comparison is intended to demonstrate
 

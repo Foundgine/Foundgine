@@ -14,5 +14,5 @@ internal static class ProductComponentConfiguration
             p.HasKey(x => x.ParentProductId);
             p.HasIndex(x => x.ComponentProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<ProductComponent>>();
+        .IdentityMap<ProductComponent>();
 }

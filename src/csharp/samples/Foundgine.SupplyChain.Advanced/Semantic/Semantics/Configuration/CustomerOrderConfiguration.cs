@@ -9,5 +9,5 @@ internal static class CustomerOrderConfiguration
     public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
         .Semantic<CustomerOrder>(s => s.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
         .Persistence<CustomerOrder>(p => p.ToTable("customer_orders"))
-        .Configure<FoundgineIdentityEntityMap<CustomerOrder>>();
+        .IdentityMap<CustomerOrder>();
 }

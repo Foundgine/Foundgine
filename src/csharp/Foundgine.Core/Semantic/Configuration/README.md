@@ -43,7 +43,7 @@ Most entity maps are a list of `map.Property(x => x.A).To(x => x.A)` lines where
 
 ```csharp
 // Model and storage are the same type: nothing to write per entity.
-model.Configure<FoundgineIdentityEntityMap<Customer>>();
+model.IdentityMap<Customer>();   // same as model.Configure<FoundgineIdentityEntityMap<Customer>>()
 
 // Different types: list the exceptions, let the convention map the rest.
 public sealed class CustomerEntityMap : FoundgineEntityMap<Customer, CustomerRow>
@@ -96,6 +96,30 @@ public override void Configure(FoundgineModelBuilder model)
 ```
 
 `Build()` additionally reports, all at once and prefixed `Strict:`: a mapped type with no model or persistence configuration, a persistence configuration without `HasKey`, a model with no entity map, and a persistence configuration that no map or connection uses. Models that never call `Strict()` are unaffected. `IdentityMap<T>` needs the explicit `Semantic<T>` and `Persistence<T>` too.
+
+### Optional strict rules
+
+`Strict()` has four core rules. Three stricter rules are opt-in because they are noisier, and are combined as flags: `model.Strict(FoundgineStrictRules.UnmappedMembers | FoundgineStrictRules.UnusedColumns)`, or `FoundgineStrictRules.All`. Calling `Strict()` more than once adds up the flags. Every violation is reported together with the core ones.
+
+| Rule | Reports |
+| --- | --- |
+| `UnmappedMembers` | A public value-typed or `string` member of a mapped model that is neither mapped nor listed in `map.Ignore(...)` (or in `Convention(ignore)`). |
+| `UnusedColumns` | A column declared in the persistence configuration (`Property`, `HasKey` or `HasIndex`) that the entity map does not map and no connection uses. |
+| `ImplicitColumns` | A storage member that an entity map or a connection uses but the persistence configuration never declares. The key counts as declared once `HasKey` names it. |
+
+```csharp
+model.Strict(FoundgineStrictRules.All);
+model.Configure<ItemMap>();   // map.Ignore(x => x.InternalNote) lists a deliberate gap
+```
+
+Details worth knowing:
+
+- `Ignore(...)` only matters to `UnmappedMembers`; lenient mode and the core strict rules ignore unmapped members.
+- `UnmappedMembers` covers the same member kinds as `Convention()`, so unmapped navigations and collections are never reported. It reads the model's public properties by reflection when the model is built, so avoid it where the model must build without reflection.
+- The two column rules also cover a storage type that only connections use (no entity map of its own): a connection-used member must be declared, and a declared column there must be used by a connection. Columns used only by a connection are never "unused".
+- A column declared only through `HasIndex` or `HasKey` is a declared column and so counts for `UnusedColumns` when nothing maps it.
+- A mapped type with no persistence configuration is reported by the core rules, not repeated by the optional ones.
+- Strict mode is C# only. Java has the same fluent configuration API (`FoundgineModelBuilder`, `identityMap`, `convention`) but no strict mode yet.
 
 ## Behaviour worth knowing
 
