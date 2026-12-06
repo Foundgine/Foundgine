@@ -56,23 +56,14 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(PersistenceConfigurations.SupplierRowStorage.class);
         model.configure(PersistenceConfigurations.PurchaseOrderRowStorage.class);
 
-        model.configure(EntityMaps.CompanyMap.class);
-        model.configure(EntityMaps.BusinessUnitMap.class);
-        model.configure(EntityMaps.WarehouseMap.class);
-        model.configure(EntityMaps.SupplierMap.class);
-        model.configure(EntityMaps.SupplierSiteMap.class);
-        model.configure(EntityMaps.SupplierCertificationMap.class);
-        model.configure(EntityMaps.ProductMap.class);
-        model.configure(EntityMaps.ProductComponentMap.class);
-        model.configure(EntityMaps.PurchaseOrderMap.class);
-        model.configure(EntityMaps.PurchaseOrderLineMap.class);
-        model.configure(EntityMaps.ShipmentMap.class);
-        model.configure(EntityMaps.InventoryLotMap.class);
-        model.configure(EntityMaps.CustomerOrderMap.class);
-        model.configure(EntityMaps.CustomerOrderLineMap.class);
-        model.configure(EntityMaps.InventoryMovementMap.class);
-        model.configure(EntityMaps.ProductionOutputMap.class);
-        model.configure(EntityMaps.ComplianceIncidentMap.class);
+        // The domain records double as storage types: every member maps to the member of the same name.
+        model.identityMaps(
+                Company.class, BusinessUnit.class, Warehouse.class, Supplier.class, SupplierSite.class,
+                SupplierCertification.class, Product.class, ProductComponent.class, PurchaseOrder.class,
+                PurchaseOrderLine.class, Shipment.class, InventoryLot.class, CustomerOrder.class,
+                CustomerOrderLine.class, InventoryMovement.class, ProductionOutput.class,
+                ComplianceIncident.class
+        );
 
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);

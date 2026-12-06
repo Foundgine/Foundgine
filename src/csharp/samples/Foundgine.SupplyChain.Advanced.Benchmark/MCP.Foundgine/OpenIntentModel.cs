@@ -9,7 +9,7 @@ namespace Foundgine.SupplyChain.Advanced.OpenIntent;
 /// <c>MetadataRegistry</c> that the EF Core provider, the SQL compiler and the semantic engine consume.
 /// Replaces the former attributes, source-generated metadata and ORM maps, and the alias overlay.
 /// Entity names default to the record names; each record is both semantic model and EF entity, so
-/// <see cref="FoundgineIdentityEntityMap{T}"/> maps it onto itself; the key is the mapped <c>Id</c>; foreign keys come
+/// <c>IdentityMap&lt;T&gt;()</c> maps it onto itself; the key is the mapped <c>Id</c>; foreign keys come
 /// from member names except <c>Product.Inventory</c>. Column names are those of the schema created by
 /// <c>Foundgine.SupplyChain.Advanced/Database</c>.
 /// </summary>
@@ -228,17 +228,17 @@ public sealed class OpenIntentModel : FoundgineModel
         });
 
         // ---- Model -> entity: each record maps onto itself ----
-        model.Configure<FoundgineIdentityEntityMap<Customer>>();
-        model.Configure<FoundgineIdentityEntityMap<Order>>();
-        model.Configure<FoundgineIdentityEntityMap<OrderItem>>();
-        model.Configure<FoundgineIdentityEntityMap<Product>>();
-        model.Configure<FoundgineIdentityEntityMap<Supplier>>();
-        model.Configure<FoundgineIdentityEntityMap<Category>>();
-        model.Configure<FoundgineIdentityEntityMap<Inventory>>();
-        model.Configure<FoundgineIdentityEntityMap<Warehouse>>();
-        model.Configure<FoundgineIdentityEntityMap<Shipment>>();
-        model.Configure<FoundgineIdentityEntityMap<Carrier>>();
-        model.Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
+        model.IdentityMap<Customer>()
+             .IdentityMap<Order>()
+             .IdentityMap<OrderItem>()
+             .IdentityMap<Product>()
+             .IdentityMap<Supplier>()
+             .IdentityMap<Category>()
+             .IdentityMap<Inventory>()
+             .IdentityMap<Warehouse>()
+             .IdentityMap<Shipment>()
+             .IdentityMap<Carrier>()
+             .IdentityMap<PurchaseOrder>();
 
         // ---- The one foreign key the member names cannot give ----
         model.Configure<ProductInventoryConnection>();

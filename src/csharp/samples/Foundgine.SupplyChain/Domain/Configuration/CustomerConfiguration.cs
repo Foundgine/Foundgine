@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -17,5 +16,5 @@ internal static class CustomerConfiguration
             p.Property(x => x.LastName).HasColumnName("last_name");
             p.Property(x => x.Email).HasColumnName("email");
         })
-        .Configure<IdentityEntityMap<Customer>>();
+        .IdentityMap<Customer>();
 }

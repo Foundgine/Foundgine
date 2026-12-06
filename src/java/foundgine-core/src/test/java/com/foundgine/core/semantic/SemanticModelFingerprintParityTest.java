@@ -130,7 +130,9 @@ class SemanticModelFingerprintParityTest {
                 rangeModel(new java.math.BigDecimal("1.5"), new java.math.BigDecimal("10")).contractFingerprint());
     }
 
-    /** Cross-SDK golden value: the C# test {@code Cross_sdk_golden_fingerprint_is_pinned} builds the same model and pins the same hash. */
+    /** Cross-SDK golden value: the C# test {@code Cross_sdk_golden_fingerprint_is_pinned} builds the same model and pins the same hash.
+     * Java treats every non-primitive as nullable, which is why the C# side uses {@code T?} for its nullable scalars; only
+     * {@code Quantity} (int) is non-null. The enum name {@code Status} is part of the fingerprint, so do not rename it. */
     @Test
     void crossSdkGoldenFingerprint() {
         var price = FieldId.create("Product", "Price");

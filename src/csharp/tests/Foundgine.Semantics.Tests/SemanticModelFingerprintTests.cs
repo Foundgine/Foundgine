@@ -227,7 +227,8 @@ public sealed class SemanticModelFingerprintTests
 
     /// <summary>Cross-SDK golden value. The Java test <c>crossSdkGoldenFingerprint</c> builds the same model and pins the same hash.
     /// Java treats every non-primitive as nullable, so the nullable scalars here are <c>T?</c> (Java wrapper types);
-    /// <c>Quantity</c> is the one non-null field (Java <c>int</c>). Change this only with a deliberate contract version bump.</summary>
+    /// <c>Quantity</c> is the one non-null field (Java <c>int</c>). The enum is named <c>Status</c> in both SDKs and its name is part of
+    /// the fingerprint, so do not rename it. Change this only with a deliberate contract version bump (see docs/SEMANTIC-MODEL-VERSIONING.md).</summary>
     [Fact]
     public void Cross_sdk_golden_fingerprint_is_pinned()
     {

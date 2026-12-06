@@ -29,7 +29,7 @@ python3 tools/loc.py                       # reproduce the line counts below
 |---|---|---|
 | `Semantic<T>` | Which models relate | `Order.Customer` with inverse `Customer.Orders`, `Order.Lines`, `OrderLine.Product` |
 | `Persistence<T>` | Legacy table and column names | `Order -> tbl_order`, `Total -> ord_total` |
-| `IdentityEntityMap<T>` | The class is its own storage type | one line per entity |
+| `IdentityMap<T>()` | The class is its own storage type | one line per entity |
 
 Everything else is convention:
 

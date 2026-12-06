@@ -25,5 +25,5 @@ internal static class PurchaseOrderConfiguration
             p.HasIndex(x => x.SupplierId);
             p.HasIndex(x => x.WarehouseId);
         })
-        .Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
+        .IdentityMap<PurchaseOrder>();
 }

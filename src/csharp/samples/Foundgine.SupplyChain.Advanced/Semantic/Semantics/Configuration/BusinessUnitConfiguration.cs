@@ -13,5 +13,5 @@ internal static class BusinessUnitConfiguration
             p.ToTable("business_units");
             p.HasIndex(x => x.CompanyId);
         })
-        .Configure<FoundgineIdentityEntityMap<BusinessUnit>>();
+        .IdentityMap<BusinessUnit>();
 }

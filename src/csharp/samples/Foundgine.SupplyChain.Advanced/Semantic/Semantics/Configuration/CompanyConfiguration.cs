@@ -9,5 +9,5 @@ internal static class CompanyConfiguration
     public static FoundgineModelBuilder ConfigureCompany(this FoundgineModelBuilder model) => model
         .Semantic<Company>(s => s.HasDimension(x => x.TenantId).As("tenant"))
         .Persistence<Company>(p => p.ToTable("companies"))
-        .Configure<FoundgineIdentityEntityMap<Company>>();
+        .IdentityMap<Company>();
 }

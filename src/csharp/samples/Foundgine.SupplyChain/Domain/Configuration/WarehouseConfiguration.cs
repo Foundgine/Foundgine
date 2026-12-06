@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -15,5 +14,5 @@ internal static class WarehouseConfiguration
             p.Property(x => x.Name).HasColumnName("warehouse_name");
             p.Property(x => x.Location).HasColumnName("location");
         })
-        .Configure<IdentityEntityMap<Warehouse>>();
+        .IdentityMap<Warehouse>();
 }

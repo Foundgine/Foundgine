@@ -6,9 +6,9 @@ This sample is deliberately layered: start with conventions and add explicit con
 
 | Level | Use it when | API / sample |
 | --- | --- | --- |
-| 1. Convention-only entity | The CLR type is already the semantic and storage shape | `FoundgineIdentityEntityMap<T>`; see the identity registrations in `Semantics/SupplyChainModel.cs` |
+| 1. Convention-only entity | The CLR type is already the semantic and storage shape | `model.IdentityMap<T>()`; see the `.IdentityMap<T>()` line that ends each `Configuration/<Entity>Configuration.cs` |
 | 2. Inline semantic and persistence | A small model needs a few aliases, dimensions, tables or indexes | `model.Semantic<T>(...)` and `model.Persistence<T>(...)` |
-| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).Configure<FoundgineIdentityEntityMap<X>>();` |
+| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).IdentityMap<X>();` |
 | 3. Reusable configuration classes | Configuration is substantial, shared or should be tested independently | `FoundgineModelConfiguration<T>`, `FoundginePersistenceConfiguration<T>`, `FoundgineEntityMap<TModel,TEntity>` |
 | 4. Separate model and storage types | The API/domain vocabulary differs from physical persistence | Explicit `Property(...).To(...)`, followed by strict `Convention(ignore...)` |
 | 5. Explicit relationship topology | Names cannot safely infer the foreign key, especially multiple relationships between the same types | `FoundgineConnectionConfiguration` |
@@ -64,7 +64,7 @@ The persistence configuration is provider-independent metadata. A database migra
 
 ## Model-to-storage mapping
 
-When model and storage members have the same names and types, register `FoundgineIdentityEntityMap<T>`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
+When model and storage members have the same names and types, call `model.IdentityMap<T>()`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
 
 ```csharp
 public sealed class SupplierMap : FoundgineEntityMap<Supplier, SupplierRow>
@@ -78,6 +78,10 @@ public sealed class SupplierMap : FoundgineEntityMap<Supplier, SupplierRow>
 ```
 
 `Convention(ignore...)` maps remaining value-typed and string members with the same name and CLR type. It fails with a list of mismatches rather than silently dropping fields. Explicit mappings must come first. The convention path inspects public properties when the model is built; use explicit mappings when trimming/AOT constraints require avoiding that reflection path.
+
+## Strict mode
+
+`model.Strict()` turns the lenient conveniences into errors (a mapped type with no model or persistence configuration, a missing `HasKey`, a model with no map, a persistence configuration nothing uses). `model.Strict(FoundgineStrictRules.All)` adds three stricter checks: unmapped model members (list deliberate gaps with `map.Ignore(...)`), declared columns nothing uses, and storage members used but never declared. This sample stays in lenient mode because its entities rely on the `Id` key convention; see `Foundgine.Core/Semantic/Configuration/README.md` for the rules.
 
 ## Relationships and connections
 

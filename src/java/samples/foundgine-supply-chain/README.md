@@ -15,11 +15,10 @@ fluent pattern as the e2e CRM reference. Everything is configured through the fl
 | Path | Role |
 | --- | --- |
 | `domain/Domain.java` | Annotation-free records: `Supplier`, `Warehouse`, `Product`. |
-| `model/SupplyChainFoundgineModel.java` | The application registration point (`FoundgineModel`) for semantics, persistence and entity maps. |
+| `model/SupplyChainFoundgineModel.java` | The application registration point (`FoundgineModel`) for semantics, persistence and the identity maps (`model.identityMaps(...)`: every member maps to the member of the same name). |
 | `model/SimplePhysicalSchemaModel.java` | Physical-schema projection used by migration generation; registers only the three persisted tables. |
 | `model/SemanticConfigurations.java` | `FoundgineModelConfiguration<T>`: names, aliases (`Vendor`, `Seller`), dimensions. |
 | `model/PersistenceConfigurations.java` | `FoundginePersistenceConfiguration<T>`: authoritative tables, columns, keys and indexes. |
-| `model/EntityMaps.java` | `FoundgineEntityMap<T, T>`: semantic member → storage member, via method references. |
 | `jpa/*Entity.java` | JPA persistence classes (`@FoundgineOrmEntity` generates the ORM maps and direct-access models). |
 | `jpa/SupplyChainOrm.java` | `FoundgineOrm` configuration: fluent metadata + generated maps/models + mandatory authorization. |
 | `jpa/SupplyChainPolicy.java` | Tenant predicate, `riskScore` field rule, customer entity limits; writes and relationships denied. |

@@ -26,5 +26,5 @@ internal static class SupplierConfiguration
             p.Property(x => x.Name).HasMaxLength(200).IsRequired();
             p.HasIndex(x => x.Country);
         })
-        .Configure<FoundgineIdentityEntityMap<Supplier>>();
+        .IdentityMap<Supplier>();
 }

@@ -8,5 +8,5 @@ internal static class ShipmentConfiguration
 {
     public static FoundgineModelBuilder ConfigureShipment(this FoundgineModelBuilder model) => model
         .Persistence<Shipment>(p => p.ToTable("shipments"))
-        .Configure<FoundgineIdentityEntityMap<Shipment>>();
+        .IdentityMap<Shipment>();
 }

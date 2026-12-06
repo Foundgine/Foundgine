@@ -35,6 +35,7 @@ public sealed class FoundgineConfigurationContext
 
     /// <summary>Set by <see cref="FoundgineModelBuilder.Strict"/>; makes <c>Build()</c> reject implicit configuration.</summary>
     internal bool IsStrict { get; set; }
+    internal FoundgineStrictRules StrictRules { get; set; }
 
     // Extension slot for layers above Core (for example Runtime authorization). Core never interprets the contents.
     private readonly Dictionary<Type, IFoundgineConfigurationFeature> _features = new();
@@ -95,6 +96,24 @@ public sealed class FoundgineConfigurationContext
     }
 }
 
+/// <summary>Optional rules that <see cref="FoundgineModelBuilder.Strict"/> can add to its four core rules.</summary>
+[Flags]
+public enum FoundgineStrictRules
+{
+    None = 0,
+
+    /// <summary>Every public value-typed or string member of a mapped model must be mapped or listed in <c>Ignore(...)</c>.</summary>
+    UnmappedMembers = 1,
+
+    /// <summary>A column declared in the persistence configuration must be mapped by the entity map or used by a connection.</summary>
+    UnusedColumns = 2,
+
+    /// <summary>A storage member the map or a connection uses must be declared in the persistence configuration (<c>Property</c>, <c>HasKey</c> or <c>HasIndex</c>).</summary>
+    ImplicitColumns = 4,
+
+    All = UnmappedMembers | UnusedColumns | ImplicitColumns
+}
+
 /// <summary>Registers configurations on a <see cref="FoundgineModel"/>.</summary>
 public sealed class FoundgineModelBuilder
 {
@@ -122,10 +141,12 @@ public sealed class FoundgineModelBuilder
     /// a storage key that is not declared with <c>HasKey</c> (the <c>Id</c> naming convention is not enough), a semantic
     /// model with no entity map, and a persistence configuration that nothing maps or connects to. Every violation is
     /// reported together with the other build problems. Order of calls does not matter.
+    /// <para><paramref name="also"/> adds the stricter, noisier rules of <see cref="FoundgineStrictRules"/>.</para>
     /// </summary>
-    public FoundgineModelBuilder Strict()
+    public FoundgineModelBuilder Strict(FoundgineStrictRules also = FoundgineStrictRules.None)
     {
         _context.IsStrict = true;
+        _context.StrictRules |= also;
         return this;
     }
 
