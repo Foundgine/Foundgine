@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18,5 +17,5 @@ internal static class InventoryPositionConfiguration
             p.Property(x => x.QuantityOnHand).HasColumnName("quantity_on_hand");
             p.Property(x => x.ReorderLevel).HasColumnName("reorder_level");
         })
-        .Configure<IdentityEntityMap<InventoryPosition>>();
+        .IdentityMap<InventoryPosition>();
 }

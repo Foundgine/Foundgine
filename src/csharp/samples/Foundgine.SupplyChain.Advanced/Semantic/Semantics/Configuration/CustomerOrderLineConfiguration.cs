@@ -8,5 +8,5 @@ internal static class CustomerOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrderLine(this FoundgineModelBuilder model) => model
         .Persistence<CustomerOrderLine>(p => p.ToTable("customer_order_lines"))
-        .Configure<FoundgineIdentityEntityMap<CustomerOrderLine>>();
+        .IdentityMap<CustomerOrderLine>();
 }

@@ -245,7 +245,7 @@ The published benchmark evidence is linked from the [Foundgine performance page]
 
 ## Fluent model and random seed (December 2026)
 
-- `Foundgine.CoffeeBeanery.BenchmarkApi/CoffeeBeaneryModel.cs` (and the Run4 `MCP.Foundgine` copy) replaces the hand-built `MetadataRegistry`. Three relationship declarations, four `ToTable` calls and four `FoundgineIdentityEntityMap<T>` registrations; keys and foreign keys come from conventions. The semantic model is `metadata.Discover()`. The 2 December 2026 report set was measured with this model.
+- `Foundgine.CoffeeBeanery.BenchmarkApi/CoffeeBeaneryModel.cs` (and the Run4 `MCP.Foundgine` copy) replaces the hand-built `MetadataRegistry`. Three relationship declarations, four `ToTable` calls and four `IdentityMap<T>()` registrations; keys and foreign keys come from conventions. The semantic model is `metadata.Discover()`. The 2 December 2026 report set was measured with this model.
 - `CoffeeBeanery.Database` now seeds random, heavy-tailed fan-out by default (`COFFEEBEANERY_SEED`, default 20261202): relationships per customer, contracts per relationship and transactions per contract are random up to the `*_PER_*` bounds, with at least 1000 rows per entity. Customer 1 (the load-test target) always gets the full bound. `COFFEEBEANERY_SEED=0` restores the old uniform fixture.
 
 

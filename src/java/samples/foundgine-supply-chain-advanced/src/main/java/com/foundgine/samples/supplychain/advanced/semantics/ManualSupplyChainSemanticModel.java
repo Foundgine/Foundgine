@@ -9,22 +9,50 @@ import java.math.BigDecimal;
 public final class ManualSupplyChainSemanticModel {
     public static final EntityId PRODUCT = EntityId.create("Product");
     public static final EntityId PRODUCT_COMPONENT = EntityId.create("ProductComponent");
+    /** The Product contract the running application serves. Same as {@code build(1)}. */
     public static final SemanticModel MODEL = build();
 
+    /** Product contract version 1. */
     public static SemanticModel build() {
+        return build(1);
+    }
+
+    /**
+     * Product contract of the given version (1 or 2). The structure is the same in both; the versions differ only
+     * in the arguments of the Product overlay: v2 adds the {@code Goods} alias, widens the SKU pattern to 3-64
+     * characters and caps {@code SafetyStock} at 100,000.
+     */
+    public static SemanticModel build(int version) {
+        final String[] aliases;
+        final String skuPattern;
+        final BigDecimal maxSafetyStock;
+        switch (version) {
+            case 1 -> {
+                aliases = new String[] {"Item", "Item2"};
+                skuPattern = "^[A-Z0-9-]{3,32}$";
+                maxSafetyStock = null;
+            }
+            case 2 -> {
+                aliases = new String[] {"Item", "Item2", "Goods"};
+                skuPattern = "^[A-Z0-9-]{3,64}$";
+                maxSafetyStock = new BigDecimal("100000");
+            }
+            default -> throw new IllegalArgumentException(
+                    "Supported Product contract versions are 1 and 2, got " + version + ".");
+        }
         var builder = new SemanticModelBuilder();
         builder.entity(
                 PRODUCT,
                 "Product",
                 e -> {
-                    e.aliases("Item", "Item2");
+                    e.aliases(aliases);
                     e.identity(FieldId.create("Product", "Id"), "Id");
                     field(e, "Product", "id", int.class, SemanticFieldCapabilities.DEFAULT);
                     field(e, "Product", "sku", String.class, SemanticFieldCapabilities.DEFAULT);
                     e.fieldAlias(FieldId.create("Product", "Sku"), "PartNumber");
                     e.constraint(
                             FieldId.create("Product", "Sku"),
-                            SemanticConstraint.pattern("^[A-Z0-9-]{3,32}$"));
+                            SemanticConstraint.pattern(skuPattern));
                     field(e, "Product", "name", String.class, SemanticFieldCapabilities.DEFAULT);
                     field(
                             e,
@@ -42,7 +70,7 @@ public final class ManualSupplyChainSemanticModel {
                                             | SemanticFieldCapabilities.WRITABLE));
                     e.constraint(
                             FieldId.create("Product", "SafetyStock"),
-                            SemanticConstraint.range(BigDecimal.ZERO, null));
+                            SemanticConstraint.range(BigDecimal.ZERO, maxSafetyStock));
                     e.relationship("components", PRODUCT_COMPONENT, RelationshipCardinality.MANY);
                 });
         builder.entity(

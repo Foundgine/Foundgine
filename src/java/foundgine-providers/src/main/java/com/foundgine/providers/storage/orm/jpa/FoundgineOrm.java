@@ -251,6 +251,8 @@ public final class FoundgineOrm<C> {
             for (var r : source.relationships()) {
                 if (ids.contains(r.source()) && ids.contains(r.target())) { scoped.register(r); relationships.add(r); }
             }
+            // Overlays declared in the fluent model travel with the scope, limited to the mapped entities.
+            scoped.registerScopedSemanticOverlays(source);
 
             var attributeNames = new HashMap<String, String>();
             for (var e : mapped) {

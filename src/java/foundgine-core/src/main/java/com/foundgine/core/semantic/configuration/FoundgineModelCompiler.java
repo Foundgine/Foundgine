@@ -46,6 +46,7 @@ final class FoundgineModelCompiler {
     private final List<ConnectionMetadata> modelConnections = new ArrayList<>();
     private final List<AuthorizationMetadata> authorizations = new ArrayList<>();
     private final List<ConversionMetadata> conversions = new ArrayList<>();
+    private com.foundgine.core.semantic.SemanticModel semanticOverlay;
 
     private FoundgineModelCompiler(FoundgineConfigurationContext context) {
         this.context = context;
@@ -68,6 +69,7 @@ final class FoundgineModelCompiler {
         compiler.conversions.forEach(registry::register);
         compiler.modelConnections.forEach(registry::register);
         compiler.authorizations.forEach(registry::register);
+        if (compiler.semanticOverlay != null) registry.registerSemanticOverlay(compiler.semanticOverlay);
     }
 
     private void run() {
@@ -119,6 +121,27 @@ final class FoundgineModelCompiler {
             if (connectionMatchesMaps(connection)) checked.add(connection);
         compileRelationships(checked);
         compileModelConnections();
+        compileSemanticOverlay();
+    }
+
+    /** Builds the inline semantic overlay once entity names and field naming are known; its errors are reported with the rest. */
+    private void compileSemanticOverlay() {
+        if (context.semanticOverlays.isEmpty()) return;
+        var overlay = new com.foundgine.core.semantic.SemanticModelBuilder();
+        int before = errors.size();
+        for (var declare : context.semanticOverlays) {
+            try {
+                declare.accept(overlay, context);
+            } catch (RuntimeException ex) {
+                errors.add(ex.getMessage());
+            }
+        }
+        if (errors.size() != before) return;
+        try {
+            semanticOverlay = overlay.build();
+        } catch (RuntimeException ex) {
+            errors.add("Semantic overlay: " + ex.getMessage());
+        }
     }
 
     /**

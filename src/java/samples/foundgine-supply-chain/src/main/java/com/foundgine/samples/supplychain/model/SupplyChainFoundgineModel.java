@@ -17,9 +17,8 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(PersistenceConfigurations.WarehouseStorage.class);
         model.configure(PersistenceConfigurations.ProductStorage.class);
 
-        model.configure(EntityMaps.SupplierMap.class);
-        model.configure(EntityMaps.WarehouseMap.class);
-        model.configure(EntityMaps.ProductMap.class);
+        // The domain types double as storage types: every member maps to the member of the same name.
+        model.identityMaps(Supplier.class, Warehouse.class, Product.class);
 
         // Authoritative declarative role contract. SupplyChainPolicy compiles this model and applies only
         // caller-derived warehouse allow-list and read-only restrictions at runtime.

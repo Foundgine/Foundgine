@@ -145,6 +145,8 @@ public final class SupplyChainSemantics {
         for (var r : all.relationships()) {
             if (ids.contains(r.source()) && ids.contains(r.target())) out.register(r);
         }
+        // Overlays declared in the fluent model travel with the scope, limited to the mapped entities.
+        out.registerScopedSemanticOverlays(all);
         return out;
     }
 

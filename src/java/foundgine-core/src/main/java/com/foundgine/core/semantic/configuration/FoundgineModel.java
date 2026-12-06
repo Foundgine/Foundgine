@@ -74,6 +74,7 @@ public abstract class FoundgineModel {
         for (ConversionMetadata conversion : built.conversions()) registry.register(conversion);
         for (ConnectionMetadata connection : built.connections()) registry.register(connection);
         for (AuthorizationMetadata authorization : built.authorizations()) registry.register(authorization);
+        for (var overlay : built.semanticOverlays()) registry.registerSemanticOverlay(overlay);
     }
 
     /** Collects the declared configuration without building it; used by layers above Core such as Runtime authorization. */

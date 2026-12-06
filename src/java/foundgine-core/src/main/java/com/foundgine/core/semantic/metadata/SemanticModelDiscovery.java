@@ -104,7 +104,14 @@ public final class SemanticModelDiscovery {
         return new SemanticModel(entities, List.of(), false);
     }
 
+    /**
+     * Builds the semantic model from structural metadata. Overlays carried by the catalog (declared through the
+     * fluent model's {@code semanticOverlay} / {@code identityMap}) are applied first, so they are part of the
+     * contract without a second step.
+     */
     public static SemanticModelBuilder fromMetadata(IMetadataCatalog metadata) {
-        return new SemanticModelBuilder().importModel(discover(metadata));
+        var builder = new SemanticModelBuilder().importModel(discover(metadata));
+        for (var overlay : metadata.semanticOverlays()) builder.overlay(overlay);
+        return builder;
     }
 }

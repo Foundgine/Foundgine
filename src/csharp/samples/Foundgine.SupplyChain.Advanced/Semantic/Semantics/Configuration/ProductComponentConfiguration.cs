@@ -1,3 +1,5 @@
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 
@@ -14,5 +16,17 @@ internal static class ProductComponentConfiguration
             p.HasKey(x => x.ParentProductId);
             p.HasIndex(x => x.ComponentProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<ProductComponent>>();
+        .IdentityMap<ProductComponent>(e => e
+            .Identity(x => x.ParentProductId)
+            .Field(x => x.ComponentProductId)
+            .Field(x => x.QuantityPerParent,
+                capabilities: SemanticFieldCapabilities.Default |
+                              SemanticFieldCapabilities.Writable)
+            .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
+            .Relationship(
+                "componentProduct",
+                x => x.ComponentProductId,
+                (Product x) => x.Id,
+                EntityId.Create("Product"),
+                RelationshipCardinality.One));
 }

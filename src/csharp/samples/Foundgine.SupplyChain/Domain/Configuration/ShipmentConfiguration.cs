@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -24,5 +23,5 @@ internal static class ShipmentConfiguration
             p.Property(x => x.TrackingNumber).HasColumnName("tracking_number");
             p.Property(x => x.Status).HasColumnName("shipping_status");
         })
-        .Configure<IdentityEntityMap<Shipment>>();
+        .IdentityMap<Shipment>();
 }

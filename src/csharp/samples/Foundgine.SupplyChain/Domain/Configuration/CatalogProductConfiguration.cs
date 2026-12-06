@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -24,5 +23,5 @@ internal static class CatalogProductConfiguration
             p.Property(x => x.SupplierId).HasColumnName("supplier_id");
             p.Property(x => x.CategoryId).HasColumnName("category_id");
         })
-        .Configure<IdentityEntityMap<CatalogProduct>>();
+        .IdentityMap<CatalogProduct>();
 }

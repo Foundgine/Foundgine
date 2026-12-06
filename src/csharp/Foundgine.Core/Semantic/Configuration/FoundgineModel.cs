@@ -1,3 +1,4 @@
+using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Metadata;
 
 namespace Foundgine.Core.Semantic.Configuration;
@@ -33,8 +34,13 @@ public sealed class FoundgineConfigurationContext
     internal List<ModelConnectionDefinition> ModelConnections { get; } = [];
     internal List<Foundgine.Core.Mapping.MappingModel> Mappings { get; } = [];
 
+    /// <summary>Hand-authored semantic declarations; applied in order to one <see cref="SemanticModelBuilder"/> by <c>Build()</c>.
+    /// Deferred so the semantic entity name can honour a <c>ToEntity(...)</c> declared anywhere in the model.</summary>
+    internal List<Action<SemanticModelBuilder, FoundgineConfigurationContext>> SemanticOverlays { get; } = [];
+
     /// <summary>Set by <see cref="FoundgineModelBuilder.Strict"/>; makes <c>Build()</c> reject implicit configuration.</summary>
     internal bool IsStrict { get; set; }
+    internal FoundgineStrictRules StrictRules { get; set; }
 
     // Extension slot for layers above Core (for example Runtime authorization). Core never interprets the contents.
     private readonly Dictionary<Type, IFoundgineConfigurationFeature> _features = new();
@@ -95,6 +101,24 @@ public sealed class FoundgineConfigurationContext
     }
 }
 
+/// <summary>Optional rules that <see cref="FoundgineModelBuilder.Strict"/> can add to its four core rules.</summary>
+[Flags]
+public enum FoundgineStrictRules
+{
+    None = 0,
+
+    /// <summary>Every public value-typed or string member of a mapped model must be mapped or listed in <c>Ignore(...)</c>.</summary>
+    UnmappedMembers = 1,
+
+    /// <summary>A column declared in the persistence configuration must be mapped by the entity map or used by a connection.</summary>
+    UnusedColumns = 2,
+
+    /// <summary>A storage member the map or a connection uses must be declared in the persistence configuration (<c>Property</c>, <c>HasKey</c> or <c>HasIndex</c>).</summary>
+    ImplicitColumns = 4,
+
+    All = UnmappedMembers | UnusedColumns | ImplicitColumns
+}
+
 /// <summary>Registers configurations on a <see cref="FoundgineModel"/>.</summary>
 public sealed class FoundgineModelBuilder
 {
@@ -122,10 +146,12 @@ public sealed class FoundgineModelBuilder
     /// a storage key that is not declared with <c>HasKey</c> (the <c>Id</c> naming convention is not enough), a semantic
     /// model with no entity map, and a persistence configuration that nothing maps or connects to. Every violation is
     /// reported together with the other build problems. Order of calls does not matter.
+    /// <para><paramref name="also"/> adds the stricter, noisier rules of <see cref="FoundgineStrictRules"/>.</para>
     /// </summary>
-    public FoundgineModelBuilder Strict()
+    public FoundgineModelBuilder Strict(FoundgineStrictRules also = FoundgineStrictRules.None)
     {
         _context.IsStrict = true;
+        _context.StrictRules |= also;
         return this;
     }
 
@@ -175,8 +201,57 @@ public sealed class FoundgineModelBuilder
         Configure(new FoundgineIdentityEntityMap<T>());
 
     /// <summary>
-    /// Applies <see cref="IdentityMap{T}"/> to each listed type, replacing one registration line per entity.
-    /// Builds the generic map at run time, so it is not trim- or AOT-safe; prefer <see cref="IdentityMap{T}"/>
+    /// <see cref="IdentityMap{T}()"/> plus a hand-authored semantic overlay for the same type, in one registration. The body
+    /// is the typed <see cref="SemanticEntityBuilder{TModel}"/> (aliases, field aliases, constraints, capabilities and
+    /// strongly typed relationships). Same as <c>IdentityMap&lt;T&gt;().SemanticOverlay&lt;T&gt;(semantic)</c>.
+    /// </summary>
+    public FoundgineModelBuilder IdentityMap<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+        Action<SemanticEntityBuilder<T>> semantic, string? entityName = null) =>
+        IdentityMap<T>().SemanticOverlay(semantic, entityName);
+
+    /// <summary>
+    /// Declares the hand-authored semantic overlay of one entity inline. The structure (entities, fields, identities and
+    /// direct relationships) still comes from the model and persistence configuration; the overlay adds application meaning
+    /// on top and is applied by <c>FromMetadata()</c>, matching entities by semantic name. Property selectors in the body
+    /// target <typeparamref name="TModel"/>. A relationship must target an entity declared by another
+    /// <c>SemanticOverlay</c> in the same model (use <c>EntityId.Create("Name")</c> for the target).
+    /// </summary>
+    /// <param name="configure">Typed semantic body for the entity.</param>
+    /// <param name="entityName">Semantic entity name. Defaults to the name given to the model with <c>ToEntity(...)</c>, else the type name.</param>
+    public FoundgineModelBuilder SemanticOverlay<TModel>(Action<SemanticEntityBuilder<TModel>> configure, string? entityName = null)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        if (entityName is not null) ArgumentException.ThrowIfNullOrWhiteSpace(entityName);
+
+        _context.SemanticOverlays.Add((overlay, context) =>
+        {
+            var name = entityName
+                       ?? (context.Models.TryGetValue(typeof(TModel), out var model) ? model.EntityName : null)
+                       ?? typeof(TModel).Name;
+            try { overlay.Entity<TModel>(EntityId.Create(name), name, configure); }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("already registered", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Semantic overlay for entity '{name}' is declared more than once.", ex);
+            }
+        });
+        return this;
+    }
+
+    /// <summary>
+    /// Declares several hand-authored semantic entities in one body, for overlays that are easier to read together (or that
+    /// need ids and traversals directly). Equivalent to repeating <see cref="SemanticOverlay{TModel}"/>.
+    /// </summary>
+    public FoundgineModelBuilder SemanticOverlay(Action<SemanticModelBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        _context.SemanticOverlays.Add((overlay, _) => configure(overlay));
+        return this;
+    }
+
+    /// <summary>
+    /// Applies <see cref="IdentityMap{T}()"/> to each listed type, replacing one registration line per entity.
+    /// Builds the generic map at run time, so it is not trim- or AOT-safe; prefer <see cref="IdentityMap{T}()"/>
     /// in those hosts.
     /// </summary>
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode(
@@ -227,6 +302,7 @@ public abstract class FoundgineModel
         context.ValidateFeatures();
         FoundgineModelCompiler.Compile(context, registry);
         Foundgine.Core.Mapping.MappingIntegration.Apply(context.Mappings, registry);
+        RegisterSemanticOverlay(context, registry);
         return registry;
     }
 
@@ -273,6 +349,16 @@ public abstract class FoundgineModel
         foreach (var conversion in built.Conversions) registry.Register(conversion);
         foreach (var connection in built.Connections) registry.Register(connection);
         foreach (var authorization in built.Authorizations) registry.Register(authorization);
+        foreach (var overlay in built.SemanticOverlays) registry.RegisterSemanticOverlay(overlay);
+    }
+
+    private static void RegisterSemanticOverlay(FoundgineConfigurationContext context, MetadataRegistry registry)
+    {
+        if (context.SemanticOverlays.Count == 0) return;
+
+        var overlay = new SemanticModelBuilder();
+        foreach (var declare in context.SemanticOverlays) declare(overlay, context);
+        registry.RegisterSemanticOverlay(overlay.Build());
     }
 
     internal FoundgineConfigurationContext Collect()

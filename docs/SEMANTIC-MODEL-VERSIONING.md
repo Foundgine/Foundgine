@@ -49,6 +49,33 @@ Upgrade note: earlier versions only limited the length and rejected control char
 
 Labels are case-insensitive for duplicate detection and lookup. A catalog with multiple models must have exactly one explicit default; a single-model catalog defaults to its only entry. Unknown labels fail closed. Catalog entries are immutable frozen model registrations and expose both the label and the computed `SemanticVersionSet`.
 
+## Worked example: two Product versions in the Supply Chain Advanced sample
+
+Both advanced samples build two Product contract versions from one shared structure; the versions differ only in the arguments of the Product overlay. Version 2 adds the `Goods` alias, widens the SKU pattern from 3-32 to 3-64 characters and caps `SafetyStock` at 100,000. Version 1 is the contract the sample served before versions existed, and its fingerprint is unchanged.
+
+| | C# | Java |
+|---|---|---|
+| Overlay by version | `ConfigureProductV1()` / `ConfigureProductV2()` in `ProductConfiguration.cs`; `new SupplyChainModel(version)` | `configureProductV1()` / `configureProductV2()` in `ProductConfiguration.java`; `new SupplyChainFoundgineModel(version)` |
+| Application model | `SupplyChainSemanticModel.Build(version)` | `SupplyChainSemanticModel.build(version)` |
+| Intent service | `new SupplyChainIntentService(data, version)` | `new SupplyChainIntentService(data, auditLog, version)` |
+| Host selection | configuration key `SupplyChain:ModelVersion` | environment variable `SUPPLYCHAIN_MODEL_VERSION` |
+| Tests | `ProductVersioningTests` | `ProductVersioningTest` |
+
+Registration under labels, as above:
+
+```csharp
+options.AddModel("v1", SupplyChainSemanticModel.Build(1), isDefault: true)
+       .AddModel("v2", SupplyChainSemanticModel.Build(2));
+```
+
+```java
+new FoundgineOptions()
+    .addModel("v1", SupplyChainSemanticModel.build(1), true)
+    .addModel("v2", SupplyChainSemanticModel.build(2));
+```
+
+The sample hosts serve one version per process, chosen by trusted host configuration, which is the selection boundary described below. Serving both from one process needs a trusted per-request route to the versioned catalog; the sample does not do that.
+
 ## Runtime selection boundary
 
 The model catalog stores immutable registrations; the versioned runtime catalog is the per-request engine router. A trusted host-selected label resolves the corresponding frozen model registration and creates/caches its engine independently. The selected engine is not inferred from caller-controlled payload fields. The host must route a trusted version selection (for example, a configured API route or tenant deployment setting) to the versioned catalog.
@@ -127,3 +154,12 @@ An optional `IFoundgineVersionLifecycleCoordinator` can be injected into the run
 The mutation catalog also exposes `Acquire(label)`/`AcquireDefault()`, returning a mutation engine lease that holds the matching runtime admission lease. Hold it through the complete mutation operation, including provider execution and durable ledger finalization. Do not use raw `Get` for mutation work that must participate in retirement draining.
 
 Per-version authorization, mutation schema and mutation provider configuration are represented on each model registration. The remaining production gaps are distributed coordinator implementations (Redis/database), automatic lease renewal, fencing enforcement at the actual mutation provider boundary, and full C#/.NET 10 plus Java 27 CI verification. See `VERSIONED-RUNTIME-LIFECYCLE.md` for the exact limitations.
+
+## Cross-SDK golden fingerprint
+
+`Cross_sdk_golden_fingerprint_is_pinned` (C#) and `crossSdkGoldenFingerprint` (Java) build the same model and pin the same hash. Two properties of those tests are easy to break by accident:
+
+- **Nullability must be spelled to match.** Java treats every non-primitive as nullable, so the C# side declares the nullable scalars as `T?` (`decimal?`, `Status?`, `bool?`, `DateTime?`) and only `Quantity` is non-null (Java `int`). A C# field declared as non-nullable `decimal` hashes differently from Java's `BigDecimal`.
+- **The enum type name is part of the fingerprint.** Both tests declare the enum as `Status`, so renaming it in either one breaks the pin. Enum member names are C#-cased in both (`Open`, `Closed`).
+
+Change the pinned value only together with a deliberate contract version bump, and change both SDKs' tests in the same commit.

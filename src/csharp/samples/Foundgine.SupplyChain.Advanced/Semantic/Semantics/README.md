@@ -7,7 +7,7 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 | Concern | File |
 | --- | --- |
 | Entity names, aliases, dimensions, events, logical relationships; tables, keys, indexes | one file per entity: `Configuration/<Entity>Configuration.cs` (`.Semantic<T>(...)`, `.Persistence<T>(...)` and the identity map, chained in one `Configure<Entity>()` extension) |
-| Model member to storage member | none to write: the records are also the storage shape, so each entity file registers `FoundgineIdentityEntityMap<T>` (every value-typed member maps to the member of the same name) |
+| Model member to storage member | none to write: the records are also the storage shape, so each entity file ends with `.IdentityMap<T>()` (every value-typed member maps to the member of the same name) |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
 | Model-to-entity connection, field maps, conversions, authorization | `SupplyChainModelConnections.cs` |
 | Registration | `SupplyChainModel.cs` |

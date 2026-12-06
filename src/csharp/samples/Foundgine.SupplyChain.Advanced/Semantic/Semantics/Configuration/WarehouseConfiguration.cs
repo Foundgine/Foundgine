@@ -19,5 +19,5 @@ internal static class WarehouseConfiguration
             p.ToTable("warehouses");
             p.HasIndex(x => x.BusinessUnitId);
         })
-        .Configure<FoundgineIdentityEntityMap<Warehouse>>();
+        .IdentityMap<Warehouse>();
 }

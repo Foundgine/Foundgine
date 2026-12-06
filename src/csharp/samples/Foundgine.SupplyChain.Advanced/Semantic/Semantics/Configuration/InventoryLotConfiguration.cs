@@ -13,5 +13,5 @@ internal static class InventoryLotConfiguration
             p.ToTable("inventory");
             p.HasIndex(x => x.ProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<InventoryLot>>();
+        .IdentityMap<InventoryLot>();
 }

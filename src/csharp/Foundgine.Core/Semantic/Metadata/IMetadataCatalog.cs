@@ -10,4 +10,10 @@ public interface IMetadataCatalog : IMetadataProvider
     IEnumerable<EntityMetadata> Entities { get; }
 
     IEnumerable<RelationshipMetadata> Relationships { get; }
+
+    /// <summary>
+    /// Hand-authored semantic declarations (aliases, constraints, capabilities, typed relationships) that travel with the
+    /// structural metadata and are applied by <c>FromMetadata()</c>. Empty for catalogs that carry none.
+    /// </summary>
+    IReadOnlyList<SemanticModel> SemanticOverlays => [];
 }

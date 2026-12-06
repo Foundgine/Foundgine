@@ -129,6 +129,83 @@ internal sealed class FoundgineModelCompiler
 
         foreach (var entity in _context.Persistence.Keys.Where(t => !referenced.Contains(t)))
             _errors.Add($"Strict: persistence configuration for {entity.Name} is not used by any entity map or connection.");
+
+        if (_context.StrictRules != FoundgineStrictRules.None) ValidateStrictRules(_context.StrictRules);
+    }
+
+    /// <summary>
+    /// The optional strict rules. <c>UnmappedMembers</c> reads the model's public properties by reflection. The two column
+    /// rules cover every storage type with a persistence configuration, including types that only connections use. A mapped
+    /// type with no persistence configuration is not repeated here; the core strict rules already report it.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Strict mode is a build-time check; like Convention() it reads public properties by reflection.")]
+    private void ValidateStrictRules(FoundgineStrictRules rules)
+    {
+        if ((rules & FoundgineStrictRules.UnmappedMembers) != 0)
+            foreach (var map in _context.Maps)
+                ValidateUnmappedMembers(map);
+
+        if ((rules & (FoundgineStrictRules.UnusedColumns | FoundgineStrictRules.ImplicitColumns)) == 0)
+            return;
+
+        var usable = _context.Connections.Where(c =>
+            c.SourceEntity is not null && c.TargetEntity is not null && c.ForeignKey is not null && c.References is not null);
+        var connectionMembers = ConnectionMembers(usable);
+        AddModelConnectionMembers(connectionMembers);
+
+        foreach (var (entityType, persistence) in _context.Persistence)
+        {
+            var map = _context.Maps.Find(m => m.EntityType == entityType);
+            var connectionNames = connectionMembers.TryGetValue(entityType, out var extra)
+                ? extra.Select(m => m.Name).ToHashSet(StringComparer.Ordinal)
+                : [];
+
+            // Neither mapped nor reached by a connection: the core strict rule already reports it as unused.
+            if (map is null && connectionNames.Count == 0) continue;
+
+            var mappedEntity = map is null
+                ? []
+                : map.Properties.Select(p => p.Entity.Name).ToHashSet(StringComparer.Ordinal);
+            var label = map is null ? null : $"{map.ModelType.Name} -> {entityType.Name}";
+            var declared = persistence.Columns.Select(c => c.Member).ToHashSet(StringComparer.Ordinal);
+
+            if ((rules & FoundgineStrictRules.ImplicitColumns) != 0)
+            {
+                foreach (var name in mappedEntity.Union(connectionNames).Where(n => !declared.Contains(n)).OrderBy(n => n, StringComparer.Ordinal))
+                {
+                    var user = mappedEntity.Contains(name) ? label : "a connection";
+                    _errors.Add($"Strict: {entityType.Name}.{name} is used by {user} but is not declared; add Property(x => x.{name}) to the persistence configuration.");
+                }
+            }
+
+            if ((rules & FoundgineStrictRules.UnusedColumns) != 0)
+            {
+                var mapper = label is null ? "no entity map" : label;
+                foreach (var column in persistence.Columns.Where(c => !mappedEntity.Contains(c.Member) && !connectionNames.Contains(c.Member)))
+                    _errors.Add($"Strict: {entityType.Name}.{column.Member} is declared as a column but {mapper} does not map it and no connection uses it.");
+            }
+        }
+    }
+
+    private void ValidateUnmappedMembers(EntityMapDefinition map)
+    {
+        var label = $"{map.ModelType.Name} -> {map.EntityType.Name}";
+        var mappedModel = map.Properties.Select(p => p.Model.Name).ToHashSet(StringComparer.Ordinal);
+
+        var navigations = new HashSet<string>(StringComparer.Ordinal);
+        if (_context.Models.TryGetValue(map.ModelType, out var model))
+            foreach (var relationship in model.Relationships) navigations.Add(relationship.Member);
+        foreach (var connection in _context.ModelConnections.Where(c => c.ModelType == map.ModelType))
+            navigations.Add(connection.Member);
+
+        foreach (var property in map.ModelType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (property.GetIndexParameters().Length != 0 || property.GetMethod is null) continue;
+            if (!(property.PropertyType.IsValueType || property.PropertyType == typeof(string))) continue;
+            var name = property.Name;
+            if (mappedModel.Contains(name) || map.Ignored.Contains(name) || navigations.Contains(name)) continue;
+            _errors.Add($"Strict: {label}: model member '{name}' is not mapped; map it or list it in Ignore(...).");
+        }
     }
 
     private List<EntityMapDefinition> ValidMaps()

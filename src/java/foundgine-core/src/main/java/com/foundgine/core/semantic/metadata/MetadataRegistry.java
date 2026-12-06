@@ -11,6 +11,7 @@ public final class MetadataRegistry implements IMetadataCatalog {
     private final Map<ModelId, ModelMetadata> models = new LinkedHashMap<>();
     private final Map<ConnectionId, ConnectionMetadata> connections = new LinkedHashMap<>();
     private final List<ConversionMetadata> conversions = new ArrayList<>();
+    private final List<com.foundgine.core.semantic.SemanticModel> semanticOverlays = new ArrayList<>();
     private final Map<AuthorizationId, AuthorizationMetadata> authorizations =
             new LinkedHashMap<>();
 
@@ -22,6 +23,68 @@ public final class MetadataRegistry implements IMetadataCatalog {
     @Override
     public Iterable<RelationshipMetadata> relationships() {
         return Collections.unmodifiableCollection(relationships.values());
+    }
+
+    @Override
+    public List<com.foundgine.core.semantic.SemanticModel> semanticOverlays() {
+        return Collections.unmodifiableList(semanticOverlays);
+    }
+
+    /** Adds a hand-authored semantic overlay that {@link SemanticModelDiscovery#fromMetadata} applies. */
+    public void registerSemanticOverlay(com.foundgine.core.semantic.SemanticModel overlay) {
+        require(overlay);
+        semanticOverlays.add(overlay);
+    }
+
+    /**
+     * Copies the semantic overlays of {@code source} into this registry, keeping only what this registry's own
+     * entities can hold. Call it after the entities and relationships have been registered, for registries that
+     * copy a subset of another catalog (an ORM-scoped registry, for example), so the overlays travel with the copy
+     * instead of being dropped.
+     *
+     * <p>An overlay entity is kept when an entity with the same name (case-insensitive) is registered here, so the
+     * scoped contract never grows beyond the mapped entities. A relationship is kept only when its target is also in
+     * scope, which mirrors how the structural relationships between unmapped entities are left out. A traversal is
+     * kept only when its source and every relationship on its path are kept.
+     */
+    public void registerScopedSemanticOverlays(IMetadataCatalog source) {
+        Objects.requireNonNull(source, "source");
+        Set<String> names = new HashSet<>();
+        Set<EntityId> scopeIds = new HashSet<>();
+        for (EntityMetadata e : entities.values()) {
+            names.add(e.name().toLowerCase(Locale.ROOT));
+            scopeIds.add(e.entityId());
+        }
+        for (var overlay : source.semanticOverlays()) {
+            Map<EntityId, com.foundgine.core.semantic.SemanticEntity> kept = new LinkedHashMap<>();
+            Set<EntityId> keptIds = new HashSet<>(scopeIds);
+            for (var entity : overlay.entities())
+                if (names.contains(entity.name().toLowerCase(Locale.ROOT))) keptIds.add(entity.id());
+            Set<com.foundgine.core.abstractions.RelationshipId> keptRelationships = new HashSet<>();
+            for (var entity : overlay.entities()) {
+                if (!names.contains(entity.name().toLowerCase(Locale.ROOT))) continue;
+                var relationships = new ArrayList<com.foundgine.core.semantic.SemanticRelationship>();
+                for (var r : entity.relationships())
+                    if (keptIds.contains(r.target())) {
+                        relationships.add(r);
+                        keptRelationships.add(r.id());
+                    }
+                kept.put(
+                        entity.id(),
+                        new com.foundgine.core.semantic.SemanticEntity(
+                                entity.id(),
+                                entity.name(),
+                                entity.identity(),
+                                entity.fields(),
+                                relationships,
+                                entity.aliases(),
+                                entity.modelType()));
+            }
+            var traversals = new ArrayList<com.foundgine.core.semantic.SemanticTraversal>();
+            for (var t : overlay.traversals())
+                if (kept.containsKey(t.source()) && keptRelationships.containsAll(t.path())) traversals.add(t);
+            if (!kept.isEmpty()) semanticOverlays.add(new com.foundgine.core.semantic.SemanticModel(kept, traversals));
+        }
     }
 
     public Iterable<ModelMetadata> models() {

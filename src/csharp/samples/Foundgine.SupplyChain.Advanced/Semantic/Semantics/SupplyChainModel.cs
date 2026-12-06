@@ -11,8 +11,13 @@ namespace Foundgine.SupplyChain.Advanced.Semantics;
 /// lists the entities, the connections and the authorization contract. <c>Build()</c> validates the whole set and
 /// produces the metadata registry the rest of the sample consumes.
 /// </summary>
-public sealed class SupplyChainModel : FoundgineModel
+public sealed class SupplyChainModel(int version = 1) : FoundgineModel
 {
+    /// <summary>The contract version this model builds (1 or 2). Register each as its own labelled model.</summary>
+    public int Version { get; } = version is 1 or 2
+        ? version
+        : throw new ArgumentOutOfRangeException(nameof(version), version, "Supported Supply Chain contract versions are 1 and 2.");
+
     public override void Configure(FoundgineModelBuilder model)
     {
         model
@@ -22,7 +27,7 @@ public sealed class SupplyChainModel : FoundgineModel
             .ConfigureSupplier()
             .ConfigureSupplierSite()
             .ConfigureSupplierCertification()
-            .ConfigureProduct()
+            .ConfigureProduct(Version)
             .ConfigureProductComponent()
             .ConfigurePurchaseOrder()
             .ConfigurePurchaseOrderLine()

@@ -43,7 +43,7 @@ Most entity maps are a list of `map.Property(x => x.A).To(x => x.A)` lines where
 
 ```csharp
 // Model and storage are the same type: nothing to write per entity.
-model.Configure<FoundgineIdentityEntityMap<Customer>>();
+model.IdentityMap<Customer>();   // same as model.Configure<FoundgineIdentityEntityMap<Customer>>()
 
 // Different types: list the exceptions, let the convention map the rest.
 public sealed class CustomerEntityMap : FoundgineEntityMap<Customer, CustomerRow>
@@ -59,6 +59,77 @@ public sealed class CustomerEntityMap : FoundgineEntityMap<Customer, CustomerRow
 `Convention(...)` maps each model member that is not mapped yet to the storage member with the same name and the same CLR type. Only value types (numbers, enums, dates, `Guid`, strongly typed id structs, nullable values) and `string` are considered, in declaration order; navigations and collections are never mapped. Call it after the explicit lines.
 
 It is strict: a model member with no same-named storage member, or one of a different type, makes it throw and list every problem. Pass deliberate gaps to `Convention(...)` or map them explicitly. Reading the properties is done by reflection when the model is built (the explicit lambdas only read names), so keep the explicit form where the model must be built without reflection. `IdentityEntityMap<T>` in `Foundgine.Providers.EntityFrameworkCore` is the same map under its original name.
+
+## Semantic overlay (inline)
+
+The structure of the semantic model (entities, fields, identities, direct relationships) comes from the model and persistence configuration. The *overlay* adds the application meaning on top, declared in the same chain: aliases, field aliases, constraints, capability flags and typed relationships. It travels with the `MetadataRegistry`, also through `BuildInto`, and `FromMetadata()` applies it, so no separate `.Overlay(...)` step is needed. The overlay is part of the contract fingerprint.
+
+Overlay entities are matched to discovered entities by semantic name. The name follows `ToEntity(...)` / `toEntity(...)` unless you pass one explicitly. A relationship target must be an entity overlaid in the same model. Declaring one entity's overlay twice is a build error.
+
+```csharp
+public sealed class ShopModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model) => model
+        .IdentityMap<Product>(e => e
+            .Aliases("Item", "Item2")
+            .Identity(x => x.Id)
+            .Field(x => x.Sku)
+            .FieldAlias(x => x.Sku, "PartNumber")
+            .Constraint(x => x.Sku, SemanticConstraint.Pattern("^[A-Z0-9-]{3,32}$"))
+            .Field(x => x.SafetyStock, capabilities: SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
+            .Relationship("parts", x => x.Id, (Part p) => p.ProductId, EntityId.Create("Part"), RelationshipCardinality.Many))
+        .IdentityMap<Part>(e => e.Identity(x => x.Id));
+}
+
+SemanticModel semantic = new ShopModel().Build().FromMetadata().Build();
+```
+
+`SemanticOverlay<T>(e => ...)` declares the overlay of a type that is mapped elsewhere, and `SemanticOverlay(overlay => ...)` takes the lower-level `SemanticModelBuilder` for several entities at once.
+
+### Java
+
+The Java core has the same overlay on `FoundgineModelRegistrar`. Property selectors are method references on the model type (getters, or record accessors); a lambda such as `x -> x.getSku()` is rejected, as everywhere else in the Java fluent API.
+
+```java
+public final class ShopModel extends FoundgineModel {
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
+        model.identityMap(Product.class, e -> e
+                        .aliases("Item", "Item2")
+                        .identity(Product::getId)
+                        .field(Product::getSku)
+                        .fieldAlias(Product::getSku, "PartNumber")
+                        .constraint(Product::getSku, SemanticConstraint.pattern("^[A-Z0-9-]{3,32}$"))
+                        .field(Product::getSafetyStock,
+                                (byte) (SemanticFieldCapabilities.DEFAULT | SemanticFieldCapabilities.WRITABLE))
+                        .relationship("parts", Product::getId, Part::getProductId,
+                                EntityId.create("Part"), RelationshipCardinality.MANY))
+                .identityMap(Part.class, e -> e.identity(Part::getId));
+    }
+}
+
+SemanticModel semantic = SemanticModelDiscovery.fromMetadata(new ShopModel().build()).build();
+```
+
+| C# | Java |
+| --- | --- |
+| `IdentityMap<T>(e => ...)` | `identityMap(T.class, e -> ...)` |
+| `SemanticOverlay<T>(e => ...)` | `semanticOverlay(T.class, e -> ...)` |
+| `SemanticOverlay(overlay => ...)` | `semanticOverlay(overlay -> ...)` |
+| `registry.FromMetadata()` | `SemanticModelDiscovery.fromMetadata(registry)` |
+| `x => x.Sku` | `Product::getSku` |
+| `capabilities: Default \| Writable` | `(byte) (DEFAULT \| WRITABLE)` as the second argument |
+| `Relationship("parts", x => x.Id, (Part p) => p.ProductId, target, card)` | `relationship("parts", Product::getId, Part::getProductId, target, card)` |
+
+Differences worth knowing:
+
+- Java also has a three-argument `relationship(name, target, cardinality)` with no key selectors. The five-argument form checks that both keys have the same type (primitives compare as their boxed type) and otherwise declares the same relationship.
+- Java names the registration object `FoundgineModelRegistrar`; `FoundgineModelBuilder<T>` is the per-entity builder, because Java cannot have a generic and a non-generic class with one name.
+- Field ids in the overlay follow the model's field naming (`hasFieldNaming(...)`), so the overlay merges onto the discovered fields.
+
+### Registries that copy a subset
+
+A registry that copies only some entities of another one (for example the entities an ORM provider can execute) must carry the overlays with the copy. In Java, call `registerScopedSemanticOverlays(source)` on the new `MetadataRegistry` after registering its entities and relationships. Only overlays for entities that are in the copy are kept, a relationship is kept only when its target is also in the copy, and a traversal is kept only when its source and every relationship on its path are kept, so the contract never grows beyond the copied entities. `FoundgineOrm` and the older Supply Chain sample's `SupplyChainSemantics` do this. The C# registries are unchanged by this.
 
 ## Model connections, conversions and authorization
 
@@ -96,6 +167,30 @@ public override void Configure(FoundgineModelBuilder model)
 ```
 
 `Build()` additionally reports, all at once and prefixed `Strict:`: a mapped type with no model or persistence configuration, a persistence configuration without `HasKey`, a model with no entity map, and a persistence configuration that no map or connection uses. Models that never call `Strict()` are unaffected. `IdentityMap<T>` needs the explicit `Semantic<T>` and `Persistence<T>` too.
+
+### Optional strict rules
+
+`Strict()` has four core rules. Three stricter rules are opt-in because they are noisier, and are combined as flags: `model.Strict(FoundgineStrictRules.UnmappedMembers | FoundgineStrictRules.UnusedColumns)`, or `FoundgineStrictRules.All`. Calling `Strict()` more than once adds up the flags. Every violation is reported together with the core ones.
+
+| Rule | Reports |
+| --- | --- |
+| `UnmappedMembers` | A public value-typed or `string` member of a mapped model that is neither mapped nor listed in `map.Ignore(...)` (or in `Convention(ignore)`). |
+| `UnusedColumns` | A column declared in the persistence configuration (`Property`, `HasKey` or `HasIndex`) that the entity map does not map and no connection uses. |
+| `ImplicitColumns` | A storage member that an entity map or a connection uses but the persistence configuration never declares. The key counts as declared once `HasKey` names it. |
+
+```csharp
+model.Strict(FoundgineStrictRules.All);
+model.Configure<ItemMap>();   // map.Ignore(x => x.InternalNote) lists a deliberate gap
+```
+
+Details worth knowing:
+
+- `Ignore(...)` only matters to `UnmappedMembers`; lenient mode and the core strict rules ignore unmapped members.
+- `UnmappedMembers` covers the same member kinds as `Convention()`, so unmapped navigations and collections are never reported. It reads the model's public properties by reflection when the model is built, so avoid it where the model must build without reflection.
+- The two column rules also cover a storage type that only connections use (no entity map of its own): a connection-used member must be declared, and a declared column there must be used by a connection. Columns used only by a connection are never "unused".
+- A column declared only through `HasIndex` or `HasKey` is a declared column and so counts for `UnusedColumns` when nothing maps it.
+- A mapped type with no persistence configuration is reported by the core rules, not repeated by the optional ones.
+- Strict mode is C# only. Java has the same fluent configuration API (`FoundgineModelBuilder`, `identityMap`, `convention`) but no strict mode yet.
 
 ## Behaviour worth knowing
 

@@ -15,10 +15,8 @@ public final class ShopModel extends FoundgineModel {
         model.configure(ProductTable.class);
         model.configure(OrderTable.class);
         model.configure(OrderLineTable.class);
-        model.configure(Maps.CustomerMap.class);
-        model.configure(Maps.ProductMap.class);
-        model.configure(Maps.OrderMap.class);
-        model.configure(Maps.OrderLineMap.class);
+        // Model == storage type: every member maps to the member of the same name.
+        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
         model.configure(Connections.class);
     }
 
@@ -89,40 +87,6 @@ public final class ShopModel extends FoundgineModel {
             m.property(OrderLine::productId).hasColumnName("prod_id");
             m.property(OrderLine::quantity).hasColumnName("qty");
             m.property(OrderLine::unitPrice).hasColumnName("unit_price");
-        }
-    }
-
-    // Model member -> storage member (the domain types double as both; the JPA classes are the persistence shape).
-    static final class Maps {
-        private Maps() {}
-
-        static final class CustomerMap extends FoundgineEntityMap<Customer, Customer> {
-            @Override public void configure(FoundgineEntityMapBuilder<Customer, Customer> m) {
-                m.property(Customer::id).to(Customer::id); m.property(Customer::firstName).to(Customer::firstName);
-                m.property(Customer::lastName).to(Customer::lastName); m.property(Customer::email).to(Customer::email);
-            }
-        }
-
-        static final class ProductMap extends FoundgineEntityMap<Product, Product> {
-            @Override public void configure(FoundgineEntityMapBuilder<Product, Product> m) {
-                m.property(Product::id).to(Product::id); m.property(Product::sku).to(Product::sku);
-                m.property(Product::name).to(Product::name); m.property(Product::price).to(Product::price);
-            }
-        }
-
-        static final class OrderMap extends FoundgineEntityMap<Order, Order> {
-            @Override public void configure(FoundgineEntityMapBuilder<Order, Order> m) {
-                m.property(Order::id).to(Order::id); m.property(Order::customerId).to(Order::customerId);
-                m.property(Order::status).to(Order::status); m.property(Order::total).to(Order::total);
-            }
-        }
-
-        static final class OrderLineMap extends FoundgineEntityMap<OrderLine, OrderLine> {
-            @Override public void configure(FoundgineEntityMapBuilder<OrderLine, OrderLine> m) {
-                m.property(OrderLine::id).to(OrderLine::id); m.property(OrderLine::orderId).to(OrderLine::orderId);
-                m.property(OrderLine::productId).to(OrderLine::productId); m.property(OrderLine::quantity).to(OrderLine::quantity);
-                m.property(OrderLine::unitPrice).to(OrderLine::unitPrice);
-            }
         }
     }
 

@@ -13,5 +13,5 @@ internal static class SupplierSiteConfiguration
             p.ToTable("supplier_sites");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<SupplierSite>>();
+        .IdentityMap<SupplierSite>();
 }

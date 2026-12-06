@@ -77,10 +77,14 @@ public final class SupplyChainIntentService {
     /** The execution-context key the tenant predicate reads ({@code user.TenantId}). */
     public static final String TENANT_CONTEXT_KEY = "user.TenantId";
 
-    private static final SemanticModel MODEL = SupplyChainSemanticModel.MODEL;
-    private static final SemanticContractSnapshot CONTRACT = MODEL.freeze().createSnapshot();
+    // Entity ids, entity names and field names are identical in every Product contract version, so the static
+    // name lookups (row shaping, plan labels, error text) share the version 1 model. Everything that depends on
+    // the contract itself (compiling, resolving, the fingerprint, the engine) uses the per-instance model.
+    private static final SemanticModel NAMES = SupplyChainSemanticModel.MODEL;
     private static final Duration EXECUTION_DEADLINE = Duration.ofSeconds(10);
 
+    private final SemanticModel model;
+    private final SemanticContractSnapshot contract;
     private final JsonReadIntentAdapter adapter = new JsonReadIntentAdapter();
     private final InMemoryCompiler compiler;
     private final EvidencingProvider provider;
@@ -95,6 +99,13 @@ public final class SupplyChainIntentService {
     }
 
     public SupplyChainIntentService(SupplyChainData data, IAuditLog auditLog) {
+        this(data, auditLog, 1);
+    }
+
+    /** Serves the given Product contract version (1 or 2); the other constructors serve version 1. */
+    public SupplyChainIntentService(SupplyChainData data, IAuditLog auditLog, int modelVersion) {
+        this.model = SupplyChainSemanticModel.build(modelVersion);
+        this.contract = model.freeze().createSnapshot();
         this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
         var dataSet = SupplyChainRows.load(data);
         this.compiler = new InMemoryCompiler(SupplyChainSemanticModel.Metadata, dataSet);
@@ -107,6 +118,11 @@ public final class SupplyChainIntentService {
         data.warehouses.forEach(w -> tenants.add(w.tenantId()));
         data.customers.forEach(c -> tenants.add(c.tenantId()));
         this.knownTenants = Set.copyOf(tenants);
+    }
+
+    /** The contract fingerprint this service serves. */
+    public String contractFingerprint() {
+        return model.contractFingerprint();
     }
 
     /** Tenants present in the data; anything else is refused by {@link IntentCaller#resolve}. */
@@ -172,7 +188,7 @@ public final class SupplyChainIntentService {
         var shaped = new LinkedHashMap<String, Object>();
         for (var cell : row.effectiveCells().entrySet()) {
             var key = cell.getKey();
-            SemanticEntity entity = MODEL.get(key.entityId());
+            SemanticEntity entity = NAMES.get(key.entityId());
             String name = entity.name() + "." + fieldName(entity, key.fieldId());
             if (shaped.containsKey(name)) name = name + "@" + key.nodeId();
             shaped.put(name, plain(cell.getValue()));
@@ -232,8 +248,8 @@ public final class SupplyChainIntentService {
     public Map<String, Object> explain(IntentCaller caller, ReadIntent intent) {
         Objects.requireNonNull(caller, "caller");
         Objects.requireNonNull(intent, "intent");
-        var request = new ReadIntentCompiler(MODEL).compile(intent);
-        SemanticGraph graph = new SemanticRequestResolver(CONTRACT).resolve(request);
+        var request = new ReadIntentCompiler(model).compile(intent);
+        SemanticGraph graph = new SemanticRequestResolver(contract).resolve(request);
         var dryRun = engine(caller).dryRun(request);
         var inspection = dryRun.inspection();
 
@@ -243,7 +259,7 @@ public final class SupplyChainIntentService {
         var resolution = new ArrayList<Map<String, Object>>();
         var pruned = new ArrayList<String>();
         for (var node : graph.nodes()) {
-            SemanticEntity entity = MODEL.get(node.entityId());
+            SemanticEntity entity = model.get(node.entityId());
             var requested = new ArrayList<String>();
             for (FieldId field : node.fields()) requested.add(entity.name() + "." + fieldName(entity, field));
 
@@ -281,7 +297,7 @@ public final class SupplyChainIntentService {
 
         var response = new LinkedHashMap<String, Object>();
         response.put("caller", callerMap(caller));
-        response.put("contract", MODEL.contractFingerprint());
+        response.put("contract", model.contractFingerprint());
         response.put("resolution", resolution);
         response.put("authorization", Map.of("prunedFields", pruned));
         response.put("plan", plan);
@@ -321,7 +337,7 @@ public final class SupplyChainIntentService {
     public Map<String, Object> capabilities(IntentCaller caller) {
         var entities = new ArrayList<Map<String, Object>>();
         for (var capability : engine(caller).describeCapabilities().entities()) {
-            SemanticEntity entity = MODEL.get(capability.entityId());
+            SemanticEntity entity = model.get(capability.entityId());
             var read = new LinkedHashMap<String, Object>();
             read.put("access", capability.read().access().name());
             // Discovery reports the access level only; CONDITIONAL means a row-level predicate
@@ -435,7 +451,7 @@ public final class SupplyChainIntentService {
                 c -> {
                     var services = new FoundgineServiceRegistry();
                     var options = new FoundgineOptions()
-                            .model(MODEL)
+                            .model(model)
                             .authorizationPolicy(AdvancedJpaPolicy.createReadPolicy(c.tenantId(), c.role()))
                             .auditLog(auditLog);
                     FoundgineServiceCollectionExtensions.addFoundgine(
@@ -460,7 +476,7 @@ public final class SupplyChainIntentService {
     }
 
     private static String relationshipName(EntityId parentEntity, SemanticGraph.SemanticGraphNode node) {
-        SemanticEntity parent = MODEL.get(parentEntity);
+        SemanticEntity parent = NAMES.get(parentEntity);
         String name =
                 parent.relationships().stream()
                         .filter(r -> r.id().equals(node.viaRelationship()))
@@ -471,6 +487,6 @@ public final class SupplyChainIntentService {
     }
 
     private static SemanticEntity entityByValue(long value) {
-        return MODEL.entities().stream().filter(e -> e.id().value() == value).findFirst().orElse(null);
+        return NAMES.entities().stream().filter(e -> e.id().value() == value).findFirst().orElse(null);
     }
 }

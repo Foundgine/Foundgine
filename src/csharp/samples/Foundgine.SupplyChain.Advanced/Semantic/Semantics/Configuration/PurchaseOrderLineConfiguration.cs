@@ -13,5 +13,5 @@ internal static class PurchaseOrderLineConfiguration
             p.ToTable("purchase_order_lines");
             p.HasIndex(x => x.ProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<PurchaseOrderLine>>();
+        .IdentityMap<PurchaseOrderLine>();
 }

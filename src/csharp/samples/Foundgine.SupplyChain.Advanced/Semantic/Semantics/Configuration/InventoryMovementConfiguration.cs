@@ -13,5 +13,5 @@ internal static class InventoryMovementConfiguration
             p.ToTable("inventory_movements");
             p.HasIndex(x => x.LotId);
         })
-        .Configure<FoundgineIdentityEntityMap<InventoryMovement>>();
+        .IdentityMap<InventoryMovement>();
 }

@@ -37,6 +37,18 @@ public sealed class FoundgineEntityMapBuilder<TModel, TEntity>
 
     internal FoundgineEntityMapBuilder(EntityMapDefinition definition) => _definition = definition;
 
+    /// <summary>
+    /// Declares model members that are deliberately not mapped. Lenient mode ignores unmapped members anyway; strict mode with
+    /// <see cref="FoundgineStrictRules.UnmappedMembers"/> requires every value-typed or string member to be mapped or listed here.
+    /// </summary>
+    public FoundgineEntityMapBuilder<TModel, TEntity> Ignore(params Expression<Func<TModel, object?>>[] members)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        foreach (var selector in members)
+            _definition.Ignored.Add(ConfigurationExpression.Member(selector).Name);
+        return this;
+    }
+
     /// <summary>Selects a model member to map. Complete the mapping with <c>.To(x =&gt; x.Member)</c> on the storage type.</summary>
     public FoundgineEntityMapPropertyBuilder<TModel, TEntity, TProperty> Property<TProperty>(
         Expression<Func<TModel, TProperty>> modelProperty) =>
@@ -64,6 +76,7 @@ public sealed class FoundgineEntityMapBuilder<TModel, TEntity>
         var ignored = new HashSet<string>(StringComparer.Ordinal);
         foreach (var selector in ignore)
             ignored.Add(ConfigurationExpression.Member(selector).Name);
+        _definition.Ignored.UnionWith(ignored);
 
         var entityProperties = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
         foreach (var property in typeof(TEntity).GetProperties(BindingFlags.Public | BindingFlags.Instance))

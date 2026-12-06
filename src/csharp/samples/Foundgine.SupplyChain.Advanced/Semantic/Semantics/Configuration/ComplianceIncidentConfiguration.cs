@@ -13,5 +13,5 @@ internal static class ComplianceIncidentConfiguration
             p.ToTable("compliance_incidents");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<ComplianceIncident>>();
+        .IdentityMap<ComplianceIncident>();
 }

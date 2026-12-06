@@ -10,6 +10,21 @@ import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
  * metadata registry the semantic model, planner and providers consume.
  */
 public final class SupplyChainFoundgineModel extends FoundgineModel {
+    private final int productContractVersion;
+
+    /** The model the running application serves: Product contract version 1. */
+    public SupplyChainFoundgineModel() {
+        this(1);
+    }
+
+    /**
+     * The model with the given Product contract version (1 or 2). Structure is shared; only the Product semantic
+     * overlay differs. An unsupported version is rejected by {@link #build()}.
+     */
+    public SupplyChainFoundgineModel(int productContractVersion) {
+        this.productContractVersion = productContractVersion;
+    }
+
     @Override
     public void configure(FoundgineModelRegistrar model) {
         model.configure(SemanticConfigurations.CompanySemantics.class);
@@ -56,23 +71,18 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(PersistenceConfigurations.SupplierRowStorage.class);
         model.configure(PersistenceConfigurations.PurchaseOrderRowStorage.class);
 
-        model.configure(EntityMaps.CompanyMap.class);
-        model.configure(EntityMaps.BusinessUnitMap.class);
-        model.configure(EntityMaps.WarehouseMap.class);
-        model.configure(EntityMaps.SupplierMap.class);
-        model.configure(EntityMaps.SupplierSiteMap.class);
-        model.configure(EntityMaps.SupplierCertificationMap.class);
-        model.configure(EntityMaps.ProductMap.class);
-        model.configure(EntityMaps.ProductComponentMap.class);
-        model.configure(EntityMaps.PurchaseOrderMap.class);
-        model.configure(EntityMaps.PurchaseOrderLineMap.class);
-        model.configure(EntityMaps.ShipmentMap.class);
-        model.configure(EntityMaps.InventoryLotMap.class);
-        model.configure(EntityMaps.CustomerOrderMap.class);
-        model.configure(EntityMaps.CustomerOrderLineMap.class);
-        model.configure(EntityMaps.InventoryMovementMap.class);
-        model.configure(EntityMaps.ProductionOutputMap.class);
-        model.configure(EntityMaps.ComplianceIncidentMap.class);
+        // The domain records double as storage types: every member maps to the member of the same name.
+        model.identityMaps(
+                Company.class, BusinessUnit.class, Warehouse.class, Supplier.class, SupplierSite.class,
+                SupplierCertification.class, Product.class, ProductComponent.class, PurchaseOrder.class,
+                PurchaseOrderLine.class, Shipment.class, InventoryLot.class, CustomerOrder.class,
+                CustomerOrderLine.class, InventoryMovement.class, ProductionOutput.class,
+                ComplianceIncident.class
+        );
+
+        // The hand-authored semantic overlay of Product (versioned) and ProductComponent, declared inline.
+        ProductConfiguration.configureProduct(model, productContractVersion);
+        ProductConfiguration.configureProductComponent(model);
 
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);

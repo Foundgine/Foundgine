@@ -103,7 +103,7 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 |---|---|
 | `SemanticConfigurations` | entity name, aliases, dimensions, events, relationships (`FoundgineModelConfiguration<T>`) |
 | `PersistenceConfigurations` | table, key and indexes (`FoundginePersistenceConfiguration<T>`) |
-| `EntityMaps` | which storage member holds each semantic member (`FoundgineEntityMap<T, T>`) |
+| `model.identityMaps(...)` | each domain record is its own storage type, so every member maps to the member of the same name (use `FoundgineEntityMap<TModel, TEntity>` only where the names differ) |
 | `SupplyChainConnections` | which keys join each pair of related entities |
 | `SupplyChainModelConnections` | what a model may visit, how members correspond, and who may follow the connection (`FoundgineModelConnectionConfiguration<T>`) |
 | `SupplyChainFoundgineModel` | the single registration point; `build()` validates everything and returns the `MetadataRegistry` |
@@ -111,7 +111,7 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 Because the records have no navigation members, relationships are declared by name
 (`hasMany("inventory", InventoryLot.class)`), and each physical join is declared once as a
 connection that serves both directions of the relationship. The records double as their own storage
-types here, so each entity map is `FoundgineEntityMap<Warehouse, Warehouse>`:
+types here, so one line maps every record onto itself (`model.identityMaps(Warehouse.class, ...)`):
 
 ```java
 static final class WarehouseSemantics extends FoundgineModelConfiguration<Warehouse> {
