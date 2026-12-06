@@ -14,9 +14,9 @@
         "src/csharp/samples",
         "src/csharp/Foundgine.Providers/Samples"
       ],
-      "files": 239,
-      "characters": 1003562,
-      "approxTokens": 250890,
+      "files": 261,
+      "characters": 1009806,
+      "approxTokens": 252451,
       "site": "https://foundgine.io/repomix/samples-csharp.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
     },

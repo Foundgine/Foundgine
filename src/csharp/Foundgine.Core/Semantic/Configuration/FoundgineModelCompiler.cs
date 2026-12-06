@@ -44,6 +44,7 @@ internal sealed class FoundgineModelCompiler
 
     private void Run()
     {
+        if (_context.IsStrict) ValidateStrict();
         AddImplicitConfiguration();
 
         foreach (var group in _context.Models.Keys.GroupBy(t => t.Name, StringComparer.Ordinal)
@@ -92,6 +93,42 @@ internal sealed class FoundgineModelCompiler
             if (!_context.Persistence.ContainsKey(map.EntityType))
                 _context.AddPersistence(map.EntityType);
         }
+    }
+
+    /// <summary>
+    /// Strict mode. Runs before <see cref="AddImplicitConfiguration"/>, which would otherwise hide the first two rules.
+    /// </summary>
+    private void ValidateStrict()
+    {
+        var mappedModels = new HashSet<Type>();
+        var mappedEntities = new HashSet<Type>();
+        foreach (var map in _context.Maps)
+        {
+            mappedModels.Add(map.ModelType);
+            mappedEntities.Add(map.EntityType);
+
+            if (!_context.Models.ContainsKey(map.ModelType))
+                _errors.Add($"Strict: {map.ModelType.Name} is mapped but has no model configuration; add Semantic<{map.ModelType.Name}>(...) or a FoundgineModelConfiguration.");
+            if (!_context.Persistence.TryGetValue(map.EntityType, out var persistence))
+                _errors.Add($"Strict: {map.EntityType.Name} is mapped but has no persistence configuration; add Persistence<{map.EntityType.Name}>(...) with ToTable and HasKey.");
+            else if (persistence.Key is null)
+                _errors.Add($"Strict: {map.EntityType.Name} declares no key; call HasKey(...) (the 'Id' naming convention is not used in strict mode).");
+        }
+
+        foreach (var model in _context.Models.Keys.Where(t => !mappedModels.Contains(t)))
+            _errors.Add($"Strict: model {model.Name} has no entity map.");
+
+        // Storage types that connections refer to are in use even without a model map of their own.
+        var referenced = new HashSet<Type>(mappedEntities);
+        foreach (var connection in _context.ModelConnections) referenced.Add(connection.EntityType);
+        foreach (var connection in _context.Connections)
+        {
+            if (connection.SourceEntity is { } source) referenced.Add(source);
+            if (connection.TargetEntity is { } target) referenced.Add(target);
+        }
+
+        foreach (var entity in _context.Persistence.Keys.Where(t => !referenced.Contains(t)))
+            _errors.Add($"Strict: persistence configuration for {entity.Name} is not used by any entity map or connection.");
     }
 
     private List<EntityMapDefinition> ValidMaps()

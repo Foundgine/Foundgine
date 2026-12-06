@@ -3587,7 +3587,7 @@ spec:
 <file path="src/java/samples/foundgine-supply-chain-advanced/docker-compose.yml">
 services:
   postgres:
-    image: postgres:16
+    image: postgres:17
     environment:
       POSTGRES_DB: foundgine_supply_chain
       POSTGRES_USER: foundgine
@@ -17442,7 +17442,7 @@ For the complete MCP and mutation path, see [`../foundgine-supply-chain-advanced
 <file path="src/java/samples/foundgine-supply-chain/docker-compose.yml">
 services:
   postgres:
-    image: postgres:16
+    image: postgres:17
     environment:
       POSTGRES_DB: foundgine_supply_chain
       POSTGRES_USER: benchmark

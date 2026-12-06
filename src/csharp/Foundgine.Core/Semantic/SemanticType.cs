@@ -9,7 +9,38 @@ public abstract record SemanticType
 {
     public sealed record Scalar(SemanticScalarKind Kind) : SemanticType;
 
-    public sealed record Enum(string Name) : SemanticType;
+    /// <summary>
+    /// An enumeration and its member names. The members are part of the semantic contract (they are the values
+    /// a filter or mutation may use), so they take part in the contract fingerprint. They are distinct and kept
+    /// in ordinal order (the same canonical order the Java SDK uses), so the declaration order of the members does
+    /// not change the fingerprint.
+    /// </summary>
+    public sealed record Enum : SemanticType
+    {
+        public Enum(string name, IEnumerable<string> members)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(members);
+            Name = name;
+            Members = Array.AsReadOnly(members.Select(m => m ?? throw new ArgumentException("Enum members must not be null.", nameof(members)))
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
+        }
+
+        public string Name { get; }
+
+        public IReadOnlyList<string> Members { get; }
+
+        public bool Equals(Enum? other) =>
+            other is not null && string.Equals(Name, other.Name, StringComparison.Ordinal) && Members.SequenceEqual(other.Members, StringComparer.Ordinal);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(Name, StringComparer.Ordinal);
+            foreach (var member in Members) hash.Add(member, StringComparer.Ordinal);
+            return hash.ToHashCode();
+        }
+    }
 
     public sealed record Object(string Name) : SemanticType;
 
@@ -28,7 +59,7 @@ public abstract record SemanticType
             return new Collection(FromClrType(type.GetElementType()!));
 
         if (type.IsEnum)
-            return new Enum(type.Name);
+            return new Enum(type.Name, type.GetEnumNames());
 
         if (type == typeof(string) || type == typeof(char)) return new Scalar(SemanticScalarKind.String);
         if (type == typeof(bool)) return new Scalar(SemanticScalarKind.Boolean);

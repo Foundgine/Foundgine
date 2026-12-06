@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>239 files, 1003562 characters</stats>
+<stats>261 files, 1009806 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -129,10 +129,18 @@ src/
           OrderWorkflows.cs
           SupplyChainApplication.cs
         Domain/
-          Connections.cs
-          ModelConfigurations.cs
+          Configuration/
+            CarrierConfiguration.cs
+            CatalogProductConfiguration.cs
+            CategoryConfiguration.cs
+            CustomerConfiguration.cs
+            InventoryPositionConfiguration.cs
+            SalesOrderConfiguration.cs
+            SalesOrderLineConfiguration.cs
+            ShipmentConfiguration.cs
+            SupplierConfiguration.cs
+            WarehouseConfiguration.cs
           Models.cs
-          PersistenceConfigurations.cs
           SupplyChainModel.cs
           SupplyChainSemantics.cs
           SupplyChainStorage.cs
@@ -219,10 +227,25 @@ src/
             SupplyChainMutationModels.cs
           Semantics/
             Configuration/
+              BusinessUnitConfiguration.cs
+              CompanyConfiguration.cs
+              ComplianceIncidentConfiguration.cs
+              CustomerOrderConfiguration.cs
+              CustomerOrderLineConfiguration.cs
+              InventoryLotConfiguration.cs
+              InventoryMovementConfiguration.cs
+              ProductComponentConfiguration.cs
+              ProductConfiguration.cs
+              ProductionOutputConfiguration.cs
+              PurchaseOrderConfiguration.cs
+              PurchaseOrderLineConfiguration.cs
+              ShipmentConfiguration.cs
+              SupplierCertificationConfiguration.cs
+              SupplierConfiguration.cs
+              SupplierSiteConfiguration.cs
               SupplyChainConnections.cs
-              SupplyChainModelConfigurations.cs
               SupplyChainModelConnections.cs
-              SupplyChainPersistenceConfigurations.cs
+              WarehouseConfiguration.cs
             ManualSupplyChainSemanticModel.cs
             README.md
             SupplyChainModel.cs
@@ -845,7 +868,7 @@ namespace Foundgine.Shop.Domain;
 /// <list type="number">
 ///   <item>which models relate to which (<c>Semantic</c>),</item>
 ///   <item>the legacy table and column names (<c>Persistence</c>),</item>
-///   <item>that each class is also its own storage type (<c>IdentityEntityMap</c>).</item>
+///   <item>that each class is also its own storage type (<c>IdentityMap</c>).</item>
 /// </list>
 /// Keys are the mapped <c>Id</c> members and foreign keys are found by name (<c>Order.CustomerId</c>,
 /// <c>OrderLine.OrderId</c>, <c>OrderLine.ProductId</c>), so there is no key or connection configuration.
@@ -899,10 +922,10 @@ public sealed class ShopModel : FoundgineModel
         });
 
         // Model == storage type: every member maps to the member of the same name.
-        model.Configure<IdentityEntityMap<Customer>>();
-        model.Configure<IdentityEntityMap<Product>>();
-        model.Configure<IdentityEntityMap<Order>>();
-        model.Configure<IdentityEntityMap<OrderLine>>();
+        model.IdentityMap<Customer>()
+             .IdentityMap<Product>()
+             .IdentityMap<Order>()
+             .IdentityMap<OrderLine>();
     }
 }
 
@@ -1781,11 +1804,25 @@ public static class OrderProcess
 <file path="src/csharp/samples/Foundgine.Extensions.Temporal/Temporal.Worker/Program.cs">
 using Foundgine.Extensions.Keycloak;
 using Foundgine.Extensions.Temporal;
+using Foundgine.Extensions.Temporal.Observability;
+using Foundgine.Runtime.Diagnostics;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 // Register the application's Foundgine runtime (AddFoundgine(...)), semantic model and providers here, exactly as
 // the API host does, so operations can call IFoundgineGatewayExecution / IFoundgine.
+
+// Telemetry: workflow starts, operations and (if the runtime is registered here) executions. Names only, never tenants or ids.
+// Set OTEL_EXPORTER_OTLP_ENDPOINT to export.
+var telemetry = builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("foundgine-temporal-worker"));
+telemetry.WithTracing(t => t.AddSource(FoundgineTemporalDiagnostics.Name, FoundgineRuntimeDiagnostics.Name));
+telemetry.WithMetrics(m => m.AddMeter(FoundgineTemporalDiagnostics.Name, FoundgineRuntimeDiagnostics.Name));
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+    telemetry.UseOtlpExporter();
 
 // Keycloak-backed authority for activities: warrants for WorkerRoles, bounded to the workflow's tenant.
 builder.Services.AddFoundgineKeycloakWarrants(o => builder.Configuration.GetSection("Foundgine:Keycloak").Bind(o))
@@ -1821,6 +1858,11 @@ await builder.Build().RunAsync();
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Opt-in telemetry: Foundgine emits ActivitySource/Meter data without an SDK; the host subscribes. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Foundgine.Extensions.Temporal/Foundgine.Extensions.Temporal.csproj" />
     <ProjectReference Include="../../../Foundgine.Extensions.Keycloak/Foundgine.Extensions.Keycloak.csproj" />
@@ -6307,6 +6349,10 @@ Differences from the Java sample, all from the C# fixture: `Product` has `Safety
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
     <PackageReference Include="ModelContextProtocol" Version="2.3.1" />
     <PackageReference Include="HotChocolate.AspNetCore" Version="16.7.3" />
+    <!-- Opt-in telemetry: Foundgine emits ActivitySource/Meter data without an SDK; the host subscribes. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <ProjectReference Include="../../Foundgine.SupplyChain.Advanced.csproj" />
     <ProjectReference Include="../../../../../Foundgine.Extensions.GraphQL/Foundgine.Extensions.GraphQL.csproj" />
   </ItemGroup>
@@ -6408,8 +6454,19 @@ using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Diagnostics;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
+// Telemetry: subscribe to Foundgine's traces and metrics (operation and outcome tags only). Set OTEL_EXPORTER_OTLP_ENDPOINT to export.
+var telemetry = builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService("foundgine-supplychain-advanced"));
+telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+    telemetry.UseOtlpExporter();
 builder.Services.AddSingleton(SupplyChainSemanticModel.Build());
 // One application-owned intent handler, shared by the REST, GraphQL and MCP protocol adapters.
 builder.Services.AddFoundgineIntentHttpPrincipal();
@@ -8245,6 +8302,7 @@ This sample is deliberately layered: start with conventions and add explicit con
 | --- | --- | --- |
 | 1. Convention-only entity | The CLR type is already the semantic and storage shape | `FoundgineIdentityEntityMap<T>`; see the identity registrations in `Semantics/SupplyChainModel.cs` |
 | 2. Inline semantic and persistence | A small model needs a few aliases, dimensions, tables or indexes | `model.Semantic<T>(...)` and `model.Persistence<T>(...)` |
+| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).Configure<FoundgineIdentityEntityMap<X>>();` |
 | 3. Reusable configuration classes | Configuration is substantial, shared or should be tested independently | `FoundgineModelConfiguration<T>`, `FoundginePersistenceConfiguration<T>`, `FoundgineEntityMap<TModel,TEntity>` |
 | 4. Separate model and storage types | The API/domain vocabulary differs from physical persistence | Explicit `Property(...).To(...)`, followed by strict `Convention(ignore...)` |
 | 5. Explicit relationship topology | Names cannot safely infer the foreign key, especially multiple relationships between the same types | `FoundgineConnectionConfiguration` |
@@ -8338,6 +8396,12 @@ connections.HasConnection<Supplier>(x => x.SupplierId)
 ```
 
 `Maps(source, target)` supports same-type correspondence. The overload with a converter records conversion metadata for the source/target type pair; Foundgine records the conversion and does not invoke it as an implicit side effect. `Authorize<TContext>` accepts the documented expression subset (member access, constants, equality/inequality, boolean AND/OR and NOT). It is a metadata policy declaration, not a replacement for the host's authentication or execution-time enforcement.
+
+## Authorization declared per entity
+
+`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds.
+
+Role names must be compile-time constants: a string literal, a `const`, or the variable of a `foreach` over a literal list. Anything else is a build error (`FGAOT004`) rather than a silently dropped role.
 
 ## Transport and protocol setup
 
@@ -8592,6 +8656,7 @@ public sealed record ComplianceIncident(
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
     <!-- These directories contain separate projects. Keep their source
@@ -10390,6 +10455,335 @@ entity/field/relationship aliases, boundary values, invalid values,
 unweighted aliases, threshold violations, and frozen-contract preservation.
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/BusinessUnitConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="BusinessUnit"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class BusinessUnitConfiguration
+{
+    public static FoundgineModelBuilder ConfigureBusinessUnit(this FoundgineModelBuilder model) => model
+        .Semantic<BusinessUnit>(s => s.HasDimension(x => x.CompanyId).As("company"))
+        .Persistence<BusinessUnit>(p =>
+        {
+            p.ToTable("business_units");
+            p.HasIndex(x => x.CompanyId);
+        })
+        .Configure<FoundgineIdentityEntityMap<BusinessUnit>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/CompanyConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Company"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CompanyConfiguration
+{
+    public static FoundgineModelBuilder ConfigureCompany(this FoundgineModelBuilder model) => model
+        .Semantic<Company>(s => s.HasDimension(x => x.TenantId).As("tenant"))
+        .Persistence<Company>(p => p.ToTable("companies"))
+        .Configure<FoundgineIdentityEntityMap<Company>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ComplianceIncidentConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="ComplianceIncident"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ComplianceIncidentConfiguration
+{
+    public static FoundgineModelBuilder ConfigureComplianceIncident(this FoundgineModelBuilder model) => model
+        .Semantic<ComplianceIncident>(s => s.IsEvent(x => x.OccurredOn))
+        .Persistence<ComplianceIncident>(p =>
+        {
+            p.ToTable("compliance_incidents");
+            p.HasIndex(x => x.SupplierId);
+        })
+        .Configure<FoundgineIdentityEntityMap<ComplianceIncident>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/CustomerOrderConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="CustomerOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CustomerOrderConfiguration
+{
+    public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
+        .Semantic<CustomerOrder>(s => s.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
+        .Persistence<CustomerOrder>(p => p.ToTable("customer_orders"))
+        .Configure<FoundgineIdentityEntityMap<CustomerOrder>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/CustomerOrderLineConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="CustomerOrderLine"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CustomerOrderLineConfiguration
+{
+    public static FoundgineModelBuilder ConfigureCustomerOrderLine(this FoundgineModelBuilder model) => model
+        .Persistence<CustomerOrderLine>(p => p.ToTable("customer_order_lines"))
+        .Configure<FoundgineIdentityEntityMap<CustomerOrderLine>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/InventoryLotConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="InventoryLot"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class InventoryLotConfiguration
+{
+    public static FoundgineModelBuilder ConfigureInventoryLot(this FoundgineModelBuilder model) => model
+        .Semantic<InventoryLot>(s => s.HasRelationship(x => x.Warehouse).To<Warehouse>().Named("warehouse"))
+        .Persistence<InventoryLot>(p =>
+        {
+            p.ToTable("inventory");
+            p.HasIndex(x => x.ProductId);
+        })
+        .Configure<FoundgineIdentityEntityMap<InventoryLot>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/InventoryMovementConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="InventoryMovement"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class InventoryMovementConfiguration
+{
+    public static FoundgineModelBuilder ConfigureInventoryMovement(this FoundgineModelBuilder model) => model
+        .Semantic<InventoryMovement>(s => s.IsEvent(x => x.OccurredAt))
+        .Persistence<InventoryMovement>(p =>
+        {
+            p.ToTable("inventory_movements");
+            p.HasIndex(x => x.LotId);
+        })
+        .Configure<FoundgineIdentityEntityMap<InventoryMovement>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductComponentConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="ProductComponent"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ProductComponentConfiguration
+{
+    public static FoundgineModelBuilder ConfigureProductComponent(this FoundgineModelBuilder model) => model
+        .Semantic<ProductComponent>(s => s.HasRelationship(x => x.ComponentProduct).To<Product>().Named("componentProduct").WithMany(x => x.UsedInComponents))
+        .Persistence<ProductComponent>(p =>
+        {
+            p.ToTable("product_components");
+            p.HasKey(x => x.ParentProductId);
+            p.HasIndex(x => x.ComponentProductId);
+        })
+        .Configure<FoundgineIdentityEntityMap<ProductComponent>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Product"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ProductConfiguration
+{
+    public static FoundgineModelBuilder ConfigureProduct(this FoundgineModelBuilder model) => model
+        .Semantic<Product>(s =>
+        {
+            s.HasDimension(x => x.Category).As("category");
+            s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
+            s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
+            s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
+        })
+        .Persistence<Product>(p =>
+        {
+            p.ToTable("products");
+            p.HasIndex(x => x.Category);
+        })
+        .Configure<FoundgineIdentityEntityMap<Product>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductionOutputConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="ProductionOutput"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ProductionOutputConfiguration
+{
+    public static FoundgineModelBuilder ConfigureProductionOutput(this FoundgineModelBuilder model) => model
+        .Semantic<ProductionOutput>(s => s.IsEvent())
+        .Persistence<ProductionOutput>(p => p.ToTable("production_outputs"))
+        .Configure<FoundgineIdentityEntityMap<ProductionOutput>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/PurchaseOrderConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="PurchaseOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class PurchaseOrderConfiguration
+{
+    public static FoundgineModelBuilder ConfigurePurchaseOrder(this FoundgineModelBuilder model) => model
+        .Semantic<PurchaseOrder>(s =>
+        {
+            s.HasAlias("PO", 100);
+            s.HasAlias("POs", 95);
+            s.HasAlias("Buy", 90);
+            s.HasAlias("Buys", 85);
+            s.Property(x => x.ExpectedArrival).HasAlias("DueDate", 90);
+            s.HasRelationship(x => x.Lines).To<PurchaseOrderLine>().Named("lines");
+            s.HasRelationship(x => x.Shipments).To<Shipment>().Named("shipments");
+            s.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier")
+            .HasAlias("vendor", 85);
+        })
+        .Persistence<PurchaseOrder>(p =>
+        {
+            p.ToTable("purchase_orders");
+            p.HasIndex(x => x.SupplierId);
+            p.HasIndex(x => x.WarehouseId);
+        })
+        .Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/PurchaseOrderLineConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="PurchaseOrderLine"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class PurchaseOrderLineConfiguration
+{
+    public static FoundgineModelBuilder ConfigurePurchaseOrderLine(this FoundgineModelBuilder model) => model
+        .Semantic<PurchaseOrderLine>(s => s.HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder"))
+        .Persistence<PurchaseOrderLine>(p =>
+        {
+            p.ToTable("purchase_order_lines");
+            p.HasIndex(x => x.ProductId);
+        })
+        .Configure<FoundgineIdentityEntityMap<PurchaseOrderLine>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ShipmentConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Shipment"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ShipmentConfiguration
+{
+    public static FoundgineModelBuilder ConfigureShipment(this FoundgineModelBuilder model) => model
+        .Persistence<Shipment>(p => p.ToTable("shipments"))
+        .Configure<FoundgineIdentityEntityMap<Shipment>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplierCertificationConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="SupplierCertification"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SupplierCertificationConfiguration
+{
+    public static FoundgineModelBuilder ConfigureSupplierCertification(this FoundgineModelBuilder model) => model
+        .Persistence<SupplierCertification>(p =>
+        {
+            p.ToTable("supplier_certifications");
+            p.HasIndex(x => x.SupplierId);
+        })
+        .Configure<FoundgineIdentityEntityMap<SupplierCertification>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplierConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Supplier"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SupplierConfiguration
+{
+    public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
+        .Semantic<Supplier>(s =>
+        {
+            s.HasAlias("Vendor", 95);
+            s.HasAlias("Seller", 90);
+            s.HasMinimumWeight(80);
+            s.HasDimension(x => x.Country).As("country");
+            s.HasDimension(x => x.TenantId).As("tenant");
+            s.Property(x => x.Country).HasAlias("State", 85);
+            s.Property(x => x.Name).HasAlias("TradingName", 80);
+            s.HasRelationship(x => x.Certifications).To<SupplierCertification>().Named("certifications");
+            s.HasRelationship(x => x.Incidents).To<ComplianceIncident>().Named("incidents");
+            s.HasRelationship(x => x.PurchaseOrders).To<PurchaseOrder>().Named("purchaseOrders");
+        })
+        .Persistence<Supplier>(p =>
+        {
+            p.ToTable("suppliers");
+            p.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            p.HasIndex(x => x.Country);
+        })
+        .Configure<FoundgineIdentityEntityMap<Supplier>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplierSiteConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="SupplierSite"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SupplierSiteConfiguration
+{
+    public static FoundgineModelBuilder ConfigureSupplierSite(this FoundgineModelBuilder model) => model
+        .Semantic<SupplierSite>(s => s.HasDimension(x => x.Country).As("country"))
+        .Persistence<SupplierSite>(p =>
+        {
+            p.ToTable("supplier_sites");
+            p.HasIndex(x => x.SupplierId);
+        })
+        .Configure<FoundgineIdentityEntityMap<SupplierSite>>();
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainConnections.cs">
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
@@ -10415,165 +10809,6 @@ public sealed class SupplyChainConnections : FoundgineConnectionConfiguration
             .Using<Product, ProductComponent>()
             .HasForeignKey(x => x.ComponentProductId)
             .References(x => x.Id);
-    }
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainModelConfigurations.cs">
-using Foundgine.Core.Semantic.Configuration;
-using Foundgine.SupplyChain.Advanced.Domain;
-
-namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
-
-// Semantic meaning only: entity names, aliases, dimensions, events and logical
-// relationships. Nothing here mentions tables, columns or providers.
-
-public sealed class CompanyModelConfiguration : FoundgineModelConfiguration<Company>
-{
-    public override void Configure(FoundgineModelBuilder<Company> model)
-    {
-        model.ToEntity("Company");
-        model.HasDimension(x => x.TenantId).As("tenant");
-    }
-}
-
-public sealed class BusinessUnitModelConfiguration : FoundgineModelConfiguration<BusinessUnit>
-{
-    public override void Configure(FoundgineModelBuilder<BusinessUnit> model)
-    {
-        model.ToEntity("BusinessUnit");
-        model.HasDimension(x => x.CompanyId).As("company");
-    }
-}
-
-public sealed class WarehouseModelConfiguration : FoundgineModelConfiguration<Warehouse>
-{
-    public override void Configure(FoundgineModelBuilder<Warehouse> model)
-    {
-        model.ToEntity("Warehouse");
-        model.HasDimension(x => x.BusinessUnitId).As("businessUnit");
-        model.HasDimension(x => x.TenantId).As("tenant");
-        model.HasRelationship(x => x.BusinessUnit).To<BusinessUnit>().Named("businessUnit");
-        model.HasRelationship(x => x.Inventory).To<InventoryLot>().Named("inventory");
-    }
-}
-
-public sealed class SupplierModelConfiguration : FoundgineModelConfiguration<Supplier>
-{
-    public override void Configure(FoundgineModelBuilder<Supplier> model)
-    {
-        model.ToEntity("Supplier");
-        model.HasAlias("Vendor", 95);
-        model.HasAlias("Seller", 90);
-        model.HasMinimumWeight(80);
-        model.HasDimension(x => x.Country).As("country");
-        model.HasDimension(x => x.TenantId).As("tenant");
-        model.Property(x => x.Country).HasAlias("State", 85);
-        model.Property(x => x.Name).HasAlias("TradingName", 80);
-        model.HasRelationship(x => x.Certifications).To<SupplierCertification>().Named("certifications");
-        model.HasRelationship(x => x.Incidents).To<ComplianceIncident>().Named("incidents");
-        model.HasRelationship(x => x.PurchaseOrders).To<PurchaseOrder>().Named("purchaseOrders");
-    }
-}
-
-public sealed class SupplierSiteModelConfiguration : FoundgineModelConfiguration<SupplierSite>
-{
-    public override void Configure(FoundgineModelBuilder<SupplierSite> model)
-    {
-        model.ToEntity("SupplierSite");
-        model.HasDimension(x => x.Country).As("country");
-    }
-}
-
-public sealed class ProductModelConfiguration : FoundgineModelConfiguration<Product>
-{
-    public override void Configure(FoundgineModelBuilder<Product> model)
-    {
-        model.ToEntity("Product");
-        model.HasDimension(x => x.Category).As("category");
-        model.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
-        model.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
-        model.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
-    }
-}
-
-public sealed class ProductComponentModelConfiguration : FoundgineModelConfiguration<ProductComponent>
-{
-    public override void Configure(FoundgineModelBuilder<ProductComponent> model)
-    {
-        model.ToEntity("ProductComponent");
-        model.HasRelationship(x => x.ComponentProduct).To<Product>().Named("componentProduct").WithMany(x => x.UsedInComponents);
-    }
-}
-
-public sealed class PurchaseOrderModelConfiguration : FoundgineModelConfiguration<PurchaseOrder>
-{
-    public override void Configure(FoundgineModelBuilder<PurchaseOrder> model)
-    {
-        model.ToEntity("PurchaseOrder");
-        model.HasAlias("PO", 100);
-        model.HasAlias("POs", 95);
-        model.HasAlias("Buy", 90);
-        model.HasAlias("Buys", 85);
-        model.Property(x => x.ExpectedArrival).HasAlias("DueDate", 90);
-        model.HasRelationship(x => x.Lines).To<PurchaseOrderLine>().Named("lines");
-        model.HasRelationship(x => x.Shipments).To<Shipment>().Named("shipments");
-        model.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier")
-            .HasAlias("vendor", 85);
-    }
-}
-
-public sealed class PurchaseOrderLineModelConfiguration : FoundgineModelConfiguration<PurchaseOrderLine>
-{
-    public override void Configure(FoundgineModelBuilder<PurchaseOrderLine> model)
-    {
-        model.ToEntity("PurchaseOrderLine");
-        model.HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder");
-    }
-}
-
-public sealed class InventoryLotModelConfiguration : FoundgineModelConfiguration<InventoryLot>
-{
-    public override void Configure(FoundgineModelBuilder<InventoryLot> model)
-    {
-        model.ToEntity("InventoryLot");
-        model.HasRelationship(x => x.Warehouse).To<Warehouse>().Named("warehouse");
-    }
-}
-
-public sealed class CustomerOrderModelConfiguration : FoundgineModelConfiguration<CustomerOrder>
-{
-    public override void Configure(FoundgineModelBuilder<CustomerOrder> model)
-    {
-        model.ToEntity("CustomerOrder");
-        model.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines");
-    }
-}
-
-public sealed class InventoryMovementModelConfiguration : FoundgineModelConfiguration<InventoryMovement>
-{
-    public override void Configure(FoundgineModelBuilder<InventoryMovement> model)
-    {
-        model.ToEntity("InventoryMovement");
-        model.IsEvent(x => x.OccurredAt);
-    }
-}
-
-public sealed class ProductionOutputModelConfiguration : FoundgineModelConfiguration<ProductionOutput>
-{
-    public override void Configure(FoundgineModelBuilder<ProductionOutput> model)
-    {
-        model.ToEntity("ProductionOutput");
-        model.IsEvent();
-    }
-}
-
-public sealed class ComplianceIncidentModelConfiguration : FoundgineModelConfiguration<ComplianceIncident>
-{
-    public override void Configure(FoundgineModelBuilder<ComplianceIncident> model)
-    {
-        model.ToEntity("ComplianceIncident");
-        model.IsEvent(x => x.OccurredOn);
     }
 }
 </file>
@@ -10604,164 +10839,29 @@ public sealed class SupplyChainModelConnections : FoundgineModelConnectionConfig
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainPersistenceConfigurations.cs">
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/WarehouseConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
-// Provider-independent storage metadata: tables and indexes. The primary key is the mapped member named Id
-// by convention, so only ProductComponent, which has no Id member, declares one.
-
-public sealed class CompanyPersistenceConfiguration : FoundginePersistenceConfiguration<Company>
+/// <summary>Foundgine configuration of <see cref="Warehouse"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class WarehouseConfiguration
 {
-    public override void Configure(FoundginePersistenceBuilder<Company> model)
-    {
-        model.ToTable("companies");
-    }
-}
-
-public sealed class BusinessUnitPersistenceConfiguration : FoundginePersistenceConfiguration<BusinessUnit>
-{
-    public override void Configure(FoundginePersistenceBuilder<BusinessUnit> model)
-    {
-        model.ToTable("business_units");
-        model.HasIndex(x => x.CompanyId);
-    }
-}
-
-public sealed class WarehousePersistenceConfiguration : FoundginePersistenceConfiguration<Warehouse>
-{
-    public override void Configure(FoundginePersistenceBuilder<Warehouse> model)
-    {
-        model.ToTable("warehouses");
-        model.HasIndex(x => x.BusinessUnitId);
-    }
-}
-
-public sealed class SupplierPersistenceConfiguration : FoundginePersistenceConfiguration<Supplier>
-{
-    public override void Configure(FoundginePersistenceBuilder<Supplier> model)
-    {
-        model.ToTable("suppliers");
-        model.Property(x => x.Name).HasMaxLength(200).IsRequired();
-        model.HasIndex(x => x.Country);
-    }
-}
-
-public sealed class SupplierSitePersistenceConfiguration : FoundginePersistenceConfiguration<SupplierSite>
-{
-    public override void Configure(FoundginePersistenceBuilder<SupplierSite> model)
-    {
-        model.ToTable("supplier_sites");
-        model.HasIndex(x => x.SupplierId);
-    }
-}
-
-public sealed class SupplierCertificationPersistenceConfiguration : FoundginePersistenceConfiguration<SupplierCertification>
-{
-    public override void Configure(FoundginePersistenceBuilder<SupplierCertification> model)
-    {
-        model.ToTable("supplier_certifications");
-        model.HasIndex(x => x.SupplierId);
-    }
-}
-
-public sealed class ProductPersistenceConfiguration : FoundginePersistenceConfiguration<Product>
-{
-    public override void Configure(FoundginePersistenceBuilder<Product> model)
-    {
-        model.ToTable("products");
-        model.HasIndex(x => x.Category);
-    }
-}
-
-public sealed class ProductComponentPersistenceConfiguration : FoundginePersistenceConfiguration<ProductComponent>
-{
-    public override void Configure(FoundginePersistenceBuilder<ProductComponent> model)
-    {
-        model.ToTable("product_components");
-        model.HasKey(x => x.ParentProductId);
-        model.HasIndex(x => x.ComponentProductId);
-    }
-}
-
-public sealed class PurchaseOrderPersistenceConfiguration : FoundginePersistenceConfiguration<PurchaseOrder>
-{
-    public override void Configure(FoundginePersistenceBuilder<PurchaseOrder> model)
-    {
-        model.ToTable("purchase_orders");
-        model.HasIndex(x => x.SupplierId);
-        model.HasIndex(x => x.WarehouseId);
-    }
-}
-
-public sealed class PurchaseOrderLinePersistenceConfiguration : FoundginePersistenceConfiguration<PurchaseOrderLine>
-{
-    public override void Configure(FoundginePersistenceBuilder<PurchaseOrderLine> model)
-    {
-        model.ToTable("purchase_order_lines");
-        model.HasIndex(x => x.ProductId);
-    }
-}
-
-public sealed class ShipmentPersistenceConfiguration : FoundginePersistenceConfiguration<Shipment>
-{
-    public override void Configure(FoundginePersistenceBuilder<Shipment> model)
-    {
-        model.ToTable("shipments");
-    }
-}
-
-public sealed class InventoryLotPersistenceConfiguration : FoundginePersistenceConfiguration<InventoryLot>
-{
-    public override void Configure(FoundginePersistenceBuilder<InventoryLot> model)
-    {
-        model.ToTable("inventory");
-        model.HasIndex(x => x.ProductId);
-    }
-}
-
-public sealed class CustomerOrderPersistenceConfiguration : FoundginePersistenceConfiguration<CustomerOrder>
-{
-    public override void Configure(FoundginePersistenceBuilder<CustomerOrder> model)
-    {
-        model.ToTable("customer_orders");
-    }
-}
-
-public sealed class CustomerOrderLinePersistenceConfiguration : FoundginePersistenceConfiguration<CustomerOrderLine>
-{
-    public override void Configure(FoundginePersistenceBuilder<CustomerOrderLine> model)
-    {
-        model.ToTable("customer_order_lines");
-    }
-}
-
-public sealed class InventoryMovementPersistenceConfiguration : FoundginePersistenceConfiguration<InventoryMovement>
-{
-    public override void Configure(FoundginePersistenceBuilder<InventoryMovement> model)
-    {
-        model.ToTable("inventory_movements");
-        model.HasIndex(x => x.LotId);
-    }
-}
-
-public sealed class ProductionOutputPersistenceConfiguration : FoundginePersistenceConfiguration<ProductionOutput>
-{
-    public override void Configure(FoundginePersistenceBuilder<ProductionOutput> model)
-    {
-        model.ToTable("production_outputs");
-    }
-}
-
-public sealed class ComplianceIncidentPersistenceConfiguration : FoundginePersistenceConfiguration<ComplianceIncident>
-{
-    public override void Configure(FoundginePersistenceBuilder<ComplianceIncident> model)
-    {
-        model.ToTable("compliance_incidents");
-        model.HasIndex(x => x.SupplierId);
-    }
+    public static FoundgineModelBuilder ConfigureWarehouse(this FoundgineModelBuilder model) => model
+        .Semantic<Warehouse>(s =>
+        {
+            s.HasDimension(x => x.BusinessUnitId).As("businessUnit");
+            s.HasDimension(x => x.TenantId).As("tenant");
+            s.HasRelationship(x => x.BusinessUnit).To<BusinessUnit>().Named("businessUnit");
+            s.HasRelationship(x => x.Inventory).To<InventoryLot>().Named("inventory");
+        })
+        .Persistence<Warehouse>(p =>
+        {
+            p.ToTable("warehouses");
+            p.HasIndex(x => x.BusinessUnitId);
+        })
+        .Configure<FoundgineIdentityEntityMap<Warehouse>>();
 }
 </file>
 
@@ -10862,9 +10962,8 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 
 | Concern | File |
 | --- | --- |
-| Entity names, aliases, dimensions, events, logical relationships | `SupplyChainModelConfigurations.cs` |
-| Tables, keys, indexes | `SupplyChainPersistenceConfigurations.cs` |
-| Model member to storage member | none to write: the records are also the storage shape, so `SupplyChainModel.cs` registers `FoundgineIdentityEntityMap<T>` (every value-typed member maps to the member of the same name) |
+| Entity names, aliases, dimensions, events, logical relationships; tables, keys, indexes | one file per entity: `Configuration/<Entity>Configuration.cs` (`.Semantic<T>(...)`, `.Persistence<T>(...)` and the identity map, chained in one `Configure<Entity>()` extension) |
+| Model member to storage member | none to write: the records are also the storage shape, so each entity file registers `FoundgineIdentityEntityMap<T>` (every value-typed member maps to the member of the same name) |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
 | Model-to-entity connection, field maps, conversions, authorization | `SupplyChainModelConnections.cs` |
 | Registration | `SupplyChainModel.cs` |
@@ -10898,76 +10997,40 @@ The second traversal is intentionally adversarial: capability discovery must sup
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/SupplyChainModel.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.SupplyChain.Advanced.Domain;
 using Foundgine.Runtime.Authorization;
+using Foundgine.SupplyChain.Advanced.Domain;
 using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics;
 
 /// <summary>
-/// Single registration point for the Supply Chain model: semantic configuration,
-/// persistence configuration, identity entity maps and connections. <c>Build()</c> validates the
-/// whole set and produces the metadata registry the rest of the sample consumes.
+/// Single registration point for the Supply Chain model. Each entity's semantic configuration, persistence
+/// configuration and identity entity map live in <c>Configuration/&lt;Entity&gt;Configuration.cs</c>; this class
+/// lists the entities, the connections and the authorization contract. <c>Build()</c> validates the whole set and
+/// produces the metadata registry the rest of the sample consumes.
 /// </summary>
 public sealed class SupplyChainModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Semantic model. SupplierCertification, Shipment and CustomerOrderLine need nothing beyond their type name,
-        // so their entity map alone defines them.
-        model.Configure<CompanyModelConfiguration>();
-        model.Configure<BusinessUnitModelConfiguration>();
-        model.Configure<WarehouseModelConfiguration>();
-        model.Configure<SupplierModelConfiguration>();
-        model.Configure<SupplierSiteModelConfiguration>();
-        model.Configure<ProductModelConfiguration>();
-        model.Configure<ProductComponentModelConfiguration>();
-        model.Configure<PurchaseOrderModelConfiguration>();
-        model.Configure<PurchaseOrderLineModelConfiguration>();
-        model.Configure<InventoryLotModelConfiguration>();
-        model.Configure<CustomerOrderModelConfiguration>();
-        model.Configure<InventoryMovementModelConfiguration>();
-        model.Configure<ProductionOutputModelConfiguration>();
-        model.Configure<ComplianceIncidentModelConfiguration>();
-
-        // Persistence model
-        model.Configure<CompanyPersistenceConfiguration>();
-        model.Configure<BusinessUnitPersistenceConfiguration>();
-        model.Configure<WarehousePersistenceConfiguration>();
-        model.Configure<SupplierPersistenceConfiguration>();
-        model.Configure<SupplierSitePersistenceConfiguration>();
-        model.Configure<SupplierCertificationPersistenceConfiguration>();
-        model.Configure<ProductPersistenceConfiguration>();
-        model.Configure<ProductComponentPersistenceConfiguration>();
-        model.Configure<PurchaseOrderPersistenceConfiguration>();
-        model.Configure<PurchaseOrderLinePersistenceConfiguration>();
-        model.Configure<ShipmentPersistenceConfiguration>();
-        model.Configure<InventoryLotPersistenceConfiguration>();
-        model.Configure<CustomerOrderPersistenceConfiguration>();
-        model.Configure<CustomerOrderLinePersistenceConfiguration>();
-        model.Configure<InventoryMovementPersistenceConfiguration>();
-        model.Configure<ProductionOutputPersistenceConfiguration>();
-        model.Configure<ComplianceIncidentPersistenceConfiguration>();
-
-        // Model-to-persistence mapping. The domain records are also the storage shape, so every member maps to the
-        // member of the same name (FoundgineIdentityEntityMap, i.e. map.Convention()); nothing to write per entity.
-        model.Configure<FoundgineIdentityEntityMap<Company>>();
-        model.Configure<FoundgineIdentityEntityMap<BusinessUnit>>();
-        model.Configure<FoundgineIdentityEntityMap<Warehouse>>();
-        model.Configure<FoundgineIdentityEntityMap<Supplier>>();
-        model.Configure<FoundgineIdentityEntityMap<SupplierSite>>();
-        model.Configure<FoundgineIdentityEntityMap<SupplierCertification>>();
-        model.Configure<FoundgineIdentityEntityMap<Product>>();
-        model.Configure<FoundgineIdentityEntityMap<ProductComponent>>();
-        model.Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
-        model.Configure<FoundgineIdentityEntityMap<PurchaseOrderLine>>();
-        model.Configure<FoundgineIdentityEntityMap<Shipment>>();
-        model.Configure<FoundgineIdentityEntityMap<InventoryLot>>();
-        model.Configure<FoundgineIdentityEntityMap<CustomerOrder>>();
-        model.Configure<FoundgineIdentityEntityMap<CustomerOrderLine>>();
-        model.Configure<FoundgineIdentityEntityMap<InventoryMovement>>();
-        model.Configure<FoundgineIdentityEntityMap<ProductionOutput>>();
-        model.Configure<FoundgineIdentityEntityMap<ComplianceIncident>>();
+        model
+            .ConfigureCompany()
+            .ConfigureBusinessUnit()
+            .ConfigureWarehouse()
+            .ConfigureSupplier()
+            .ConfigureSupplierSite()
+            .ConfigureSupplierCertification()
+            .ConfigureProduct()
+            .ConfigureProductComponent()
+            .ConfigurePurchaseOrder()
+            .ConfigurePurchaseOrderLine()
+            .ConfigureShipment()
+            .ConfigureInventoryLot()
+            .ConfigureCustomerOrder()
+            .ConfigureCustomerOrderLine()
+            .ConfigureInventoryMovement()
+            .ConfigureProductionOutput()
+            .ConfigureComplianceIncident();
 
         // Relationships to physical keys
         model.Configure<SupplyChainConnections>();
@@ -18460,92 +18523,253 @@ COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet","Foundgine.SupplyChain.dll"]
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Connections.cs">
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CarrierConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
-namespace Foundgine.SupplyChain.Domain;
+namespace Foundgine.SupplyChain.Domain.Configuration;
 
-// Relationship -> physical foreign key, inferred when the key is named after the navigation or the type
-// (Shipment.Order -> Shipment.OrderId, SalesOrderLine.Product -> SalesOrderLine.ProductId, Customer.Orders ->
-// SalesOrder.CustomerId). Only the two relationships whose keys use other names are written out. One connection
-// configures both directions of a pair. HasForeignKey selects the key on the target type (one-to-many);
-// HasForeignKeyOnSource selects it on the source (many-to-one).
-
-internal sealed class SupplyChainConnections : FoundgineConnectionConfiguration
+/// <summary>Foundgine configuration of <see cref="Carrier"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CarrierConfiguration
 {
-    public override void Configure(FoundgineConnectionBuilder connections)
-    {
-        // SalesOrder 1 - * SalesOrderLine
-        connections.HasRelationship<SalesOrder, SalesOrderLine>()
-            .Using<SalesOrder, SalesOrderLine>()
-            .HasForeignKey(l => l.OrderId)
-            .References(o => o.Id);
-
-        // CatalogProduct 1 - * InventoryPosition
-        connections.HasRelationship<CatalogProduct, InventoryPosition>()
-            .Using<CatalogProduct, InventoryPosition>()
-            .HasForeignKey(i => i.ProductId)
-            .References(p => p.Id);
-    }
+    public static FoundgineModelBuilder ConfigureCarrier(this FoundgineModelBuilder model) => model
+        .Persistence<Carrier>(p =>
+        {
+            p.ToTable("carriers");
+            p.Property(x => x.Id).HasColumnName("carrier_id");
+            p.Property(x => x.Name).HasColumnName("carrier_name");
+        })
+        .Configure<IdentityEntityMap<Carrier>>();
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/ModelConfigurations.cs">
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CatalogProductConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
-namespace Foundgine.SupplyChain.Domain;
+namespace Foundgine.SupplyChain.Domain.Configuration;
 
-// Semantic configuration: relationships only. Entity names default to the type names
-// (Customer, SalesOrder, ...). Entities with no relationships of their own (Supplier, Category, Warehouse,
-// Carrier) need no configuration: the entity map defines them. Tables and columns are in PersistenceConfigurations.cs.
-
-internal sealed class CustomerModel : FoundgineModelConfiguration<Customer>
+/// <summary>Foundgine configuration of <see cref="CatalogProduct"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CatalogProductConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<Customer> model) =>
-        model.HasRelationship(x => x.Orders).To<SalesOrder>();
+    public static FoundgineModelBuilder ConfigureCatalogProduct(this FoundgineModelBuilder model) => model
+        .Semantic<CatalogProduct>(s =>
+        {
+            s.HasRelationship(x => x.Supplier).To<Supplier>();
+            s.HasRelationship(x => x.Category).To<Category>();
+            s.HasRelationship(x => x.InventoryPositions).To<InventoryPosition>();
+        })
+        .Persistence<CatalogProduct>(p =>
+        {
+            p.ToTable("products");
+            p.Property(x => x.Id).HasColumnName("product_id");
+            p.Property(x => x.Name).HasColumnName("product_name");
+            p.Property(x => x.Sku).HasColumnName("sku");
+            p.Property(x => x.UnitPrice).HasColumnName("unit_price");
+            p.Property(x => x.SupplierId).HasColumnName("supplier_id");
+            p.Property(x => x.CategoryId).HasColumnName("category_id");
+        })
+        .Configure<IdentityEntityMap<CatalogProduct>>();
 }
+</file>
 
-internal sealed class SalesOrderModel : FoundgineModelConfiguration<SalesOrder>
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CategoryConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Category"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CategoryConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<SalesOrder> model)
-    {
-        model.HasRelationship(x => x.Lines).To<SalesOrderLine>();
-        model.HasRelationship(x => x.Shipments).To<Shipment>();
-    }
+    public static FoundgineModelBuilder ConfigureCategory(this FoundgineModelBuilder model) => model
+        .Persistence<Category>(p =>
+        {
+            p.ToTable("categories");
+            p.Property(x => x.Id).HasColumnName("category_id");
+            p.Property(x => x.Name).HasColumnName("category_name");
+        })
+        .Configure<IdentityEntityMap<Category>>();
 }
+</file>
 
-internal sealed class SalesOrderLineModel : FoundgineModelConfiguration<SalesOrderLine>
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CustomerConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Customer"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class CustomerConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<SalesOrderLine> model) =>
-        model.HasRelationship(x => x.Product).To<CatalogProduct>();
+    public static FoundgineModelBuilder ConfigureCustomer(this FoundgineModelBuilder model) => model
+        .Semantic<Customer>(s => s.HasRelationship(x => x.Orders).To<SalesOrder>())
+        .Persistence<Customer>(p =>
+        {
+            p.ToTable("customers");
+            p.Property(x => x.Id).HasColumnName("customer_id");
+            p.Property(x => x.FirstName).HasColumnName("first_name");
+            p.Property(x => x.LastName).HasColumnName("last_name");
+            p.Property(x => x.Email).HasColumnName("email");
+        })
+        .Configure<IdentityEntityMap<Customer>>();
 }
+</file>
 
-internal sealed class CatalogProductModel : FoundgineModelConfiguration<CatalogProduct>
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/InventoryPositionConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="InventoryPosition"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class InventoryPositionConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<CatalogProduct> model)
-    {
-        model.HasRelationship(x => x.Supplier).To<Supplier>();
-        model.HasRelationship(x => x.Category).To<Category>();
-        model.HasRelationship(x => x.InventoryPositions).To<InventoryPosition>();
-    }
+    public static FoundgineModelBuilder ConfigureInventoryPosition(this FoundgineModelBuilder model) => model
+        .Semantic<InventoryPosition>(s => s.HasRelationship(x => x.Warehouse).To<Warehouse>())
+        .Persistence<InventoryPosition>(p =>
+        {
+            p.ToTable("inventory");
+            p.Property(x => x.Id).HasColumnName("inventory_id");
+            p.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
+            p.Property(x => x.ProductId).HasColumnName("product_id");
+            p.Property(x => x.QuantityOnHand).HasColumnName("quantity_on_hand");
+            p.Property(x => x.ReorderLevel).HasColumnName("reorder_level");
+        })
+        .Configure<IdentityEntityMap<InventoryPosition>>();
 }
+</file>
 
-internal sealed class InventoryPositionModel : FoundgineModelConfiguration<InventoryPosition>
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SalesOrderConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="SalesOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SalesOrderConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<InventoryPosition> model) =>
-        model.HasRelationship(x => x.Warehouse).To<Warehouse>();
+    public static FoundgineModelBuilder ConfigureSalesOrder(this FoundgineModelBuilder model) => model
+        .Semantic<SalesOrder>(s =>
+        {
+            s.HasRelationship(x => x.Lines).To<SalesOrderLine>();
+            s.HasRelationship(x => x.Shipments).To<Shipment>();
+        })
+        .Persistence<SalesOrder>(p =>
+        {
+            p.ToTable("orders");
+            p.Property(x => x.Id).HasColumnName("order_id");
+            p.Property(x => x.CustomerId).HasColumnName("customer_id");
+            p.Property(x => x.Status).HasColumnName("status");
+            p.Property(x => x.TotalAmount).HasColumnName("total_amount");
+        })
+        .Configure<IdentityEntityMap<SalesOrder>>();
 }
+</file>
 
-internal sealed class ShipmentModel : FoundgineModelConfiguration<Shipment>
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SalesOrderLineConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="SalesOrderLine"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SalesOrderLineConfiguration
 {
-    public override void Configure(FoundgineModelBuilder<Shipment> model)
-    {
-        model.HasRelationship(x => x.Order).To<SalesOrder>();
-        model.HasRelationship(x => x.Carrier).To<Carrier>();
-        model.HasRelationship(x => x.Warehouse).To<Warehouse>();
-    }
+    public static FoundgineModelBuilder ConfigureSalesOrderLine(this FoundgineModelBuilder model) => model
+        .Semantic<SalesOrderLine>(s => s.HasRelationship(x => x.Product).To<CatalogProduct>())
+        .Persistence<SalesOrderLine>(p =>
+        {
+            p.ToTable("order_items");
+            p.Property(x => x.Id).HasColumnName("order_item_id");
+            p.Property(x => x.OrderId).HasColumnName("order_id");
+            p.Property(x => x.ProductId).HasColumnName("product_id");
+            p.Property(x => x.Quantity).HasColumnName("quantity");
+            p.Property(x => x.UnitPrice).HasColumnName("unit_price");
+        })
+        .Configure<IdentityEntityMap<SalesOrderLine>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/ShipmentConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Shipment"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class ShipmentConfiguration
+{
+    public static FoundgineModelBuilder ConfigureShipment(this FoundgineModelBuilder model) => model
+        .Semantic<Shipment>(s =>
+        {
+            s.HasRelationship(x => x.Order).To<SalesOrder>();
+            s.HasRelationship(x => x.Carrier).To<Carrier>();
+            s.HasRelationship(x => x.Warehouse).To<Warehouse>();
+        })
+        .Persistence<Shipment>(p =>
+        {
+            p.ToTable("shipments");
+            p.Property(x => x.Id).HasColumnName("shipment_id");
+            p.Property(x => x.OrderId).HasColumnName("order_id");
+            p.Property(x => x.CarrierId).HasColumnName("carrier_id");
+            p.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
+            p.Property(x => x.TrackingNumber).HasColumnName("tracking_number");
+            p.Property(x => x.Status).HasColumnName("shipping_status");
+        })
+        .Configure<IdentityEntityMap<Shipment>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SupplierConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Supplier"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class SupplierConfiguration
+{
+    public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
+        .Persistence<Supplier>(p =>
+        {
+            p.ToTable("suppliers");
+            p.Property(x => x.Id).HasColumnName("supplier_id");
+            p.Property(x => x.Name).HasColumnName("supplier_name");
+            p.Property(x => x.Email).HasColumnName("email");
+        })
+        .Configure<IdentityEntityMap<Supplier>>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/WarehouseConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Providers.EntityFrameworkCore;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Foundgine configuration of <see cref="Warehouse"/>: semantic relationships, persistence and the model-to-storage map.</summary>
+internal static class WarehouseConfiguration
+{
+    public static FoundgineModelBuilder ConfigureWarehouse(this FoundgineModelBuilder model) => model
+        .Persistence<Warehouse>(p =>
+        {
+            p.ToTable("warehouses");
+            p.Property(x => x.Id).HasColumnName("warehouse_id");
+            p.Property(x => x.Name).HasColumnName("warehouse_name");
+            p.Property(x => x.Location).HasColumnName("location");
+        })
+        .Configure<IdentityEntityMap<Warehouse>>();
 }
 </file>
 
@@ -18656,229 +18880,73 @@ public sealed class Carrier
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/PersistenceConfigurations.cs">
-using Foundgine.Core.Semantic.Configuration;
-using Foundgine.SupplyChain.Domain.Models;
-
-namespace Foundgine.SupplyChain.Domain;
-
-// Persistence configuration: table, key and column names only. Applied to the domain classes themselves
-// (they are the EF entities); the provider derives the EF model from this.
-
-internal sealed class CustomerTable : FoundginePersistenceConfiguration<Customer>
-{
-    public override void Configure(FoundginePersistenceBuilder<Customer> model)
-    {
-        model.ToTable("customers");
-        model.Property(x => x.Id).HasColumnName("customer_id");
-        model.Property(x => x.FirstName).HasColumnName("first_name");
-        model.Property(x => x.LastName).HasColumnName("last_name");
-        model.Property(x => x.Email).HasColumnName("email");
-    }
-}
-
-internal sealed class SalesOrderTable : FoundginePersistenceConfiguration<SalesOrder>
-{
-    public override void Configure(FoundginePersistenceBuilder<SalesOrder> model)
-    {
-        model.ToTable("orders");
-        model.Property(x => x.Id).HasColumnName("order_id");
-        model.Property(x => x.CustomerId).HasColumnName("customer_id");
-        model.Property(x => x.Status).HasColumnName("status");
-        model.Property(x => x.TotalAmount).HasColumnName("total_amount");
-    }
-}
-
-internal sealed class SalesOrderLineTable : FoundginePersistenceConfiguration<SalesOrderLine>
-{
-    public override void Configure(FoundginePersistenceBuilder<SalesOrderLine> model)
-    {
-        model.ToTable("order_items");
-        model.Property(x => x.Id).HasColumnName("order_item_id");
-        model.Property(x => x.OrderId).HasColumnName("order_id");
-        model.Property(x => x.ProductId).HasColumnName("product_id");
-        model.Property(x => x.Quantity).HasColumnName("quantity");
-        model.Property(x => x.UnitPrice).HasColumnName("unit_price");
-    }
-}
-
-internal sealed class CatalogProductTable : FoundginePersistenceConfiguration<CatalogProduct>
-{
-    public override void Configure(FoundginePersistenceBuilder<CatalogProduct> model)
-    {
-        model.ToTable("products");
-        model.Property(x => x.Id).HasColumnName("product_id");
-        model.Property(x => x.Name).HasColumnName("product_name");
-        model.Property(x => x.Sku).HasColumnName("sku");
-        model.Property(x => x.UnitPrice).HasColumnName("unit_price");
-        model.Property(x => x.SupplierId).HasColumnName("supplier_id");
-        model.Property(x => x.CategoryId).HasColumnName("category_id");
-    }
-}
-
-internal sealed class SupplierTable : FoundginePersistenceConfiguration<Supplier>
-{
-    public override void Configure(FoundginePersistenceBuilder<Supplier> model)
-    {
-        model.ToTable("suppliers");
-        model.Property(x => x.Id).HasColumnName("supplier_id");
-        model.Property(x => x.Name).HasColumnName("supplier_name");
-        model.Property(x => x.Email).HasColumnName("email");
-    }
-}
-
-internal sealed class CategoryTable : FoundginePersistenceConfiguration<Category>
-{
-    public override void Configure(FoundginePersistenceBuilder<Category> model)
-    {
-        model.ToTable("categories");
-        model.Property(x => x.Id).HasColumnName("category_id");
-        model.Property(x => x.Name).HasColumnName("category_name");
-    }
-}
-
-internal sealed class InventoryPositionTable : FoundginePersistenceConfiguration<InventoryPosition>
-{
-    public override void Configure(FoundginePersistenceBuilder<InventoryPosition> model)
-    {
-        model.ToTable("inventory");
-        model.Property(x => x.Id).HasColumnName("inventory_id");
-        model.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
-        model.Property(x => x.ProductId).HasColumnName("product_id");
-        model.Property(x => x.QuantityOnHand).HasColumnName("quantity_on_hand");
-        model.Property(x => x.ReorderLevel).HasColumnName("reorder_level");
-    }
-}
-
-internal sealed class WarehouseTable : FoundginePersistenceConfiguration<Warehouse>
-{
-    public override void Configure(FoundginePersistenceBuilder<Warehouse> model)
-    {
-        model.ToTable("warehouses");
-        model.Property(x => x.Id).HasColumnName("warehouse_id");
-        model.Property(x => x.Name).HasColumnName("warehouse_name");
-        model.Property(x => x.Location).HasColumnName("location");
-    }
-}
-
-internal sealed class ShipmentTable : FoundginePersistenceConfiguration<Shipment>
-{
-    public override void Configure(FoundginePersistenceBuilder<Shipment> model)
-    {
-        model.ToTable("shipments");
-        model.Property(x => x.Id).HasColumnName("shipment_id");
-        model.Property(x => x.OrderId).HasColumnName("order_id");
-        model.Property(x => x.CarrierId).HasColumnName("carrier_id");
-        model.Property(x => x.WarehouseId).HasColumnName("warehouse_id");
-        model.Property(x => x.TrackingNumber).HasColumnName("tracking_number");
-        model.Property(x => x.Status).HasColumnName("shipping_status");
-    }
-}
-
-internal sealed class CarrierTable : FoundginePersistenceConfiguration<Carrier>
-{
-    public override void Configure(FoundginePersistenceBuilder<Carrier> model)
-    {
-        model.ToTable("carriers");
-        model.Property(x => x.Id).HasColumnName("carrier_id");
-        model.Property(x => x.Name).HasColumnName("carrier_name");
-    }
-}
-</file>
-
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/SupplyChainModel.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.Runtime.Authorization;
+using Foundgine.SupplyChain.Domain.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain;
 
 /// <summary>
-/// The supply-chain Foundgine model: the single registration point for the semantic model, the persistence
-/// model and the relationship connections. Order does not matter.
+/// The Foundgine declaration of the starter. Each domain class is both the semantic model and the EF Core entity, so
+/// there is no mapping layer. Everything about one entity (relationships, table and columns, identity map) lives in
+/// <c>Configuration/&lt;Entity&gt;Configuration.cs</c>; this class only lists the entities, the two foreign keys whose
+/// names do not follow the convention, and who may read what. Everything else is convention (entity names = type
+/// names, keys = the mapped <c>Id</c>, foreign keys found by member name).
 /// <code>MetadataRegistry registry = new SupplyChainModel().Build();</code>
-/// Each domain class is both semantic model and EF entity, so <see cref="IdentityEntityMap{T}"/> replaces the
-/// model-to-storage mapping layer.
 /// </summary>
 public class SupplyChainModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Semantic: entity names (default = type name) and relationships
-        model.Configure<CustomerModel>();
-        model.Configure<SalesOrderModel>();
-        model.Configure<SalesOrderLineModel>();
-        model.Configure<CatalogProductModel>();
-        model.Configure<InventoryPositionModel>();
-        model.Configure<ShipmentModel>();
+        model
+            .ConfigureCustomer()
+            .ConfigureSalesOrder()
+            .ConfigureSalesOrderLine()
+            .ConfigureCatalogProduct()
+            .ConfigureSupplier()
+            .ConfigureCategory()
+            .ConfigureInventoryPosition()
+            .ConfigureWarehouse()
+            .ConfigureShipment()
+            .ConfigureCarrier();
 
-        // Persistence: table, key, columns
-        model.Configure<CustomerTable>();
-        model.Configure<SalesOrderTable>();
-        model.Configure<SalesOrderLineTable>();
-        model.Configure<CatalogProductTable>();
-        model.Configure<SupplierTable>();
-        model.Configure<CategoryTable>();
-        model.Configure<InventoryPositionTable>();
-        model.Configure<WarehouseTable>();
-        model.Configure<ShipmentTable>();
-        model.Configure<CarrierTable>();
+        // Foreign keys by convention, except the two whose names differ from the navigation or type name.
+        model.Connection(connections =>
+        {
+            // One connection configures both directions; HasForeignKey selects the key on the target type.
+            connections.HasRelationship<SalesOrder, SalesOrderLine>()
+                .Using<SalesOrder, SalesOrderLine>()
+                .HasForeignKey(l => l.OrderId)
+                .References(o => o.Id);
 
-        // Model == entity: identity maps (no mapping layer)
-        model.Configure<IdentityEntityMap<Customer>>();
-        model.Configure<IdentityEntityMap<SalesOrder>>();
-        model.Configure<IdentityEntityMap<SalesOrderLine>>();
-        model.Configure<IdentityEntityMap<CatalogProduct>>();
-        model.Configure<IdentityEntityMap<Supplier>>();
-        model.Configure<IdentityEntityMap<Category>>();
-        model.Configure<IdentityEntityMap<InventoryPosition>>();
-        model.Configure<IdentityEntityMap<Warehouse>>();
-        model.Configure<IdentityEntityMap<Shipment>>();
-        model.Configure<IdentityEntityMap<Carrier>>();
-
-        // Relationship -> foreign key
-        model.Configure<SupplyChainConnections>();
+            connections.HasRelationship<CatalogProduct, InventoryPosition>()
+                .Using<CatalogProduct, InventoryPosition>()
+                .HasForeignKey(i => i.ProductId)
+                .References(p => p.Id);
+        });
 
         // Semantic authorization declaration. The starter's application facade still performs its
         // actor/token/capability checks; this declaration makes the semantic role contract explicit
         // and keeps it available to generated authorization tooling and future protocol adapters.
+        // CUSTOMER reads the catalog; every staff role reads the same set.
         model.Authorization<SupplyChainActor>(auth =>
         {
             auth.Claim(x => x.ActorId, "sub");
 
-            auth.Role("CUSTOMER")
-                .Read<CatalogProduct>();
+            auth.Role("CUSTOMER").Read<CatalogProduct>();
 
-            auth.Role("ANALYST")
-                .Read<Supplier>()
-                .Read<Warehouse>()
-                .Read<CatalogProduct>()
-                .Read<Customer>()
-                .Read<SalesOrder>()
-                .Read<SalesOrderLine>()
-                .Read<InventoryPosition>()
-                .Read<Shipment>();
-
-            auth.Role("WAREHOUSE_OPERATOR")
-                .Read<Supplier>()
-                .Read<Warehouse>()
-                .Read<CatalogProduct>()
-                .Read<Customer>()
-                .Read<SalesOrder>()
-                .Read<SalesOrderLine>()
-                .Read<InventoryPosition>()
-                .Read<Shipment>();
-
-            auth.Role("SUPPLY_CHAIN_MANAGER")
-                .Read<Supplier>()
-                .Read<Warehouse>()
-                .Read<CatalogProduct>()
-                .Read<Customer>()
-                .Read<SalesOrder>()
-                .Read<SalesOrderLine>()
-                .Read<InventoryPosition>()
-                .Read<Shipment>();
+            foreach (var staff in new[] { "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER" })
+                auth.Role(staff)
+                    .Read<Supplier>()
+                    .Read<Warehouse>()
+                    .Read<CatalogProduct>()
+                    .Read<Customer>()
+                    .Read<SalesOrder>()
+                    .Read<SalesOrderLine>()
+                    .Read<InventoryPosition>()
+                    .Read<Shipment>();
         });
     }
 }
@@ -18904,7 +18972,7 @@ namespace Foundgine.SupplyChain.Domain;
 /// work from and emits nothing. The ids are the same ones the fluent compiler assigns:
 /// <list type="bullet">
 /// <item><c>EntityId.Create(semanticEntityName)</c>, where the name is the one passed to
-/// <c>ToEntity(...)</c> in <c>ModelConfigurations.cs</c>;</item>
+/// <c>ToEntity(...)</c> in <c>SupplyChainModel.cs</c>;</item>
 /// <item><c>FieldId.Create(semanticEntityName, modelMemberName)</c>;</item>
 /// <item><c>RelationshipId.Create(semanticEntityName, navigationMemberName)</c>.</item>
 /// </list>
@@ -18922,7 +18990,7 @@ public static class SupplyChainSemantics
         if (!Registry.TryGet(id, out _))
             throw new InvalidOperationException(
                 $"Semantic entity '{entityName}' is not part of SupplyChainModel. " +
-                "Update SupplyChainSemantics to match the ToEntity(...) names in ModelConfigurations.cs.");
+                "Update SupplyChainSemantics to match the ToEntity(...) names in SupplyChainModel.cs.");
         return id;
     }
 
@@ -18942,7 +19010,7 @@ public static class SupplyChainSemantics
         if (!Registry.Relationships.Any(r => r.Id == id))
             throw new InvalidOperationException(
                 $"Relationship '{entityName}.{member}' is not configured in SupplyChainModel. " +
-                "Check HasRelationship(...) in ModelConfigurations.cs and the connection in the model.");
+                "Check HasRelationship(...) in SupplyChainModel.cs and the connection in the model.");
         return id;
     }
 
@@ -19032,7 +19100,7 @@ namespace Foundgine.SupplyChain.Domain;
 /// EF Core storage details that Foundgine's persistence metadata does not carry: lengths, precision, check
 /// constraints, indexes, foreign keys and the two EF-only tables used by the order workflow. Applied after the
 /// metadata-derived model (see <c>SupplyChainEf.ConfigureModel</c>), so table, key and column names stay in
-/// <c>PersistenceConfigurations.cs</c>. The migration in <c>Migrations/</c> is generated from the same facts
+/// <c>SupplyChainModel.cs</c>. The migration in <c>Migrations/</c> is generated from the same facts
 /// (<c>tools/gen_migration.py</c>).
 /// </summary>
 public static class SupplyChainStorage
@@ -19213,6 +19281,10 @@ public sealed class IdempotencyRecord
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0" PrivateAssets="all" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    <!-- Opt-in telemetry: Foundgine emits ActivitySource/Meter data without an SDK; the host subscribes. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20572,6 +20644,11 @@ using Foundgine.SupplyChain.Application;
 using ModelContextProtocol.Server;
 using Foundgine.Providers.Tools.MCP;
 using Foundgine.Runtime;
+using Foundgine.Runtime.Diagnostics;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20583,6 +20660,16 @@ builder.Services.AddFoundgine(options =>
     // Optional capabilities are deliberately opt-in.
     options.UseSupplyChainDomain();
 });
+
+// Telemetry: Foundgine publishes traces and metrics under the "Foundgine.Runtime" source/meter.
+// Spans/metrics carry only operation and outcome tags (never tenants, subjects or entity names).
+// Set OTEL_EXPORTER_OTLP_ENDPOINT to export; without it the SDK runs but exports nothing.
+var telemetry = builder.Services.AddOpenTelemetry();
+telemetry.ConfigureResource(r => r.AddService("foundgine-supplychain"));
+telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+    telemetry.UseOtlpExporter();
 
 builder.Services.AddFoundgineMcp();
 builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true).WithTools<SupplyChainMcpTools>();
@@ -20690,8 +20777,9 @@ The folders are architectural boundaries; they do not require separate assemblie
 
 - Domain classes that are **both** the Foundgine semantic model and the EF Core entity: no storage types, no
   mapping layer, no DTOs (`Domain/Models.cs`).
-- Fluent Foundgine configuration only: semantic relationships (`ModelConfigurations.cs`), tables and columns
-  (`PersistenceConfigurations.cs`), foreign keys (`Connections.cs`), registered once in `SupplyChainModel`.
+- Fluent Foundgine configuration only. One file per entity (`Domain/Configuration/<Entity>Configuration.cs`: relationships,
+  table and columns, identity map); `Domain/SupplyChainModel.cs` lists the entities, the two non-conventional foreign keys
+  and the authorization declaration.
   EF-only storage details (lengths, checks, indexes, foreign keys, the two workflow tables) are in
   `SupplyChainStorage.cs`.
 - **EF migrations** (`Migrations/`, applied at startup when `Database:MigrateOnStart` is true; demo rows with
@@ -20722,6 +20810,19 @@ The application exposes:
 - Health: `/health` and `/health/ready`.
 
 For the container image, see `Dockerfile`.
+
+## Telemetry
+
+`Foundgine.Runtime` emits OpenTelemetry-compatible traces and metrics with no SDK dependency; the host opts in by subscribing to the `Foundgine.Runtime` source and meter (see `Program.cs`). Set `OTEL_EXPORTER_OTLP_ENDPOINT` to export.
+
+| Signal | Name | Tags |
+| --- | --- | --- |
+| Span | `foundgine.execute` | `foundgine.operation`, `foundgine.outcome`, `error.type` on failure |
+| Counter | `foundgine.runtime.executions` | `operation`, `outcome` |
+| Histogram (ms) | `foundgine.runtime.execution.duration` | `operation`, `outcome` |
+| UpDownCounter | `foundgine.runtime.executions.active` | `operation` |
+
+Operations: `read`, `read_approved`, `read_by_handle`, `mutation`, `mutation_approved`. Outcomes: `success`, `denied`, `canceled`, `error`. The gateway (`Foundgine.Gateway`) and Temporal (`Foundgine.Temporal`) sources already exist and can be added the same way.
 
 ## Where to go next
 
@@ -20849,7 +20950,7 @@ public static class SupplyChainDomainFoundgineOptionsExtensions
 <file path="src/csharp/samples/Foundgine.SupplyChain/tools/README.md">
 # EF tooling (Starter)
 
-- `python3 tools/gen_migration.py Migrations` regenerates `InitialSupplyChain` (Up/Down), its Designer and the model snapshot from one schema spec (PostgreSQL / Npgsql). Keep the spec in step with `Domain/SupplyChainStorage.cs` and `Domain/PersistenceConfigurations.cs`.
+- `python3 tools/gen_migration.py Migrations` regenerates `InitialSupplyChain` (Up/Down), its Designer and the model snapshot from one schema spec (PostgreSQL / Npgsql). Keep the spec in step with `Domain/SupplyChainStorage.cs` and `Domain/SupplyChainModel.cs`.
 - With a .NET SDK prefer `dotnet ef migrations add <Name> --project samples/Foundgine.SupplyChain` (uses `SupplyChainDesignTimeFactory`; set `SupplyChainConnectionString`).
 - The first migration was written without an SDK: run `dotnet build` and `dotnet ef migrations has-pending-model-changes` once. Until then the pending-model-changes warning is suppressed (`SupplyChainEf.UseSupplyChainNpgsql`).
 </file>
@@ -21071,7 +21172,7 @@ partial class {self.ctx}ModelSnapshot : ModelSnapshot
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/tools/gen_migration.py">
 #!/usr/bin/env python3
-"""Schema spec of the Starter (mirrors SupplyChainStorage.cs + PersistenceConfigurations.cs).
+"""Schema spec of the Starter (mirrors SupplyChainStorage.cs + SupplyChainModel.cs).
 Usage: python3 tools/gen_migration.py Migrations"""
 import sys
 from efgen import *

@@ -30,16 +30,16 @@ import java.util.function.DoubleSupplier;
 public final class MutationRecoveryWorker implements AutoCloseable {
     /** Result of one recovery pass. */
     public record PassResult(int listed, int attempted, int committed, int aborted, int inProgress, int unresolved,
-            int notFound, int failed) {}
+            int notFound, int failed, int unroutable) {}
 
     /** Cumulative counters of a worker. */
     public record Status(long passes, long failedPasses, long committed, long aborted, long inProgress,
             long unresolved, long recordFailures, int consecutiveFailedPasses, Instant lastPassAt,
-            String lastFailureType, boolean running) {}
+            String lastFailureType, boolean running, long unroutable) {}
 
     private record Deferral(Instant notBefore, int streak) {}
 
-    private final MutationRecovery recovery;
+    private final MutationRecoveryRouter router;
     private final MutationRecoveryWorkerOptions options;
     private final Clock clock;
     private final DoubleSupplier random;
@@ -47,7 +47,7 @@ public final class MutationRecoveryWorker implements AutoCloseable {
 
     private final AtomicLong passes = new AtomicLong(), failedPasses = new AtomicLong(), committed = new AtomicLong(),
             aborted = new AtomicLong(), inProgress = new AtomicLong(), unresolved = new AtomicLong(),
-            recordFailures = new AtomicLong();
+            recordFailures = new AtomicLong(), unroutable = new AtomicLong();
     private final AtomicInteger consecutiveFailedPasses = new AtomicInteger();
     private final AtomicReference<Instant> lastPassAt = new AtomicReference<>();
     private final AtomicReference<String> lastFailureType = new AtomicReference<>();
@@ -59,7 +59,13 @@ public final class MutationRecoveryWorker implements AutoCloseable {
 
     public MutationRecoveryWorker(MutationRecovery recovery, MutationRecoveryWorkerOptions options, Clock clock,
             DoubleSupplier random) {
-        this.recovery = Objects.requireNonNull(recovery, "recovery");
+        this(MutationRecoveryRouter.single(Objects.requireNonNull(recovery, "recovery")), options, clock, random);
+    }
+
+    /** Recovers executions of several model versions: each record goes to the engine of the version that wrote it. */
+    public MutationRecoveryWorker(MutationRecoveryRouter router, MutationRecoveryWorkerOptions options, Clock clock,
+            DoubleSupplier random) {
+        this.router = Objects.requireNonNull(router, "router");
         this.options = options != null ? options : MutationRecoveryWorkerOptions.defaults();
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
@@ -76,7 +82,7 @@ public final class MutationRecoveryWorker implements AutoCloseable {
         Thread t = loop;
         return new Status(passes.get(), failedPasses.get(), committed.get(), aborted.get(), inProgress.get(),
                 unresolved.get(), recordFailures.get(), consecutiveFailedPasses.get(), lastPassAt.get(),
-                lastFailureType.get(), t != null && t.isAlive());
+                lastFailureType.get(), t != null && t.isAlive(), unroutable.get());
     }
 
     /**
@@ -89,7 +95,7 @@ public final class MutationRecoveryWorker implements AutoCloseable {
         int deferredCount;
         synchronized (deferred) { deferredCount = deferred.size(); }
         int scan = Math.min(options.maxScan(), options.batchSize() + deferredCount);
-        List<MutationExecutionRecord> listed = recovery.listUnresolved(scan);
+        List<MutationExecutionRecord> listed = router.listUnresolved(scan);
 
         List<MutationExecutionRecord> work = new ArrayList<>();
         synchronized (deferred) {
@@ -110,6 +116,7 @@ public final class MutationRecoveryWorker implements AutoCloseable {
         var unresolvedN = new AtomicInteger();
         var notFoundN = new AtomicInteger();
         var failedN = new AtomicInteger();
+        var unroutableN = new AtomicInteger();
         var permits = new Semaphore(options.maxConcurrency());
         List<Future<?>> futures = new ArrayList<>();
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -117,8 +124,14 @@ public final class MutationRecoveryWorker implements AutoCloseable {
             for (var rec : work) {
                 permits.acquire();
                 futures.add(pool.submit(() -> {
-                    try {
-                        var report = recovery.reconcile(rec.tenant(), rec.subject(), rec.idempotencyKey(),
+                    try (var route = router.route(rec)) {
+                        if (route == null) {
+                            // No engine may reconcile it (unknown, retired or changed version): never ask another version's provider.
+                            unroutableN.incrementAndGet();
+                            deferWithBackoff(rec);
+                            return;
+                        }
+                        var report = route.recovery().reconcile(rec.tenant(), rec.subject(), rec.idempotencyKey(),
                                 rec.semanticVersion(), rec.contractFingerprint());
                         switch (report.outcome()) {
                             case COMMITTED -> { committedN.incrementAndGet(); clear(rec); }
@@ -155,8 +168,9 @@ public final class MutationRecoveryWorker implements AutoCloseable {
         inProgress.addAndGet(inProgressN.get());
         unresolved.addAndGet(unresolvedN.get());
         recordFailures.addAndGet(failedN.get());
+        unroutable.addAndGet(unroutableN.get());
         return new PassResult(listed.size(), work.size(), committedN.get(), abortedN.get(), inProgressN.get(),
-                unresolvedN.get(), notFoundN.get(), failedN.get());
+                unresolvedN.get(), notFoundN.get(), failedN.get(), unroutableN.get());
     }
 
     /** Starts the background loop on a virtual thread. Calling it twice is an error. */

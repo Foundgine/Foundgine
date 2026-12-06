@@ -60,6 +60,17 @@ class FoundgineModelCatalogTest {
                 () -> new FoundgineModelCatalog(Map.of("v\n1", model), "v\n1"));
     }
 
+    @Test void labelsOutsideTheAsciiRuleAreRejectedEverywhere() {
+        SemanticModel model = new SemanticModel(Map.of(), List.of());
+        assertThrows(IllegalArgumentException.class,
+                () -> new FoundgineModelCatalog(Map.of("v 1", model), "v 1"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FoundgineModelCatalog(Map.of("v1", model), "v\u00e91"));
+        var catalog = new FoundgineModelCatalog(Map.of("v1", model), "v1");
+        assertThrows(IllegalArgumentException.class, () -> catalog.get("v/1"));
+        assertEquals("v1", catalog.get(" v1 ").label());
+    }
+
     @Test void versionedRuntimeCatalogRejectsUnknownLabelsBeforeCreatingAnEngine() {
         SemanticModel model = new SemanticModel(Map.of(), List.of());
         var models = new FoundgineModelCatalog(Map.of("v1", model, "v2", model), "v2");

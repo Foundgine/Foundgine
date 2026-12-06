@@ -1,6 +1,23 @@
 name: Repomix bundles
 
 # Regenerates docs-site/repomix/ (served by foundgine.io and GitHub raw) when its sources change.
+#
+# The commit is pushed straight to main with the default GITHUB_TOKEN. GitHub does not start other workflows for
+# pushes made with GITHUB_TOKEN, so the C#, Java, Python, TypeScript, WebAssembly, CodeQL and Scorecard runs are not
+# triggered by a bundle refresh, and this workflow does not retrigger itself (its path filter ignores docs-site/repomix).
+#
+# One-time repository setup so that direct push works while main is protected:
+#   * Let the GitHub Actions app bypass the branch protection rule or ruleset on main (Settings > Rules or Branches).
+#
+# Fallback: if the direct push is rejected (main protected with no bypass, or main moved during the run), the workflow
+# falls back to the previous pull request flow on the fixed branch automation/repomix, which is reset from main on
+# every run (so at most one open PR) and set to auto-merge. That path needs:
+#   * Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+#   * Settings > General > "Allow auto-merge" (and "Automatically delete head branches" if wanted).
+#   * Pushes made with GITHUB_TOKEN do not trigger other workflows, so required status checks would never start on the
+#     PR. If main requires checks, add a repository secret REPOMIX_PR_TOKEN (a fine-grained PAT or GitHub App token with
+#     contents and pull-requests write); it is used for the fallback PR only. A PR opened with that token does run the
+#     normal build workflows, which is the cost of the fallback.
 on:
   push:
     branches: [main]
@@ -30,20 +47,36 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
+    env:
+      # Used only by the fallback pull request path; the direct push always uses github.token.
+      PR_TOKEN: ${{ secrets.REPOMIX_PR_TOKEN || github.token }}
+      BRANCH: automation/repomix
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          token: ${{ github.token }}
+          persist-credentials: true
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
       - name: Regenerate bundles
         run: python tools/pack-repomix.py
-      - name: Commit if changed
+      - name: Commit the refreshed bundles
         run: |
-          changed=$(git status --porcelain -- docs-site/repomix | awk '{print $2}')
+          set -euo pipefail
+          # gh is only used by the pull request paths below; the direct push authenticates through the checkout.
+          export GH_TOKEN="$PR_TOKEN"
+          # Stage first so new, modified and deleted bundle files are all seen (git status output is not parsed).
+          git add -A -- docs-site/repomix
+          changed=$(git diff --cached --name-only -- docs-site/repomix)
           if [ -z "$changed" ]; then
             echo "Bundles are up to date."
+            open_pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+            if [ -n "$open_pr" ]; then
+              gh pr close "$open_pr" --delete-branch --comment "Bundles on main are already current; closing."
+            fi
             exit 0
           fi
           # Only touch the dates of changed bundles; leave the other sitemap entries alone.
@@ -57,4 +90,26 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs-site/repomix sitemap.xml docs-site/sitemap.xml repo-index.json REPO-MAP.md
           git commit -m "Regenerate repomix bundles"
-          git push origin HEAD:main
+          # Preferred path: push to main with GITHUB_TOKEN, which does not start any other workflow.
+          if git push origin HEAD:main; then
+            echo "Pushed the refreshed bundles to main. No other workflow is triggered by this push."
+            exit 0
+          fi
+          echo "::warning::Direct push to main was rejected (protected branch without bypass, or main moved). Falling back to a pull request on $BRANCH. That PR runs the normal build workflows if REPOMIX_PR_TOKEN is set."
+          # Push the fallback branch with the PR token so required checks can start on the PR when a token is configured.
+          auth=$(printf 'x-access-token:%s' "$PR_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          open_pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          git checkout -B "$BRANCH"
+          # The branch belongs to this workflow and is rebuilt from main each run, so a force push is intended.
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force origin "$BRANCH"
+          if [ -z "$open_pr" ]; then
+            open_pr=$(gh pr create --base main --head "$BRANCH" \
+              --title "Regenerate repomix bundles" \
+              --body "Automated by the \`Repomix bundles\` workflow (run ${GITHUB_RUN_ID}). Regenerates \`docs-site/repomix/\`, the sitemap dates, \`repo-index.json\` and \`REPO-MAP.md\` from the current sources on main." \
+              | grep -oE '[0-9]+$')
+          fi
+          echo "Pull request #$open_pr"
+          # Merge automatically once the branch protection requirements are met.
+          gh pr merge "$open_pr" --auto --squash --delete-branch \
+            || echo "::warning::Could not enable auto-merge on #$open_pr (is 'Allow auto-merge' on, and is the PR mergeable?). Merge it manually."

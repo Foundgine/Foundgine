@@ -46,9 +46,7 @@ public sealed class SemanticModel
     private static string? ValidateVersionLabel(string? label)
     {
         if (label is null) return null;
-        if (string.IsNullOrWhiteSpace(label) || label.Length > 128 || label.Any(char.IsControl))
-            throw new ArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.", nameof(label));
-        return label.Trim();
+        return ModelVersionLabel.Normalize(label, nameof(label));
     }
 
     /// <summary>

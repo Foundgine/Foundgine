@@ -40,8 +40,8 @@ public static class SemanticModelFingerprint
                              .ThenBy(x => x.Maximum))
                 {
                     Append(canonical, "constraint", (byte)constraint.Kind, constraint.Value ?? "",
-                        constraint.Minimum?.ToString("G29", System.Globalization.CultureInfo.InvariantCulture) ?? "",
-                        constraint.Maximum?.ToString("G29", System.Globalization.CultureInfo.InvariantCulture) ?? "");
+                        CanonicalDecimal(constraint.Minimum),
+                        CanonicalDecimal(constraint.Maximum));
                 }
             }
 
@@ -66,6 +66,11 @@ public static class SemanticModelFingerprint
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 
+    // Plain digits without trailing zeros ("1.5", never "1.50" or "1E-07"), the same text the Java encoder produces.
+    private static string CanonicalDecimal(decimal? value) =>
+        value is null ? "" : value.Value == 0m ? "0"
+            : value.Value.ToString("0.############################", System.Globalization.CultureInfo.InvariantCulture);
+
     private static void AppendAliases(StringBuilder builder, IReadOnlyList<SemanticAlias> aliases)
     {
         foreach (var alias in aliases.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
@@ -86,10 +91,19 @@ public static class SemanticModelFingerprint
         builder.Append('\n');
     }
 
+    // Self-delimiting: the name and every member are length-prefixed and the member count is stated.
+    private static string CanonicalEnum(SemanticType.Enum value)
+    {
+        var builder = new StringBuilder("enum:").Append(value.Name.Length).Append(':').Append(value.Name);
+        builder.Append(';').Append(value.Members.Count);
+        foreach (var member in value.Members) builder.Append(';').Append(member.Length).Append(':').Append(member);
+        return builder.ToString();
+    }
+
     private static string CanonicalType(SemanticType type) => type switch
     {
         SemanticType.Scalar scalar => $"scalar:{scalar.Kind}",
-        SemanticType.Enum value => $"enum:{value.Name}",
+        SemanticType.Enum value => CanonicalEnum(value),
         SemanticType.Object value => $"object:{value.Name}",
         SemanticType.Collection value => $"collection:{CanonicalType(value.ElementType)}",
         _ => throw new InvalidOperationException($"Unsupported semantic type '{type.GetType().FullName}'.")

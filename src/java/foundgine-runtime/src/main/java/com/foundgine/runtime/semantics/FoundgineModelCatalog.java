@@ -56,10 +56,7 @@ public final class FoundgineModelCatalog implements IFoundgineModelCatalog {
     }
 
     private static String requireLabel(String value) {
-        if (value == null || value.trim().isEmpty() || value.trim().length() > 128
-                || value.chars().anyMatch(Character::isISOControl))
-            throw new IllegalArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.");
-        return value.trim();
+        return com.foundgine.core.semantic.ModelVersionLabel.normalize(value);
     }
 
     @Override public String defaultLabel() { return defaultLabel; }

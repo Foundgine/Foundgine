@@ -91,10 +91,7 @@ public final class FoundgineOptions {
 
     /** Registers a named semantic model; its label is independent of the content fingerprint. */
     public FoundgineOptions addModel(String label, SemanticModel semanticModel, boolean isDefault) {
-        if (label == null || label.trim().isEmpty() || label.trim().length() > 128
-                || label.chars().anyMatch(Character::isISOControl))
-            throw new IllegalArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.");
-        String key = label.trim();
+        String key = com.foundgine.core.semantic.ModelVersionLabel.normalize(label);
         if (models.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
             throw new IllegalArgumentException("Semantic model label '" + key + "' is already registered.");
         models.put(key, Objects.requireNonNull(semanticModel, "semanticModel"));
@@ -110,15 +107,14 @@ public final class FoundgineOptions {
             ISemanticAuthorizationPolicy versionPolicy, boolean isDefault) {
         Objects.requireNonNull(versionPolicy, "versionPolicy");
         addModel(label, semanticModel, isDefault);
-        modelAuthorizationPolicies.put(label.trim(), versionPolicy);
+        modelAuthorizationPolicies.put(com.foundgine.core.semantic.ModelVersionLabel.normalize(label), versionPolicy);
         return this;
     }
 
     /** Binds a mutation schema and provider exclusively to an already registered model version. */
     public FoundgineOptions configureModelMutations(String label, MutationSchema schema,
             com.foundgine.core.execution.mutation.IMutationBatchExecutionProvider provider) {
-        if (label == null || label.trim().isEmpty()) throw new IllegalArgumentException("label is required");
-        String key = label.trim();
+        String key = com.foundgine.core.semantic.ModelVersionLabel.normalize(label);
         if (!models.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
             throw new IllegalArgumentException("Cannot configure mutations for unregistered semantic model '" + key + "'.");
         if (modelMutationConfigurations.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
