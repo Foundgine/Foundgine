@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17
+    image: postgres:19
     environment: { POSTGRES_USER: shop, POSTGRES_PASSWORD: shop, POSTGRES_DB: shop }
     ports: ["5434:5432"]
     # 01 = schema, 02 = deterministic random seed (>= 1000 rows per entity). Regenerate with tools/seed.py.
