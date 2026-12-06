@@ -43,7 +43,7 @@
     <jackson.version>2.23.0</jackson.version>
     <junit.version>5.11.4</junit.version>
 	<assertj.version>3.27.7</assertj.version>
-    <postgresql.version>42.7.12</postgresql.version>
+    <postgresql.version>42.7.15</postgresql.version>
     <!-- Optional Redis/Valkey/Garnet client for the shared warrant replay store. Pinned deliberately; confirm it resolves from your repository. -->
     <lettuce.version>7.9.0.RELEASE</lettuce.version>
     <!-- Flyway: the 11.8.2 release tag exists upstream; not resolved from Maven Central where this was written. -->
