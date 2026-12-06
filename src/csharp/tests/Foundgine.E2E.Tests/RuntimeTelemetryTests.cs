@@ -10,7 +10,12 @@ public sealed class RuntimeTelemetryTests
 {
     private sealed record Measurement(string Instrument, long Value, Dictionary<string, object?> Tags);
 
-    private static (List<Measurement> Counters, List<Activity> Activities, IDisposable Scope) Listen()
+    /// <summary>
+    /// The meter and activity source are process-wide statics and this assembly runs test classes in parallel, so
+    /// executions from unrelated tests (the engine and mutation E2E tests all go through Observe) reach every listener.
+    /// Pass a private <paramref name="operation"/> name to see only this test's own measurements and activities.
+    /// </summary>
+    private static (List<Measurement> Counters, List<Activity> Activities, IDisposable Scope) Listen(string? operation = null)
     {
         var counters = new List<Measurement>();
         var activities = new List<Activity>();
@@ -27,6 +32,8 @@ public sealed class RuntimeTelemetryTests
         {
             var map = new Dictionary<string, object?>();
             foreach (var tag in tags) map[tag.Key] = tag.Value;
+            if (operation is not null && !Equals(map.GetValueOrDefault("operation"), operation))
+                return;
             lock (counters) counters.Add(new Measurement(instrument.Name, value, map));
         });
         meters.Start();
@@ -35,7 +42,12 @@ public sealed class RuntimeTelemetryTests
         {
             ShouldListenTo = source => source.Name == FoundgineRuntimeDiagnostics.Name,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => { lock (activities) activities.Add(activity); }
+            ActivityStopped = activity =>
+            {
+                if (operation is not null && !Equals(activity.GetTagItem("foundgine.operation"), operation))
+                    return;
+                lock (activities) activities.Add(activity);
+            }
         };
         ActivitySource.AddActivityListener(activityListener);
 
@@ -69,15 +81,18 @@ public sealed class RuntimeTelemetryTests
         Assert.NotEqual(ActivityStatusCode.Error, activity.Status);
     }
 
-    [Fact(Skip = "WIP")]
+    [Fact]
     public async Task Async_failure_is_classified_and_rethrown()
     {
-        var (counters, activities, scope) = Listen();
+        // Classification does not depend on the operation name, and a private one keeps the exact-count asserts below
+        // from seeing concurrent "mutation" executions from the mutation E2E tests.
+        var operation = "test_async_failure_" + Guid.NewGuid().ToString("N");
+        var (counters, activities, scope) = Listen(operation);
         using (scope)
         {
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
                 FoundgineRuntimeDiagnostics.Observe<int>(
-                    FoundgineRuntimeDiagnostics.Operations.Mutation,
+                    operation,
                     async () => { await Task.Yield(); throw new UnauthorizedAccessException("tenant-secret detail"); }));
         }
 
@@ -89,17 +104,26 @@ public sealed class RuntimeTelemetryTests
     }
 
     [Fact]
-    public async Task Synchronous_throw_is_preserved_not_wrapped_in_a_task()
+    public void Synchronous_throw_is_preserved_not_wrapped_in_a_task()
     {
-        var (counters, _, scope) = Listen();
+        var operation = "test_sync_throw_" + Guid.NewGuid().ToString("N");
+        var (counters, _, scope) = Listen(operation);
+        Task<int>? returned = null;
+        Exception? thrown;
         using (scope)
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                FoundgineRuntimeDiagnostics.Observe<int>(
-                    FoundgineRuntimeDiagnostics.Operations.ReadApproved,
-                    () => throw new InvalidOperationException("sync")));
+            // Assert.ThrowsAsync would also pass for a faulted Task, which is exactly what this test must rule out:
+            // the exception has to come out of the Observe call itself, and no Task may be returned.
+            thrown = Record.Exception(() =>
+            {
+                returned = FoundgineRuntimeDiagnostics.Observe<int>(
+                    operation,
+                    () => throw new InvalidOperationException("sync"));
+            });
         }
 
+        Assert.IsType<InvalidOperationException>(thrown);
+        Assert.Null(returned);
         Assert.Equal("error", Executions(counters).Tags["outcome"]);
     }
 

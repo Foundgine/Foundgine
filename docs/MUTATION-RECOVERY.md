@@ -4,7 +4,7 @@ Foundgine records mutation intent before provider dispatch. A `STARTED` or `IN_D
 
 ## PostgreSQL multi-replica recovery
 
-`PostgresMutationExecutionLedger` implements `IMutationRecoveryLeaseStore` in both C# and Java. The migration creates `foundgine_mutation_recovery_lease`, keyed by the ledger request ID and linked to the durable mutation record.
+`PostgresMutationExecutionLedger` implements `IMutationRecoveryLeaseStore` in both C# and Java. `RedisMutationExecutionLedger` provides the same ledger and lease contract on a Redis-protocol server; read [REDIS-LEDGER.md](REDIS-LEDGER.md) for what it does and does not guarantee before choosing it. The migration creates `foundgine_mutation_recovery_lease`, keyed by the ledger request ID and linked to the durable mutation record.
 
 - Acquisition is atomic across replicas and uses PostgreSQL `clock_timestamp()`.
 - A lease has an owner ID, expiry, and monotonically increasing fencing epoch.

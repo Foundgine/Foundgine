@@ -6,10 +6,10 @@ using ModelContextProtocol.Server;
 using Foundgine.Providers.Tools.MCP;
 using Foundgine.Runtime;
 using Foundgine.Runtime.Diagnostics;
-// using OpenTelemetry;
-// using OpenTelemetry.Metrics;
-// using OpenTelemetry.Resources;
-// using OpenTelemetry.Trace;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,12 +25,12 @@ builder.Services.AddFoundgine(options =>
 // Telemetry: Foundgine publishes traces and metrics under the "Foundgine.Runtime" source/meter.
 // Spans/metrics carry only operation and outcome tags (never tenants, subjects or entity names).
 // Set OTEL_EXPORTER_OTLP_ENDPOINT to export; without it the SDK runs but exports nothing.
-// var telemetry = builder.Services.AddOpenTelemetry();
-// telemetry.ConfigureResource(r => r.AddService("foundgine-supplychain"));
-// telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
-// telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
-// if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
-//     telemetry.UseOtlpExporter();
+var telemetry = builder.Services.AddOpenTelemetry();
+telemetry.ConfigureResource(r => r.AddService("foundgine-supplychain"));
+telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+    telemetry.UseOtlpExporter();
 
 builder.Services.AddFoundgineMcp();
 builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true).WithTools<SupplyChainMcpTools>();

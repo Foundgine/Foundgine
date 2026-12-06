@@ -244,10 +244,15 @@ public sealed class FluentRegistrationHelperTests
         Assert.Throws<ArgumentNullException>(() => model.Build());
     }
 
-    [Fact(Skip = "WIP")]
+    [Fact]
     public void Inline_Connection_behaves_like_a_connection_class()
     {
+        // The inline counterpart of FluentConventionDefaultsTests.Explicit_connection_resolves_a_key_the_convention_cannot_find.
+        // A connection realises a declared semantic relationship, so the relationship is declared inline too; without one
+        // Build() rejects the connection as matching no relationship. Book has no AuthorId, so only the connection can
+        // supply WriterId.
         var registry = new Registered(m => m
+            .Semantic<Author>(s => s.HasRelationship(x => x.Books).To<Book>())
             .IdentityMap<Author>()
             .IdentityMap<Book>()
             .Connection(c => c.HasRelationship<Author, Book>()
@@ -255,6 +260,13 @@ public sealed class FluentRegistrationHelperTests
                 .HasForeignKey(b => b.WriterId)
                 .References(a => a.Id))).Build();
 
-        Assert.NotEmpty(registry.Connections);
+        // The result is a relationship carrying the keys. registry.Connections is a different list (model-level
+        // connections), which is what the original assertion looked at.
+        var author = registry.Entities.Single(e => e.Name == "Author");
+        var book = registry.Entities.Single(e => e.Name == "Book");
+        var relationship = Assert.Single(registry.Relationships);
+        Assert.True(relationship.IsCollection);
+        Assert.Equal("Id", author.Columns.Single(c => c.Id == relationship.SourceKey.ColumnId).Name);
+        Assert.Equal("WriterId", book.Columns.Single(c => c.Id == relationship.TargetKey.ColumnId).Name);
     }
 }

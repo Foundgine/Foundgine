@@ -803,6 +803,9 @@ jobs:
           FOUNDGINE_POSTGRES16_USER: foundgine
           FOUNDGINE_POSTGRES16_PASSWORD: foundgine
           FOUNDGINE_REDIS: 127.0.0.1:56382
+          # Read by PostgresFoundgineVersionLifecycleCoordinatorTest, a security test that skips (and fails the gate) without it.
+          # The recovery classes that also read it clear the ledger and are excluded below; they run in java-recovery-postgres.
+          FOUNDGINE_POSTGRES_JDBC_URL: jdbc:postgresql://localhost:55437/foundgine_e2e?user=foundgine&password=foundgine
         run: |
           set -euo pipefail
           # Maven writes its errors to stdout, which $(...) captures; print them on failure instead of exiting silently.
@@ -838,6 +841,35 @@ jobs:
             src/java/**/target/failsafe-reports/**
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Verify the Redis recovery ledger tests ran
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The Redis ledger tests skip themselves without FOUNDGINE_REDIS, so a green run proves nothing unless they
+          # executed. Not a single test in these classes may be skipped.
+          python3 - RedisMutationExecutionLedgerTest RedisMutationRecoveryOwnershipTest <<'PY'
+          import glob, sys
+          import xml.etree.ElementTree as ET
+
+          failed = False
+          for cls in sys.argv[1:]:
+              files = glob.glob(f"src/java/**/target/surefire-reports/TEST-*{cls}.xml", recursive=True)
+              if not files:
+                  print(f"::error::No surefire report found for {cls}; it did not run.")
+                  failed = True
+                  continue
+              tests = skipped = 0
+              for f in files:
+                  root = ET.parse(f).getroot()
+                  tests += int(root.get("tests", 0))
+                  skipped += int(root.get("skipped", 0))
+              print(f"{cls}: {tests} tests, {skipped} skipped")
+              if tests == 0 or skipped > 0:
+                  print(f"::error::{cls} executed no tests or skipped some; is FOUNDGINE_REDIS set and Redis reachable?")
+                  failed = True
+          sys.exit(1 if failed else 0)
+          PY
 
       - name: Stop PostgreSQL and Redis
         if: always()

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Telemetry samples and dependency security
+
+- Security: the OpenTelemetry packages used by the samples are now 1.21.0. 1.12.0 pulled in `OpenTelemetry.Api` below 1.15.3, which is affected by GHSA-g94r-2vxg-569j (memory amplification when parsing oversized baggage, B3 and Jaeger propagation headers; moderate, patched in 1.15.3).
+- The `Foundgine.SupplyChain` and `Foundgine.SupplyChain.Advanced` MCP samples subscribe to the `Foundgine.Runtime` source and meter again (OTLP export when `OTEL_EXPORTER_OTLP_ENDPOINT` is set); `Temporal.Worker` moved to the same versions.
+- CI: the sample container images use the .NET 10 SDK and runtime to match the `net10.0` projects. The `11.0` images could not run them, so the MCP host never became ready for the live fuzz job.
+- Tests: `RuntimeTelemetryTests` no longer skips the async-failure test and isolates its measurements per operation; the inline `Connection` test declares its relationship and asserts on relationships.
+
 ### Background recovery worker (C# and Java)
 
 - Added `MutationRecoveryLeaseHeartbeat` and `MutationRecoveryLeaseOptions` (duration 2 min, heartbeat interval duration/3, safety margin, retry delay). Ownership ends locally when renewals fail or hang past `duration - safetyMargin`, even if the ledger is unreachable. A worker that loses ownership returns `InProgress` with a distinct detail text, cancels the provider call, discards a late verdict and neither settles nor appends the audit-repair event. Lease release is best effort.
@@ -14,6 +21,12 @@
 - Fixed: Java `MutationRecoveryWorker` consumed the shutdown interrupt, so `close()` waited for in-flight provider calls to finish instead of stopping them and releasing their leases. In-flight reconciliations are now cancelled on interrupt. The C# worker was not affected: cancellation reaches the provider call through the token and the lease is released with `CancellationToken.None`.
 - CI: the Java Postgres recovery tests were skipping in CI because no job set `FOUNDGINE_POSTGRES_JDBC_URL`. A dedicated `java-recovery-postgres` job now runs them on their own PostgreSQL and fails if any is skipped; the job is part of `java-security-penetration-gate`.
 - C# verification status: `Foundgine.Core` and `Foundgine.Runtime` (including the recovery worker, heartbeat and `MutationRecovery`) compile on .NET 10, and the C# failure-injection tests pass when compiled against them with a minimal stand-in for xunit. `Foundgine.Providers` (the PostgreSQL ledger, hosted service) and the xunit test projects have not been built or run by the author; the Java worker and heartbeat tests pass against the JUnit console launcher.
+
+### Redis mutation ledger and recovery leases (C# and Java)
+
+- Added `RedisMutationExecutionLedger` (Java `com.foundgine.providers.recovery.redis`, C# `Foundgine.Providers.Redis`), an `IMutationExecutionLedger` and `IMutationRecoveryLeaseStore` on a Redis-protocol server. One Lua script per operation: unique create, version compare-and-set, oldest-first unresolved scan, and a lease fence that checks record version, request match, owner, epoch and expiry on the server's clock in the same script as the write. Key layout and scripts are identical in both SDKs. It reuses the existing Redis script backends (Lettuce, StackExchange.Redis) and the default key prefix carries a hash tag so it is valid on Redis Cluster.
+- **Durability caveat:** the ledger is only as durable as the Redis deployment (asynchronous failover or a restart without AOF `appendfsync always` can lose an acknowledged intent or lease epoch). See `docs/REDIS-LEDGER.md`; PostgreSQL remains the recommended ledger where that matters.
+- Java tests `RedisMutationExecutionLedgerTest` and `RedisMutationRecoveryOwnershipTest` (opt-in, `FOUNDGINE_REDIS`) ran against Redis 7.0.15 in the authoring sandbox: 20 of 20, three consecutive runs, and each clause of the fence fails a test when removed from the script. C# `RedisMutationExecutionLedgerTests` is written but has not been compiled or run (no .NET SDK there). CI: a step in `java-postgres-e2e` fails if the Redis ledger tests were skipped.
 
 ### PostgreSQL distributed mutation ledger and recovery (C# and Java)
 
