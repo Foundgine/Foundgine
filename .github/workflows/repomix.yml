@@ -1,6 +1,15 @@
 name: Repomix bundles
 
 # Regenerates docs-site/repomix/ (served by foundgine.io and GitHub raw) when its sources change.
+# main is protected, so the result goes through a pull request on the fixed branch automation/repomix, which is
+# reset from main on every run (so at most one open PR) and set to auto-merge once the required checks pass.
+#
+# One-time repository setup:
+#   * Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+#   * Settings > General > "Allow auto-merge" (and "Automatically delete head branches" if wanted).
+#   * Pushes made with the default GITHUB_TOKEN do not trigger other workflows, so required status checks would never
+#     start on the PR. If main requires checks, add a repository secret REPOMIX_PR_TOKEN (a fine-grained PAT or GitHub
+#     App token with contents and pull-requests write); it is used automatically when present.
 on:
   push:
     branches: [main]
@@ -25,25 +34,36 @@ concurrency:
 
 jobs:
   repomix:
-    name: Regenerate and commit
+    name: Regenerate and open PR
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.REPOMIX_PR_TOKEN || github.token }}
+      BRANCH: automation/repomix
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          token: ${{ secrets.REPOMIX_PR_TOKEN || github.token }}
+          persist-credentials: true
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
       - name: Regenerate bundles
         run: python tools/pack-repomix.py
-      - name: Commit if changed
+      - name: Open or update the pull request
         run: |
+          set -euo pipefail
           changed=$(git status --porcelain -- docs-site/repomix | awk '{print $2}')
+          open_pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -z "$changed" ]; then
             echo "Bundles are up to date."
+            if [ -n "$open_pr" ]; then
+              gh pr close "$open_pr" --delete-branch --comment "Bundles on main are already current; closing."
+            fi
             exit 0
           fi
           # Only touch the dates of changed bundles; leave the other sitemap entries alone.
@@ -55,6 +75,18 @@ jobs:
           python tools/generate-repo-index.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add docs-site/repomix sitemap.xml docs-site/sitemap.xml repo-index.json REPO-MAP.md
           git commit -m "Regenerate repomix bundles"
-          git push origin HEAD:main
+          # The branch belongs to this workflow and is rebuilt from main each run, so a force push is intended.
+          git push --force origin "$BRANCH"
+          if [ -z "$open_pr" ]; then
+            open_pr=$(gh pr create --base main --head "$BRANCH" \
+              --title "Regenerate repomix bundles" \
+              --body "Automated by the \`Repomix bundles\` workflow (run ${GITHUB_RUN_ID}). Regenerates \`docs-site/repomix/\`, the sitemap dates, \`repo-index.json\` and \`REPO-MAP.md\` from the current sources on main." \
+              | grep -oE '[0-9]+$')
+          fi
+          echo "Pull request #$open_pr"
+          # Merge automatically once the branch protection requirements are met.
+          gh pr merge "$open_pr" --auto --squash --delete-branch \
+            || echo "::warning::Could not enable auto-merge on #$open_pr (is 'Allow auto-merge' on, and is the PR mergeable?). Merge it manually."

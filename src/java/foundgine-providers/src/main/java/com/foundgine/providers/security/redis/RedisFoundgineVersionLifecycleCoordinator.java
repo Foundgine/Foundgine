@@ -16,56 +16,134 @@ import java.util.stream.Collectors;
 
 /** Redis/Valkey/Garnet-backed cluster-wide version admission and execution lease coordinator. */
 public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgineVersionLifecycleCoordinator {
+    // Every script (except RELEASE) starts with the same prelude. A version whose state is missing while its
+    // "initialized" marker exists, or whose state/epoch is malformed, fails closed instead of reverting to ACTIVE/1.
+    // State names are stored upper-case (the Java and C# SDKs share keys); legacy mixed-case values are accepted on read.
+    // Transitions only move forward (ACTIVE -> RETIRING -> RETIRED) and the epoch only increases.
     private static final String SNAPSHOT = """
             local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
+            local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')
+            local initialized=redis.call('EXISTS',KEYS[4])==1
+            if not state and not epoch then
+              if initialized then return {'ERR','Lifecycle state is missing for an initialized version; failing closed.'} end
+              state='ACTIVE'; epoch='1'
+              redis.call('HSET',KEYS[1],'state',state,'epoch',epoch); redis.call('SET',KEYS[4],'1')
+            else
+              if not state or not epoch then return {'ERR','Lifecycle state is incomplete; failing closed.'} end
+              state=string.upper(state)
+              local n=tonumber(epoch)
+              if (state~='ACTIVE' and state~='RETIRING' and state~='RETIRED') or not n or n<1 or n~=math.floor(n) then
+                return {'ERR','Lifecycle state is invalid; failing closed.'}
+              end
+              epoch=string.format('%.0f',n)
+              if not initialized then redis.call('SET',KEYS[4],'1') end
+            end
             local expired=redis.call('ZRANGEBYSCORE',KEYS[2],'-inf',now)
             for _,id in ipairs(expired) do redis.call('HDEL',KEYS[3],id) end
             if #expired>0 then redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',now) end
-            return {redis.call('HGET',KEYS[1],'state') or 'ACTIVE',redis.call('HGET',KEYS[1],'epoch') or '1',tostring(redis.call('ZCARD',KEYS[2]))}
+            return {state,epoch,tostring(redis.call('ZCARD',KEYS[2]))}
             """;
     private static final String ACQUIRE = """
             local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
+            local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')
+            local initialized=redis.call('EXISTS',KEYS[4])==1
+            if not state and not epoch then
+              if initialized then return {'ERR','Lifecycle state is missing for an initialized version; failing closed.'} end
+              state='ACTIVE'; epoch='1'
+              redis.call('HSET',KEYS[1],'state',state,'epoch',epoch); redis.call('SET',KEYS[4],'1')
+            else
+              if not state or not epoch then return {'ERR','Lifecycle state is incomplete; failing closed.'} end
+              state=string.upper(state)
+              local n=tonumber(epoch)
+              if (state~='ACTIVE' and state~='RETIRING' and state~='RETIRED') or not n or n<1 or n~=math.floor(n) then
+                return {'ERR','Lifecycle state is invalid; failing closed.'}
+              end
+              epoch=string.format('%.0f',n)
+              if not initialized then redis.call('SET',KEYS[4],'1') end
+            end
             local expired=redis.call('ZRANGEBYSCORE',KEYS[2],'-inf',now)
             for _,id in ipairs(expired) do redis.call('HDEL',KEYS[3],id) end
             if #expired>0 then redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',now) end
-            local state=redis.call('HGET',KEYS[1],'state') or 'ACTIVE'
             if state~='ACTIVE' then return {'ERR','Version is '..state..' and cannot admit executions.'} end
             if redis.call('ZSCORE',KEYS[2],ARGV[1]) then return {'ERR','Lease identifier is already in use.'} end
-            local epoch=redis.call('HGET',KEYS[1],'epoch') or '1'
-            redis.call('HSET',KEYS[1],'state','ACTIVE','epoch',epoch)
             redis.call('ZADD',KEYS[2],now+tonumber(ARGV[2]),ARGV[1]); redis.call('HSET',KEYS[3],ARGV[1],epoch)
             return {'OK',epoch}
             """;
     private static final String RENEW = """
             local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
-            local score=redis.call('ZSCORE',KEYS[2],ARGV[1]); local epoch=redis.call('HGET',KEYS[3],ARGV[1])
-            if not score or tonumber(score)<=now or not epoch or epoch~=ARGV[2] then
+            local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')
+            local initialized=redis.call('EXISTS',KEYS[4])==1
+            if not state and not epoch then
+              if initialized then return {'ERR','Lifecycle state is missing for an initialized version; failing closed.'} end
+              state='ACTIVE'; epoch='1'
+              redis.call('HSET',KEYS[1],'state',state,'epoch',epoch); redis.call('SET',KEYS[4],'1')
+            else
+              if not state or not epoch then return {'ERR','Lifecycle state is incomplete; failing closed.'} end
+              state=string.upper(state)
+              local n=tonumber(epoch)
+              if (state~='ACTIVE' and state~='RETIRING' and state~='RETIRED') or not n or n<1 or n~=math.floor(n) then
+                return {'ERR','Lifecycle state is invalid; failing closed.'}
+              end
+              epoch=string.format('%.0f',n)
+              if not initialized then redis.call('SET',KEYS[4],'1') end
+            end
+            local score=redis.call('ZSCORE',KEYS[2],ARGV[1]); local leaseEpoch=redis.call('HGET',KEYS[3],ARGV[1])
+            if not score or tonumber(score)<=now or not leaseEpoch or leaseEpoch~=ARGV[2] then
               if score and tonumber(score)<=now then redis.call('ZREM',KEYS[2],ARGV[1]); redis.call('HDEL',KEYS[3],ARGV[1]) end
               return {'0'}
             end
-            if (redis.call('HGET',KEYS[1],'state') or 'ACTIVE')=='RETIRED' then return {'0'} end
+            if state~='ACTIVE' and state~='RETIRING' then return {'0'} end
             redis.call('ZADD',KEYS[2],now+tonumber(ARGV[3]),ARGV[1]); return {'1'}
             """;
     private static final String RELEASE = """
-            local epoch=redis.call('HGET',KEYS[3],ARGV[1])
-            if epoch and epoch==ARGV[2] then redis.call('ZREM',KEYS[2],ARGV[1]); redis.call('HDEL',KEYS[3],ARGV[1]) end
+            local leaseEpoch=redis.call('HGET',KEYS[3],ARGV[1])
+            if leaseEpoch and leaseEpoch==ARGV[2] then redis.call('ZREM',KEYS[2],ARGV[1]); redis.call('HDEL',KEYS[3],ARGV[1]) end
             return {'1'}
             """;
     private static final String BEGIN_RETIREMENT = """
-            local state=redis.call('HGET',KEYS[1],'state') or 'ACTIVE'
-            local epoch=tonumber(redis.call('HGET',KEYS[1],'epoch') or '1')
-            if state=='ACTIVE' then state='RETIRING'; epoch=epoch+1; redis.call('HSET',KEYS[1],'state',state,'epoch',epoch) end
-            return {state,tostring(epoch)}
+            local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
+            local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')
+            local initialized=redis.call('EXISTS',KEYS[4])==1
+            if not state and not epoch then
+              if initialized then return {'ERR','Lifecycle state is missing for an initialized version; failing closed.'} end
+              state='ACTIVE'; epoch='1'
+              redis.call('HSET',KEYS[1],'state',state,'epoch',epoch); redis.call('SET',KEYS[4],'1')
+            else
+              if not state or not epoch then return {'ERR','Lifecycle state is incomplete; failing closed.'} end
+              state=string.upper(state)
+              local n=tonumber(epoch)
+              if (state~='ACTIVE' and state~='RETIRING' and state~='RETIRED') or not n or n<1 or n~=math.floor(n) then
+                return {'ERR','Lifecycle state is invalid; failing closed.'}
+              end
+              epoch=string.format('%.0f',n)
+              if not initialized then redis.call('SET',KEYS[4],'1') end
+            end
+            if state=='ACTIVE' then state='RETIRING'; epoch=string.format('%.0f',tonumber(epoch)+1); redis.call('HSET',KEYS[1],'state',state,'epoch',epoch) end
+            return {state,epoch}
             """;
     private static final String COMPLETE_RETIREMENT = """
-            local state=redis.call('HGET',KEYS[1],'state') or 'ACTIVE'
-            local epoch=redis.call('HGET',KEYS[1],'epoch') or '1'
-            if state=='RETIRED' then return {'OK'} end
-            if state~='RETIRING' or epoch~=ARGV[1] then return {'ERR','Lifecycle state or fencing epoch changed during retirement.'} end
             local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
+            local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')
+            local initialized=redis.call('EXISTS',KEYS[4])==1
+            if not state and not epoch then
+              if initialized then return {'ERR','Lifecycle state is missing for an initialized version; failing closed.'} end
+              state='ACTIVE'; epoch='1'
+              redis.call('HSET',KEYS[1],'state',state,'epoch',epoch); redis.call('SET',KEYS[4],'1')
+            else
+              if not state or not epoch then return {'ERR','Lifecycle state is incomplete; failing closed.'} end
+              state=string.upper(state)
+              local n=tonumber(epoch)
+              if (state~='ACTIVE' and state~='RETIRING' and state~='RETIRED') or not n or n<1 or n~=math.floor(n) then
+                return {'ERR','Lifecycle state is invalid; failing closed.'}
+              end
+              epoch=string.format('%.0f',n)
+              if not initialized then redis.call('SET',KEYS[4],'1') end
+            end
             local expired=redis.call('ZRANGEBYSCORE',KEYS[2],'-inf',now)
             for _,id in ipairs(expired) do redis.call('HDEL',KEYS[3],id) end
             if #expired>0 then redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',now) end
+            if state=='RETIRED' then return {'OK'} end
+            if state~='RETIRING' or epoch~=ARGV[1] then return {'ERR','Lifecycle state or fencing epoch changed during retirement.'} end
             local count=redis.call('ZCARD',KEYS[2])
             if count~=0 then return {'ERR','Version still has '..count..' distributed lease(s).'} end
             redis.call('HSET',KEYS[1],'state','RETIRED'); return {'OK'}
@@ -91,6 +169,7 @@ public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgi
 
     @Override public FoundgineVersionLifecycleSnapshot getSnapshot(String version) {
         List<String> r = run(SNAPSHOT, keys(version), List.of());
+        ensureNotError(r);
         if (r.size() != 3) throw invalid();
         return new FoundgineVersionLifecycleSnapshot(parseState(r.get(0)), number(r.get(1)), Math.toIntExact(number(r.get(2))));
     }
@@ -111,6 +190,7 @@ public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgi
     }
     @Override public long beginRetirement(String version) {
         List<String> r = run(BEGIN_RETIREMENT, keys(version), List.of());
+        ensureNotError(r);
         if (r.size() != 2) throw invalid(); return number(r.get(1));
     }
     @Override public void completeRetirement(String version, long fencingEpoch) {
@@ -120,11 +200,14 @@ public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgi
     private List<String> keys(String version) {
         if (version == null || version.isBlank() || !versions.contains(version.toUpperCase(java.util.Locale.ROOT))) throw new IllegalArgumentException("Unknown version '" + version + "'.");
         String root = prefix + "{" + hash(version.toUpperCase(java.util.Locale.ROOT)) + "}:";
-        return List.of(root + "state", root + "leases", root + "lease-epochs");
+        return List.of(root + "state", root + "leases", root + "lease-epochs", root + "initialized");
     }
     private List<String> run(String script, List<String> keys, List<String> args) {
         try { return backend.eval(script, keys, args); }
         catch (RuntimeException e) { throw new IllegalStateException("Redis version lifecycle coordinator unavailable; failing closed.", e); }
+    }
+    private static void ensureNotError(List<String> r) {
+        if (!r.isEmpty() && "ERR".equals(r.get(0))) throw new IllegalStateException(r.size() > 1 ? r.get(1) : "Redis lifecycle operation failed.");
     }
     private static void ensureOk(List<String> r) {
         if (r.isEmpty()) throw invalid();
@@ -132,7 +215,7 @@ public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgi
         if (!"OK".equals(r.get(0))) throw invalid();
     }
     private static FoundgineModelLifecycleState parseState(String s) {
-        return switch (s) { case "ACTIVE" -> FoundgineModelLifecycleState.ACTIVE; case "RETIRING" -> FoundgineModelLifecycleState.RETIRING; case "RETIRED" -> FoundgineModelLifecycleState.RETIRED; default -> throw invalid(); };
+        return switch (s.toUpperCase(java.util.Locale.ROOT)) { case "ACTIVE" -> FoundgineModelLifecycleState.ACTIVE; case "RETIRING" -> FoundgineModelLifecycleState.RETIRING; case "RETIRED" -> FoundgineModelLifecycleState.RETIRED; default -> throw invalid(); };
     }
     private static long number(String s) { try { long n = Long.parseLong(s); if (n < 0) throw new NumberFormatException(); return n; } catch (RuntimeException e) { throw invalid(); } }
     private static String millis(Duration d) { long ms; try { ms = Math.max(1, d.toMillis()); } catch (ArithmeticException e) { throw new IllegalArgumentException("Lease duration is too large.", e); } if (ms > Integer.MAX_VALUE) throw new IllegalArgumentException("Lease duration is too large."); return Long.toString(ms); }

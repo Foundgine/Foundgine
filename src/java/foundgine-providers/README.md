@@ -39,6 +39,9 @@ var coordinator = new RedisFoundgineVersionLifecycleCoordinator(
     new LettuceScriptBackend(commands), Set.of("v1", "v2"), "foundgine:production:");
 ```
 
+**Fail-closed state.** The first operation on a version writes an `initialized` marker next to its state. If the state is later missing, incomplete or malformed, every operation fails closed rather than treating the version as `ACTIVE`. State names are upper-case and shared with the Java SDK (legacy mixed-case values are still read). Losing the whole dataset, marker included, is not detectable; configure persistence/replication accordingly.
+
+
 The coordinator uses atomic Lua scripts and Redis `TIME` for lease expiry. Each version gets a SHA-256-derived Redis
 Cluster hash tag, so each script's keys share one slot while different versions can be distributed across slots. Admission
 closes when retirement begins. Pre-existing leases may renew with their original lease epoch while the version is retiring;

@@ -122,6 +122,9 @@ var coordinator = new RedisFoundgineVersionLifecycleCoordinator(
 services.AddSingleton<IFoundgineVersionLifecycleCoordinator>(coordinator);
 ```
 
+**Fail-closed state.** The first operation on a version writes an `initialized` marker next to its state. If the state is later missing, incomplete or malformed, every operation fails closed rather than treating the version as `ACTIVE`. State names are upper-case and shared with the Java SDK (legacy mixed-case values are still read). Losing the whole dataset, marker included, is not detectable; configure persistence/replication accordingly.
+
+
 The coordinator uses one atomic Lua operation per lifecycle action and Redis `TIME` as the lease clock. Each version is
 assigned a SHA-256-derived Redis Cluster hash tag, so the keys touched by an individual script share one slot while
 independent versions can occupy different slots. Admission is rejected after retirement begins; leases acquired before
