@@ -8,7 +8,7 @@ namespace Foundgine.Shop.Domain;
 /// <list type="number">
 ///   <item>which models relate to which (<c>Semantic</c>),</item>
 ///   <item>the legacy table and column names (<c>Persistence</c>),</item>
-///   <item>that each class is also its own storage type (<c>IdentityEntityMap</c>).</item>
+///   <item>that each class is also its own storage type (<c>IdentityMap</c>).</item>
 /// </list>
 /// Keys are the mapped <c>Id</c> members and foreign keys are found by name (<c>Order.CustomerId</c>,
 /// <c>OrderLine.OrderId</c>, <c>OrderLine.ProductId</c>), so there is no key or connection configuration.
@@ -62,10 +62,10 @@ public sealed class ShopModel : FoundgineModel
         });
 
         // Model == storage type: every member maps to the member of the same name.
-        model.Configure<IdentityEntityMap<Customer>>();
-        model.Configure<IdentityEntityMap<Product>>();
-        model.Configure<IdentityEntityMap<Order>>();
-        model.Configure<IdentityEntityMap<OrderLine>>();
+        model.IdentityMap<Customer>()
+             .IdentityMap<Product>()
+             .IdentityMap<Order>()
+             .IdentityMap<OrderLine>();
     }
 }
 

@@ -47,6 +47,10 @@ public final class MutationExecutionRecordJson {
         r.affectedRows().forEach(rows::add);
         n.put("auditAcknowledged", r.auditAcknowledged());
         putText(n, "resolution", r.resolution());
+        if (r.semanticVersion() != null || r.contractFingerprint() != null) {
+            putText(n, "semanticVersion", r.semanticVersion());
+            putText(n, "contractFingerprint", r.contractFingerprint());
+        }
         n.set("receipt", receipt(r.receipt()));
         try {
             return MAPPER.writeValueAsString(n);
@@ -73,7 +77,7 @@ public final class MutationExecutionRecordJson {
                 n.path("version").asLong(), Instant.parse(required(n, "startedAtUtc")),
                 Instant.parse(required(n, "updatedAtUtc")), instant(n, "leaseExpiresAtUtc"),
                 receipt(n.path("receipt")), rows, n.path("auditAcknowledged").asBoolean(false),
-                text(n, "resolution"));
+                text(n, "resolution"), text(n, "semanticVersion"), text(n, "contractFingerprint"));
     }
 
     private static ObjectNode receipt(ExecutionReceipt r) {

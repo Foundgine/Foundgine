@@ -4,7 +4,7 @@ namespace Foundgine.Runtime.Recovery;
 public readonly record struct MutationLedgerCreateResult(bool Created, MutationExecutionRecord Record);
 
 /// <summary>
-/// Durable, write-ahead record of mutation executions keyed by (tenant, subject, idempotency key). Port of the Java
+/// Durable, write-ahead record of mutation executions keyed by tenant, subject, optional semantic version/contract fingerprint, and idempotency key. Port of the Java
 /// <c>IMutationExecutionLedger</c>.
 /// </summary>
 public interface IMutationExecutionLedger
@@ -19,6 +19,15 @@ public interface IMutationExecutionLedger
     ValueTask<MutationExecutionRecord?> TryUpdateAsync(long expectedVersion, MutationExecutionRecord updated, CancellationToken cancellationToken = default);
 
     ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds a record within an explicit semantic release and contract fingerprint scope.</summary>
+    async ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey,
+        string? semanticVersion, string? contractFingerprint, CancellationToken cancellationToken = default)
+    {
+        if (semanticVersion is not null || contractFingerprint is not null)
+            throw new NotSupportedException("This mutation ledger does not support semantic-version-scoped lookup.");
+        return await FindAsync(tenant, subject, idempotencyKey, cancellationToken).ConfigureAwait(false);
+    }
 
     ValueTask<MutationExecutionRecord?> FindByRequestIdAsync(string requestId, CancellationToken cancellationToken = default);
 

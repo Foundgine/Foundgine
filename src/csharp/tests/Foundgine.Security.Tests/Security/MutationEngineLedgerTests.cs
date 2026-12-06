@@ -319,6 +319,9 @@ public sealed class MutationEngineLedgerTests
 
         public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey, CancellationToken cancellationToken = default)
             => inner.FindAsync(tenant, subject, idempotencyKey, cancellationToken);
+        public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey,
+            string? semanticVersion, string? contractFingerprint, CancellationToken cancellationToken = default)
+            => inner.FindAsync(tenant, subject, idempotencyKey, semanticVersion, contractFingerprint, cancellationToken);
 
         public ValueTask<MutationExecutionRecord?> FindByRequestIdAsync(string requestId, CancellationToken cancellationToken = default)
             => inner.FindByRequestIdAsync(requestId, cancellationToken);

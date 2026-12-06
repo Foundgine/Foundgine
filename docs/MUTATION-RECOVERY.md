@@ -1,0 +1,25 @@
+# Mutation recovery and distributed ownership
+
+Foundgine records mutation intent before provider dispatch. A `STARTED` or `IN_DOUBT` record is reconciled from provider evidence; recovery must not blindly replay an unknown mutation.
+
+## PostgreSQL multi-replica recovery
+
+`PostgresMutationExecutionLedger` implements `IMutationRecoveryLeaseStore` in both C# and Java. The migration creates `foundgine_mutation_recovery_lease`, keyed by the ledger request ID and linked to the durable mutation record.
+
+- Acquisition is atomic across replicas and uses PostgreSQL `clock_timestamp()`.
+- A lease has an owner ID, expiry, and monotonically increasing fencing epoch.
+- Renewal is accepted only for the current owner/epoch while the lease is still live.
+- Release expires the row but does not delete it, preserving the epoch for the next owner.
+- Every recovery state transition and audit acknowledgement is a compare-and-set update that checks the owner, epoch, and unexpired lease in the same SQL statement as the ledger update.
+
+A worker whose lease expires may finish an already-running provider reconciliation query, but its result cannot settle the ledger after another worker takes ownership. The next worker must re-read the ledger and reconcile again. Unknown provider outcomes remain `IN_DOUBT`.
+
+## Scope and limitations
+
+- The PostgreSQL implementation provides cross-replica ownership only when all workers use the same PostgreSQL ledger database.
+- In-memory and file ledgers retain the compatibility path for single-process/test use; they do not provide cluster-wide exclusion.
+- Manual operator resolution still uses the ledger's optimistic compare-and-set and is not represented as an automated recovery lease owner.
+- The worker renews immediately before each state/audit update. There is not yet a periodic heartbeat during a long provider reconciliation call. If that call exceeds the lease duration, the old worker cannot settle its result and another worker must retry.
+- The provider reconciler must be observational/idempotent. A recovery lease protects ledger settlement; it does not make an arbitrary external reconciliation side effect safe.
+
+Run the C# PostgreSQL Testcontainers integration suite and the Java provider integration tests against PostgreSQL to verify exclusive acquisition, epoch takeover, stale-worker rejection, and recovery after process loss. Full .NET 10 and Java 27/Maven CI remains required before production release.

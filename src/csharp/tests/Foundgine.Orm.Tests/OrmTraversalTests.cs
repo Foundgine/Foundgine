@@ -88,6 +88,25 @@ public sealed class OrmTraversalTests
         public AuthorizationMetadata GetAuthorization(AuthorizationId id) => throw new NotImplementedException();
     }
 
+    [Fact]
+    public void Version_fenced_mutation_is_rejected_by_unfenced_orm_source_before_transaction()
+    {
+        var registry = Registry();
+        var db = new InMemoryDb([]);
+        var provider = new OrmMutationExecutionProvider("test-orm", db, registry);
+        var context = new ExecutionContext(new Dictionary<string, object?>
+        {
+            [ExecutionContext.VersionFenceVersionKey] = "v2",
+            [ExecutionContext.VersionFenceEpochKey] = 7L
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            provider.ExecuteBatch(new ExecutionMutationIR([], []), context));
+
+        Assert.Contains("Version-fenced mutations are not supported", error.Message);
+        Assert.Equal(0, db.SaveCount);
+    }
+
     private static OrmRegistry Registry() => OrmExecutionParityTests.Registry();
 
     private static async Task<ExecutionResult> RunAsync(ExecutionIR ir, Guid tenant, InMemoryDb? db = null)

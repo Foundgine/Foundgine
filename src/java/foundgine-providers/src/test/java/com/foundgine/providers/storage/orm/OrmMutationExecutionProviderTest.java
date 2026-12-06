@@ -144,6 +144,20 @@ class OrmMutationExecutionProviderTest {
     }
 
     @Test
+    void version_fenced_context_is_rejected_by_sources_without_transactional_fence_support() {
+        var fenced = new ExecutionContext(Map.of(
+                ExecutionContext.VERSION_FENCE_VERSION, "v2",
+                ExecutionContext.VERSION_FENCE_EPOCH, 7L));
+
+        var error = assertThrows(
+                IllegalStateException.class,
+                () -> provider.executeBatch(batch(), fenced));
+
+        assertTrue(error.getMessage().contains("transaction-bound lifecycle validator is required"));
+        assertFalse(source.all(Customer.class).iterator().hasNext());
+    }
+
+    @Test
     void create_returns_generated_key_and_later_operations_can_reference_it() {
         var order = new MutationOperation(ORDER_SCHEMA, MutationKind.CREATE,
                 List.of(MutationFieldValue.fromPrevious(O_CUSTOMER_COL, 0, C_ID)), null, null, List.of(O_ID));

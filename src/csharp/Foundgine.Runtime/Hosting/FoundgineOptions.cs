@@ -7,6 +7,7 @@ using Foundgine.Core.Semantic.Security.Warrants;
 using Foundgine.Core.Semantic.Security.Execution;
 using Microsoft.Extensions.DependencyInjection;
 using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Semantics;
 
 namespace Foundgine.Runtime;
 
@@ -33,6 +34,66 @@ public sealed class FoundgineOptions
     public SemanticAuthorizationContext AuthorizationContext { get; private set; } = new();
 
     public SemanticModel? Model { get; set; }
+
+    private readonly List<(string Label, SemanticModel Model)> _models = [];
+    private string? _defaultModelLabel;
+    private readonly Dictionary<string, ISemanticAuthorizationPolicy> _modelAuthorizationPolicies = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (IMutationSchema Schema, Foundgine.Core.Execution.Mutation.IMutationBatchExecutionProvider Provider)> _modelMutationConfigurations = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Registers a named immutable semantic model. Labels are independent of contract fingerprints.</summary>
+    public FoundgineOptions AddModel(string label, SemanticModel model, bool isDefault = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        ArgumentNullException.ThrowIfNull(model);
+        label = label.Trim();
+        if (label.Length > 128 || label.Any(char.IsControl))
+            throw new ArgumentException("A model version label must be at most 128 characters and contain no control characters.", nameof(label));
+        if (_models.Any(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException($"Semantic model label '{label}' is already registered.");
+        _models.Add((label, model));
+        if (isDefault)
+        {
+            if (_defaultModelLabel is not null)
+                throw new InvalidOperationException("Only one semantic model can be the default.");
+            _defaultModelLabel = label;
+        }
+        return this;
+    }
+
+    /// <summary>Registers a model with an authorization policy isolated to that version.</summary>
+    public FoundgineOptions AddModel(string label, SemanticModel model, ISemanticAuthorizationPolicy authorizationPolicy, bool isDefault = false)
+    {
+        ArgumentNullException.ThrowIfNull(authorizationPolicy);
+        AddModel(label, model, isDefault);
+        _modelAuthorizationPolicies.Add(label.Trim(), authorizationPolicy);
+        return this;
+    }
+
+    /// <summary>Registers mutation schema and execution provider exclusively for one model version.</summary>
+    public FoundgineOptions ConfigureModelMutations(
+        string label,
+        IMutationSchema schema,
+        Foundgine.Core.Execution.Mutation.IMutationBatchExecutionProvider provider)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(label);
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(provider);
+        label = label.Trim();
+        if (!_models.Any(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException($"Cannot configure mutations for unregistered semantic model '{label}'.");
+        if (!_modelMutationConfigurations.TryAdd(label, (schema, provider)))
+            throw new InvalidOperationException($"Mutation configuration for semantic model '{label}' is already registered.");
+        return this;
+    }
+
+    internal FoundgineModelCatalog? BuildModelCatalog()
+    {
+        if (_models.Count == 0) return null;
+        var defaultLabel = _defaultModelLabel ?? (_models.Count == 1 ? _models[0].Label : null);
+        if (defaultLabel is null)
+            throw new InvalidOperationException("Multiple semantic models are registered; mark exactly one with isDefault: true.");
+        return new FoundgineModelCatalog(_models, defaultLabel, _modelAuthorizationPolicies, _modelMutationConfigurations);
+    }
 
     public ISemanticAuthorizationPolicy? AuthorizationPolicy { get; set; }
 
@@ -160,6 +221,9 @@ public sealed class FoundgineOptions
     /// <see cref="FoundgineMutationEngine.DefaultLease"/>; it must exceed the longest time a provider call may run.
     /// </summary>
     public TimeSpan? MutationLeaseDuration { get; set; }
+
+    /// <summary>Timing of the distributed recovery lease (duration, heartbeat, safety margin). Null means the defaults.</summary>
+    public Foundgine.Runtime.Recovery.MutationRecoveryLeaseOptions? MutationRecoveryLease { get; set; }
 
     private readonly List<Type> _enabledCapabilityOrder = [];
     private readonly Dictionary<Type, Action<FoundgineCapabilityContext>> _enabledCapabilities = [];

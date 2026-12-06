@@ -131,6 +131,22 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
             ISecurityWarrantDelegationTrustResolver warrantDelegationTrustResolver,
             IAuditLog auditLog, IMutationExecutionLedger ledger, IMutationReconciler reconciler,
             java.time.Duration leaseDuration) {
+        this(schema, policy, provider, model, warrantKeyResolver, expectedWarrantIssuer, warrantReplayStore,
+                securityResourceLimits, warrantRevocationStore, warrantDelegationTrustResolver, auditLog, ledger,
+                reconciler, leaseDuration, null);
+    }
+
+    /** As above, with explicit timing for the distributed recovery lease (null means the defaults). */
+    public FoundgineMutationEngine(
+            MutationSchema schema, ISemanticAuthorizationPolicy policy,
+            IMutationBatchExecutionProvider provider, SemanticModel model,
+            ISecurityWarrantKeyResolver warrantKeyResolver, String expectedWarrantIssuer,
+            ISecurityWarrantReplayStore warrantReplayStore, SecurityResourceLimits securityResourceLimits,
+            ISecurityWarrantRevocationStore warrantRevocationStore,
+            ISecurityWarrantDelegationTrustResolver warrantDelegationTrustResolver,
+            IAuditLog auditLog, IMutationExecutionLedger ledger, IMutationReconciler reconciler,
+            java.time.Duration leaseDuration,
+            com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions recoveryLeaseOptions) {
         this.schema = Objects.requireNonNull(schema, "schema");
         this.model = model;
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -156,7 +172,9 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
         if (this.leaseDuration.isNegative()) throw new IllegalArgumentException("leaseDuration must not be negative");
         IMutationReconciler effective = reconciler != null ? reconciler
                 : provider instanceof IMutationReconciler r ? r : null;
-        this.recovery = ledger == null ? null : new MutationRecovery(ledger, effective, auditLog);
+        this.recovery = ledger == null ? null : new MutationRecovery(ledger, effective, auditLog,
+                java.time.Clock.systemUTC(),
+                recoveryLeaseOptions != null ? recoveryLeaseOptions : com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions.defaults());
     }
 
     /** Reconciliation and recovery operations, or empty when no execution ledger is configured. */
@@ -393,10 +411,15 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
 
     private record LedgerBegin(MutationExecutionResult replay, MutationExecutionRecord active) {}
 
-    private static String idempotencyKey(ExecutionContext context) {
+    private String idempotencyKey(ExecutionContext context) {
         Object value = context.effectiveValues().get(ExecutionContextKeys.IDEMPOTENCY_KEY);
         if (value == null) return null;
-        if (value instanceof String text && text.matches(MutationExecutionRecord.SAFE_ID)) return text;
+        if (value instanceof String text && text.matches(MutationExecutionRecord.SAFE_ID)) {
+            // Namespace identical caller keys by release and contract identity; v1 and v2 never share ledger replay state.
+            if (model == null || model.versionLabel().isEmpty()) return text;
+            String release = model.versionLabel().orElseThrow();
+            return sha256Hex("mutation-idempotency-v2\0" + release + "\0" + model.contractFingerprint() + "\0" + text);
+        }
         throw new IllegalArgumentException("The idempotency key must contain 1-128 safe identifier characters.");
     }
 
@@ -406,7 +429,9 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
             Instant now = Instant.now();
             var fresh = new MutationExecutionRecord(tenant, subject, key, requestId, planFingerprint, correlationId,
                     MutationExecutionState.STARTED, 1, 0, startedAt, startedAt, startedAt.plus(leaseDuration),
-                    provisional, List.of(), false, null);
+                    provisional, List.of(), false, null,
+                    model == null || model.versionLabel().isEmpty() ? null : model.versionLabel().orElseThrow(),
+                    model == null || model.versionLabel().isEmpty() ? null : model.contractFingerprint());
             var created = ledger.tryCreate(fresh);
             if (created.created()) return new LedgerBegin(null, created.record());
             MutationExecutionRecord existing = created.record();
@@ -803,12 +828,14 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
                 + (effect.field() != null ? "." + effect.field().value() : "");
     }
 
-    private static String fingerprint(SemanticMutationPlan plan) {
+    private String fingerprint(SemanticMutationPlan plan) {
         try {
             // Insertion-ordered on purpose: Map.of iterates in a different order in every JVM, which would change the
             // fingerprint across restarts and replicas (breaking approvals and idempotent retries).
             Map<String, Object> document = new LinkedHashMap<>();
-            document.put("version", "mutation-plan-v1");
+            document.put("version", "mutation-plan-v2");
+            document.put("modelVersion", model == null ? "unversioned" : model.versionLabel().orElse("unversioned"));
+            document.put("modelFingerprint", model == null ? null : model.contractFingerprint());
             document.put("operations", plan.operations());
             document.put("dependencies", plan.dependencies());
             document.put("security", plan.requiredSecurityInvariants());

@@ -12,5 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
     <ProjectReference Include="../../Foundgine.Providers/Foundgine.Providers.csproj" />
     <ProjectReference Include="../../Foundgine.Providers.Redis/Foundgine.Providers.Redis.csproj" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
   </ItemGroup>
 </Project>

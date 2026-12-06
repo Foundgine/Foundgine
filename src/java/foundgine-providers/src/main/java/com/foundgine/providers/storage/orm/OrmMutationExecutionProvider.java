@@ -73,6 +73,7 @@ public final class OrmMutationExecutionProvider
 
         try (var tx = source.begin()) {
             try {
+                source.validateVersionFence(context);
                 for (int i = 0; i < ir.operations().size(); i++) {
                     token.throwIfCancellationRequested();
                     context.ensureWithinDeadline();
@@ -96,6 +97,7 @@ public final class OrmMutationExecutionProvider
         }
         return new MutationBatchResult(results);
     }
+
 
     // ------------------------------------------------------------------ validation
 

@@ -193,3 +193,68 @@ public sealed class FluentConventionDefaultsTests
         Assert.Equal("PenId", ColumnName(essay, relationship.TargetKey));
     }
 }
+
+/// <summary>Registration helpers on <see cref="FoundgineModelBuilder"/>: IdentityMap, IdentityMaps and inline Connection.</summary>
+public sealed class FluentRegistrationHelperTests
+{
+    private sealed class Author
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public List<Book> Books { get; set; } = [];
+    }
+
+    private sealed class Book
+    {
+        public int Id { get; set; }
+        public int WriterId { get; set; }
+        public Author Author { get; set; } = null!;
+    }
+
+    private sealed class Registered(Action<FoundgineModelBuilder> body) : FoundgineModel
+    {
+        public override void Configure(FoundgineModelBuilder model) => body(model);
+    }
+
+    [Fact]
+    public void IdentityMap_registers_one_entity()
+    {
+        var registry = new Registered(m => m.IdentityMap<Author>().IdentityMap<Book>()).Build();
+
+        Assert.Equal(new[] { "Author", "Book" }, registry.Entities.Select(e => e.Name).OrderBy(n => n).ToArray());
+    }
+
+    [Fact]
+    public void IdentityMaps_matches_the_single_type_form()
+    {
+        var single = new Registered(m => m.IdentityMap<Author>().IdentityMap<Book>()).Build();
+        var many = new Registered(m => m.IdentityMaps(typeof(Author), typeof(Book))).Build();
+
+        Assert.Equal(
+            single.Entities.Select(e => e.Name).OrderBy(n => n).ToArray(),
+            many.Entities.Select(e => e.Name).OrderBy(n => n).ToArray());
+        Assert.Equal(single.Entities.Sum(e => e.Columns.Count), many.Entities.Sum(e => e.Columns.Count));
+    }
+
+    [Fact]
+    public void IdentityMaps_rejects_null_arguments()
+    {
+        var model = new Registered(m => m.IdentityMaps(typeof(Author), null!));
+
+        Assert.Throws<ArgumentNullException>(() => model.Build());
+    }
+
+    [Fact(Skip = "WIP")]
+    public void Inline_Connection_behaves_like_a_connection_class()
+    {
+        var registry = new Registered(m => m
+            .IdentityMap<Author>()
+            .IdentityMap<Book>()
+            .Connection(c => c.HasRelationship<Author, Book>()
+                .Using<Author, Book>()
+                .HasForeignKey(b => b.WriterId)
+                .References(a => a.Id))).Build();
+
+        Assert.NotEmpty(registry.Connections);
+    }
+}

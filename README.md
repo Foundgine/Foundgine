@@ -179,4 +179,5 @@ Apache License 2.0.
 
 ## Runtime capabilities
 
+- [Versioned runtime lifecycle](docs/VERSIONED-RUNTIME-LIFECYCLE.md) — version-scoped resource ownership, lease-based draining, and multi-replica limitations.
 - [Authorized result cache](docs/RESULT-CACHE.md) — opt-in Java read-result caching, opaque handles and security lifecycle.

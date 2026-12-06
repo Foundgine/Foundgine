@@ -73,8 +73,12 @@ public sealed class FileMutationExecutionLedger : IMutationExecutionLedger
     }
 
     public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey, CancellationToken cancellationToken = default)
-        => ValueTask.FromResult(Locked<MutationExecutionRecord?>(
-            () => _records.GetValueOrDefault(MutationExecutionRecord.MakeIdentity(tenant, subject, idempotencyKey)), cancellationToken));
+        => FindAsync(tenant, subject, idempotencyKey, null, null, cancellationToken);
+
+    public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string idempotencyKey,
+        string? semanticVersion, string? contractFingerprint, CancellationToken cancellationToken = default)
+        => ValueTask.FromResult(Locked<MutationExecutionRecord?>(() => _records.GetValueOrDefault(
+            MutationExecutionRecord.MakeIdentity(tenant, subject, idempotencyKey, semanticVersion, contractFingerprint)), cancellationToken));
 
     public ValueTask<MutationExecutionRecord?> FindByRequestIdAsync(string requestId, CancellationToken cancellationToken = default)
         => ValueTask.FromResult(Locked<MutationExecutionRecord?>(

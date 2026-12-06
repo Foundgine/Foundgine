@@ -1,5 +1,7 @@
 package com.foundgine.providers.storage.orm;
 
+import com.foundgine.core.execution.ExecutionContext;
+
 import java.util.List;
 
 /**
@@ -10,6 +12,17 @@ public interface IOrmMutationSource {
 
     /** Starts (or joins) the transaction that makes a whole batch atomic. */
     Transaction begin();
+
+    /**
+     * Validates a version fence inside the active mutation transaction and retains the lifecycle
+     * row lock until commit. Sources that cannot guarantee this must remain fail-closed.
+     */
+    default void validateVersionFence(ExecutionContext context) {
+        if (context.hasVersionFence()) {
+            throw new IllegalStateException(
+                    "Version-fenced mutations are not supported by this ORM source. A transaction-bound lifecycle validator is required.");
+        }
+    }
 
     /** Managed entities matching {@code where}. */
     List<Object> find(OrmEntityMapping map, OrmPredicate where);

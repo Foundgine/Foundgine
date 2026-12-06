@@ -4,7 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Durable, write-ahead record of mutation executions keyed by (tenant, subject, idempotency key). The engine records
+ * Durable, write-ahead record of mutation executions keyed by tenant, subject, optional semantic version/contract fingerprint,
+ * and idempotency key. The engine records
  * its intent here <em>before</em> dispatching to the provider, so a crash, a lost acknowledgement or a failed audit
  * write can later be resolved from evidence instead of guessed at.
  *
@@ -27,6 +28,14 @@ public interface IMutationExecutionLedger {
     Optional<MutationExecutionRecord> tryUpdate(long expectedVersion, MutationExecutionRecord updated);
 
     Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey);
+
+    /** Finds a record within an explicit semantic release and contract fingerprint scope. */
+    default Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey,
+            String semanticVersion, String contractFingerprint) {
+        if (semanticVersion != null || contractFingerprint != null)
+            throw new UnsupportedOperationException("This mutation ledger does not support semantic-version-scoped lookup.");
+        return find(tenant, subject, idempotencyKey);
+    }
 
     Optional<MutationExecutionRecord> findByRequestId(String requestId);
 

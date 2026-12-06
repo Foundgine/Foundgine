@@ -293,3 +293,115 @@ public sealed class FluentAuthorizationGeneratorTests
     }
 
 }
+
+/// <summary>A foreach over a literal role list must produce exactly what writing each role out would.</summary>
+public sealed class LoopAuthorizationModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model)
+    {
+        model.Semantic<Customer>(_ => { });
+        model.Semantic<Product>(_ => { });
+        model.Authorization<ShopActor>(auth =>
+        {
+            auth.Role("customer").Read<Product>();
+
+            foreach (var staff in new[] { "analyst", "operator" })
+                auth.Role(staff)
+                    .Read<Customer>()
+                    .Read<Product>();
+        });
+    }
+}
+
+public sealed class FluentAuthorizationRoleLoopTests
+{
+    [Fact]
+    public void Literal_foreach_expands_to_one_role_per_name()
+    {
+        Assert.Equal(
+            new[] { "analyst", "customer", "operator" },
+            GeneratedLoopAuthorizationDeclaration.Roles.All.ToArray());
+    }
+
+    [Fact]
+    public void Expanded_roles_carry_the_same_grants()
+    {
+        var declaration = GeneratedLoopAuthorizationDeclaration.CreateDeclaration();
+        var analyst = declaration.Roles.Single(r => r.Name == "analyst");
+        var op = declaration.Roles.Single(r => r.Name == "operator");
+
+        Assert.Equal(
+            analyst.Grants.Select(g => g.EntityId.ToString()).OrderBy(x => x).ToArray(),
+            op.Grants.Select(g => g.EntityId.ToString()).OrderBy(x => x).ToArray());
+        Assert.Equal(2, analyst.Grants.Count);
+    }
+}
+
+public static class ConstRoleNames
+{
+    public const string Reviewer = "reviewer";
+}
+
+/// <summary>Role names given as compile-time constants must be honoured, not skipped.</summary>
+public sealed class ConstRoleAuthorizationModel : FoundgineModel
+{
+    private const string Auditor = "auditor";
+
+    public override void Configure(FoundgineModelBuilder model)
+    {
+        model.Semantic<Product>(_ => { });
+        model.Authorization<ShopActor>(auth =>
+        {
+            auth.Role(Auditor).Read<Product>();
+            auth.Role(ConstRoleNames.Reviewer).Read<Product>();
+        });
+    }
+}
+
+public sealed class FluentAuthorizationConstRoleTests
+{
+    [Fact]
+    public void Const_role_names_reach_the_generated_declaration()
+    {
+        Assert.Equal(
+            new[] { "auditor", "reviewer" },
+            GeneratedConstRoleAuthorizationDeclaration.Roles.All.ToArray());
+    }
+}
+
+/// <summary>Authorization declared inside per-entity extension methods is found by following the calls from Configure.</summary>
+public static class PerEntityAuthorizationExtensions
+{
+    public static FoundgineModelBuilder ConfigureProductAccess(this FoundgineModelBuilder model)
+    {
+        model.Semantic<Product>(_ => { });
+        model.Authorization<ShopActor>(auth => auth.Role("buyer").Read<Product>());
+        return model;
+    }
+
+    public static FoundgineModelBuilder ConfigureCustomerAccess(this FoundgineModelBuilder model)
+    {
+        model.Semantic<Customer>(_ => { });
+        model.Authorization<ShopActor>(auth => auth.Role("buyer").Read<Customer>((actor, customer) => actor.CustomerId == customer.Id));
+        return model;
+    }
+}
+
+public sealed class PerEntityAuthorizationModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model) =>
+        model.ConfigureProductAccess().ConfigureCustomerAccess();
+}
+
+public sealed class FluentAuthorizationPerEntityTests
+{
+    [Fact]
+    public void Authorization_in_per_entity_methods_merges_into_one_declaration()
+    {
+        var declaration = GeneratedPerEntityAuthorizationDeclaration.CreateDeclaration();
+        var buyer = Assert.Single(declaration.Roles);
+
+        Assert.Equal("buyer", buyer.Name);
+        Assert.Equal(2, buyer.Grants.Count);
+    }
+}

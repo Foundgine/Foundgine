@@ -42,6 +42,9 @@ public sealed class MutationRecoveryTests
         public ValueTask<MutationExecutionRecord?> TryUpdateAsync(long expectedVersion, MutationExecutionRecord updated, CancellationToken ct = default)
             => _failures-- > 0 ? ValueTask.FromResult<MutationExecutionRecord?>(null) : inner.TryUpdateAsync(expectedVersion, updated, ct);
         public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string key, CancellationToken ct = default) => inner.FindAsync(tenant, subject, key, ct);
+        public ValueTask<MutationExecutionRecord?> FindAsync(string? tenant, string? subject, string key,
+            string? semanticVersion, string? contractFingerprint, CancellationToken ct = default)
+            => inner.FindAsync(tenant, subject, key, semanticVersion, contractFingerprint, ct);
         public ValueTask<MutationExecutionRecord?> FindByRequestIdAsync(string requestId, CancellationToken ct = default) => inner.FindByRequestIdAsync(requestId, ct);
         public ValueTask<IReadOnlyList<MutationExecutionRecord>> ListUnresolvedAsync(int limit, CancellationToken ct = default) => inner.ListUnresolvedAsync(limit, ct);
     }

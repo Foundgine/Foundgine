@@ -65,6 +65,41 @@ class MutationLedgerConformanceTest {
     }
 
     @Test
+    void idempotencyIdentityIsScopedBySemanticVersionAndContractFingerprint() throws Exception {
+        var seed = MutationExecutionRecordJson.fromJson(Files.readAllLines(
+                fixture("mutation-ledger-journal.jsonl").toPath(), StandardCharsets.UTF_8).get(0));
+        var ledger = new InMemoryMutationExecutionLedger();
+        var v1 = new MutationExecutionRecord(seed.tenant(), seed.subject(), "same-key", "request-v1",
+                seed.planFingerprint(), seed.correlationId(), seed.state(), seed.attempt(), 0, seed.startedAt(),
+                seed.updatedAt(), seed.leaseExpiresAt(), seed.receipt(), seed.affectedRows(), seed.auditAcknowledged(),
+                seed.resolution(), "v1", "contract-a");
+        var v1b = new MutationExecutionRecord(seed.tenant(), seed.subject(), "same-key", "request-v1b",
+                seed.planFingerprint(), seed.correlationId(), seed.state(), seed.attempt(), 0, seed.startedAt(),
+                seed.updatedAt(), seed.leaseExpiresAt(), seed.receipt(), seed.affectedRows(), seed.auditAcknowledged(),
+                seed.resolution(), "v1", "contract-b");
+        var v2 = new MutationExecutionRecord(seed.tenant(), seed.subject(), "same-key", "request-v2",
+                seed.planFingerprint(), seed.correlationId(), seed.state(), seed.attempt(), 0, seed.startedAt(),
+                seed.updatedAt(), seed.leaseExpiresAt(), seed.receipt(), seed.affectedRows(), seed.auditAcknowledged(),
+                seed.resolution(), "v2", "contract-b");
+        assertTrue(ledger.tryCreate(v1).created());
+        assertTrue(ledger.tryCreate(v1b).created());
+        assertTrue(ledger.tryCreate(v2).created());
+        assertEquals("request-v1", ledger.find(seed.tenant(), seed.subject(), "same-key", "v1", "contract-a").orElseThrow().requestId());
+        assertEquals("request-v1b", ledger.find(seed.tenant(), seed.subject(), "same-key", "v1", "contract-b").orElseThrow().requestId());
+        assertEquals("request-v2", ledger.find(seed.tenant(), seed.subject(), "same-key", "v2", "contract-b").orElseThrow().requestId());
+        assertTrue(ledger.find(seed.tenant(), seed.subject(), "same-key").isEmpty());
+        var fileLedger = new FileMutationExecutionLedger(dir.resolve("scoped-ledger.jsonl").toString());
+        assertTrue(fileLedger.tryCreate(v2).created());
+        assertEquals("request-v2", fileLedger.find(seed.tenant(), seed.subject(), "same-key", "v2", "contract-b").orElseThrow().requestId());
+        var roundTrip = MutationExecutionRecordJson.fromJson(MutationExecutionRecordJson.toJson(v2));
+        assertEquals("v2", roundTrip.semanticVersion());
+        assertEquals("contract-b", roundTrip.contractFingerprint());
+        assertEquals(v2.identity(), roundTrip.identity());
+        assertNotEquals(MutationExecutionRecord.identity("tenant\u001fsubject", "x", "key", "v1", "fp"),
+                MutationExecutionRecord.identity("tenant", "subject\u001fx", "key", "v1", "fp"));
+    }
+
+    @Test
     void tornTailIsIgnoredAndCorruptLineFailsClosed() throws Exception {
         JsonNode s = scenarios();
         Path torn = copyJournal();

@@ -79,8 +79,14 @@ public final class FileMutationExecutionLedger implements IMutationExecutionLedg
 
     @Override
     public Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey) {
-        return locked(() -> Optional.ofNullable(
-                records.get(MutationExecutionRecord.identity(tenant, subject, idempotencyKey))));
+        return find(tenant, subject, idempotencyKey, null, null);
+    }
+
+    @Override
+    public Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey,
+            String semanticVersion, String contractFingerprint) {
+        return locked(() -> Optional.ofNullable(records.get(MutationExecutionRecord.identity(
+                tenant, subject, idempotencyKey, semanticVersion, contractFingerprint))));
     }
 
     @Override

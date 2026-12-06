@@ -13,6 +13,7 @@ using System.Text;
 using System.Text.Json;
 using Foundgine.Runtime.Authorization;
 using Foundgine.Runtime.Capabilities;
+using Foundgine.Runtime.Diagnostics;
 using Foundgine.Runtime.Security;
 using Foundgine.Runtime.Security.Warrants;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
@@ -70,13 +71,15 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         FoundgineOptions options,
         SemanticContractSnapshot contract,
         IProviderPlanCompiler compiler,
-        IExecutionProvider provider)
+        IExecutionProvider provider,
+        SemanticModel? modelOverride = null,
+        ISemanticAuthorizationPolicy? authorizationPolicyOverride = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _model = options.Model ?? throw new InvalidOperationException(
+        _model = modelOverride ?? options.Model ?? throw new InvalidOperationException(
             "FoundgineOptions.Model must be configured.");
         _contract = contract ?? throw new ArgumentNullException(nameof(contract));
-        _authorizationPolicy = options.AuthorizationPolicy ?? throw new InvalidOperationException(
+        _authorizationPolicy = authorizationPolicyOverride ?? options.AuthorizationPolicy ?? throw new InvalidOperationException(
             "FoundgineOptions.AuthorizationPolicy must be configured.");
         _planner = new Planner();
         _planOptimizer = new SemanticPlanOptimizer();
@@ -101,10 +104,23 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         _resultCacheMaxRows = options.ResultCacheMaxRows;
         if (options.ResultCacheNamespace is not null && string.IsNullOrWhiteSpace(options.ResultCacheNamespace))
             throw new ArgumentException("ResultCacheNamespace must not be blank.", nameof(options));
-        _cacheNamespace = options.ResultCacheNamespace ?? Guid.NewGuid().ToString("N");
-        _handleSecret = options.ResultCacheHandleSecret?.ToArray() ?? RandomNumberGenerator.GetBytes(32);
-        if (_handleSecret.Length < 32)
+        var configuredNamespace = options.ResultCacheNamespace ?? Guid.NewGuid().ToString("N");
+        var configuredSecret = options.ResultCacheHandleSecret?.ToArray() ?? RandomNumberGenerator.GetBytes(32);
+        if (configuredSecret.Length < 32)
             throw new ArgumentException("ResultCacheHandleSecret must contain at least 32 random bytes.", nameof(options));
+        // A named runtime gets a deterministic integrity partition even when the host shares
+        // a distributed result cache and portable-handle key across replicas.
+        if (modelOverride is not null)
+        {
+            var partition = _versions.SemanticModelVersion;
+            _cacheNamespace = $"{configuredNamespace}:{partition}";
+            _handleSecret = HMACSHA256.HashData(configuredSecret, Encoding.UTF8.GetBytes(partition));
+        }
+        else
+        {
+            _cacheNamespace = configuredNamespace;
+            _handleSecret = configuredSecret;
+        }
     }
 
     /// <summary>
@@ -251,7 +267,15 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
     public Task<ExecutionResult> ExecuteApprovedAsync(
         PlanApproval approval,
         ExecutionContext? context = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.ReadApproved,
+            () => ExecuteApprovedCoreAsync(approval, context, cancellationToken));
+
+    private Task<ExecutionResult> ExecuteApprovedCoreAsync(
+        PlanApproval approval,
+        ExecutionContext? context,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(approval);
         SecurityResourceLimitValidator.Validate(approval.Request, _securityResourceLimits);
@@ -317,7 +341,9 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         SemanticRequest request,
         ExecutionContext? context = null,
         CancellationToken cancellationToken = default) =>
-        ExecuteCoreAsync(request, context, cancellationToken);
+        FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.Read,
+            () => ExecuteCoreAsync(request, context, cancellationToken));
 
     /// <inheritdoc />
     public Task<ExecutionResult> ExecuteByHandleAsync(
@@ -341,7 +367,9 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
 
         // The stored request never carries a warrant. The caller's freshly verified context is attached and the
         // full pipeline re-authorizes it exactly like a first-time read.
-        return ExecuteCoreAsync(stored.Request with { Security = security }, context, cancellationToken);
+        return FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.ReadByHandle,
+            () => ExecuteCoreAsync(stored.Request with { Security = security }, context, cancellationToken));
     }
 
     private Task<ExecutionResult> ExecuteCoreAsync(

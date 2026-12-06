@@ -94,7 +94,8 @@ public final class PostgresBatchedMutationExecutionProvider
         CancellationToken cancellation = token == null ? CancellationToken.NONE : token;
         cancellation.throwIfCancellationRequested();
         SqlBatchedMutationPlan batched = compiler.tryCompile(ir);
-        if (batched != null) return executeBatchedPlan(batched, cancellation);
+        if (batched != null) return executeBatchedPlan(batched, context, cancellation);
+        if (context.hasVersionFence()) throw new IllegalStateException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
         return fallbackProvider.executeBatch(fallbackCompiler.compile(ir), context, cancellation);
     }
 
@@ -102,9 +103,9 @@ public final class PostgresBatchedMutationExecutionProvider
         Objects.requireNonNull(plan, "plan");
         Objects.requireNonNull(context, "context");
         SqlBatchedMutationPlan batched = compiler.tryCompile(plan);
-        if (batched != null) return executeBatchedPlan(batched, CancellationToken.NONE);
-        return fallbackProvider.executeBatch(
-                fallbackCompiler.compile(plan), context, CancellationToken.NONE);
+        if (batched != null) return executeBatchedPlan(batched, context, CancellationToken.NONE);
+        if (context.hasVersionFence()) throw new IllegalStateException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
+        return fallbackProvider.executeBatch(fallbackCompiler.compile(plan), context, CancellationToken.NONE);
     }
 
     public MutationBatchResult executeBatch(
@@ -119,16 +120,18 @@ public final class PostgresBatchedMutationExecutionProvider
         CancellationToken cancellation = token == null ? CancellationToken.NONE : token;
         cancellation.throwIfCancellationRequested();
         if (plan instanceof SqlBatchedMutationPlan batched)
-            return executeBatchedPlan(batched, cancellation);
-        if (plan instanceof SqlMutationBatchPlan sequential)
+            return executeBatchedPlan(batched, context, cancellation);
+        if (plan instanceof SqlMutationBatchPlan sequential) {
+            if (context.hasVersionFence()) throw new IllegalStateException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
             return fallbackProvider.executeBatch(sequential, context, cancellation);
+        }
         throw new IllegalArgumentException(
                 "The PostgreSQL batched mutation provider requires a SqlBatchedMutationPlan or"
                         + " SqlMutationBatchPlan.");
     }
 
     private MutationBatchResult executeBatchedPlan(
-            SqlBatchedMutationPlan plan, CancellationToken cancellation) {
+            SqlBatchedMutationPlan plan, ExecutionContext context, CancellationToken cancellation) {
         boolean originalAutoCommit = true;
         boolean startedTransaction = false;
         try {
@@ -143,6 +146,10 @@ public final class PostgresBatchedMutationExecutionProvider
             if (ownsTransaction && originalAutoCommit) {
                 connection.setAutoCommit(false);
                 startedTransaction = true;
+            }
+            if (context.hasVersionFence()) {
+                if (connection.getAutoCommit()) throw new IllegalStateException("Version-fenced PostgreSQL mutation requires an explicit transaction held through commit.");
+                validateVersionFence(context);
             }
 
             try (PreparedStatement statement =
@@ -295,6 +302,31 @@ public final class PostgresBatchedMutationExecutionProvider
                     connection.setAutoCommit(originalAutoCommit);
                 } catch (SQLException ignored) {
                 }
+            }
+        }
+    }
+
+    /** Locks the lifecycle and specific lease rows until mutation commit, serializing against retirement and lease release. */
+    private void validateVersionFence(ExecutionContext context) throws SQLException {
+        String version = context.versionFenceVersion().orElseThrow(() -> new IllegalStateException("Incomplete version fence: version is missing."));
+        long epoch = context.versionFenceEpoch().orElseThrow(() -> new IllegalStateException("Incomplete version fence: epoch is missing."));
+        String leaseId = context.versionFenceLeaseId().orElseThrow(() -> new IllegalStateException("Incomplete version fence: lease identifier is missing."));
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT state, fencing_epoch FROM foundgine_version_lifecycle WHERE version_key = ? FOR SHARE")) {
+            statement.setString(1, version.toUpperCase(Locale.ROOT));
+            try (ResultSet row = statement.executeQuery()) {
+                if (!row.next() || !"ACTIVE".equals(row.getString(1)) || row.getLong(2) != epoch)
+                    throw new IllegalStateException("Mutation rejected: version lifecycle state or fencing epoch is no longer active.");
+            }
+        }
+        try (PreparedStatement lease = connection.prepareStatement(
+                "SELECT lease_id FROM foundgine_version_lifecycle_lease WHERE version_key = ? AND lease_id = ? AND fencing_epoch = ? AND expires_at > clock_timestamp() FOR SHARE")) {
+            lease.setString(1, version.toUpperCase(Locale.ROOT));
+            lease.setString(2, leaseId);
+            lease.setLong(3, epoch);
+            try (ResultSet row = lease.executeQuery()) {
+                if (!row.next())
+                    throw new IllegalStateException("Mutation rejected: distributed version lease is missing, expired, or fenced.");
             }
         }
     }

@@ -109,3 +109,27 @@ is intended to detect. A relational implementation should use a single-row monot
 health check. The PostgreSQL data source must target the writable primary. Its transactional upsert uses
 `GREATEST` and `synchronous_commit=on`; surviving primary failover still requires a correctly configured synchronous
 replication/fencing policy.
+
+## Distributed semantic-version lifecycle
+
+`RedisFoundgineVersionLifecycleCoordinator` implements `IFoundgineVersionLifecycleCoordinator` for hosts that must coordinate
+version admission and execution leases across replicas. Register the same known version set and environment-specific prefix
+on every replica:
+
+```csharp
+var coordinator = new RedisFoundgineVersionLifecycleCoordinator(
+    new StackExchangeScriptBackend(mux), ["v1", "v2"], "foundgine:production:");
+services.AddSingleton<IFoundgineVersionLifecycleCoordinator>(coordinator);
+```
+
+The coordinator uses one atomic Lua operation per lifecycle action and Redis `TIME` as the lease clock. Each version is
+assigned a SHA-256-derived Redis Cluster hash tag, so the keys touched by an individual script share one slot while
+independent versions can occupy different slots. Admission is rejected after retirement begins; leases acquired before
+retirement can renew with their original lease epoch until they release or expire. Completion prunes expired leases and
+refuses to retire while any live distributed lease remains. Unknown versions and backend failures fail closed.
+
+This provider coordinates lease metadata; it does not itself fence a database write. Mutation execution must validate the
+lease/fencing token at the write boundary (or through a transactionally enforced provider guard) before committing. Redis
+replication and persistence are operational durability boundaries: this implementation does not claim consensus durability
+or guaranteed survival of acknowledged state across asynchronous failover. Configure persistence, replication, failover,
+monitoring and recovery according to the deployment threat model. Live integration tests run when `FOUNDGINE_REDIS` is set.

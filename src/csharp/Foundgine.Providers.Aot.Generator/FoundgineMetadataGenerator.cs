@@ -142,55 +142,68 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
             .Combine(connectionMaps)
             .Combine(modelEntityMaps);
 
-        context.RegisterSourceOutput(input, static (spc, pair) =>
+        // Emission runs here, ahead of the output step, because it reads live symbols. The result is plain values
+        // (generated text and diagnostics), so when nothing observable changed Roslyn sees an equal result and skips
+        // the output step, leaving the generated syntax tree untouched instead of re-adding it on every edit.
+        var result = input.Select(static (pair, cancellationToken) => Produce(pair));
+
+        context.RegisterSourceOutput(result, static (spc, produced) =>
         {
-            var entities = pair.Left.Left.Left.Left.Left;
-            var models = pair.Left.Left.Left.Left.Right;
-            var conversions = pair.Left.Left.Left.Right;
-            var authorizations = pair.Left.Left.Right;
-            var connectionMaps = pair.Left.Right;
-            var modelEntityMaps = pair.Right;
+            foreach (var diagnostic in produced.Diagnostics)
+                spc.ReportDiagnostic(diagnostic.ToDiagnostic());
 
-            // Do not emit a GeneratedMetadata type for projects that do not
-            // contain any Foundgine AOT declarations. This keeps the runtime
-            // AOT assembly free of an accidental empty generated type if the
-            // analyzer is ever included transitively.
-            if (entities.IsDefaultOrEmpty &&
-                models.IsDefaultOrEmpty &&
-                conversions.IsDefaultOrEmpty &&
-                authorizations.IsDefaultOrEmpty &&
-                connectionMaps.IsDefaultOrEmpty &&
-                modelEntityMaps.IsDefaultOrEmpty)
-            {
-                return;
-            }
-
-            string? generated;
-            try
-            {
-                generated = Emit(
-                    spc,
-                    entities,
-                    models,
-                    conversions,
-                    authorizations,
-                    connectionMaps,
-                    modelEntityMaps);
-            }
-            catch (Exception ex) when (ex is ArgumentOutOfRangeException or InvalidOperationException)
-            {
-                spc.ReportDiagnostic(
-                    Diagnostic.Create(InvalidIdentityDeclaration, Location.None, ex.Message));
-                return;
-            }
-
-            if (generated is not null)
-                spc.AddSource("Foundgine.GeneratedMetadata.g.cs", generated);
+            if (produced.Source is not null)
+                spc.AddSource("Foundgine.GeneratedMetadata.g.cs", produced.Source);
         });
     }
 
+    private static MetadataResult Produce((((((ImmutableArray<INamedTypeSymbol> Left, ImmutableArray<INamedTypeSymbol> Right) Left, ImmutableArray<IMethodSymbol> Right) Left, ImmutableArray<IPropertySymbol> Right) Left, ImmutableArray<INamedTypeSymbol> Right) Left, ImmutableArray<INamedTypeSymbol> Right) pair)
+    {
+        var entities = pair.Left.Left.Left.Left.Left;
+        var models = pair.Left.Left.Left.Left.Right;
+        var conversions = pair.Left.Left.Left.Right;
+        var authorizations = pair.Left.Left.Right;
+        var connectionMaps = pair.Left.Right;
+        var modelEntityMaps = pair.Right;
+
+        // Do not emit a GeneratedMetadata type for projects that do not
+        // contain any Foundgine AOT declarations. This keeps the runtime
+        // AOT assembly free of an accidental empty generated type if the
+        // analyzer is ever included transitively.
+        if (entities.IsDefaultOrEmpty &&
+            models.IsDefaultOrEmpty &&
+            conversions.IsDefaultOrEmpty &&
+            authorizations.IsDefaultOrEmpty &&
+            connectionMaps.IsDefaultOrEmpty &&
+            modelEntityMaps.IsDefaultOrEmpty)
+        {
+            return new MetadataResult(null, new EquatableArray<ReportedDiagnostic>(System.Array.Empty<ReportedDiagnostic>()));
+        }
+
+        var sink = new DiagnosticSink();
+        string? generated;
+        try
+        {
+            generated = Emit(
+                sink,
+                entities,
+                models,
+                conversions,
+                authorizations,
+                connectionMaps,
+                modelEntityMaps);
+        }
+        catch (Exception ex) when (ex is ArgumentOutOfRangeException or InvalidOperationException)
+        {
+            sink.Report(InvalidIdentityDeclaration, Location.None, ex.Message);
+            generated = null;
+        }
+
+        return new MetadataResult(generated, sink.Diagnostics.ToEquatableArray());
+    }
+
     private static string? Emit(
-        SourceProductionContext spc,
+        DiagnosticSink sink,
         ImmutableArray<INamedTypeSymbol> symbols,
         ImmutableArray<INamedTypeSymbol> models,
         ImmutableArray<IMethodSymbol> conversions,
@@ -204,7 +217,7 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
 
         var entityIds = AllocateEntityIds(ordered);
 
-        if (!ValidateRelationships(spc, ordered))
+        if (!ValidateRelationships(sink, ordered))
             return null;
 
         var relationshipIds = AllocateRelationshipIds(ordered);
@@ -2050,7 +2063,7 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
             .Replace("\"", "\\\"");
 
     private static bool ValidateRelationships(
-        SourceProductionContext spc,
+        DiagnosticSink sink,
         IReadOnlyList<INamedTypeSymbol> entities)
     {
         var entitySet =
@@ -2085,14 +2098,13 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                     !entitySet.Contains(
                         target.ToDisplayString()))
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipTargetMustBeEntity,
                             location,
                             entity.Name,
                             navigation.Name,
                             target?.ToDisplayString()
-                            ?? "<missing>"));
+                            ?? "<missing>");
 
                     valid = false;
                     continue;
@@ -2107,15 +2119,14 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                         navigationTarget,
                         target))
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipNavigationTargetMismatch,
                             location,
                             entity.Name,
                             navigation.Name,
                             target.ToDisplayString(),
                             navigationTarget?.ToDisplayString()
-                            ?? navigation.Type.ToDisplayString()));
+                            ?? navigation.Type.ToDisplayString());
 
                     valid = false;
                 }
@@ -2145,15 +2156,14 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                 if (sourceForeignKey is not null &&
                     targetForeignKey is not null)
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipForeignKeyAmbiguous,
                             location,
                             entity.Name,
                             navigation.Name,
                             foreignKeyName,
                             entity.Name,
-                            target.Name));
+                            target.Name);
 
                     valid = false;
                     continue;
@@ -2168,13 +2178,12 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
 
                 if (foreignKey is null)
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipForeignKeyMissing,
                             location,
                             entity.Name,
                             navigation.Name,
-                            foreignKeyName));
+                            foreignKeyName);
 
                     valid = false;
                     continue;
@@ -2184,13 +2193,12 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                         foreignKey,
                         RelationshipAttribute) is not null)
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipKeyMustBeScalar,
                             location,
                             entity.Name,
                             navigation.Name,
-                            foreignKeyName));
+                            foreignKeyName);
 
                     valid = false;
                     continue;
@@ -2209,14 +2217,13 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
 
                 if (principalKey is null)
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipPrincipalKeyMissing,
                             location,
                             entity.Name,
                             navigation.Name,
                             principalKeyName,
-                            principalEntity.Name));
+                            principalEntity.Name);
 
                     valid = false;
                     continue;
@@ -2226,13 +2233,12 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                         principalKey,
                         RelationshipAttribute) is not null)
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipKeyMustBeScalar,
                             location,
                             entity.Name,
                             navigation.Name,
-                            principalKeyName));
+                            principalKeyName);
 
                     valid = false;
                     continue;
@@ -2242,8 +2248,7 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                         foreignKey.Type,
                         principalKey.Type))
                 {
-                    spc.ReportDiagnostic(
-                        Diagnostic.Create(
+                    sink.Report(
                             RelationshipKeyTypesMismatch,
                             location,
                             entity.Name,
@@ -2251,7 +2256,7 @@ public sealed class FoundgineMetadataGenerator : IIncrementalGenerator
                             foreignKeyName,
                             foreignKey.Type.ToDisplayString(),
                             principalKeyName,
-                            principalKey.Type.ToDisplayString()));
+                            principalKey.Type.ToDisplayString());
 
                     valid = false;
                 }

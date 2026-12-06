@@ -71,6 +71,8 @@ final class FoundgineModelCompiler {
     }
 
     private void run() {
+        addImplicitConfiguration();
+
         Map<String, List<Class<?>>> bySimpleName = new LinkedHashMap<>();
         for (Class<?> type : context.models.keySet())
             bySimpleName.computeIfAbsent(type.getSimpleName(), k -> new ArrayList<>()).add(type);
@@ -117,6 +119,18 @@ final class FoundgineModelCompiler {
             if (connectionMatchesMaps(connection)) checked.add(connection);
         compileRelationships(checked);
         compileModelConnections();
+    }
+
+    /**
+     * An entity map is enough to define an entity: a model with no configuration gets its type name as the semantic
+     * entity name, and a storage type with no persistence configuration gets its type name as the table. Both can
+     * still be configured explicitly.
+     */
+    private void addImplicitConfiguration() {
+        for (EntityMapDefinition map : new ArrayList<>(context.maps)) {
+            if (!context.models.containsKey(map.modelType)) context.addModel(map.modelType);
+            if (!context.persistence.containsKey(map.entityType)) context.addPersistence(map.entityType);
+        }
     }
 
     // ---- model connections --------------------------------------------------------------
@@ -413,6 +427,24 @@ final class FoundgineModelCompiler {
         // Columns come from the persistence configuration plus anything the map or a connection
         // refers to. The persistence definition itself is never mutated.
         List<ColumnDefinition> columns = new ArrayList<>(persistence.columns);
+
+        // Key convention: with no hasKey, a mapped storage member named id is the primary key. Its column goes first,
+        // where hasKey(Entity::getId) called right after toTable would have put it.
+        MemberRef conventionKey = null;
+        if (persistence.key == null) {
+            for (MemberPair pair : map.properties)
+                if (pair.entity().name().equals("id")) {
+                    conventionKey = pair.entity();
+                    break;
+                }
+            if (conventionKey != null) {
+                boolean present = false;
+                for (ColumnDefinition existing : columns)
+                    if (existing.member.name().equals("id")) present = true;
+                if (!present) columns.add(0, new ColumnDefinition(conventionKey));
+            }
+        }
+
         for (MemberPair pair : map.properties) ensureColumn(columns, pair.entity());
         for (MemberRef member : connectionMembers.getOrDefault(map.entityType, List.of()))
             ensureColumn(columns, member);
@@ -439,6 +471,7 @@ final class FoundgineModelCompiler {
         for (ColumnDefinition column : columns) {
             ColumnId columnId = ColumnId.create(storageName, column.effectiveColumnName());
             compiled.columns.put(column.member.name(), columnId);
+            compiled.columnTypes.put(column.member.name(), column.member.type());
             columnMetadata.add(
                     new ColumnMetadata(
                             columnId,
@@ -502,10 +535,11 @@ final class FoundgineModelCompiler {
                 errors.add(label + ": aliases on '" + member + "' refer to a member that is not mapped.");
 
         ColumnReference primaryKey = null;
-        if (persistence.key == null) {
-            errors.add(entityLabel + ": no key declared; call hasKey(Entity::getId).");
+        MemberRef keyMember = persistence.key != null ? persistence.key : conventionKey;
+        if (keyMember == null) {
+            errors.add(entityLabel + ": no key declared; call hasKey(Entity::getId) or map a member named id.");
         } else {
-            ColumnId keyColumn = compiled.columns.get(persistence.key.name());
+            ColumnId keyColumn = compiled.columns.get(keyMember.name());
             primaryKey = new ColumnReference(entityId, keyColumn);
             boolean mapped =
                     fields.stream().anyMatch(f -> f.column() != null && f.column().columnId().equals(keyColumn));
@@ -513,7 +547,7 @@ final class FoundgineModelCompiler {
                 errors.add(
                         label
                                 + ": key member '"
-                                + persistence.key.name()
+                                + keyMember.name()
                                 + "' is not mapped; map the model member that holds it.");
         }
 
@@ -687,10 +721,18 @@ final class FoundgineModelCompiler {
                 continue;
             }
             if (matched.isEmpty()) {
+                ConnectionDefinition inferred = inferConnection(relationship, resolved);
+                if (inferred != null) {
+                    connections.add(inferred);
+                    matched.add(inferred);
+                    directions.add(match(inferred, relationship));
+                }
+            }
+            if (matched.isEmpty()) {
                 errors.add(
                         "Relationship "
                                 + label
-                                + ": no connection configured. Add connections.hasRelationship("
+                                + ": no connection configured and no foreign key found by convention. Add connections.hasRelationship("
                                 + relationship.sourceModel.getSimpleName()
                                 + ".class, "
                                 + relationship.targetModel.getSimpleName()
@@ -743,6 +785,68 @@ final class FoundgineModelCompiler {
                 errors.add("Connection " + connectionName(connection) + " does not match any semantic relationship.");
     }
 
+    /**
+     * Foreign key convention for a relationship with no explicit connection. The principal key is the mapped member
+     * {@code id}. A single-valued navigation {@code n} from S to T keeps its key on S, named {@code n + "Id"} or
+     * {@code decapitalize(T) + "Id"}; a collection navigation from S to T keeps its key on T, named after T's
+     * single-valued navigation back to S ({@code n' + "Id"}) or {@code decapitalize(S) + "Id"}. The first candidate
+     * that is a mapped member of the principal key's type wins. Nothing is inferred when the two models are related
+     * more than once in either direction, or to themselves; those need an explicit connection naming the navigation.
+     */
+    private ConnectionDefinition inferConnection(
+            ResolvedRelationship relationship, List<ResolvedRelationship> all) {
+        Class<?> sourceModel = relationship.sourceModel;
+        Class<?> targetModel = relationship.targetModel;
+        if (sourceModel == targetModel) return null;
+
+        int forward = 0;
+        int backward = 0;
+        for (ResolvedRelationship r : all) {
+            if (r.sourceModel == sourceModel && r.targetModel == targetModel) forward++;
+            if (r.sourceModel == targetModel && r.targetModel == sourceModel) backward++;
+        }
+        if (forward != 1 || backward > 1) return null;
+
+        CompiledEntity source = byModel.get(sourceModel);
+        CompiledEntity target = byModel.get(targetModel);
+        if (source == null || target == null) return null;
+
+        List<String> names = new ArrayList<>();
+        CompiledEntity foreignKeyOwner;
+        CompiledEntity principalOwner;
+        if (relationship.collection) {
+            for (ResolvedRelationship back : all)
+                if (back.sourceModel == targetModel && back.targetModel == sourceModel && !back.collection)
+                    names.add(back.member + "Id");
+            names.add(PropertyReflection.decapitalize(sourceModel.getSimpleName()) + "Id");
+            foreignKeyOwner = target;
+            principalOwner = source;
+        } else {
+            names.add(relationship.member + "Id");
+            names.add(PropertyReflection.decapitalize(targetModel.getSimpleName()) + "Id");
+            foreignKeyOwner = source;
+            principalOwner = target;
+        }
+
+        Class<?> principalType = principalOwner.columnTypes.get("id");
+        if (principalType == null) return null;
+
+        for (String name : names) {
+            Class<?> foreignKeyType = foreignKeyOwner.columnTypes.get(name);
+            if (foreignKeyType != null
+                    && PropertyReflection.box(foreignKeyType) == PropertyReflection.box(principalType)) {
+                ConnectionDefinition inferred = new ConnectionDefinition(sourceModel, targetModel, null);
+                inferred.sourceEntity = source.entityType;
+                inferred.targetEntity = target.entityType;
+                inferred.foreignKeyOnTarget = relationship.collection;
+                inferred.foreignKey = new MemberRef(name, foreignKeyType, null);
+                inferred.references = new MemberRef("id", principalType, null);
+                return inferred;
+            }
+        }
+        return null;
+    }
+
     private static ColumnReference keyRef(CompiledEntity entity, MemberRef member) {
         return new ColumnReference(entity.id, entity.columns.get(member.name()));
     }
@@ -791,6 +895,8 @@ final class FoundgineModelCompiler {
         final EntityId id;
         /** Storage member name to physical column id. */
         final Map<String, ColumnId> columns = new LinkedHashMap<>();
+        /** Storage member name to its declared type. */
+        final Map<String, Class<?>> columnTypes = new LinkedHashMap<>();
 
         CompiledEntity(Class<?> entityType, String name, EntityId id) {
             this.entityType = entityType;

@@ -56,13 +56,13 @@ public sealed class OrmMutationExecutionProvider : IMutationBatchExecutionProvid
     {
         ArgumentNullException.ThrowIfNull(ir);
         ArgumentNullException.ThrowIfNull(context);
-
         var maps = Prepare(ir); // validates every operation before any database work
         var results = new List<MutationResult>(ir.Operations.Count);
 
         using var transaction = _source.BeginTransaction();
         try
         {
+            _source.ValidateVersionFence(context);
             for (var i = 0; i < ir.Operations.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -103,6 +103,7 @@ public sealed class OrmMutationExecutionProvider : IMutationBatchExecutionProvid
 
         return new MutationBatchResult(results);
     }
+
 
     private IOrmEntityMap[] Prepare(ExecutionMutationIR ir)
     {

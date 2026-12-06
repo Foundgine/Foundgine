@@ -73,6 +73,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
     {
         ArgumentNullException.ThrowIfNull(ir);
         ArgumentNullException.ThrowIfNull(context);
+        RejectUnsupportedVersionFence(context);
 
         if (_compiler is null)
             throw new InvalidOperationException(
@@ -90,6 +91,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(ir);
         ArgumentNullException.ThrowIfNull(context);
+        RejectUnsupportedVersionFence(context);
 
         if (_compiler is null)
             throw new InvalidOperationException(
@@ -102,6 +104,8 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
     public MutationResult Execute(ProviderMutationPlan plan, ExecutionContext context)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(context);
+        RejectUnsupportedVersionFence(context);
         if (plan is not SqlMutationPlan sqlPlan)
             throw new ArgumentException("The SQL mutation provider requires a SqlMutationPlan.", nameof(plan));
 
@@ -182,6 +186,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
+        RejectUnsupportedVersionFence(context);
 
         if (plan is not SqlMutationBatchPlan sqlBatch)
             throw new ArgumentException(
@@ -259,6 +264,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
+        RejectUnsupportedVersionFence(context);
 
         if (plan is not SqlMutationBatchPlan sqlBatch)
             throw new ArgumentException(
@@ -316,6 +322,13 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
             if (ownsTransaction)
                 transaction.Dispose();
         }
+    }
+
+    private static void RejectUnsupportedVersionFence(ExecutionContext context)
+    {
+        if (context.HasVersionFence)
+            throw new InvalidOperationException(
+                "Version-fenced mutations are not supported by the generic SQL provider. Use a provider that validates the lifecycle epoch under a transaction lock held through commit.");
     }
 
     private static void ApplyClrType(DbParameter parameter, Type? clrType)
