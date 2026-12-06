@@ -83,6 +83,31 @@ updates:
       - "/src/java/benchmarks/supply-chain/foundgine"
       - "/src/java/benchmarks/supply-chain/spring-baseline"
       - "/src/java/samples/foundgine-supply-chain-advanced"
+    # Base-image majors are upgraded by hand, together with the target framework / JDK / database
+    # the code and CI are tested against (net10.0 projects, Java 27, PostgreSQL 17). A major bump
+    # PR can never pass CI on its own: the 11.0 .NET images cannot run net10.0 projects and a new
+    # PostgreSQL major changes the on-disk format. Tag-and-digest bumps within a major still arrive.
+    ignore:
+      - dependency-name: "mcr.microsoft.com/dotnet/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pgvector/pgvector"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "quay.io/keycloak/keycloak"
+        update-types: ["version-update:semver-major"]
+    # One PR per week for all image bumps instead of one per Dockerfile.
+    groups:
+      container-images:
+        patterns: ["*"]
     schedule:
       interval: "weekly"
       day: "monday"
@@ -101,6 +126,7 @@ updates:
       - "/src/csharp/benchmarks/AgentEndToEnd/Run5"
       - "/src/csharp/benchmarks/AgentEndToEnd/Run5SameClient"
       - "/src/csharp/benchmarks/CoffeeBeanery.Performance"
+      - "/src/csharp/benchmarks/CoffeeBeanery.Performance/compose"
       - "/src/csharp/benchmarks/Comparison.Performance"
       - "/src/csharp/samples/Foundgine.Comparison"
       - "/src/csharp/samples/Foundgine.SupplyChain.Advanced.Benchmark"
@@ -108,6 +134,32 @@ updates:
       - "/src/java/samples/foundgine-comparison"
       - "/src/java/samples/foundgine-supply-chain"
       - "/src/java/samples/foundgine-supply-chain-advanced"
+      - "/tools/foundgine-perf/compose"
     schedule:
       interval: "weekly"
       day: "monday"
+    # Base-image majors are upgraded by hand, together with the target framework / JDK / database
+    # the code and CI are tested against (net10.0 projects, Java 27, PostgreSQL 17). A major bump
+    # PR can never pass CI on its own: the 11.0 .NET images cannot run net10.0 projects and a new
+    # PostgreSQL major changes the on-disk format. Tag-and-digest bumps within a major still arrive.
+    ignore:
+      - dependency-name: "mcr.microsoft.com/dotnet/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pgvector/pgvector"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "quay.io/keycloak/keycloak"
+        update-types: ["version-update:semver-major"]
+    # One PR per week for all image bumps instead of one per Dockerfile.
+    groups:
+      container-images:
+        patterns: ["*"]
