@@ -148,6 +148,48 @@ public sealed class FoundgineModelBuilder
         configure(new FoundginePersistenceBuilder<TEntity>(_context.AddPersistence(typeof(TEntity))));
         return this;
     }
+
+    /// <summary>
+    /// Maps a type that is both the semantic model and the storage type onto itself by convention (same as
+    /// <c>Configure&lt;FoundgineIdentityEntityMap&lt;T&gt;&gt;()</c>). Reflection-free at the call site, so it is the
+    /// form to use where the model must be trimmed or AOT-compiled.
+    /// </summary>
+    public FoundgineModelBuilder IdentityMap<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>() =>
+        Configure(new FoundgineIdentityEntityMap<T>());
+
+    /// <summary>
+    /// Applies <see cref="IdentityMap{T}"/> to each listed type, replacing one registration line per entity.
+    /// Builds the generic map at run time, so it is not trim- or AOT-safe; prefer <see cref="IdentityMap{T}"/>
+    /// in those hosts.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode(
+        "Builds FoundgineIdentityEntityMap<T> for each type and reads its public properties by reflection.")]
+    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode(
+        "Constructs a generic type over each supplied type at run time.")]
+    public FoundgineModelBuilder IdentityMaps(params Type[] types)
+    {
+        ArgumentNullException.ThrowIfNull(types);
+        foreach (var type in types)
+        {
+            ArgumentNullException.ThrowIfNull(type);
+            var map = (IFoundgineConfiguration)Activator.CreateInstance(
+                typeof(FoundgineIdentityEntityMap<>).MakeGenericType(type))!;
+            Configure(map);
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Configures the foreign keys that realise semantic relationships inline, without a
+    /// <see cref="FoundgineConnectionConfiguration"/> class. Same as a connection configuration with this body.
+    /// </summary>
+    public FoundgineModelBuilder Connection(Action<FoundgineConnectionBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(new FoundgineConnectionBuilder(_context));
+        return this;
+    }
 }
 
 /// <summary>

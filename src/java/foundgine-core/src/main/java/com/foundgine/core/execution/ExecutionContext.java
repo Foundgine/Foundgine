@@ -18,6 +18,36 @@ import java.util.Optional;
  */
 public record ExecutionContext(Map<String, Object> values, Instant deadlineUtc) {
 
+    /** Reserved engine-owned execution values used by transactional mutation fencing. */
+    public static final String VERSION_FENCE_VERSION = "foundgine.version.fence.version";
+    public static final String VERSION_FENCE_EPOCH = "foundgine.version.fence.epoch";
+    /** Opaque distributed lease identity used to reject expired or released mutation leases. */
+    public static final String VERSION_FENCE_LEASE_ID = "foundgine.version.fence.lease-id";
+
+    public Optional<String> versionFenceVersion() {
+        Object value = effectiveValues().get(VERSION_FENCE_VERSION);
+        return value instanceof String text && !text.isBlank() ? Optional.of(text) : Optional.empty();
+    }
+
+    public Optional<Long> versionFenceEpoch() {
+        Object value = effectiveValues().get(VERSION_FENCE_EPOCH);
+        if (value instanceof Long number) return Optional.of(number);
+        if (value instanceof Integer number) return Optional.of(number.longValue());
+        return Optional.empty();
+    }
+
+    public Optional<String> versionFenceLeaseId() {
+        Object value = effectiveValues().get(VERSION_FENCE_LEASE_ID);
+        return value instanceof String text && !text.isBlank() ? Optional.of(text) : Optional.empty();
+    }
+
+    public boolean hasVersionFence() {
+        return effectiveValues().containsKey(VERSION_FENCE_VERSION)
+                || effectiveValues().containsKey(VERSION_FENCE_EPOCH)
+                || effectiveValues().containsKey(VERSION_FENCE_LEASE_ID);
+    }
+
+
     /** Equivalent to {@code new ExecutionContext()} in C# (no values, no deadline). */
     public static final ExecutionContext EMPTY = new ExecutionContext(Map.of(), null);
 

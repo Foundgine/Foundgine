@@ -10,14 +10,20 @@ public final class SemanticModel {
     private final List<SemanticTraversal> traversals;
     private final String contractFingerprint;
     private final boolean frozen;
+    private final String versionLabel;
 
     public SemanticModel(
             Map<EntityId, SemanticEntity> entities,
             List<SemanticTraversal> traversals,
             boolean frozen) {
+        this(entities, traversals, frozen, null);
+    }
+
+    public SemanticModel(Map<EntityId, SemanticEntity> entities, List<SemanticTraversal> traversals, boolean frozen, String versionLabel) {
         this.entities = Collections.unmodifiableMap(new LinkedHashMap<>(entities));
         this.traversals = List.copyOf(traversals);
         this.frozen = frozen;
+        this.versionLabel = validateVersionLabel(versionLabel);
         this.contractFingerprint = SemanticModelFingerprint.compute(this);
     }
 
@@ -38,12 +44,28 @@ public final class SemanticModel {
         return contractFingerprint;
     }
 
+    /** Human-facing release label, independent of the content-derived contract fingerprint. */
+    public Optional<String> versionLabel() { return Optional.ofNullable(versionLabel); }
+
+    /** Returns an immutable copy carrying a label without changing semantic content or fingerprint. */
+    public SemanticModel withVersionLabel(String label) {
+        return new SemanticModel(entities, traversals, frozen, validateVersionLabel(label));
+    }
+
+    private static String validateVersionLabel(String label) {
+        if (label == null) return null;
+        String value = label.trim();
+        if (value.isEmpty() || value.length() > 128 || value.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.");
+        return value;
+    }
+
     public boolean isFrozen() {
         return frozen;
     }
 
     public SemanticModel freeze() {
-        return frozen ? this : new SemanticModel(entities, traversals, true);
+        return frozen ? this : new SemanticModel(entities, traversals, true, versionLabel);
     }
 
     public SemanticContractSnapshot createSnapshot() {

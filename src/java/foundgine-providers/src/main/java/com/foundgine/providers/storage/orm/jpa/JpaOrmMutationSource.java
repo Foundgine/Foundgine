@@ -4,6 +4,7 @@ import com.foundgine.providers.storage.orm.IOrmMutationSource;
 import com.foundgine.providers.storage.orm.OrmEntityMapping;
 import com.foundgine.providers.storage.orm.OrmPredicate;
 import com.foundgine.providers.storage.orm.OrmPredicateValidator;
+import com.foundgine.core.execution.ExecutionContext;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -21,14 +22,64 @@ import java.util.Objects;
  * (and on failure only marks it rollback-only); otherwise the batch owns begin/commit/rollback.
  *
  * <p>Matching rows are loaded as managed entities and changed through setters, so lifecycle
- * callbacks and optimistic version checks run as usual. No pessimistic lock is taken; add one in a
- * subclass if concurrent writers to the same rows are expected.
+ * callbacks and optimistic version checks run as usual. Version-fenced batches additionally lock
+ * the Foundgine lifecycle row through commit; this is separate from locking the business entities.
  */
 public final class JpaOrmMutationSource implements IOrmMutationSource {
     private final EntityManager em;
 
     public JpaOrmMutationSource(EntityManager em) {
         this.em = Objects.requireNonNull(em, "em");
+    }
+
+    @Override
+    public void validateVersionFence(ExecutionContext context) {
+        Objects.requireNonNull(context, "context");
+        if (!context.hasVersionFence()) return;
+
+        String version = context.versionFenceVersion()
+                .orElseThrow(() -> new IllegalStateException("Incomplete version fence: version is missing."));
+        long epoch = context.versionFenceEpoch()
+                .orElseThrow(() -> new IllegalStateException("Incomplete version fence: epoch is missing."));
+        String leaseId = context.versionFenceLeaseId()
+                .orElseThrow(() -> new IllegalStateException("Incomplete version fence: lease identifier is missing."));
+
+        EntityTransaction tx = em.getTransaction();
+        if (!tx.isActive()) {
+            throw new IllegalStateException("Version-fenced JPA mutations require an active resource-local transaction.");
+        }
+        final Object result;
+        try {
+            result = em.createNativeQuery(
+                            "SELECT state, fencing_epoch FROM foundgine_version_lifecycle WHERE version_key = ? FOR SHARE")
+                    .setParameter(1, version.toUpperCase(java.util.Locale.ROOT))
+                    .getSingleResult();
+        } catch (jakarta.persistence.NoResultException missing) {
+            throw new IllegalStateException(
+                    "Mutation rejected: version lifecycle state or fencing epoch is no longer active.", missing);
+        }
+        if (!(result instanceof Object[] row)
+                || row.length < 2
+                || !"ACTIVE".equals(row[0])
+                || !(row[1] instanceof Number currentEpoch)
+                || currentEpoch.longValue() != epoch) {
+            throw new IllegalStateException("Mutation rejected: version lifecycle state or fencing epoch is no longer active.");
+        }
+        Object activeLease;
+        try {
+            activeLease = em.createNativeQuery(
+                            "SELECT lease_id FROM foundgine_version_lifecycle_lease WHERE version_key = ? AND lease_id = ? AND fencing_epoch = ? AND expires_at > clock_timestamp() FOR SHARE")
+                    .setParameter(1, version.toUpperCase(java.util.Locale.ROOT))
+                    .setParameter(2, leaseId)
+                    .setParameter(3, epoch)
+                    .getSingleResult();
+        } catch (jakarta.persistence.NoResultException missing) {
+            throw new IllegalStateException(
+                    "Mutation rejected: distributed version lease is missing, expired, or fenced.", missing);
+        }
+        if (!leaseId.equals(activeLease)) {
+            throw new IllegalStateException("Mutation rejected: distributed version lease is missing, expired, or fenced.");
+        }
     }
 
     @Override

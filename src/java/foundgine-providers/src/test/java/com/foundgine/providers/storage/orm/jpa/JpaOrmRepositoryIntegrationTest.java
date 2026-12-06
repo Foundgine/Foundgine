@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import java.util.Map;
+import com.foundgine.core.execution.ExecutionContext;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterAll;
@@ -97,4 +98,16 @@ class JpaOrmRepositoryIntegrationTest {
             assertNull(em.find(JpaBaselineCustomer.class, 9902L));
         }
     }
+    @Test
+    void partialVersionFenceIsRejectedBeforeAnyMutationWork() {
+        try (EntityManager em = factory.createEntityManager()) {
+            var source = new JpaOrmMutationSource(em);
+            var tx = em.getTransaction();
+            tx.begin();
+            var partial = new ExecutionContext(Map.of(ExecutionContext.VERSION_FENCE_VERSION, "v2"));
+            assertThrows(IllegalStateException.class, () -> source.validateVersionFence(partial));
+            tx.rollback();
+        }
+    }
+
 }

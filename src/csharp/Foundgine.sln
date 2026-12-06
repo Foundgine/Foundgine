@@ -311,6 +311,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Foundgine.Security.LedgerCh
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.Security.LedgerChild.Tests", "tests\Foundgine.Security.LedgerChild.Tests\Foundgine.Security.LedgerChild.Tests.csproj", "{8BA6A6AC-BED7-4551-98AC-58BC07F8AD0F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.BenchmarkApi", "benchmarks\SupplyChain.Performance\Foundgine.SupplyChain.BenchmarkApi\Foundgine.SupplyChain.BenchmarkApi.csproj", "{601E3196-6FF7-44B3-9257-684C12DE18BE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -625,6 +627,10 @@ Global
 		{8BA6A6AC-BED7-4551-98AC-58BC07F8AD0F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8BA6A6AC-BED7-4551-98AC-58BC07F8AD0F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8BA6A6AC-BED7-4551-98AC-58BC07F8AD0F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{601E3196-6FF7-44B3-9257-684C12DE18BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{601E3196-6FF7-44B3-9257-684C12DE18BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{601E3196-6FF7-44B3-9257-684C12DE18BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{601E3196-6FF7-44B3-9257-684C12DE18BE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{0632B953-266D-5603-925B-586D3556DAE4} = {AA23A18E-EAB6-5A02-8809-526627983EC7}

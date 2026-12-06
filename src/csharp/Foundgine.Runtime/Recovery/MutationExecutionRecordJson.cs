@@ -48,6 +48,11 @@ public static class MutationExecutionRecordJson
             w.WriteEndArray();
             w.WriteBoolean("auditAcknowledged", r.AuditAcknowledged);
             Text(w, "resolution", r.Resolution);
+            if (r.SemanticVersion is not null || r.ContractFingerprint is not null)
+            {
+                Text(w, "semanticVersion", r.SemanticVersion);
+                Text(w, "contractFingerprint", r.ContractFingerprint);
+            }
             w.WritePropertyName("receipt");
             WriteReceipt(w, r.Receipt);
             w.WriteEndObject();
@@ -74,7 +79,7 @@ public static class MutationExecutionRecordJson
                 MutationExecutionStateExtensions.FromWireName(Required(n, "state")), Int(n, "attempt"),
                 Long(n, "version"), Instant(Required(n, "startedAtUtc")), Instant(Required(n, "updatedAtUtc")),
                 InstantOrNull(Text(n, "leaseExpiresAtUtc")), ReadReceipt(n.TryGetProperty("receipt", out var rc) ? rc : default),
-                rows, Bool(n, "auditAcknowledged"), Text(n, "resolution"));
+                rows, Bool(n, "auditAcknowledged"), Text(n, "resolution"), Text(n, "semanticVersion"), Text(n, "contractFingerprint"));
         }
     }
 

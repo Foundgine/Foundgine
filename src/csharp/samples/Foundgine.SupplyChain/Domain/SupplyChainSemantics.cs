@@ -14,7 +14,7 @@ namespace Foundgine.SupplyChain.Domain;
 /// work from and emits nothing. The ids are the same ones the fluent compiler assigns:
 /// <list type="bullet">
 /// <item><c>EntityId.Create(semanticEntityName)</c>, where the name is the one passed to
-/// <c>ToEntity(...)</c> in <c>ModelConfigurations.cs</c>;</item>
+/// <c>ToEntity(...)</c> in <c>SupplyChainModel.cs</c>;</item>
 /// <item><c>FieldId.Create(semanticEntityName, modelMemberName)</c>;</item>
 /// <item><c>RelationshipId.Create(semanticEntityName, navigationMemberName)</c>.</item>
 /// </list>
@@ -32,7 +32,7 @@ public static class SupplyChainSemantics
         if (!Registry.TryGet(id, out _))
             throw new InvalidOperationException(
                 $"Semantic entity '{entityName}' is not part of SupplyChainModel. " +
-                "Update SupplyChainSemantics to match the ToEntity(...) names in ModelConfigurations.cs.");
+                "Update SupplyChainSemantics to match the ToEntity(...) names in SupplyChainModel.cs.");
         return id;
     }
 
@@ -52,7 +52,7 @@ public static class SupplyChainSemantics
         if (!Registry.Relationships.Any(r => r.Id == id))
             throw new InvalidOperationException(
                 $"Relationship '{entityName}.{member}' is not configured in SupplyChainModel. " +
-                "Check HasRelationship(...) in ModelConfigurations.cs and the connection in the model.");
+                "Check HasRelationship(...) in SupplyChainModel.cs and the connection in the model.");
         return id;
     }
 

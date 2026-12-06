@@ -210,7 +210,16 @@ class FoundgineModelConfigurationTest {
                                     }
                                 });
                         model.configure(ErpOrderConfiguration.class);
-                        model.configure(CustomerEntityMapping.class);
+                        // The customer map leaves out id, so there is no key by convention and no principal key
+                        // for the relationship to the customer.
+                        model.configure(
+                                new FoundgineEntityMap<Customer, ErpCustomer>(Customer.class, ErpCustomer.class) {
+                                    @Override
+                                    public void configure(FoundgineEntityMapBuilder<Customer, ErpCustomer> map) {
+                                        map.property(Customer::getName).to(ErpCustomer::getName);
+                                        map.property(Customer::getEmail).to(ErpCustomer::getEmail);
+                                    }
+                                });
                         model.configure(OrderEntityMapping.class);
                     }
                 };

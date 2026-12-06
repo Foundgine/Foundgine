@@ -7,6 +7,9 @@ import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.core.semantic.security.SecurityInvariantContractValidator;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
+import com.foundgine.runtime.semantics.FoundgineModelCatalog;
+import com.foundgine.runtime.semantics.IFoundgineModelCatalog;
+import java.util.Map;
 
 import java.util.Objects;
 
@@ -20,6 +23,14 @@ import java.util.Objects;
  */
 public final class FoundgineServiceCollectionExtensions {
     private FoundgineServiceCollectionExtensions() {}
+
+    /** Java parity for C# AddFoundgineModelCatalog: registers immutable named models and an explicit default. */
+    public static FoundgineServiceRegistry addFoundgineModelCatalog(
+            FoundgineServiceRegistry services, Map<String, SemanticModel> models, String defaultLabel) {
+        Objects.requireNonNull(services, "services");
+        services.addSingletonInstance(IFoundgineModelCatalog.class, new FoundgineModelCatalog(models, defaultLabel));
+        return services;
+    }
 
     public static FoundgineServiceRegistry addFoundgine(
             FoundgineServiceRegistry services,
@@ -80,7 +91,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()));
         }
         return services;
     }
@@ -91,8 +102,18 @@ public final class FoundgineServiceCollectionExtensions {
             IProviderPlanCompiler compiler,
             IExecutionProvider provider) {
         Objects.requireNonNull(options, "options");
-        if (options.model() == null)
-            throw new IllegalStateException("Foundgine requires FoundgineOptions.model().");
+        Objects.requireNonNull(services, "services");
+        Objects.requireNonNull(compiler, "compiler");
+        Objects.requireNonNull(provider, "provider");
+
+        FoundgineModelCatalog modelCatalog = options.buildModelCatalog();
+        if (modelCatalog != null) {
+            if (options.model() == null) options.model(modelCatalog.getDefault().model());
+            if (options.authorizationPolicy() == null
+                    && modelCatalog.getDefault().authorizationPolicy() != null)
+                options.authorizationPolicy(modelCatalog.getDefault().authorizationPolicy());
+            services.addSingletonInstance(IFoundgineModelCatalog.class, modelCatalog);
+        }
         if (options.authorizationPolicy() == null) {
             if (options.authorizationConfiguration() != null)
                 options.authorizationPolicy(
@@ -102,12 +123,10 @@ public final class FoundgineServiceCollectionExtensions {
             else
                 throw new IllegalStateException(
                         "Foundgine requires an ISemanticAuthorizationPolicy or configured"
-                                + " authorization.");
+                                + " authorization for the default model.");
         }
-        Objects.requireNonNull(services, "services");
-        Objects.requireNonNull(compiler, "compiler");
-        Objects.requireNonNull(provider, "provider");
-
+        if (options.model() == null)
+            throw new IllegalStateException("Foundgine requires FoundgineOptions.model() or at least one named model.");
         SemanticContractSnapshot contract = options.model().freeze().createSnapshot();
         services.addSingletonInstance(FoundgineOptions.class, options);
         services.addSingletonInstance(IAuditLog.class, options.auditLog());
@@ -115,12 +134,52 @@ public final class FoundgineServiceCollectionExtensions {
         services.addSingleton(
                 FoundgineEngine.class,
                 () -> new FoundgineEngine(options, contract, compiler, provider));
+        if (modelCatalog != null) {
+            services.addSingleton(
+                    com.foundgine.runtime.semantics.IFoundgineVersionedRuntimeCatalog.class,
+                    () -> new com.foundgine.runtime.semantics.FoundgineVersionedRuntimeCatalog(
+                            modelCatalog,
+                            registration -> {
+                                SemanticContractSnapshot selectedContract =
+                                        registration.model().freeze().createSnapshot();
+                                return new FoundgineEngine(
+                                        options, selectedContract, compiler, provider, registration.model(), registration.authorizationPolicy() != null ? registration.authorizationPolicy() : options.authorizationPolicy());
+                            }));
+        }
+        if (modelCatalog != null && modelCatalog.labels().stream().anyMatch(label -> {
+                var registration = modelCatalog.get(label);
+                return registration.mutationSchema() != null || registration.mutationProvider() != null;
+            })) {
+            services.addSingleton(
+                    com.foundgine.runtime.semantics.IFoundgineVersionedMutationCatalog.class,
+                    () -> new com.foundgine.runtime.semantics.FoundgineVersionedMutationCatalog(
+                            modelCatalog,
+                            services.getRequiredService(com.foundgine.runtime.semantics.IFoundgineVersionedRuntimeCatalog.class),
+                            registration -> {
+                                ISemanticAuthorizationPolicy versionPolicy = registration.authorizationPolicy();
+                                if (versionPolicy == null)
+                                    throw new IllegalStateException("Semantic model '" + registration.label()
+                                            + "' must define its own authorization policy before mutations can be enabled.");
+                                return new FoundgineMutationEngine(
+                                        registration.mutationSchema(), versionPolicy, registration.mutationProvider(),
+                                        registration.model(), options.warrantKeyResolver(), options.expectedWarrantIssuer(),
+                                        options.warrantReplayStore(), options.securityResourceLimits(),
+                                        options.warrantRevocationStore(), options.warrantDelegationTrustResolver(),
+                                        options.auditLog(), options.mutationLedger(), options.mutationReconciler(),
+                                        options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache());
+                            }));
+        }
+
         services.addSingleton(
                 IFoundgine.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(
                 IFoundgineExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(IFoundgineResultHandles.class, () -> services.getRequiredService(FoundgineEngine.class));
-        if (options.mutationSchema() != null && options.mutationProvider() != null) {
+        boolean hasVersionScopedMutations = modelCatalog != null && modelCatalog.labels().stream().anyMatch(label -> {
+            var registration = modelCatalog.get(label);
+            return registration.mutationSchema() != null || registration.mutationProvider() != null;
+        });
+        if (!hasVersionScopedMutations && options.mutationSchema() != null && options.mutationProvider() != null) {
             services.addSingleton(
                     IFoundgineMutations.class,
                     () ->
@@ -138,7 +197,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()));
         }
         options.applyCapabilities(services);
         return services;

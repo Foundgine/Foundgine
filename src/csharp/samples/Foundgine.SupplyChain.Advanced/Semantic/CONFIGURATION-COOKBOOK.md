@@ -8,6 +8,7 @@ This sample is deliberately layered: start with conventions and add explicit con
 | --- | --- | --- |
 | 1. Convention-only entity | The CLR type is already the semantic and storage shape | `FoundgineIdentityEntityMap<T>`; see the identity registrations in `Semantics/SupplyChainModel.cs` |
 | 2. Inline semantic and persistence | A small model needs a few aliases, dimensions, tables or indexes | `model.Semantic<T>(...)` and `model.Persistence<T>(...)` |
+| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).Configure<FoundgineIdentityEntityMap<X>>();` |
 | 3. Reusable configuration classes | Configuration is substantial, shared or should be tested independently | `FoundgineModelConfiguration<T>`, `FoundginePersistenceConfiguration<T>`, `FoundgineEntityMap<TModel,TEntity>` |
 | 4. Separate model and storage types | The API/domain vocabulary differs from physical persistence | Explicit `Property(...).To(...)`, followed by strict `Convention(ignore...)` |
 | 5. Explicit relationship topology | Names cannot safely infer the foreign key, especially multiple relationships between the same types | `FoundgineConnectionConfiguration` |
@@ -101,6 +102,12 @@ connections.HasConnection<Supplier>(x => x.SupplierId)
 ```
 
 `Maps(source, target)` supports same-type correspondence. The overload with a converter records conversion metadata for the source/target type pair; Foundgine records the conversion and does not invoke it as an implicit side effect. `Authorize<TContext>` accepts the documented expression subset (member access, constants, equality/inequality, boolean AND/OR and NOT). It is a metadata policy declaration, not a replacement for the host's authentication or execution-time enforcement.
+
+## Authorization declared per entity
+
+`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds.
+
+Role names must be compile-time constants: a string literal, a `const`, or the variable of a `foreach` over a literal list. Anything else is a build error (`FGAOT004`) rather than a silently dropped role.
 
 ## Transport and protocol setup
 

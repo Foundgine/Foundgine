@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Foundgine.Core.Semantic.Query;
+using FoundgineExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.Providers.Orm;
 using Microsoft.Data.Sqlite;
@@ -45,6 +46,29 @@ public sealed class EfCoreProviderTests
                 e.Property(x => x.Id).ValueGeneratedNever();
             });
         }
+    }
+
+
+    [Fact]
+    public async Task Version_fenced_efcore_mutations_fail_closed_on_non_postgresql_provider()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+
+        var source = new EfCoreMutationSource(db);
+        var fenced = new FoundgineExecutionContext(new Dictionary<string, object?>
+        {
+            [FoundgineExecutionContext.VersionFenceVersionKey] = "v2",
+            [FoundgineExecutionContext.VersionFenceEpochKey] = 17L,
+            [FoundgineExecutionContext.VersionFenceLeaseIdKey] = "lease-1"
+        });
+
+        using var transaction = source.BeginTransaction();
+        var error = Assert.Throws<NotSupportedException>(() => source.ValidateVersionFence(fenced));
+        Assert.Contains("currently require the PostgreSQL provider", error.Message);
+        transaction.Rollback();
     }
 
     [Fact]

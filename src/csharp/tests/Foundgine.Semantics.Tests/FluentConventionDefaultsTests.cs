@@ -193,3 +193,80 @@ public sealed class FluentConventionDefaultsTests
         Assert.Equal("PenId", ColumnName(essay, relationship.TargetKey));
     }
 }
+
+/// <summary>Registration helpers on <see cref="FoundgineModelBuilder"/>: IdentityMap, IdentityMaps and inline Connection.</summary>
+public sealed class FluentRegistrationHelperTests
+{
+    private sealed class Author
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public List<Book> Books { get; set; } = [];
+    }
+
+    private sealed class Book
+    {
+        public int Id { get; set; }
+        public int WriterId { get; set; }
+        public Author Author { get; set; } = null!;
+    }
+
+    private sealed class Registered(Action<FoundgineModelBuilder> body) : FoundgineModel
+    {
+        public override void Configure(FoundgineModelBuilder model) => body(model);
+    }
+
+    [Fact]
+    public void IdentityMap_registers_one_entity()
+    {
+        var registry = new Registered(m => m.IdentityMap<Author>().IdentityMap<Book>()).Build();
+
+        Assert.Equal(new[] { "Author", "Book" }, registry.Entities.Select(e => e.Name).OrderBy(n => n).ToArray());
+    }
+
+    [Fact]
+    public void IdentityMaps_matches_the_single_type_form()
+    {
+        var single = new Registered(m => m.IdentityMap<Author>().IdentityMap<Book>()).Build();
+        var many = new Registered(m => m.IdentityMaps(typeof(Author), typeof(Book))).Build();
+
+        Assert.Equal(
+            single.Entities.Select(e => e.Name).OrderBy(n => n).ToArray(),
+            many.Entities.Select(e => e.Name).OrderBy(n => n).ToArray());
+        Assert.Equal(single.Entities.Sum(e => e.Columns.Count), many.Entities.Sum(e => e.Columns.Count));
+    }
+
+    [Fact]
+    public void IdentityMaps_rejects_null_arguments()
+    {
+        var model = new Registered(m => m.IdentityMaps(typeof(Author), null!));
+
+        Assert.Throws<ArgumentNullException>(() => model.Build());
+    }
+
+    [Fact]
+    public void Inline_Connection_behaves_like_a_connection_class()
+    {
+        // The inline counterpart of FluentConventionDefaultsTests.Explicit_connection_resolves_a_key_the_convention_cannot_find.
+        // A connection realises a declared semantic relationship, so the relationship is declared inline too; without one
+        // Build() rejects the connection as matching no relationship. Book has no AuthorId, so only the connection can
+        // supply WriterId.
+        var registry = new Registered(m => m
+            .Semantic<Author>(s => s.HasRelationship(x => x.Books).To<Book>())
+            .IdentityMap<Author>()
+            .IdentityMap<Book>()
+            .Connection(c => c.HasRelationship<Author, Book>()
+                .Using<Author, Book>()
+                .HasForeignKey(b => b.WriterId)
+                .References(a => a.Id))).Build();
+
+        // The result is a relationship carrying the keys. registry.Connections is a different list (model-level
+        // connections), which is what the original assertion looked at.
+        var author = registry.Entities.Single(e => e.Name == "Author");
+        var book = registry.Entities.Single(e => e.Name == "Book");
+        var relationship = Assert.Single(registry.Relationships);
+        Assert.True(relationship.IsCollection);
+        Assert.Equal("Id", author.Columns.Single(c => c.Id == relationship.SourceKey.ColumnId).Name);
+        Assert.Equal("WriterId", book.Columns.Single(c => c.Id == relationship.TargetKey.ColumnId).Name);
+    }
+}

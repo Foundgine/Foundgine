@@ -7,7 +7,7 @@ namespace Foundgine.SupplyChain.Domain;
 /// EF Core storage details that Foundgine's persistence metadata does not carry: lengths, precision, check
 /// constraints, indexes, foreign keys and the two EF-only tables used by the order workflow. Applied after the
 /// metadata-derived model (see <c>SupplyChainEf.ConfigureModel</c>), so table, key and column names stay in
-/// <c>PersistenceConfigurations.cs</c>. The migration in <c>Migrations/</c> is generated from the same facts
+/// <c>SupplyChainModel.cs</c>. The migration in <c>Migrations/</c> is generated from the same facts
 /// (<c>tools/gen_migration.py</c>).
 /// </summary>
 public static class SupplyChainStorage

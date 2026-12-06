@@ -6,6 +6,7 @@ using Foundgine.Core.Semantic.Security.Warrants;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Semantics;
 
 namespace Foundgine.Runtime;
 
@@ -16,6 +17,18 @@ namespace Foundgine.Runtime;
 /// </summary>
 public static class FoundgineServiceCollectionExtensions
 {
+    /// <summary>Registers an immutable named-model catalog. Runtime engine registration remains explicit per selected model.</summary>
+    public static IServiceCollection AddFoundgineModelCatalog(
+        this IServiceCollection services,
+        IEnumerable<(string Label, SemanticModel Model)> models,
+        string defaultLabel)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var catalog = new FoundgineModelCatalog(models, defaultLabel);
+        services.AddSingleton<IFoundgineModelCatalog>(catalog);
+        return services;
+    }
+
     /// <summary>
     /// Registers Foundgine with the supplied semantic model and the default allow-all policy.
     /// Applications that require authorization should use the overload that supplies an explicit policy.
@@ -60,6 +73,13 @@ public static class FoundgineServiceCollectionExtensions
         var options = new FoundgineOptions();
         configure(options);
         options.ApplyCapabilities(services);
+        var modelCatalog = options.BuildModelCatalog();
+        if (modelCatalog is not null)
+        {
+            options.Model ??= modelCatalog.GetDefault().Model;
+            options.AuthorizationPolicy ??= modelCatalog.GetDefault().AuthorizationPolicy;
+            services.AddSingleton<IFoundgineModelCatalog>(modelCatalog);
+        }
 
         if (options.Model is null && options.Metadata is not null)
         {
@@ -117,6 +137,54 @@ public static class FoundgineServiceCollectionExtensions
                 serviceProvider.GetRequiredService<IProviderPlanCompiler>(),
                 serviceProvider.GetRequiredService<IExecutionProvider>());
         });
+        if (modelCatalog is not null)
+        {
+            services.AddSingleton<IFoundgineVersionedRuntimeCatalog>(serviceProvider =>
+                new FoundgineVersionedRuntimeCatalog(modelCatalog, registration =>
+                {
+                    options.WarrantKeyResolver ??= serviceProvider.GetService<ISecurityWarrantKeyResolver>();
+                    options.WarrantReplayStore ??= serviceProvider.GetService<ISecurityWarrantReplayStore>();
+                    options.WarrantRevocationStore ??= serviceProvider.GetService<ISecurityWarrantRevocationStore>();
+                    options.WarrantDelegationTrustResolver ??= serviceProvider.GetService<ISecurityWarrantDelegationTrustResolver>();
+                    options.AuthorizationPolicy ??= serviceProvider.GetRequiredService<ISemanticAuthorizationPolicy>();
+                    var selectedContract = registration.Model.Freeze().CreateSnapshot();
+                    return new FoundgineEngine(
+                        serviceProvider.GetRequiredService<FoundgineOptions>(),
+                        selectedContract,
+                        serviceProvider.GetRequiredService<IProviderPlanCompiler>(),
+                        serviceProvider.GetRequiredService<IExecutionProvider>(),
+                        registration.Model,
+                        registration.AuthorizationPolicy ?? options.AuthorizationPolicy);
+                }));
+        }
+
+        if (modelCatalog is not null && modelCatalog.Labels.Any(label =>
+                modelCatalog.Get(label).MutationSchema is not null || modelCatalog.Get(label).MutationProvider is not null))
+        {
+            services.AddSingleton<IFoundgineVersionedMutationCatalog>(serviceProvider =>
+                new FoundgineVersionedMutationCatalog(
+                    modelCatalog,
+                    serviceProvider.GetRequiredService<IFoundgineVersionedRuntimeCatalog>(),
+                    registration =>
+                    {
+                        options.WarrantKeyResolver ??= serviceProvider.GetService<ISecurityWarrantKeyResolver>();
+                        options.WarrantReplayStore ??= serviceProvider.GetService<ISecurityWarrantReplayStore>();
+                        options.WarrantRevocationStore ??= serviceProvider.GetService<ISecurityWarrantRevocationStore>();
+                        options.WarrantDelegationTrustResolver ??= serviceProvider.GetService<ISecurityWarrantDelegationTrustResolver>();
+                        var policy = registration.AuthorizationPolicy ?? throw new InvalidOperationException(
+                            $"Semantic model '{registration.Label}' must define its own authorization policy before mutations can be enabled.");
+                        return new FoundgineMutationEngine(
+                            registration.MutationSchema!, policy, registration.MutationProvider!, registration.Model,
+                            options.WarrantKeyResolver, options.ExpectedWarrantIssuer, options.WarrantReplayStore,
+                            options.SecurityResourceLimits, options.WarrantRevocationStore,
+                            options.WarrantDelegationTrustResolver,
+                            serviceProvider.GetService<Foundgine.Runtime.ControlPlane.AuditLog.IAuditLog>(),
+                            options.MutationLedger ?? serviceProvider.GetService<Foundgine.Runtime.Recovery.IMutationExecutionLedger>(),
+                            options.MutationReconciler ?? serviceProvider.GetService<Foundgine.Core.Execution.Mutation.IMutationReconciler>(),
+                            options.MutationLeaseDuration, options.ResultCache, options.MutationRecoveryLease);
+                    }));
+        }
+
         services.AddSingleton<IFoundgine>(serviceProvider =>
             serviceProvider.GetRequiredService<FoundgineEngine>());
         services.AddSingleton<IFoundgineExecutor>(serviceProvider =>
@@ -124,7 +192,9 @@ public static class FoundgineServiceCollectionExtensions
         services.AddSingleton<IFoundgineResultHandles>(serviceProvider =>
             serviceProvider.GetRequiredService<FoundgineEngine>());
 
-        if (options.MutationSchema is not null &&
+        var hasVersionScopedMutations = modelCatalog is not null && modelCatalog.Labels.Any(label =>
+            modelCatalog.Get(label).MutationSchema is not null || modelCatalog.Get(label).MutationProvider is not null);
+        if (!hasVersionScopedMutations && options.MutationSchema is not null &&
             (options.MutationProvider is not null || options.MutationProviderFactory is not null))
             services.AddSingleton<IFoundgineMutations>(serviceProvider =>
             {
@@ -152,7 +222,8 @@ public static class FoundgineServiceCollectionExtensions
                     options.MutationReconciler ??
                         serviceProvider.GetService<Foundgine.Core.Execution.Mutation.IMutationReconciler>(),
                     options.MutationLeaseDuration,
-                    options.ResultCache);
+                    options.ResultCache,
+                    options.MutationRecoveryLease);
             });
 
         return services;

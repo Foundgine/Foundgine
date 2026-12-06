@@ -22,18 +22,18 @@ This is a suggested reading path. Start at [Getting started](GETTING-STARTED.md)
 11. [Authorization](AUTHORIZATION.md) — what a caller may exercise, and under what conditions.
 12. [Security](SECURITY.md) — the untrusted-input boundary and fail-closed rules.
 13. [Runtime](RUNTIME.md) — how a request actually moves through resolution, planning, and execution.
-14. [.NET AOT](AOT.md) — the .NET source-generator path; the [AOT overview](wiki/aot.md) compares .NET and Java.
+14. [Semantic model versioning](SEMANTIC-MODEL-VERSIONING.md) — human labels, contract fingerprints, and version-specific runtime resolution in C# and Java.
+15. [.NET AOT](AOT.md) — the .NET source-generator path; the [AOT overview](wiki/aot.md) compares .NET and Java.
     - Authorization generation contract: [shared authorization IR](architecture/aot/authorization-generation-contract.md) and [version 1 schema](architecture/aot/authorization-ir.schema.json).
-15. [Public API](PUBLIC-API.md) — the shape of the day-to-day application surface.
-16. [AI agents](AI-AGENT.md) — exposing capabilities to agents and MCP without granting database authority.
-17. [PostgreSQL E2E](POSTGRES-E2E.md) — the real database integration path.
-18. [Testing](TESTING.md) — how the boundaries above are proven, not just asserted.
-19. [Source coverage](SOURCE-COVERAGE.md) — where implementation and test evidence live.
-20. [Agent and framework integrations](wiki/agent-framework-integrations.md) — Microsoft Agent Framework, LangChain4j and Spring Boot.
-21. [Client SDKs](wiki/client-sdks.md) — the TypeScript, Python and WebAssembly clients for a running server.
-22. [AI and search access](AI-ACCESS.md) — reading, cloning and indexing this repository with AI tools and search engines.
+16. [Public API](PUBLIC-API.md) — the shape of the day-to-day application surface.
+17. [AI agents](AI-AGENT.md) — exposing capabilities to agents and MCP without granting database authority.
+18. [PostgreSQL E2E](POSTGRES-E2E.md) — the real database integration path.
+19. [Testing](TESTING.md) — how the boundaries above are proven, not just asserted.
+20. [Source coverage](SOURCE-COVERAGE.md) — where implementation and test evidence live.
+21. [Agent and framework integrations](wiki/agent-framework-integrations.md) — Microsoft Agent Framework, LangChain4j and Spring Boot.
+22. [Client SDKs](wiki/client-sdks.md) — the TypeScript, Python and WebAssembly clients for a running server.
+23. [AI and search access](AI-ACCESS.md) — reading, cloning and indexing this repository with AI tools and search engines.
 
-Package-specific architecture and usage guidance lives beside each implementation under `src/csharp/`, `src/java/`, `src/typescript/` (README), `src/python/` (README) and `src/wasm/` (README); [`src/README.md`](../src/README.md) maps them all. Sample tutorials live alongside their sample projects.
 ## Side-by-side comparisons
 
 - [Why Foundgine in the comparison samples](comparisons/WHY-FOUNDGINE.md) — fluent configuration, adoption path, what the samples demonstrate, and claims that still need evidence.

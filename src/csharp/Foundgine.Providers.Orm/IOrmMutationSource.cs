@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 namespace Foundgine.Providers.Orm;
 
 /// <summary>
@@ -14,6 +15,18 @@ public interface IOrmMutationSource
     /// batch cannot later be committed accidentally by its owner.
     /// </summary>
     IOrmTransaction BeginTransaction();
+
+    /// <summary>
+    /// Validates a version fence inside the active mutation transaction and retains the lifecycle
+    /// row lock until that transaction commits. Implementations that cannot provide this guarantee
+    /// must keep the default fail-closed behaviour.
+    /// </summary>
+    void ValidateVersionFence(ExecutionContext context)
+    {
+        if (context.HasVersionFence)
+            throw new InvalidOperationException(
+                "Version-fenced mutations are not supported by this ORM source. A transaction-bound lifecycle validator is required.");
+    }
 
     IQueryable<TEntity> TrackedQuery<[DynamicallyAccessedMembers(OrmEntityMembers.Required)] TEntity>() where TEntity : class;
     void Add<[DynamicallyAccessedMembers(OrmEntityMembers.Required)] TEntity>(TEntity entity) where TEntity : class;

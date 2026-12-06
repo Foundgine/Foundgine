@@ -12,8 +12,9 @@ The folders are architectural boundaries; they do not require separate assemblie
 
 - Domain classes that are **both** the Foundgine semantic model and the EF Core entity: no storage types, no
   mapping layer, no DTOs (`Domain/Models.cs`).
-- Fluent Foundgine configuration only: semantic relationships (`ModelConfigurations.cs`), tables and columns
-  (`PersistenceConfigurations.cs`), foreign keys (`Connections.cs`), registered once in `SupplyChainModel`.
+- Fluent Foundgine configuration only. One file per entity (`Domain/Configuration/<Entity>Configuration.cs`: relationships,
+  table and columns, identity map); `Domain/SupplyChainModel.cs` lists the entities, the two non-conventional foreign keys
+  and the authorization declaration.
   EF-only storage details (lengths, checks, indexes, foreign keys, the two workflow tables) are in
   `SupplyChainStorage.cs`.
 - **EF migrations** (`Migrations/`, applied at startup when `Database:MigrateOnStart` is true; demo rows with
@@ -44,6 +45,19 @@ The application exposes:
 - Health: `/health` and `/health/ready`.
 
 For the container image, see `Dockerfile`.
+
+## Telemetry
+
+`Foundgine.Runtime` emits OpenTelemetry-compatible traces and metrics with no SDK dependency; the host opts in by subscribing to the `Foundgine.Runtime` source and meter (see `Program.cs`). Set `OTEL_EXPORTER_OTLP_ENDPOINT` to export.
+
+| Signal | Name | Tags |
+| --- | --- | --- |
+| Span | `foundgine.execute` | `foundgine.operation`, `foundgine.outcome`, `error.type` on failure |
+| Counter | `foundgine.runtime.executions` | `operation`, `outcome` |
+| Histogram (ms) | `foundgine.runtime.execution.duration` | `operation`, `outcome` |
+| UpDownCounter | `foundgine.runtime.executions.active` | `operation` |
+
+Operations: `read`, `read_approved`, `read_by_handle`, `mutation`, `mutation_approved`. Outcomes: `success`, `denied`, `canceled`, `error`. The gateway (`Foundgine.Gateway`) and Temporal (`Foundgine.Temporal`) sources already exist and can be added the same way.
 
 ## Where to go next
 

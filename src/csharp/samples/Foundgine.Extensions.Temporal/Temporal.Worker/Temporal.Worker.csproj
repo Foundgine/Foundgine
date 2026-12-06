@@ -5,6 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Opt-in telemetry: Foundgine emits ActivitySource/Meter data without an SDK; the host subscribes. -->
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../../Foundgine.Extensions.Temporal/Foundgine.Extensions.Temporal.csproj" />
     <ProjectReference Include="../../../Foundgine.Extensions.Keycloak/Foundgine.Extensions.Keycloak.csproj" />
   </ItemGroup>

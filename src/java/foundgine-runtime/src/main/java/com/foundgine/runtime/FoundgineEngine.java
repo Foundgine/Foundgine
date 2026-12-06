@@ -163,12 +163,31 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
             SemanticContractSnapshot contract,
             IProviderPlanCompiler compiler,
             IExecutionProvider provider) {
+        this(options, contract, compiler, provider, null);
+    }
+
+    FoundgineEngine(
+            FoundgineOptions options,
+            SemanticContractSnapshot contract,
+            IProviderPlanCompiler compiler,
+            IExecutionProvider provider,
+            SemanticModel modelOverride) {
+        this(options, contract, compiler, provider, modelOverride, null);
+    }
+
+    FoundgineEngine(
+            FoundgineOptions options,
+            SemanticContractSnapshot contract,
+            IProviderPlanCompiler compiler,
+            IExecutionProvider provider,
+            SemanticModel modelOverride,
+            ISemanticAuthorizationPolicy authorizationPolicyOverride) {
         Objects.requireNonNull(options, "options");
-        this.model = options.model();
+        this.model = modelOverride != null ? modelOverride : options.model();
         if (this.model == null)
             throw new IllegalStateException("FoundgineOptions.model() must be configured.");
         this.contract = Objects.requireNonNull(contract, "contract");
-        this.authorizationPolicy = options.authorizationPolicy();
+        this.authorizationPolicy = authorizationPolicyOverride != null ? authorizationPolicyOverride : options.authorizationPolicy();
         if (this.authorizationPolicy == null)
             throw new IllegalStateException(
                     "FoundgineOptions.authorizationPolicy() must be configured.");
@@ -180,15 +199,30 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
         this.resultCache = options.resultCache();
         this.resultCacheTtl = options.resultCacheTtl();
         this.resultCacheMaxRows = options.resultCacheMaxRows();
-        this.cacheNamespace = options.resultCacheNamespace() != null
+        String configuredNamespace = options.resultCacheNamespace() != null
                 ? options.resultCacheNamespace()
                 : UUID.randomUUID().toString().replace("-", "");
         byte[] configuredHandleSecret = options.resultCacheHandleSecret();
-        this.handleSecret = configuredHandleSecret != null ? configuredHandleSecret : new byte[32];
-        if (configuredHandleSecret == null) new java.security.SecureRandom().nextBytes(this.handleSecret);
-        if (this.handleSecret.length < 32)
+        byte[] baseSecret = configuredHandleSecret != null ? configuredHandleSecret : new byte[32];
+        if (configuredHandleSecret == null) new java.security.SecureRandom().nextBytes(baseSecret);
+        if (baseSecret.length < 32)
             throw new IllegalArgumentException("resultCacheHandleSecret must contain at least 32 random bytes");
         this.versions = SemanticVersionSet.forModel(this.model);
+        if (modelOverride != null) {
+            // Partition shared distributed caches and portable handles by immutable model identity.
+            String partition = this.versions.semanticModelVersion();
+            this.cacheNamespace = configuredNamespace + ":" + partition;
+            try {
+                javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+                mac.init(new javax.crypto.spec.SecretKeySpec(baseSecret, "HmacSHA256"));
+                this.handleSecret = mac.doFinal(partition.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.security.GeneralSecurityException e) {
+                throw new IllegalStateException("Unable to derive version-scoped result handle key", e);
+            }
+        } else {
+            this.cacheNamespace = configuredNamespace;
+            this.handleSecret = baseSecret;
+        }
         this.securityContract =
                 SemanticCapabilityContractDiscovery.describe(this.model, this.authorizationPolicy);
         SecurityInvariantContractValidator.ensureContractValid(this.securityContract);

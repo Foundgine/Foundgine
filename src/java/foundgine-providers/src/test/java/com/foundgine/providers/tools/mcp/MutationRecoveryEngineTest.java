@@ -89,6 +89,9 @@ class MutationRecoveryEngineTest {
             return inner.tryUpdate(v, u);
         }
         public Optional<MutationExecutionRecord> find(String t, String s, String k) { return inner.find(t, s, k); }
+        public Optional<MutationExecutionRecord> find(String t, String s, String k, String semanticVersion, String contractFingerprint) {
+            return inner.find(t, s, k, semanticVersion, contractFingerprint);
+        }
         public Optional<MutationExecutionRecord> findByRequestId(String id) { return inner.findByRequestId(id); }
         public List<MutationExecutionRecord> listUnresolved(int limit) { return inner.listUnresolved(limit); }
     }

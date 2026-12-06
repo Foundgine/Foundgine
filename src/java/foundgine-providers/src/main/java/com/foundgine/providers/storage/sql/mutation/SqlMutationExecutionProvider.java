@@ -41,6 +41,7 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
 
     @Override
     public MutationResult execute(ProviderMutationPlan plan, ExecutionContext context) {
+        rejectUnsupportedVersionFence(context);
         if (!(plan instanceof SqlMutationPlan p))
             throw new IllegalArgumentException("Expected SqlMutationPlan");
         return executeOne(p, CancellationToken.NONE);
@@ -63,6 +64,7 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
     public MutationBatchResult executeBatch(
             ProviderMutationBatchPlan plan, ExecutionContext context, CancellationToken token) {
         Objects.requireNonNull(plan, "plan");
+        rejectUnsupportedVersionFence(context);
         CancellationToken cancellation = token == null ? CancellationToken.NONE : token;
         cancellation.throwIfCancellationRequested();
         if (!(plan instanceof SqlMutationBatchPlan batch))
@@ -97,6 +99,14 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
                 // Best effort restoration; the connection owner remains responsible
                 // for disposing an unusable connection.
             }
+        }
+    }
+
+    private static void rejectUnsupportedVersionFence(ExecutionContext context) {
+        Objects.requireNonNull(context, "context");
+        if (context.hasVersionFence()) {
+            throw new IllegalStateException(
+                    "Version-fenced mutations are not supported by the generic SQL provider. Use a provider that validates the lifecycle epoch under a transaction lock held through commit.");
         }
     }
 

@@ -34,7 +34,14 @@ public class InMemoryMutationExecutionLedger implements IMutationExecutionLedger
 
     @Override
     public synchronized Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey) {
-        return Optional.ofNullable(records.get(MutationExecutionRecord.identity(tenant, subject, idempotencyKey)));
+        return find(tenant, subject, idempotencyKey, null, null);
+    }
+
+    @Override
+    public synchronized Optional<MutationExecutionRecord> find(String tenant, String subject, String idempotencyKey,
+            String semanticVersion, String contractFingerprint) {
+        return Optional.ofNullable(records.get(MutationExecutionRecord.identity(
+                tenant, subject, idempotencyKey, semanticVersion, contractFingerprint)));
     }
 
     @Override

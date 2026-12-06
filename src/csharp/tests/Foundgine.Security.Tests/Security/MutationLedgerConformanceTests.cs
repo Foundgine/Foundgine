@@ -72,6 +72,40 @@ public sealed class MutationLedgerConformanceTests : IDisposable
     }
 
     [Fact]
+    public async Task IdempotencyIdentityIsScopedBySemanticVersionAndContractFingerprint()
+    {
+        var seed = MutationExecutionRecordJson.FromJson(JournalLines()[0]);
+        MutationExecutionRecord Scoped(string release, string fingerprint) => new(
+            seed.Tenant, seed.Subject, "same-key", "request-" + release + "-" + fingerprint, seed.PlanFingerprint, seed.CorrelationId,
+            seed.State, seed.Attempt, 0, seed.StartedAt, seed.UpdatedAt, seed.LeaseExpiresAt, seed.Receipt,
+            seed.AffectedRows, seed.AuditAcknowledged, seed.Resolution, release, fingerprint);
+
+        var ledger = new InMemoryMutationExecutionLedger();
+        var v1 = Scoped("v1", "contract-a");
+        var v1b = Scoped("v1", "contract-b");
+        var v2 = Scoped("v2", "contract-b");
+        Assert.True((await ledger.TryCreateAsync(v1)).Created);
+        Assert.True((await ledger.TryCreateAsync(v1b)).Created);
+        Assert.True((await ledger.TryCreateAsync(v2)).Created);
+        Assert.Equal("request-v1-contract-a", (await ledger.FindAsync(seed.Tenant, seed.Subject, "same-key", "v1", "contract-a"))!.RequestId);
+        Assert.Equal("request-v1-contract-b", (await ledger.FindAsync(seed.Tenant, seed.Subject, "same-key", "v1", "contract-b"))!.RequestId);
+        Assert.Equal("request-v2-contract-b", (await ledger.FindAsync(seed.Tenant, seed.Subject, "same-key", "v2", "contract-b"))!.RequestId);
+        Assert.Null(await ledger.FindAsync(seed.Tenant, seed.Subject, "same-key"));
+
+        var file = new FileMutationExecutionLedger(Path.Combine(_dir, "scoped-ledger.jsonl"));
+        Assert.True((await file.TryCreateAsync(v2)).Created);
+        Assert.Equal("request-v2-contract-b", (await file.FindAsync(seed.Tenant, seed.Subject, "same-key", "v2", "contract-b"))!.RequestId);
+
+        var roundTrip = MutationExecutionRecordJson.FromJson(MutationExecutionRecordJson.ToJson(v2));
+        Assert.Equal("v2", roundTrip.SemanticVersion);
+        Assert.Equal("contract-b", roundTrip.ContractFingerprint);
+        Assert.Equal(v2.Identity, roundTrip.Identity);
+        Assert.NotEqual(
+            MutationExecutionRecord.MakeIdentity("tenant\u001fsubject", "x", "key", "v1", "fp"),
+            MutationExecutionRecord.MakeIdentity("tenant", "subject\u001fx", "key", "v1", "fp"));
+    }
+
+    [Fact]
     public async Task TornTailIsIgnoredAndCorruptLineFailsClosed()
     {
         using var doc = JsonDocument.Parse(Resource("mutation-ledger-scenarios.json"));

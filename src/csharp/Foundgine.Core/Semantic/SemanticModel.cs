@@ -17,12 +17,14 @@ public sealed class SemanticModel
     internal SemanticModel(
         IReadOnlyDictionary<EntityId, SemanticEntity> entities,
         IReadOnlyList<SemanticTraversal>? traversals = null,
-        bool isFrozen = false)
+        bool isFrozen = false,
+        string? versionLabel = null)
     {
         _entities = FreezeEntities(entities);
         _traversals = FreezeTraversals(traversals);
         _contractFingerprint = SemanticModelFingerprint.Compute(this);
         IsFrozen = isFrozen;
+        VersionLabel = ValidateVersionLabel(versionLabel);
     }
 
     /// <summary>
@@ -34,12 +36,27 @@ public sealed class SemanticModel
     /// </summary>
     public bool IsFrozen { get; }
 
+    /// <summary>Human-facing model release label (for example "v1"). Independent of the content fingerprint.</summary>
+    public string? VersionLabel { get; }
+
+    /// <summary>Returns an immutable copy carrying a human-facing label without changing semantic content or fingerprint.</summary>
+    public SemanticModel WithVersionLabel(string label) =>
+        new(_entities, _traversals, IsFrozen, ValidateVersionLabel(label));
+
+    private static string? ValidateVersionLabel(string? label)
+    {
+        if (label is null) return null;
+        if (string.IsNullOrWhiteSpace(label) || label.Length > 128 || label.Any(char.IsControl))
+            throw new ArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.", nameof(label));
+        return label.Trim();
+    }
+
     /// <summary>
     /// Returns a frozen semantic contract. Freezing never changes semantic
     /// content, identities, or the contract fingerprint.
     /// </summary>
     public SemanticModel Freeze() =>
-        IsFrozen ? this : new SemanticModel(_entities, _traversals, isFrozen: true);
+        IsFrozen ? this : new SemanticModel(_entities, _traversals, isFrozen: true, versionLabel: VersionLabel);
 
     /// <summary>
     /// Throws unless this model has crossed the explicit freeze boundary.

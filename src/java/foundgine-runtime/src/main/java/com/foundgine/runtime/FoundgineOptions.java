@@ -4,6 +4,7 @@ package com.foundgine.runtime;
 import com.foundgine.core.abstractions.MutationSchema;
 import com.foundgine.core.execution.*;
 import com.foundgine.core.semantic.SemanticModel;
+import com.foundgine.runtime.semantics.FoundgineModelCatalog;
 import com.foundgine.core.semantic.authorization.*;
 import com.foundgine.core.semantic.metadata.IMetadataCatalog;
 import com.foundgine.core.semantic.security.execution.SecurityResourceLimits;
@@ -31,6 +32,10 @@ public final class FoundgineOptions {
     private SemanticAuthorizationConfiguration authorizationConfiguration;
     private SemanticAuthorizationContext authorizationContext = new SemanticAuthorizationContext();
     private SemanticModel model;
+    private final LinkedHashMap<String, SemanticModel> models = new LinkedHashMap<>();
+    private String defaultModelLabel;
+    private final LinkedHashMap<String, ISemanticAuthorizationPolicy> modelAuthorizationPolicies = new LinkedHashMap<>();
+    private final LinkedHashMap<String, com.foundgine.runtime.semantics.FoundgineMutationConfiguration> modelMutationConfigurations = new LinkedHashMap<>();
     private ISemanticAuthorizationPolicy authorizationPolicy;
     private IProviderPlanCache planCache;
     private com.foundgine.runtime.execution.IResultCache resultCache;
@@ -56,6 +61,7 @@ public final class FoundgineOptions {
     private IMutationExecutionLedger mutationLedger;
     private IMutationReconciler mutationReconciler;
     private java.time.Duration mutationLease;
+    private com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions mutationRecoveryLease;
 
     private final LinkedHashMap<Class<?>, IFoundgineCapability> enabledCapabilities =
             new LinkedHashMap<>();
@@ -76,9 +82,58 @@ public final class FoundgineOptions {
         return authorizationContext;
     }
 
-    public SemanticModel model() {
-        return model;
+    public SemanticModel model() { return model; }
+
+    /** Registers a named semantic model; the first model is not implicitly treated as the default. */
+    public FoundgineOptions addModel(String label, SemanticModel semanticModel) {
+        return addModel(label, semanticModel, false);
     }
+
+    /** Registers a named semantic model; its label is independent of the content fingerprint. */
+    public FoundgineOptions addModel(String label, SemanticModel semanticModel, boolean isDefault) {
+        if (label == null || label.trim().isEmpty() || label.trim().length() > 128
+                || label.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("A model version label must be non-empty, at most 128 characters, and contain no control characters.");
+        String key = label.trim();
+        if (models.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
+            throw new IllegalArgumentException("Semantic model label '" + key + "' is already registered.");
+        models.put(key, Objects.requireNonNull(semanticModel, "semanticModel"));
+        if (isDefault) {
+            if (defaultModelLabel != null) throw new IllegalStateException("Only one semantic model can be the default.");
+            defaultModelLabel = key;
+        }
+        return this;
+    }
+
+    /** Registers a semantic model with an authorization policy isolated to that version. */
+    public FoundgineOptions addModel(String label, SemanticModel semanticModel,
+            ISemanticAuthorizationPolicy versionPolicy, boolean isDefault) {
+        Objects.requireNonNull(versionPolicy, "versionPolicy");
+        addModel(label, semanticModel, isDefault);
+        modelAuthorizationPolicies.put(label.trim(), versionPolicy);
+        return this;
+    }
+
+    /** Binds a mutation schema and provider exclusively to an already registered model version. */
+    public FoundgineOptions configureModelMutations(String label, MutationSchema schema,
+            com.foundgine.core.execution.mutation.IMutationBatchExecutionProvider provider) {
+        if (label == null || label.trim().isEmpty()) throw new IllegalArgumentException("label is required");
+        String key = label.trim();
+        if (!models.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
+            throw new IllegalArgumentException("Cannot configure mutations for unregistered semantic model '" + key + "'.");
+        if (modelMutationConfigurations.keySet().stream().anyMatch(x -> x.equalsIgnoreCase(key)))
+            throw new IllegalArgumentException("Mutation configuration for semantic model '" + key + "' is already registered.");
+        modelMutationConfigurations.put(key, new com.foundgine.runtime.semantics.FoundgineMutationConfiguration(schema, provider));
+        return this;
+    }
+
+    public FoundgineModelCatalog buildModelCatalog() {
+        if (models.isEmpty()) return null;
+        String selected = defaultModelLabel != null ? defaultModelLabel : models.size() == 1 ? models.keySet().iterator().next() : null;
+        if (selected == null) throw new IllegalStateException("Multiple semantic models are registered; mark exactly one with isDefault=true.");
+        return new FoundgineModelCatalog(models, selected, modelAuthorizationPolicies, modelMutationConfigurations);
+    }
+
 
     public ISemanticAuthorizationPolicy authorizationPolicy() {
         return authorizationPolicy;
@@ -145,6 +200,9 @@ public final class FoundgineOptions {
     public IMutationReconciler mutationReconciler() { return mutationReconciler; }
     /** How long an execution may stay STARTED before recovery treats it as abandoned (null = engine default). */
     public java.time.Duration mutationLease() { return mutationLease; }
+
+    /** Timing of the distributed recovery lease (duration, heartbeat, safety margin); null means the defaults. */
+    public com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions mutationRecoveryLease() { return mutationRecoveryLease; }
 
     public FoundgineOptions useMetadata(IMetadataCatalog metadata) {
         this.metadata = Objects.requireNonNull(metadata, "metadata");
@@ -290,6 +348,11 @@ public final class FoundgineOptions {
 
     public FoundgineOptions mutationReconciler(IMutationReconciler value) {
         this.mutationReconciler = value;
+        return this;
+    }
+
+    public FoundgineOptions mutationRecoveryLease(com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions value) {
+        this.mutationRecoveryLease = value;
         return this;
     }
 

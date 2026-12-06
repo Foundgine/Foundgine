@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Execution;
+using Foundgine.Runtime.Diagnostics;
 using Foundgine.Core.Execution.Mutation;
 using Foundgine.Core.Semantic.Planning.Mutation;
 using Foundgine.Core.Semantic;
@@ -57,6 +58,7 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
     /// committed and refused when in doubt; without a ledger the key is ignored. <c>reconciler</c> defaults to the
     /// provider when it implements <see cref="IMutationReconciler"/>. <c>leaseDuration</c> defaults to
     /// <see cref="DefaultLease"/> and must exceed the longest time a provider call may run.
+    /// <c>recoveryLeaseOptions</c> sets the timing of the distributed recovery lease (null means the defaults).
     /// </remarks>
     public FoundgineMutationEngine(
         IMutationSchema schema,
@@ -73,7 +75,8 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         IMutationExecutionLedger? ledger = null,
         IMutationReconciler? reconciler = null,
         TimeSpan? leaseDuration = null,
-        IResultCacheInvalidator? resultCacheInvalidator = null)
+        IResultCacheInvalidator? resultCacheInvalidator = null,
+        MutationRecoveryLeaseOptions? recoveryLeaseOptions = null)
     {
         _resultCacheInvalidator = resultCacheInvalidator;
         _schema = schema ?? throw new ArgumentNullException(nameof(schema));
@@ -98,7 +101,8 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
             throw new ArgumentOutOfRangeException(nameof(leaseDuration), "leaseDuration must not be negative");
         _recovery = ledger is null
             ? null
-            : new MutationRecovery(ledger, reconciler ?? provider as IMutationReconciler, _auditLog);
+            : new MutationRecovery(ledger, reconciler ?? provider as IMutationReconciler, _auditLog,
+                leaseOptions: recoveryLeaseOptions);
     }
 
     /// <summary>Reconciliation and recovery operations, or <c>null</c> when no execution ledger is configured.</summary>
@@ -152,7 +156,9 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
             throw;
         }
 
-        return ExecutePlanAsync(plan, request.Security, approval: null, context, cancellationToken);
+        return FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.Mutation,
+            () => ExecutePlanAsync(plan, request.Security, approval: null, context, cancellationToken));
     }
 
     public MutationPlanApproval Approve(SemanticMutationRequest request, string approvedBy) =>
@@ -199,7 +205,9 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
             throw;
         }
 
-        return ExecutePlanAsync(plan, approval.Request.Security, approval, context, cancellationToken);
+        return FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.MutationApproved,
+            () => ExecutePlanAsync(plan, approval.Request.Security, approval, context, cancellationToken));
     }
 
     private const string AuditTool = "semantic_mutation";
@@ -407,11 +415,17 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
 
     private sealed record LedgerBegin(MutationExecutionResult? Replay, MutationExecutionRecord? Active);
 
-    private static string? IdempotencyKeyOf(ExecutionContext context)
+    private string? IdempotencyKeyOf(ExecutionContext context)
     {
         if (!context.EffectiveValues.TryGetValue(ExecutionContextKeys.IdempotencyKey, out var value) || value is null)
             return null;
-        if (value is string text && MutationExecutionRecord.IsSafeId(text)) return text;
+        if (value is string text && MutationExecutionRecord.IsSafeId(text))
+        {
+            // Namespace the ledger key by release and contract identity, so identical caller keys in v1 and v2
+            // are independent and cannot replay or block each other's mutation records.
+            if (_model?.VersionLabel is not { Length: > 0 } release) return text;
+            return Sha256Hex($"mutation-idempotency-v2\0{release}\0{_model.ContractFingerprint}\0{text}");
+        }
         throw new ArgumentException("The idempotency key must contain 1-128 safe identifier characters.");
     }
 
@@ -423,9 +437,11 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         for (var attempt = 0; attempt < 3; attempt++)
         {
             var now = DateTimeOffset.UtcNow;
+            var semanticVersion = _model?.VersionLabel;
+            var contractFingerprint = string.IsNullOrEmpty(semanticVersion) ? null : _model?.ContractFingerprint;
             var fresh = new MutationExecutionRecord(tenant, subject, key, requestId, planFingerprint, correlationId,
                 MutationExecutionState.Started, 1, 0, startedAt, startedAt, startedAt + _leaseDuration,
-                provisional, [], false, null);
+                provisional, [], false, null, semanticVersion, contractFingerprint);
             var created = await ledger.TryCreateAsync(fresh, cancellationToken).ConfigureAwait(false);
             if (created.Created) return new LedgerBegin(null, created.Record);
 
@@ -493,7 +509,7 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
                 .ConfigureAwait(false);
             if (stored is not null) return stored;
 
-            current = await _ledger.FindAsync(record.Tenant, record.Subject, record.IdempotencyKey).ConfigureAwait(false)
+            current = await _ledger.FindAsync(record.Tenant, record.Subject, record.IdempotencyKey, record.SemanticVersion, record.ContractFingerprint).ConfigureAwait(false)
                 ?? throw new MutationLedgerException("The execution record disappeared.");
             if (!string.Equals(current.RequestId, record.RequestId, StringComparison.Ordinal)
                 || current.State == MutationExecutionState.Aborted)
@@ -839,11 +855,13 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         $"{effect.Kind}:{_schema.GetEntity(effect.Entity).Name}" +
         (effect.Field is { } field ? $".{field.Value}" : string.Empty);
 
-    private static string Fingerprint(SemanticMutationPlan plan)
+    private string Fingerprint(SemanticMutationPlan plan)
     {
         var canonical = JsonSerializer.Serialize(new
         {
-            version = "mutation-plan-v1",
+            version = "mutation-plan-v2",
+            modelVersion = _model?.VersionLabel ?? "unversioned",
+            modelFingerprint = _model?.ContractFingerprint,
             operations = plan.Operations,
             dependencies = plan.Dependencies,
             security = plan.RequiredSecurityInvariants

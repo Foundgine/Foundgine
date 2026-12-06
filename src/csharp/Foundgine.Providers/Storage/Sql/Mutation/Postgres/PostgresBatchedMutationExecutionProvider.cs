@@ -76,8 +76,10 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
         ArgumentNullException.ThrowIfNull(context);
 
         var batched = _compiler.TryCompile(ir);
+        if (batched is null && context.HasVersionFence)
+            throw new InvalidOperationException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
         return batched is not null
-            ? ExecuteBatchedPlan(batched)
+            ? ExecuteBatchedPlan(batched, context)
             : _fallbackProvider.ExecuteBatch(_fallbackCompiler.Compile(ir), context);
     }
 
@@ -91,8 +93,10 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
         ArgumentNullException.ThrowIfNull(context);
 
         var batched = _compiler.TryCompile(ir);
+        if (batched is null && context.HasVersionFence)
+            throw new InvalidOperationException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
         return batched is not null
-            ? ExecuteBatchedPlan(batched, cancellationToken)
+            ? ExecuteBatchedPlan(batched, context, cancellationToken)
             : _fallbackProvider.ExecuteBatch(_fallbackCompiler.Compile(ir), context, cancellationToken);
     }
 
@@ -104,8 +108,10 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
         ArgumentNullException.ThrowIfNull(context);
 
         var batched = _compiler.TryCompile(plan);
+        if (batched is null && context.HasVersionFence)
+            throw new InvalidOperationException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing.");
         return batched is not null
-            ? ExecuteBatchedPlan(batched)
+            ? ExecuteBatchedPlan(batched, context)
             : _fallbackProvider.ExecuteBatch(_fallbackCompiler.Compile(plan), context);
     }
 
@@ -123,8 +129,9 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
 
         return plan switch
         {
-            SqlBatchedMutationPlan batched => ExecuteBatchedPlan(batched, cancellationToken),
-            SqlMutationBatchPlan sequential => _fallbackProvider.ExecuteBatch(sequential, context, cancellationToken),
+            SqlBatchedMutationPlan batched => ExecuteBatchedPlan(batched, context, cancellationToken),
+            SqlMutationBatchPlan sequential when !context.HasVersionFence => _fallbackProvider.ExecuteBatch(sequential, context, cancellationToken),
+            SqlMutationBatchPlan => throw new InvalidOperationException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing."),
             _ => throw new ArgumentException(
                 "The PostgreSQL batched mutation provider requires a SqlBatchedMutationPlan " +
                 "or SqlMutationBatchPlan.", nameof(plan))
@@ -140,8 +147,9 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
 
         return plan switch
         {
-            SqlBatchedMutationPlan batched => ExecuteBatchedPlan(batched),
-            SqlMutationBatchPlan sequential => _fallbackProvider.ExecuteBatch(sequential, context),
+            SqlBatchedMutationPlan batched => ExecuteBatchedPlan(batched, context),
+            SqlMutationBatchPlan sequential when !context.HasVersionFence => _fallbackProvider.ExecuteBatch(sequential, context),
+            SqlMutationBatchPlan => throw new InvalidOperationException("Version-fenced mutations require the PostgreSQL transactional batch path; sequential fallback cannot prove commit-boundary fencing."),
             _ => throw new ArgumentException(
                 "The PostgreSQL batched mutation provider requires a SqlBatchedMutationPlan " +
                 "or SqlMutationBatchPlan.",
@@ -150,10 +158,12 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
     }
 
     private MutationBatchResult ExecuteBatchedPlan(SqlBatchedMutationPlan plan,
-        CancellationToken cancellationToken = default)
+        ExecutionContext context, CancellationToken cancellationToken = default)
     {
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
+        if (context.HasVersionFence)
+            ValidateVersionFence(context);
 
         using var command = _connection.CreateCommand();
         command.Transaction = _transaction;
@@ -265,6 +275,37 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
         }
 
         return new MutationBatchResult(results);
+    }
+
+    /// <summary>Locks the lifecycle and lease rows in the caller-owned transaction through mutation commit.</summary>
+    private void ValidateVersionFence(ExecutionContext context)
+    {
+        var version = context.VersionFenceVersion;
+        var epoch = context.VersionFenceEpoch;
+        var leaseId = context.VersionFenceLeaseId;
+        if (string.IsNullOrWhiteSpace(version) || epoch is null || string.IsNullOrWhiteSpace(leaseId))
+            throw new InvalidOperationException("Incomplete version fence: version, epoch, and lease identifier are required.");
+        if (_transaction is null || _transaction.Connection != _connection)
+            throw new InvalidOperationException("Version-fenced PostgreSQL mutation requires a caller-owned transaction on the mutation connection.");
+        using var command = _connection.CreateCommand();
+        command.Transaction = _transaction;
+        command.CommandText = "SELECT state, fencing_epoch FROM foundgine_version_lifecycle WHERE version_key = @version FOR SHARE";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@version";
+        parameter.Value = version.ToUpperInvariant();
+        command.Parameters.Add(parameter);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read() || !string.Equals(reader.GetString(0), "ACTIVE", StringComparison.Ordinal) || reader.GetInt64(1) != epoch.Value)
+            throw new InvalidOperationException("Mutation rejected: version lifecycle state or fencing epoch is no longer active.");
+        reader.Close();
+        using var leaseCommand = _connection.CreateCommand();
+        leaseCommand.Transaction = _transaction;
+        leaseCommand.CommandText = "SELECT lease_id FROM foundgine_version_lifecycle_lease WHERE version_key = @version AND lease_id = @lease_id AND fencing_epoch = @epoch AND expires_at > clock_timestamp() FOR SHARE";
+        var leaseVersion = leaseCommand.CreateParameter(); leaseVersion.ParameterName = "@version"; leaseVersion.Value = version.ToUpperInvariant(); leaseCommand.Parameters.Add(leaseVersion);
+        var leaseIdentifier = leaseCommand.CreateParameter(); leaseIdentifier.ParameterName = "@lease_id"; leaseIdentifier.Value = leaseId; leaseCommand.Parameters.Add(leaseIdentifier);
+        var leaseEpoch = leaseCommand.CreateParameter(); leaseEpoch.ParameterName = "@epoch"; leaseEpoch.Value = epoch.Value; leaseCommand.Parameters.Add(leaseEpoch);
+        if (leaseCommand.ExecuteScalar() is null)
+            throw new InvalidOperationException("Mutation rejected: distributed version lease is missing, expired, or fenced.");
     }
 
     private static void ApplyClrType(DbParameter parameter, Type? clrType)

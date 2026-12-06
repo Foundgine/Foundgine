@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Schema spec of the Starter (mirrors SupplyChainStorage.cs + PersistenceConfigurations.cs).
+"""Schema spec of the Starter (mirrors SupplyChainStorage.cs + SupplyChainModel.cs).
 Usage: python3 tools/gen_migration.py Migrations"""
 import sys
 from efgen import *
