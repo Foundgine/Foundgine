@@ -75,4 +75,4 @@ Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, 
 
 ## Status and known limits
 
-Implemented and tested: typed errors, SSE parser, MCP session initialization, JSON-RPC requests, paged capability listing (`listCapabilities`), tool execution (`execute`), cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `waitForCompletion`, `watch`, `startAndWatch`, and the workflow catalog (`processes()`, `describe()`).
+Implemented and tested (the SSE parser is also fuzzed with `fast-check`, see `test/fuzz.test.mjs`; set `FUZZ_RUNS` for a longer run and `FUZZ_SEED` to replay a failure): typed errors, SSE parser, MCP session initialization, JSON-RPC requests, paged capability listing (`listCapabilities`), tool execution (`execute`), cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `waitForCompletion`, `watch`, `startAndWatch`, and the workflow catalog (`processes()`, `describe()`).

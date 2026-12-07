@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fuzzing
+
+- TypeScript SDK: `test/fuzz.test.mjs` adds property-based fuzz tests (`fast-check` 4.11.0, dev dependency only) for `SseParser`: arbitrary text and bytes never throw anything but a decode error, results are independent of how the stream is chunked (including split UTF-8 bytes), and the parser agrees with an independent reference model of the WHATWG event-stream algorithm. Runs in `npm test`; `FUZZ_RUNS` and `FUZZ_SEED` control length and replay. Disabling the CRLF handling in the parser fails the reference-model test.
+
 ## 3.4.6 — December 7, 2026
 
 ### Fixed
