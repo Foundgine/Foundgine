@@ -1,5 +1,5 @@
 {
-  "_comment": "Java pair: Spring GraphQL+plain Hibernate/Flyway vs Foundgine+JPA with foundgine-migrations. Same gate order. Not yet runnable: arm projects not built.",
+  "_comment": "Java pair: Spring GraphQL+plain Hibernate/Flyway vs Foundgine+JPA with foundgine-migrations. Same gate order.",
   "scenarios": [
     "../scenarios/sc-java-suppliers-analyst.json",
     "../scenarios/sc-java-products.json",

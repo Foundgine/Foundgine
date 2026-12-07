@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Parity port of C# SemanticAggregateSemanticsTests.
- *
  * <p>The Java API uses {@code forAggregate}/{@code tryGet} because {@code for} is a Java keyword.
  * The behavioral contract is otherwise identical: the catalog is closed over the registered
  * aggregates and unknown lookups fail closed.

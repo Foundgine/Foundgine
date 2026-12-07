@@ -81,7 +81,7 @@ class McpCancellationParityTest {
     }
 
     @Test
-    void approveSchemaRequiresApprovedByLikeCSharp() throws Exception {
+    void approveSchemaRequiresApprovedBy() throws Exception {
         var server = FoundgineMcpServer.builder()
                 .withMutationTools(new FoundgineMcpMutationTools(null, null, null)).build();
         var list = M.readTree(server.handleAsync("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}")

@@ -9,12 +9,9 @@ import com.foundgine.core.semantic.SemanticFieldCapabilities;
 import java.util.Objects;
 
 /**
- * Typed body of a hand-authored semantic overlay for one entity, declared inline in the fluent model with
- * {@link FoundgineModelRegistrar#semanticOverlay(Class, java.util.function.Consumer)} or
- * {@link FoundgineModelRegistrar#identityMap(Class, java.util.function.Consumer)}. It is the Java counterpart of C#'s
- * {@code SemanticEntityBuilder<TModel>}: property selectors are method references on {@code TModel}, and field ids are
- * derived from the entity name and the model's field naming, exactly as the structural metadata derives them, so the
- * overlay merges onto the discovered fields.
+ * Typed body of a hand-authored semantic overlay for one entity, declared inline in the fluent model with {@link
+ * FoundgineModelRegistrar#semanticOverlay(Class, java.util.function.Consumer)} or {@link
+ * FoundgineModelRegistrar#identityMap(Class, java.util.function.Consumer)}.
  */
 public final class FoundgineSemanticEntityBuilder<TModel> {
     private final SemanticEntityBuilder inner;
@@ -102,11 +99,10 @@ public final class FoundgineSemanticEntityBuilder<TModel> {
     }
 
     /**
-     * Declares a relationship with a key selector on each side, the Java form of C#'s
-     * {@code Relationship<TTarget>(name, from, to, target, cardinality)}. {@code from} is the key on this model and
-     * {@code to} the matching key on the target model; both must have the same type (primitives compare as their
-     * boxed type), which is checked here. The selectors validate the declaration; the relationship itself is the same
-     * as the three-argument form, and the target must be declared by another overlay in the same model.
+     * {@code from} is the key on this model and {@code to} the matching key on the target model; both must have the
+     * same type (primitives compare as their boxed type), which is checked here. The selectors validate the
+     * declaration; the relationship itself is the same as the three-argument form, and the target must be declared
+     * by another overlay in the same model.
      */
     public <TTarget> FoundgineSemanticEntityBuilder<TModel> relationship(
             String name,

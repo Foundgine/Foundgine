@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
-/** High-assurance mutation invariants mirrored from the C# Advanced/E2E suites. */
 class HighAssuranceMutationParityTest {
     private static Authorization.Context customer(String tenant) {
         return new Authorization.Context(tenant, Set.of(1, 2), Authorization.Role.CUSTOMER, false);

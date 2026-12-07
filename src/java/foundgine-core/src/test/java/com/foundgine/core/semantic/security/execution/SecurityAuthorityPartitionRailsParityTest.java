@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 
-/** Mirrors the C# authority-partition rails: authority-bearing cache keys must never alias. */
 class SecurityAuthorityPartitionRailsParityTest {
     @Test
     void subjectChangeChangesPartition() {

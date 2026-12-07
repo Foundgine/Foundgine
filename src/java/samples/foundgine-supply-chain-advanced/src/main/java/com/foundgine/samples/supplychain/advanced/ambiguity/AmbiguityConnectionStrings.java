@@ -4,17 +4,6 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Resolves {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} into a JDBC URL, accepting either a {@code
- * jdbc:} URL directly or an ADO.NET-style connection string — the same convention already used by
- * the {@code foundgine-providers} Postgres E2E tests, reused here so the ambiguity-resolution demo
- * capability (backed by {@link TopSupplierOverdueOrdersService}) doesn't need a second env var.
- *
- * <p>Note this deviates deliberately from the C# original, which reads a separate {@code
- * SupplyChainConnectionString} env var for the {@code database-backed benchmark MCP host}/{@code Database} console apps:
- * the Java sample only has one Postgres-backed demo path, so reusing the existing convention avoids
- * a second, easily-confused env var name.
- */
 public final class AmbiguityConnectionStrings {
     private AmbiguityConnectionStrings() {}
 

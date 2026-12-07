@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Language-neutral compiler input for generated authorization policies. Schema version 1 is the base shape; version 2
- * adds field selections on a grant; version 3 adds per-capability conditions (and includes version 2). The shapes match
- * the C# IR. A declaration that carries a feature newer than its schema version is rejected, never reinterpreted.
+ * Language-neutral compiler input for generated authorization policies. Schema version 1 is the base shape; version
+ * 2 adds field selections on a grant; version 3 adds per-capability conditions (and includes version 2). A
+ * declaration that carries a feature newer than its schema version is rejected, never reinterpreted.
  */
 public record AuthorizationDeclarationIr(
         int schemaVersion,

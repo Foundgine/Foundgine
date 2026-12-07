@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
-/** Deterministic fixture matching the Advanced C# sample. */
 public final class SupplyChainData {
     public final List<Product> products = new ArrayList<>();
     public final List<ProductComponent> components = new ArrayList<>();

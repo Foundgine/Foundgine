@@ -29,8 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Database-free checks for the fluent {@link FoundgineOrm}: fail-closed validation, authorization on the plan
- * path, generated-model coverage, and result parity with the baseline. Test definitions only: not executed in
- * the environment that wrote them.
+ * path, generated-model coverage, and result parity with the baseline.
  */
 class SupplyChainOrmTest {
     private static Authorization.Context caller(String tenant, Authorization.Role role) {

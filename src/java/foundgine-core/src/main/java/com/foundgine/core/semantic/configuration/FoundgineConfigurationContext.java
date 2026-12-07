@@ -19,6 +19,14 @@ public final class FoundgineConfigurationContext {
     private final Map<Class<?>, Object> features = new LinkedHashMap<>();
     private final List<Runnable> extensionValidators = new ArrayList<>();
 
+    /** Field naming for every model that does not call {@code hasFieldNaming} itself; see {@link FoundgineModelRegistrar#hasFieldNaming}. */
+    FieldNaming defaultFieldNaming = FieldNaming.AS_DECLARED;
+
+    /** The field naming that applies to a model: its own, else the model-wide default. */
+    FieldNaming fieldNamingOf(ConfigurationDefinitions.ModelDefinition model) {
+        return model != null && model.fieldNaming != null ? model.fieldNaming : defaultFieldNaming;
+    }
+
     FoundgineConfigurationContext() {}
 
     /** A relationship declared on a semantic model: its explicit name (or null) and its navigation member name. */

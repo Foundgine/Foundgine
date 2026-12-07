@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 
 /**
- * Provider-level SQL rendering contracts mirrored from the C# E2E SQL pipeline suite. These tests
- * intentionally inspect the provider-neutral plan -> physical SQL boundary without requiring a live
+ * These tests intentionally inspect the provider-neutral plan -> physical SQL boundary without requiring a live
  * database.
  */
 class SqlCompilerParityTest {

@@ -7,24 +7,9 @@ import org.junit.jupiter.api.Test;
 import javax.sql.DataSource;
 
 /**
- * Port of the remaining C# {@code Foundgine.Postgres.Vector.Tests} cases that {@code
- * PgVectorParityTest} doesn't already cover: {@code
- * PgVectorSemanticLexicalCandidateSourceTests.Retrieve_throws_when_request_is_null}, {@code
- * PgVectorSemanticLexiconIndexClientTests.IndexContractAsync_throws_when_contract_is_null}, and
- * {@code PgVectorSemanticLexiconIndexClientTests.IndexEntryAsync_throws_when_entry_is_null}.
- *
- * <p>The C# tests await these as {@code Task}s because the C# methods are async; the Java ports
- * ({@code retrieve}, {@code indexContract}, {@code indexEntry}) are synchronous, so the null guard
- * is asserted directly rather than through an async wrapper.
- *
- * <p>NOT PORTED — {@code DistanceOperator_rejects_an_undefined_distance_value}, {@code
- * ToScore_rejects_an_undefined_distance_value}, and {@code
- * VectorOpsClass_rejects_an_undefined_distance_value}: these construct an out-of-range enum value
- * via an int cast, e.g. {@code (PgVectorDistance)99}, which C#'s enums (backed by plain integers)
- * allow. {@code PgVectorDistance} is a real Java {@code enum}, and {@code DistanceOperator}/{@code
- * ToScore}/ {@code VectorOpsClass} are exhaustive {@code switch} expressions over it — there is no
- * way to construct an "undefined" {@code PgVectorDistance} through normal code, so there's no
- * reachable path to a guard clause to test.
+ * <p>There is no test for an undefined distance value: {@code PgVectorDistance} is a real Java {@code enum}, and
+ * {@code DistanceOperator}, {@code ToScore} and {@code VectorOpsClass} are exhaustive {@code switch} expressions
+ * over it, so an "undefined" distance cannot be constructed through normal code and no guard clause is reachable.
  */
 class PgVectorNullGuardParityTest {
 

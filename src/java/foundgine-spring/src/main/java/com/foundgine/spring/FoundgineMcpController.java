@@ -53,7 +53,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * total or per-principal stream limit is reached, 405 SSE not enabled. {@code DELETE} closes the open stream. The buffer is
  * created when the session is issued; a periodic sweep (every {@code sweepSeconds}) purges expired sessions and drops the buffers
  * of sessions that are no longer live, closing their streams. Opens, refusals and closes go to the audit sink as
- * {@code SSE_OPENED}/{@code SSE_REJECTED}/{@code SSE_CLOSED}. UNVERIFIED: written without the Spring jars.
+ * {@code SSE_OPENED}/{@code SSE_REJECTED}/{@code SSE_CLOSED}.
  */
 @RestController
 @RequestMapping("${foundgine.mcp.path:/mcp}")

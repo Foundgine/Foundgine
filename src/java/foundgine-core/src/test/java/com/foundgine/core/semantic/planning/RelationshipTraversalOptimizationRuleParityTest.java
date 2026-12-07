@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of {@code RelationshipTraversalOptimizationRuleTests} (Foundgine.Planning.Tests). */
 class RelationshipTraversalOptimizationRuleParityTest {
 
     @Test

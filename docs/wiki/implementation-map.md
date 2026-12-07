@@ -11,7 +11,7 @@ This page maps capabilities to the repository's current module layout. It is an 
 | Runtime orchestration and APIs | `src/csharp/Foundgine.Runtime` | `src/java/foundgine-runtime` |
 | ORM providers (EF Core / JPA) | `src/csharp/Foundgine.Providers.Orm`, `Foundgine.Providers.EntityFrameworkCore`, `Foundgine.Providers.Orm.Generator` | `foundgine-providers/.../storage/orm` and `.../orm/jpa` |
 | SQL, in-memory and retrieval providers | `src/csharp/Foundgine.Providers/Storage` | `src/java/foundgine-providers` |
-| Schema migrations | EF Core migration tooling; no matching Foundgine migration module | `src/java/foundgine-migrations` (PostgreSQL schema diff and Flyway SQL; source/tests present, Maven/runtime verification pending) |
+| Schema migrations | EF Core migration tooling; no matching Foundgine migration module | `src/java/foundgine-migrations` (PostgreSQL schema diff and Flyway SQL) |
 | Gateway, event and outbox | `Foundgine.Providers/Gateway`, `EventStore`, `Outbox` | `foundgine-providers` gateway/event/outbox packages |
 | MCP and agent tooling | `Foundgine.Providers/Tools/MCP`, runtime control plane | `foundgine-providers` tool/MCP packages and `foundgine-runtime` governance |
 | AI model and agent adapters | `Foundgine.Providers.Models` (Microsoft.Extensions.AI) and Microsoft Agent Framework, both in `Foundgine.Providers` | `foundgine-providers` (LangChain4j adapter included) |
@@ -54,7 +54,7 @@ Microsoft Agent Framework (C#), LangChain4j and Spring Boot (Java) are optional 
 
 ### Migrations
 
-Java's `foundgine-migrations` module is developer tooling, not a runtime provider. It derives a PostgreSQL schema from Foundgine metadata, diffs it against a committed JSON snapshot and generates Flyway SQL plus rollback/history files. Its source and tests are present, but full Maven/runtime verification remains pending. It does not infer renames, partial/expression indexes, triggers, views, generated columns or data backfills. Review generated SQL before applying it; see the [module README](https://github.com/Foundgine/Foundgine/blob/main/src/java/foundgine-migrations/README.md). .NET applications continue to use EF Core's migration tooling.
+Java's `foundgine-migrations` module is developer tooling, not a runtime provider. It derives a PostgreSQL schema from Foundgine metadata, diffs it against a committed JSON snapshot and generates Flyway SQL plus rollback/history files. It does not infer renames, partial/expression indexes, triggers, views, generated columns or data backfills. Review generated SQL before applying it; see the [module README](https://github.com/Foundgine/Foundgine/blob/main/src/java/foundgine-migrations/README.md). .NET applications continue to use EF Core's migration tooling.
 
 ## How to verify a component
 

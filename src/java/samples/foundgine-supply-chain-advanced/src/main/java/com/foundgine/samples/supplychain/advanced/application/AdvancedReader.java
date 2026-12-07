@@ -13,9 +13,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Semantic reads written with method references, the Java twin of the C# lambda reader:
- * {@code reader.from(Warehouse.class).eq(Warehouse::name, "Auckland DC").select(Warehouse::id, Warehouse::name).rows()}.
- *
  * <p>Java lambdas expose no expression trees, so only getter/record-accessor method references are accepted and
  * each is turned into a semantic field name (matched case-insensitively by the planner). Every read still goes
  * through authorize -> plan -> ExecutionIR -> JPA, so the caller's tenant predicate and field rules apply.

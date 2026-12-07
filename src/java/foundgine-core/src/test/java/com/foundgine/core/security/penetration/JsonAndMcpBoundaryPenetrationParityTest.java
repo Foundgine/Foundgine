@@ -6,7 +6,6 @@ import com.foundgine.core.serialization.*;
 
 import org.junit.jupiter.api.Test;
 
-/** Port of transport-boundary authority and fan-out attacks. */
 class JsonAndMcpBoundaryPenetrationParityTest {
     @Test
     void agentCannotSupplyAuthorityProviderOrSqlControls() {

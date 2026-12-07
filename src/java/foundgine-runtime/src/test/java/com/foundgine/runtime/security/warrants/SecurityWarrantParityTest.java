@@ -25,22 +25,6 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
-/**
- * Port of {@code Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantTests} and {@code
- * SecurityWarrantDelegationTrustSecurityTests}.
- *
- * <p><b>Porting decisions:</b>
- *
- * <ul>
- *   <li>C#'s combined {@code RSA} key (able to both sign and verify) becomes a Java {@link
- *       KeyPair}: the private key signs via {@link SecurityWarrantSigner#sign}, and an {@link
- *       ISecurityWarrantKeyResolver} resolves the corresponding {@link RSAPublicKey} for
- *       verification.
- *   <li>C# record {@code with} expressions become small local {@code withXxx(...)} helpers that
- *       rebuild a {@link SecurityWarrant} through its canonical constructor, since Java records
- *       have no non-destructive copy syntax.
- * </ul>
- */
 class SecurityWarrantParityTest {
 
     private static SecurityWarrant create(Instant now) {

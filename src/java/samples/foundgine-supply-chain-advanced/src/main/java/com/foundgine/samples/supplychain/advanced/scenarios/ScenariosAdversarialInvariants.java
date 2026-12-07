@@ -5,7 +5,6 @@ import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
 
 import java.time.LocalDate;
 
-/** Executable adversarial invariants matching the Advanced C# sample. */
 public final class ScenariosAdversarialInvariants {
     public static void assertAdversarialInvariants(SupplyChainData d, Authorization.Context auth) {
         if (d == null || auth == null) throw new NullPointerException();

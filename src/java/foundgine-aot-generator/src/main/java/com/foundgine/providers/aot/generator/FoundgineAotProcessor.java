@@ -1214,13 +1214,8 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
     /**
      * Determines whether a relationship is to-many (MANY) or to-one (ONE).
      *
-     * <p>Java has no equivalent of the C# generator's ability to inspect whether the declared
-     * property type is a collection expression, so an equivalent structural signal is used instead:
-     * a relationship is MANY if and only if its principal-key column (the source-side column the
-     * relationship is declared on) is the source entity's own primary key. Otherwise the
-     * relationship is ONE. This mirrors standard FK semantics: the "one" side of a one-to-many
-     * relationship is keyed by its own primary key, while the "many" side merely holds a foreign
-     * key.
+     * <p> Otherwise the relationship is ONE. This mirrors standard FK semantics: the "one" side of a one-to-many
+     * relationship is keyed by its own primary key, while the "many" side merely holds a foreign key.
      */
     private boolean isEntityOwnPrimaryKey(TypeElement entity, String principalKeyFieldName) {
 
@@ -1482,11 +1477,7 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
     }
 
     /*
-     * The semantic field name exposed on FieldMetadata (and used to derive
-     * the field's stable identity hash) must match the PascalCase convention
-     * that C#'s reflection-based property names produce by default, and that
-     * hand-authored overlays (e.g. ManualSupplyChainSemanticModel) already
-     * assume via FieldId.create(entity, "PascalCaseName"). Java record
+     * ManualSupplyChainSemanticModel) already assume via FieldId.create(entity, "PascalCaseName"). Java record
      * component names are idiomatically camelCase, so - unless an explicit
      * @FoundgineField(name=...) override is given - capitalize the first
      * letter here. This is intentionally distinct from fieldName(), which

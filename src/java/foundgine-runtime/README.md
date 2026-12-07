@@ -90,7 +90,7 @@ If the provider has completed a mutation but the success audit append fails, the
 receipt. This is an ambiguous acknowledgement, not a failed mutation: reconcile using the receipt
 request ID and do not blindly retry.
 
-The Java fluent options mirror the C# hosting options:
+The fluent hosting options:
 
 ```java
 new FoundgineOptions()

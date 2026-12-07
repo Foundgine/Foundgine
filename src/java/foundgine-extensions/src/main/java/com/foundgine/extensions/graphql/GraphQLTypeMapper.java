@@ -6,7 +6,6 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 
-/** Maps Java field types to GraphQL scalar names, mirroring the C# CLR mapping. */
 final class GraphQLTypeMapper {
     private GraphQLTypeMapper() { }
 
@@ -20,7 +19,6 @@ final class GraphQLTypeMapper {
         if (type == float.class || type == Float.class || type == double.class || type == Double.class
                 || type == BigDecimal.class)
             return "Float";
-        // C# DateTime / DateTimeOffset. Date-only values (C# DateOnly) intentionally stay String, as in C#.
         if (type == Instant.class || type == LocalDateTime.class || type == OffsetDateTime.class
                 || type == ZonedDateTime.class || java.util.Date.class.isAssignableFrom(type))
             return "DateTime";

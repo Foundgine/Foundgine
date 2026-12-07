@@ -28,10 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.foundgine.extensions.graphql.GraphQLMutationResultShape.GraphQLMutationResultField;
 import com.foundgine.extensions.graphql.GraphQLMutationResultShape.GraphQLMutationResultRelationship;
 
-/**
- * Port of the C# {@code NestedMutationResultShapingTests} shaping half. The intent/shape are built by hand here; the
- * adapter-driven variants arrive with the mutation adapter (9d-2).
- */
+/** The intent/shape are built by hand here; the adapter-driven variants arrive with the mutation adapter (9d-2). */
 class GraphQLMutationResultShaperTest {
     private static final EntityId CUSTOMER = new EntityId(1);
     private static final EntityId ACCOUNT = new EntityId(2);

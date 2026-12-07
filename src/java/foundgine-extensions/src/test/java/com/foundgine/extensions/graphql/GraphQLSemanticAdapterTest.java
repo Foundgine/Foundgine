@@ -26,11 +26,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Port of the C# query-side GraphQL tests: HotChocolateSemanticAdapterTests, QueryArgumentsTests, AggregateFilterTests,
- * CollectionOrderingTests, RelationshipOrderingTests, GraphQLOperationTests (query half), GraphQLErrorSemanticsTests
- * (query half) and AdapterBoundaryTests.
- */
 class GraphQLSemanticAdapterTest {
     private static SemanticModel customerOnly() {
         return new SemanticModelBuilder()
@@ -59,7 +54,6 @@ class GraphQLSemanticAdapterTest {
                 .build();
     }
 
-    // ----- HotChocolateSemanticAdapterTests -----------------------------------------------------------------------
 
     @Test
     void graphql_query_translates_to_provider_neutral_semantic_request() {
@@ -193,7 +187,7 @@ class GraphQLSemanticAdapterTest {
                 () -> adapter.adapt("query { customer(where: { id: 1 }, where: { id: 2 }) { id } }"));
     }
 
-    // ----- Ordering: the key sequence of an input object is the order sequence (C# Dictionary insertion order) -----
+    // ----- Ordering: the key sequence of an input object is the order sequence -----
 
     @Test
     void order_terms_keep_the_written_key_order_and_match_names_case_insensitively() {

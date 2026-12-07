@@ -14,19 +14,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.AggregateExistenceSqlRenderingTests}.
- *
- * <p>The C# original proves that the {@code AggregateExecutionStrategy} hint set by {@code
- * AggregateCardinalityOptimizationRule} is actually consumed downstream: it used to be dropped
- * silently at the plan-lowering boundary and never reached the SQL compiler. {@code
- * SqlCompilerParityTest} already covers the compiler's rendering given a manually-constructed
- * strategy, and {@code AggregateExecutionStrategyResolverParityTest} already covers the resolver's
- * eligibility rules in isolation — but neither exercises the rule and the compiler
- * <em>together</em>, which is the specific regression this file guards against. This test drives
- * {@link AggregateCardinalityOptimizationRule#apply} and feeds its actual output straight into
- * {@link SqlCompiler}, using the same Customer/Account fixture {@code SqlCompilerParityTest} uses
- * (the C# suite uses its own {@code Banking} sample fixture, which has no Java equivalent, so the
- * fixture here is the fixture that's actually available).
+ * <p> {@code SqlCompilerParityTest} already covers the compiler's rendering given a manually-constructed strategy,
+ * and {@code AggregateExecutionStrategyResolverParityTest} already covers the resolver's eligibility rules in
+ * isolation — but neither exercises the rule and the compiler <em>together</em>, which is the specific regression
+ * this file guards against. This test drives {@link AggregateCardinalityOptimizationRule#apply} and feeds its
+ * actual output straight into {@link SqlCompiler}, using the same Customer/Account fixture {@code
+ * SqlCompilerParityTest} uses.
  */
 class AggregateExistenceSqlRenderingParityTest {
 

@@ -12,10 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Port of {@code Foundgine.Core.Semantic.Tests.SemanticGraphValidationTests} (declared alongside
- * {@code SemanticSemanticContractTests} in the C# source file).
- */
 class SemanticGraphValidationParityTest {
 
     @Test

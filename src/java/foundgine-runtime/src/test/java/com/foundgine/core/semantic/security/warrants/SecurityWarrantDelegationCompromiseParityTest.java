@@ -10,10 +10,6 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Port of {@code
- * Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantDelegationCompromiseSecurityTests}.
- */
 class SecurityWarrantDelegationCompromiseParityTest {
 
     private static SecurityWarrant create(Instant now) {

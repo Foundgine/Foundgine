@@ -73,7 +73,7 @@ public final class AdvancedJpaSemantics {
         return planRead(caller, "Warehouse", warehouseInventory(warehouseFields, lotFields, filterField, value));
     }
 
-    /** Lambda form (the Java twin of C# {@code reader.ReadAsync(entity, q => ...)}). */
+    /** Lambda form. */
     public ProviderPlan planRead(Authorization.Context caller, String entity, Consumer<SemanticQuery> configure) {
         return orm.plan(caller, entity, configure);
     }

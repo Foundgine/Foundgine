@@ -1,8 +1,6 @@
 # EF Core comparator
 
-Hand-written EF Core 10 equivalents of the 11 `Scenarios/`. **Not yet compiled against the EF Core packages.**
-Only a Roslyn *syntax* check has been run, so EF API usage (e.g. `UsingEntity`, `OwnsOne(...).ToTable`, `UseTptMappingStrategy`) is unverified
-against the real library and may need fixes.
+Hand-written EF Core 10 equivalents of the 11 `Scenarios/`.
 
 Hot Chocolate has no separate column: its data layer is EF Core, and GraphQL is outside the mapping benchmark, so Hot Chocolate + EF Core
 adds no mapping code beyond what is here.

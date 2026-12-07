@@ -92,33 +92,13 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.BiFunction;
 
 /**
- * Port of {@code Foundgine.Runtime.FoundgineEngine}.
- *
  * <p>Application-facing facade over the Foundgine semantic execution pipeline. Applications
  * normally obtain this through {@link FoundgineOptions} / {@code FoundgineBuilder} rather than
  * constructing it directly.
  *
- * <p><b>Porting decisions:</b>
- *
  * <ul>
- *   <li>The C# {@code Func<SemanticAuthorizationEvidence, CancellationToken,
- *       ValueTask<ExecutionAuthorizationAuthorityState?>>} authority resolver is ported as a
- *       synchronous {@link BiFunction} returning a nullable {@link
- *       ExecutionAuthorizationAuthorityState}, matching this port's existing decision (see {@link
- *       IExecutionAuthorizationRevalidator}) to make execution-time authority revalidation a
- *       synchronous, fail-closed check rather than an awaited call. A caller whose authority source
- *       is genuinely remote/async should resolve it before calling {@code executeAsync} and supply
- *       it via a resolver that reads a pre-fetched value.
- *   <li>The C# {@code async}/{@code await} pipeline is ported as ordinary synchronous Java methods
- *       (resolution, compilation, authorization, planning and caching are all CPU-bound here) that
- *       only return a {@link CompletionStage} at the single true asynchronous boundary: the call to
- *       {@link IExecutionProvider#executeAsync}. Evidence/receipt enrichment, which in C# happens
- *       after the {@code await}, is ported as a {@code thenApply} continuation on that stage.
- *   <li>C#'s {@code JsonSerializer.Serialize(request)} (System.Text.Json) is ported using the
- *       Jackson {@link ObjectMapper} already used elsewhere in this port (see {@code
- *       JsonReadIntentAdapter}); the exact JSON text differs from the C# serializer; it is only
- *       ever hashed for a same-process intent fingerprint, and hashing does not need to be stable
- *       across languages.
+ * <li> A caller whose authority source is genuinely remote/async should resolve it before calling {@code
+ * executeAsync} and supply it via a resolver that reads a pre-fetched value.
  * </ul>
  */
 public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandles {

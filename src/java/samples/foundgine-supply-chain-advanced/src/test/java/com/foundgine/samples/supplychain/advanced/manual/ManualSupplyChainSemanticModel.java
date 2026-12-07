@@ -1,11 +1,22 @@
-package com.foundgine.samples.supplychain.advanced.semantics;
+package com.foundgine.samples.supplychain.advanced.manual;
 
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.semantic.*;
 
 import java.math.BigDecimal;
 
-/** Small hand-authored semantic overlay matching the Advanced C# sample. */
+/**
+ * TEST-ONLY REFERENCE. This is NOT how the sample is configured, and the running application does not use it.
+ *
+ * <p>The Advanced sample is configured with the fluent configuration API: {@code SupplyChainFoundgineModel} and the
+ * per-entity {@code <Entity>Configuration} classes in the {@code model} package ({@code semantic(...)},
+ * {@code persistence(...)}, {@code identityMap(...)}). That is the API to copy.
+ *
+ * <p> This class is the same small Product / ProductComponent overlay written by hand with the lower-level {@code
+ * SemanticModelBuilder}. It lives in the end-to-end tests because they use it to prove that the fluent overlay and
+ * the hand-authored builder produce the same semantic model. It declares only two entities, so it is not a second
+ * copy of the schema.
+ */
 public final class ManualSupplyChainSemanticModel {
     public static final EntityId PRODUCT = EntityId.create("Product");
     public static final EntityId PRODUCT_COMPONENT = EntityId.create("ProductComponent");

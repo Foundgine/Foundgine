@@ -1,5 +1,5 @@
 {
-  "_comment": "C# pair: Hot Chocolate+plain EF vs Foundgine+Foundgine EF migrations. Run from tools/foundgine-perf. Gate order: schemaparity, armauthz, then run. Not yet runnable: arm projects not built.",
+  "_comment": "C# pair: Hot Chocolate+plain EF vs Foundgine+Foundgine EF migrations. Run from tools/foundgine-perf. Gate order: schemaparity, armauthz, then run.",
   "scenarios": [
     "../scenarios/sc-cs-orders-customer.json",
     "../scenarios/sc-cs-orders-operator.json",

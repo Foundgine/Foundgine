@@ -1,6 +1,7 @@
 package com.foundgine.samples.supplychain.model;
 
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
+import com.foundgine.core.semantic.configuration.FieldNaming;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.domain.Domain.*;
@@ -9,16 +10,13 @@ import com.foundgine.samples.supplychain.domain.Domain.*;
 public final class SupplyChainFoundgineModel extends FoundgineModel {
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        model.configure(SemanticConfigurations.SupplierSemantics.class);
-        model.configure(SemanticConfigurations.WarehouseSemantics.class);
-        model.configure(SemanticConfigurations.ProductSemantics.class);
+        // PascalCase field vocabulary for every semantic model.
+        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
 
-        model.configure(PersistenceConfigurations.SupplierStorage.class);
-        model.configure(PersistenceConfigurations.WarehouseStorage.class);
-        model.configure(PersistenceConfigurations.ProductStorage.class);
-
-        // The domain types double as storage types: every member maps to the member of the same name.
-        model.identityMaps(Supplier.class, Warehouse.class, Product.class);
+        // One chain per entity: semantics, storage and the identity map (domain types double as storage types).
+        SupplierConfiguration.configureSupplier(model);
+        WarehouseConfiguration.configureWarehouse(model);
+        ProductConfiguration.configureProduct(model);
 
         // Authoritative declarative role contract. SupplyChainPolicy compiles this model and applies only
         // caller-derived warehouse allow-list and read-only restrictions at runtime.

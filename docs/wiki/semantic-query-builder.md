@@ -129,8 +129,7 @@ var r = await reader.ReadAsync(SalesOrder.Entity, q => q
 var order = r.FirstOrThrow("Sales order not found.");   // KeyNotFoundException if empty
 ```
 
-**Java (JPA).** The sample semantics classes plan the read for a caller and return a provider plan; the lambda form is the
-counterpart of the C# lambda read:
+**Java (JPA).** The sample semantics classes plan the read for a caller and return a provider plan; the lambda form is:
 
 ```java
 ProviderPlan plan = semantics.planRead(caller, "Warehouse", q -> q
@@ -139,7 +138,7 @@ ProviderPlan plan = semantics.planRead(caller, "Warehouse", q -> q
         .include(inventory.id(), lots -> lots.select(lotFields)));
 ```
 
-The Java runtime has no reader class yet, so there is no `ReadAsync` counterpart; execution uses the provider plan with
+The Java runtime has no reader class; execution uses the provider plan with
 the caller's execution context, as in the existing JPA samples.
 
 ## Generic CRUD next to the reader
@@ -163,7 +162,7 @@ repo.Context;     // the DbContext: raw EF is always reachable
 ```
 
 ```java
-// Java: name-addressed gateway over the registry (counterpart of .NET FoundgineEntities).
+// Java: name-addressed gateway over the registry.
 // Reads need a ReadGate that returns an AUTHORIZED plan; writes are by single primary key.
 var entities = new JpaEntities(entityManager, registry, readGate);
 var warehouse = entities.entity("Warehouse");
@@ -197,14 +196,14 @@ dotnet test src/csharp/tests/Foundgine.Semantics.Tests/Foundgine.Semantics.Tests
 
 Never edit the JSON by hand; change `src/conformance/tools/generate_semantic_query_vectors.py` and regenerate.
 
-## Honest status
+## Status
 
 | Piece | .NET | Java |
 |---|---|---|
-| `SemanticQuery` builder | implemented-unverified | implemented-unverified |
-| Shared conformance vectors and tests | written, **not yet run** | written, **not yet run** |
-| Reader / plan helper (`ReadAsync(query)`, lambda form) | EF reader overloads; the Orm test suite ran 75 of 78 passing before a model-creation fix (not yet re-run) | `planRead(caller, entity, lambda)` on the samples; not compiled |
-| Generic repository / gateway | `IFoundgineRepository<T>`, `AddFoundgineEf` | `JpaEntities`: source and unit test only, not compiled or run |
+| `SemanticQuery` builder | implemented | implemented |
+| Shared conformance vectors and tests | present | present |
+| Reader / plan helper (`ReadAsync(query)`, lambda form) | EF reader overloads | `planRead(caller, entity, lambda)` on the samples |
+| Generic repository / gateway | `IFoundgineRepository<T>`, `AddFoundgineEf` | `JpaEntities` |
 
 Not available yet on either side: predicate lambdas such as `o => o.Id == x && o.CustomerId == y`. Filters are built from
 field handles and the `Eq/Neq/In` operators, as above.

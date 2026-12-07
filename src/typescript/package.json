@@ -1,6 +1,6 @@
 {
   "name": "@foundgine/typescript",
-  "version": "3.4.5",
+  "version": "3.4.6",
   "description": "Thin TypeScript client for Foundgine MCP and workflow endpoints.",
   "license": "Apache-2.0",
   "homepage": "https://foundgine.io/",

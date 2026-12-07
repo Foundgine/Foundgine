@@ -3,8 +3,6 @@ package com.foundgine.core.execution.mutation;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Execution.Mutation.MutationMaterializedResult}.
- *
  * <p>Semantic result of a mutation tree. The tree mirrors the nested mutation intent rather than
  * the provider's flat operation list.
  */

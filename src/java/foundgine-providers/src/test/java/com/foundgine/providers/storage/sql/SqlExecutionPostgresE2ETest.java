@@ -18,10 +18,8 @@ import java.util.*;
  * Opt-in real PostgreSQL read-path parity coverage for the provider-neutral Execution IR ->
  * SqlCompiler -> JDBC execution boundary.
  *
- * <p>Set FOUNDGINE_POSTGRES_CONNECTION_STRING to a JDBC URL, for example
- * jdbc:postgresql://localhost:55432/foundgine_e2e?user=foundgine&password=foundgine. The test
- * creates an isolated schema and removes it in finally, so it does not depend on the repository's
- * seeded C# database.
+ * <p> Set FOUNDGINE_POSTGRES_CONNECTION_STRING to a JDBC URL, for example
+ * jdbc:postgresql://localhost:55432/foundgine_e2e?user=foundgine&password=foundgine.
  */
 class SqlExecutionPostgresE2ETest {
     private static final EntityId CUSTOMER = new EntityId(201);
@@ -406,11 +404,6 @@ class SqlExecutionPostgresE2ETest {
             assertTrue(firstSql.commandText().contains("COUNT(*)"), firstSql.commandText());
             assertTrue(firstSql.commandText().contains("ORDER BY"), firstSql.commandText());
             assertTrue(firstSql.commandText().contains("ASC"), firstSql.commandText());
-            // Port of C#
-            // CollectionOrderingTests.Count_orders_parent_entities_without_joining_the_collection:
-            // ordering by a COUNT over a to-many relationship must stay a correlated subquery,
-            // never a JOIN
-            // that would multiply parent rows.
             assertFalse(firstSql.commandText().contains("INNER JOIN"), firstSql.commandText());
             assertFalse(firstSql.commandText().contains("LEFT JOIN"), firstSql.commandText());
 

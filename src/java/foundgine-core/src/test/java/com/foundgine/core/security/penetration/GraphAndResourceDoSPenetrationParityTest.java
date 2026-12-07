@@ -6,10 +6,6 @@ import com.foundgine.core.serialization.*;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Port of GraphAndResourceDoSPenetrationTests: hostile nested transport graphs are bounded before
- * execution.
- */
 class GraphAndResourceDoSPenetrationParityTest {
     @Test
     void deepRelationshipSelectionIsRejectedBeforeSemanticExecution() {

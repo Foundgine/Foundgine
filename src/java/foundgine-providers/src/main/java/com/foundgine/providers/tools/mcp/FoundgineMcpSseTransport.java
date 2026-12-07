@@ -5,9 +5,8 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * The HTTP decisions of the MCP SSE endpoint, free of Spring and servlets: which status a {@code GET} or {@code DELETE} gets,
- * and the live stream when a {@code GET} is accepted. The same behaviour as the C# {@code FoundgineMcpSseTransport}; the Spring
- * controller is a thin adapter over it, and both runtimes run {@code mcp-sse-transport-scenarios.json} against it.
+ * The HTTP decisions of the MCP SSE endpoint, free of Spring and servlets: which status a {@code GET} or {@code
+ * DELETE} gets, and the live stream when a {@code GET} is accepted.
  *
  * <p>Order of checks for {@code GET}: origin (403), the session gate (400 missing id, 404 not acceptable), then opening the
  * stream (400 invalid {@code Last-Event-ID}, 409 a stream is already open, 410 id no longer retained, 429 a limit is reached,

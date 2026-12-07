@@ -84,7 +84,7 @@ public final class SupplyChainSemantics {
         return planRead(caller, entity, q -> q.select(fields).whereEq(filterField, value));
     }
 
-    /** Lambda form (the Java twin of C# {@code reader.ReadAsync(entity, q => ...)}): any query, authorized for {@code caller}. */
+    /** Lambda form: any query, authorized for {@code caller}. */
     public ProviderPlan planRead(
             Authorization.Context caller, String entity, java.util.function.Consumer<SemanticQuery> configure) {
         var query = SemanticQuery.from(metadata, entity);

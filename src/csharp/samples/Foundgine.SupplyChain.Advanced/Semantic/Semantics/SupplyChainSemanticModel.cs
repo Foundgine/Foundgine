@@ -7,8 +7,8 @@ namespace Foundgine.SupplyChain.Advanced.Semantics;
 /// <summary>
 /// Application semantic configuration for the Supply Chain showcase.
 /// Structural entities, fields, identities and direct relationships come from
-/// the fluent <see cref="SupplyChainModel"/> configuration. A small strongly typed manual semantic overlay
-/// then enriches Product and ProductComponent, while this layer adds the
+/// the fluent <see cref="SupplyChainModel"/> configuration. The Product and ProductComponent overlay
+/// (aliases, constraints, capabilities, relationships) is declared in the same fluent configuration, while this layer adds the
 /// application-level logical traversals that metadata cannot infer.
 /// </summary>
 public static class SupplyChainSemanticModel
@@ -50,7 +50,7 @@ public static class SupplyChainSemanticModel
 
         return metadata.FromMetadata()
             // The Product / ProductComponent overlay is declared in the fluent model (Configuration/Product*Configuration.cs)
-            // and applied by FromMetadata(); ManualSupplyChainSemanticModel stays as the standalone typed-builder example.
+            // and applied by FromMetadata(); the hand-written SemanticModelBuilder equivalent lives only in Tests/Manual/ManualSupplyChainSemanticModel.cs, as a test reference.
             .Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
             .Traversal("Product", "supplierIncidents", "purchaseOrderLines", "purchaseOrder", "supplier", "incidents")
             .Build();

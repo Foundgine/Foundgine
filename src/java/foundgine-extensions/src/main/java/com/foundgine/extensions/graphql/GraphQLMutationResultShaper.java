@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Port of C# {@code GraphQLMutationResultShaper}. */
 public final class GraphQLMutationResultShaper {
     private GraphQLMutationResultShaper() {}
 
@@ -23,7 +22,6 @@ public final class GraphQLMutationResultShaper {
             var children = node.children().get(relationship.relationship());
             if (children == null) children = List.of();
 
-            // C# drops children whose value bag is empty (zero affected rows).
             var materializedChildren = new ArrayList<MutationMaterializedNode>();
             for (var child : children) if (!child.values().isEmpty()) materializedChildren.add(child);
 

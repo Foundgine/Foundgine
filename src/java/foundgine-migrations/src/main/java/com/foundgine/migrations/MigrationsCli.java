@@ -15,8 +15,6 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Command line counterpart of {@code dotnet ef}:
- *
  * <pre>
  * migrations add &lt;Name&gt;            write V&lt;version&gt;__Name.sql from the model changes
  * migrations remove [--force]      delete the newest migration and restore the snapshot

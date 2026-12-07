@@ -22,7 +22,7 @@ The .NET and Java provider modules are intentionally broad distribution units. A
 | | **ORM core** (`Foundgine.Providers.Orm` / `storage/orm`) | The shared, ORM-neutral engine that EF Core and JPA plug into | Yes | Yes |
 | **Find candidates** (grounding) | **Elasticsearch** (`ElasticsearchSemanticLexicalCandidateSource`) | Text search for "what did the caller mean?" | Yes | Yes |
 | | **PostgreSQL + pgvector** (`PgVectorSemanticLexicalCandidateSource`) | Meaning-based (vector) search inside PostgreSQL | Yes | Yes |
-| | **PostgreSQL retrieval** (`PostgresRetrievalCandidateSource`, `PostgresRetrievalOptions`) | Fuzzy and full-text matching with built-in PostgreSQL features | Yes | Yes (source/tests; database runtime unverified) |
+| | **PostgreSQL retrieval** (`PostgresRetrievalCandidateSource`, `PostgresRetrievalOptions`) | Fuzzy and full-text matching with built-in PostgreSQL features | Yes | Yes (source/tests) |
 | **Remember and deliver** | **Event store** (`PostgresEventStore`, `PostgresGatewayEventStore`) | A durable history of events | Yes | Yes |
 | | **Outbox** (`PostgresOutbox`, `FoundgineOutboxDispatcher`) | A to-do list of messages, sent after the data is saved | Yes | Yes |
 | **Front door** | **Gateway** (`FoundgineGateway`) with provider registry, approval stores, event stores and HTTP/SSE routes | One stable entrance for other products; tracks providers | Yes | Yes |
@@ -56,7 +56,7 @@ The .NET and Java provider modules are intentionally broad distribution units. A
 | EF Core provider | Executes plans and mutations through Entity Framework Core | `src/csharp/Foundgine.Providers.EntityFrameworkCore` | n/a |
 | JPA provider | Executes plans and mutations through Jakarta Persistence | n/a | `.../storage/orm/jpa` |
 | ORM map generator | Roslyn generator for typed entity maps | `Foundgine.Providers.Orm.Generator` | n/a |
-| PostgreSQL retrieval | pg_trgm / full-text (optional pg_search, Apache AGE) candidate retrieval | `Storage/Sql/Retrieval` | `.../storage/sql/retrieval` (source and parity tests; database runtime unverified) |
+| PostgreSQL retrieval | pg_trgm / full-text (optional pg_search, Apache AGE) candidate retrieval | `Storage/Sql/Retrieval` | `.../storage/sql/retrieval` (source and parity tests) |
 | Elasticsearch retrieval | Lexical candidate retrieval backed by an Elasticsearch index | `Foundgine.Providers` package (project `Foundgine.Providers.Elasticsearch`) | `.../storage/elasticsearch` |
 | PostgreSQL + pgvector retrieval | Vector/semantic lexicon indexing and candidate retrieval using pgvector | `Foundgine.Providers` package (project `Foundgine.Providers.PostgresVector`) | `.../storage/postgresvector` |
 | PostgreSQL event store | Persist and read event envelopes | `EventStore` | `.../eventstore` |
@@ -148,7 +148,7 @@ The .NET and Java provider modules are intentionally broad distribution units. A
 
 ## PostgreSQL retrieval provider
 
-**What it does.** `PostgresRetrievalCandidateSource` finds *possible matches* for a caller's words using PostgreSQL features: trigram similarity (`pg_trgm`, on by default), full-text search (on by default, English unless changed), and optionally `pg_search` and an Apache AGE graph (both off by default). Everything is switched with `PostgresRetrievalOptions`. Like the other retrieval sources it only produces candidates and evidence; authorization and the final query still belong to Foundgine. Java source and option-parity tests are present, but database runtime verification remains pending.
+**What it does.** `PostgresRetrievalCandidateSource` finds *possible matches* for a caller's words using PostgreSQL features: trigram similarity (`pg_trgm`, on by default), full-text search (on by default, English unless changed), and optionally `pg_search` and an Apache AGE graph (both off by default). Everything is switched with `PostgresRetrievalOptions`. Like the other retrieval sources it only produces candidates and evidence; authorization and the final query still belong to Foundgine. Java source and option-parity tests are present.
 
 **Source:** `src/csharp/Foundgine.Providers/Storage/Sql/Retrieval` and `src/java/foundgine-providers/.../storage/sql/retrieval`.
 

@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Test;
  */
 class AdversarialAgentBoundaryParityTest {
 
-    // C# InvalidOperationException maps to Java IllegalStateException for
-    // transport/security-boundary and resource-limit rejections in the port.
 
     @Test
     void unknownExecutionControlPropertiesAreRejected() {

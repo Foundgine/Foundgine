@@ -2,7 +2,6 @@ package com.foundgine.runtime.capabilities;
 
 import com.foundgine.runtime.FoundgineOptions;
 
-/** Java fluent equivalent of the C# Grounding extension methods. */
 public final class GroundingFoundgineOptionsExtensions {
     private GroundingFoundgineOptionsExtensions() {}
 

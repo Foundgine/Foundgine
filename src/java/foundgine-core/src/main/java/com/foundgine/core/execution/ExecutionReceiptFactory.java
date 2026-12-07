@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Port of {@code Foundgine.Core.Execution.ExecutionReceiptFactory}. */
 public final class ExecutionReceiptFactory {
 
     private ExecutionReceiptFactory() {}
@@ -167,9 +166,6 @@ public final class ExecutionReceiptFactory {
         } else if (value instanceof String text) {
             builder.append(text.length()).append(':').append(text);
         } else {
-            // Java's Number/Instant/etc. toString() implementations are already
-            // culture-invariant, unlike C#'s, so no separate IFormattable branch
-            // (InvariantCulture formatting) is needed here.
             builder.append(value);
         }
     }

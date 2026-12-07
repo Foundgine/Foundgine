@@ -79,7 +79,7 @@ cd src/python && pip install -e ".[dev]" && ruff check . && mypy && pytest
 cd src/wasm && cargo test && npm run build && npm test
 ```
 
-All three are versioned 3.4.5 in source (releases are listed on npm and PyPI); see each README's "Status and known limits" for what is and is not verified. For the combined overview, the "which one do I use" guide and the verification table, read [`docs/wiki/client-sdks.md`](../docs/wiki/client-sdks.md).
+All three are versioned 3.4.6 in source (releases are listed on npm and PyPI); see each README's "Status and known limits" for what is and is not verified. For the combined overview, the "which one do I use" guide and the verification table, read [`docs/wiki/client-sdks.md`](../docs/wiki/client-sdks.md).
 
 ## Why this layout?
 

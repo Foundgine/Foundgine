@@ -2,9 +2,6 @@ package com.foundgine.runtime;
 
 import java.util.List;
 
-/**
- * Port of the {@code MutationDryRunResult} record declared alongside {@code IFoundgineMutations}.
- */
 public record MutationDryRunResult(
         String planFingerprint, List<MutationPlanOperation> operations, List<String> effects) {
 

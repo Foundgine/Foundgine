@@ -32,9 +32,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Cross-language conformance for {@link SemanticQuery}: asserts src/conformance/semantic-query-vectors.json, the same
- * file the C# {@code SemanticQueryConformanceTests} asserts. Both builders must produce the same operation (rendered
- * canonically by names) or the same error message. Override the directory with -Dfoundgine.conformance.dir=...
+ * Both builders must produce the same operation (rendered canonically by names) or the same error message. Override
+ * the directory with -Dfoundgine.conformance.dir=...
  */
 class SemanticQueryConformanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();

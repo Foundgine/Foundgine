@@ -5,16 +5,14 @@ import com.foundgine.core.semantic.RelationshipCardinality;
 import com.foundgine.core.semantic.SemanticConstraint;
 import com.foundgine.core.semantic.SemanticFieldCapabilities;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
+import com.foundgine.core.semantic.configuration.FoundginePersistenceBuilder;
 import com.foundgine.core.semantic.configuration.FoundgineSemanticEntityBuilder;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.Product;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.ProductComponent;
+import com.foundgine.samples.supplychain.advanced.domain.Domain.PurchaseOrderLine;
 import java.math.BigDecimal;
 
-/**
- * The versioned Product contract, declared inline in the fluent model. Mirrors the C# {@code ProductConfiguration}
- * ({@code ConfigureProductV1()} / {@code ConfigureProductV2()}): the structure (dimensions, relationships, persistence)
- * is shared and each version differs only in the arguments of the semantic overlay.
- */
+/** The versioned Product contract, declared inline in the fluent model. */
 final class ProductConfiguration {
     private ProductConfiguration() {}
 
@@ -35,23 +33,50 @@ final class ProductConfiguration {
 
     /** Version 1 of the Product contract. */
     static FoundgineModelRegistrar configureProductV1(FoundgineModelRegistrar model) {
-        return model.semanticOverlay(
+        return configureProductStructure(model).semanticOverlay(
                 Product.class,
                 e -> overlay(e, new String[] {"Item", "Item2"}, "^[A-Z0-9-]{3,32}$", null));
     }
 
     /** Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock. Structure is shared with v1. */
     static FoundgineModelRegistrar configureProductV2(FoundgineModelRegistrar model) {
-        return model.semanticOverlay(
+        return configureProductStructure(model).semanticOverlay(
                 Product.class,
                 e -> overlay(e, new String[] {"Item", "Item2", "Goods"}, "^[A-Z0-9-]{3,64}$", new BigDecimal("100000")));
+    }
+
+    /** Structure shared by every version of Product: dimensions, relationships, persistence and the identity map. */
+    static FoundgineModelRegistrar configureProductStructure(FoundgineModelRegistrar model) {
+        return model
+                .semantic(Product.class, s -> {
+                    s.hasDimension(Product::category).as("category");
+                    s.hasMany("components", ProductComponent.class);
+                    s.hasMany("purchaseOrderLines", PurchaseOrderLine.class);
+                    s.hasMany("usedInComponents", ProductComponent.class);
+                })
+                .persistence(Product.class, ProductConfiguration::storage)
+                .identityMap(Product.class);
+    }
+
+    /** Storage declaration of {@link Product}. Shared with {@link AdvancedPhysicalSchemaModel}, which projects only the physical tables. */
+    static void storage(FoundginePersistenceBuilder<Product> p) {
+        p.toTable("products");
+        p.hasKey(Product::id);
+        p.property(Product::id).hasColumnName("product_id").hasColumnType("integer").isRequired();
+        p.property(Product::sku).hasColumnName("sku").hasMaxLength(50).isRequired();
+        p.property(Product::name).hasColumnName("product_name").hasMaxLength(120).isRequired();
+        p.property(Product::category).hasColumnName("category").hasMaxLength(80).isRequired();
+        p.property(Product::safetyStock).hasColumnName("safety_stock").hasPrecision(18, 2).isRequired();
+        p.property(Product::unitPrice).hasColumnName("unit_price").hasPrecision(18, 2).isRequired();
+        p.hasUniqueIndex("products_sku_key", Product::sku);
+        p.hasCheck("ck_products_unit_price", "unit_price >= 0");
     }
 
     /**
      * The ProductComponent overlay is not versioned, but the Product overlay's {@code components} relationship targets
      * it, so it is declared with every version.
      */
-    static FoundgineModelRegistrar configureProductComponent(FoundgineModelRegistrar model) {
+    static FoundgineModelRegistrar configureProductComponentOverlay(FoundgineModelRegistrar model) {
         return model.semanticOverlay(
                 ProductComponent.class,
                 e ->

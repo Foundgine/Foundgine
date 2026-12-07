@@ -17,7 +17,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
-/** Mirrors Foundgine.Semantics.Tests/AliasWeightEvidenceGateTests.cs. */
 class AliasWeightEvidenceGateParityTest {
     private static SemanticModel model(
             java.util.function.Consumer<com.foundgine.core.semantic.SemanticEntityBuilder> c) {

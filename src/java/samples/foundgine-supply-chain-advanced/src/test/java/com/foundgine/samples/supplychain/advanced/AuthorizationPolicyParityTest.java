@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.Map;
 
-/** Content-level parity with the C# AuthorizationPolicyTests. */
 class AuthorizationPolicyParityTest {
     private static final Instant NOW = Instant.parse("2026-08-28T00:00:00Z");
 

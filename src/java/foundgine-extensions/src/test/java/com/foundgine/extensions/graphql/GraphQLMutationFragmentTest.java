@@ -11,7 +11,6 @@ import com.foundgine.core.semantic.planning.mutation.MutationIntent;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Port of the C# {@code MutationFragmentTests}. */
 class GraphQLMutationFragmentTest {
     @Test
     void named_fragment_is_expanded_into_mutation_result_fields() {

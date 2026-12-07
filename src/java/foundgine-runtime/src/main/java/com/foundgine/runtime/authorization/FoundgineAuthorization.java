@@ -5,12 +5,7 @@ import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import java.util.Objects;
 
-/**
- * Adds the fluent authorization layer to the structural {@link FoundgineModel} declared in Core. Java has no
- * extension methods, so these are static: {@code FoundgineAuthorization.authorization(model, User.class)} is
- * C#'s {@code model.Authorization<User>(...)} and {@code FoundgineAuthorization.buildAuthorization(new MyModel())}
- * is C#'s {@code new MyModel().BuildAuthorization()}.
- */
+/** Adds the fluent authorization layer to the structural {@link FoundgineModel} declared in Core. */
 public final class FoundgineAuthorization {
     private FoundgineAuthorization() {}
 

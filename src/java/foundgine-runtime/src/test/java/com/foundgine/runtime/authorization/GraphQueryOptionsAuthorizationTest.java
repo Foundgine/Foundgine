@@ -13,10 +13,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * Filters and ordering observe field values, so the contract-aware graph overload must refuse them
- * when the caller cannot read the field. The contract-less {@code authorize(SemanticGraph)} overload
- * does not check query options; these tests pin the behaviour of the overload that does. Mirrors the
- * C# {@code SemanticGraphQueryOptionsAuthorizationTests}.
+ * Filters and ordering observe field values, so the contract-aware graph overload must refuse them when the caller
+ * cannot read the field. The contract-less {@code authorize(SemanticGraph)} overload does not check query options;
+ * these tests pin the behaviour of the overload that does.
  */
 class GraphQueryOptionsAuthorizationTest {
     private static final EntityId CUSTOMER = new EntityId(1);

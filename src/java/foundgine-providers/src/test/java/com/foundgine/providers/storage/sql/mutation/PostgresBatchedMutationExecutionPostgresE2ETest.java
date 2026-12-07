@@ -21,10 +21,8 @@ import java.util.*;
  * Real PostgreSQL execution parity tests. These are intentionally opt-in so a normal Java build
  * does not require PostgreSQL to be running.
  *
- * <p>Set {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} to the JDBC URL, for example {@code
- * jdbc:postgresql://localhost:55432/foundgine_e2e?user=foundgine&password=foundgine}. An
- * ADO.NET-style Foundgine connection string is also accepted and converted by {@link #jdbcUrl()}
- * for parity with the repository's C# E2E scripts.
+ * <p> Set {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} to the JDBC URL, for example {@code
+ * jdbc:postgresql://localhost:55432/foundgine_e2e?user=foundgine&password=foundgine}.
  */
 class PostgresBatchedMutationExecutionPostgresE2ETest {
     private static final EntityId CUSTOMER = new EntityId(11);

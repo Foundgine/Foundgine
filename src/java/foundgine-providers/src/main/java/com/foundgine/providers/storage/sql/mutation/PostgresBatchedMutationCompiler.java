@@ -993,7 +993,7 @@ public final class PostgresBatchedMutationCompiler {
                 throw new UnsupportedOperationException(
                         "Column '"
                                 + hint
-                                + "' contains heterogeneous CLR value types; falling back to"
+                                + "' contains heterogeneous value types; falling back to"
                                 + " sequential execution.");
         Object array = Array.newInstance(elementType, values.length);
         for (int i = 0; i < values.length; i++) Array.set(array, i, values[i]);

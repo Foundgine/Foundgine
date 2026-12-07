@@ -2,7 +2,7 @@
 
 `foundgine-aot-generator` is the Java compile-time metadata generator for Foundgine.
 
-It mirrors the intent of the .NET AOT generator: application domain declarations are inspected during compilation and converted into deterministic Java source. Runtime reflection is not required for the generated metadata path.
+Application domain declarations are inspected during compilation and converted into deterministic Java source. Runtime reflection is not required for the generated metadata path.
 
 ## Generated contract
 

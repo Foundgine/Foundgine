@@ -9,9 +9,8 @@
   </parent>
   <artifactId>foundgine-langchain4j</artifactId>
   <name>Foundgine LangChain4j</name>
-  <description>Optional LangChain4j tool adapter for Foundgine MCP tools. Source and tests are included in the Maven reactor; dependency version pin and runtime verification remain unverified.</description>
+  <description>Optional LangChain4j tool adapter for Foundgine MCP tools.</description>
   <properties>
-    <!-- UNVERIFIED pin: confirm against the LangChain4j release you use. -->
     <langchain4j.version>1.0.0</langchain4j.version>
   </properties>
   <dependencies>

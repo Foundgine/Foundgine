@@ -10,7 +10,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 
-/** Mirrors the C# {@code ResultCacheBatchTests}. */
 class ResultCacheBatchTest {
     private static final ExecutionResult ROWS = new ExecutionResult(List.of());
     private static final Duration TTL = Duration.ofMinutes(5);

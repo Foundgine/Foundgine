@@ -14,17 +14,13 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Framework-neutral Java counterpart of the C# {@code AddFoundgine} extension methods.
- *
- * <p>The C# API targets {@code IServiceCollection}. Java deliberately does not introduce a
- * dependency on one particular DI framework. This adapter performs the same startup trust-boundary
- * work and registers the resulting objects in {@link FoundgineServiceRegistry}. Applications can
- * then bridge that registry into their DI container.
+ * <p> Java deliberately does not introduce a dependency on one particular DI framework. This adapter performs the
+ * same startup trust-boundary work and registers the resulting objects in {@link FoundgineServiceRegistry}.
+ * Applications can then bridge that registry into their DI container.
  */
 public final class FoundgineServiceCollectionExtensions {
     private FoundgineServiceCollectionExtensions() {}
 
-    /** Java parity for C# AddFoundgineModelCatalog: registers immutable named models and an explicit default. */
     public static FoundgineServiceRegistry addFoundgineModelCatalog(
             FoundgineServiceRegistry services, Map<String, SemanticModel> models, String defaultLabel) {
         Objects.requireNonNull(services, "services");

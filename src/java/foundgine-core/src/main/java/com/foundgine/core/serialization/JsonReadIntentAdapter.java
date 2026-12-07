@@ -387,14 +387,10 @@ public final class JsonReadIntentAdapter {
     }
 
     /**
-     * Thrown for malformed-shape violations of the read intent itself (the caller's JSON does not
-     * describe a structurally valid intent) — mirrors this port's convention of using {@link
-     * IllegalArgumentException} for argument-shape validation, matching the exception domain
-     * records such as {@link com.foundgine.core.semantic.intent.ReadSelection} already throw for
-     * the same class of violation. This is distinct from {@link #invalid(String)}, which is
-     * reserved for untrusted-transport security-boundary rejections (e.g.
-     * unrecognized/security-authority properties) and resource-limit enforcement, both ported from
-     * this codebase's {@code InvalidOperationException} → {@code IllegalStateException} mapping.
+     * Thrown for malformed-shape violations of the read intent itself (the caller's JSON does not describe a
+     * structurally valid intent) — mirrors this port's convention of using {@link IllegalArgumentException} for
+     * argument-shape validation, matching the exception domain records such as {@link
+     * com.foundgine.core.semantic.intent.ReadSelection} already throw for the same class of violation.
      */
     private static IllegalArgumentException invalidArgument(String message) {
         return new IllegalArgumentException(message);

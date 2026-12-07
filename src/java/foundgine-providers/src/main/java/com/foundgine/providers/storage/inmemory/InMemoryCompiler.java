@@ -42,13 +42,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-/**
- * Compiles ExecutionIR into an InMemoryPlan and executes that IR directly.
- *
- * <p>This intentionally mirrors the C# provider: metadata is used only for relationship key
- * resolution and authorization resource-member resolution; backing-store fields never become
- * visible unless the execution node selected them.
- */
+/** Compiles ExecutionIR into an InMemoryPlan and executes that IR directly. */
 public final class InMemoryCompiler
         implements IProviderPlanCompiler,
                 ISecurityInvariantProviderCompiler,
@@ -57,7 +51,6 @@ public final class InMemoryCompiler
     private final IMetadataProvider metadata;
     private final InMemoryDataSet data;
 
-    /** Compile-only constructor, matching the C# provider's compatibility surface. */
     public InMemoryCompiler() {
         this.metadata = null;
         this.data = null;

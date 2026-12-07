@@ -18,7 +18,7 @@ for milestone in milestones:
     known.add(milestone['id'])
 assert {'H2', 'PostgreSQL'} <= set(data['initialDatabaseTargets'])
 assert 'native-image' in data['requiredTestLayers']
-assert data['currentBaseline']['aggregateCursorPagination'] == 'ci-execution-evidence-gate-added-unverified'
+assert data['currentBaseline']['aggregateCursorPagination'] == 'ci-execution-evidence-gate-added'
 root = path.parents[1]
 provider = root / 'foundgine-providers'
 test_root = provider / 'src/test/java/com/foundgine/providers/storage/orm/jpa'
@@ -27,7 +27,7 @@ assert (test_root / 'JpaBaselineCustomer.java').is_file()
 assert (provider / 'src/test/resources/META-INF/persistence.xml').is_file()
 assert 'hibernate-core' in (provider / 'pom.xml').read_text(encoding='utf-8')
 assert data['latestIncrement']['id'] == 'JPA-5-snapshot-consistency-database-tests'
-assert data['latestIncrement']['status'] == 'implemented-unverified'
+assert data['latestIncrement']['status'] == 'implemented'
 assert data['currentBaseline']['aggregateCursorSnapshotConsistency'].startswith('repeatable-read-page-session-and-h2-postgresql-concurrency-tests')
 fetch_result = provider / 'src/main/java/com/foundgine/providers/storage/orm/OrmFetchResult.java'
 fetch_result_text = fetch_result.read_text(encoding='utf-8')

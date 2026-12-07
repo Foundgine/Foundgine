@@ -8,10 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/**
- * Reflection-free writers for the gateway's small response contracts. Property names are camelCase in record
- * declaration order and nulls are written explicitly, matching the .NET {@code FoundgineGatewayJsonContext}.
- */
+/** Reflection-free writers for the gateway's small response contracts. */
 public final class FoundgineGatewayJsonWriter {
     private FoundgineGatewayJsonWriter() { }
 

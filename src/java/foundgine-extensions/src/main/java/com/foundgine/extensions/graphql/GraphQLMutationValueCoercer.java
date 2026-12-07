@@ -15,24 +15,14 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Port of the C# {@code HotChocolateMutationAdapter.CoerceMutationValue}: converts a resolved GraphQL runtime value to
- * the CLR (here: Java) type declared by the field metadata.
- *
- * <h2>CLR to Java type mapping</h2>
- *
  * <pre>
  * Guid -> UUID            DateTime -> LocalDateTime      DateTimeOffset -> OffsetDateTime (and Instant)
  * DateOnly -> LocalDate   TimeOnly -> LocalTime          decimal -> BigDecimal       sbyte -> Byte
  * </pre>
  *
- * Java has no unsigned integers, so the C# {@code byte}/{@code ushort}/{@code uint}/{@code ulong} branches have no
- * counterpart. Error messages keep the C# type names ({@code String}, {@code Int32}, ...) so clients and tests see the
- * same text on both platforms.
- *
- * <p>Known, intentional differences: a value of an unrelated type given to a numeric/boolean field raises the usual
- * type error (C# {@code Convert.ChangeType} would throw an uncaught {@code InvalidCastException}); GUID parsing accepts
- * the dashed form, the 32-digit form and brace/parenthesis wrapped forms; enum parsing is by name, ignoring case (C#
- * additionally accepts numeric text).
+ * <p> Known, intentional differences: a value of an unrelated type given to a numeric/boolean field raises the
+ * usual type error; GUID parsing accepts the dashed form, the 32-digit form and brace/parenthesis wrapped forms;
+ * enum parsing is by name, ignoring case.
  */
 final class GraphQLMutationValueCoercer {
     private static final Pattern DASHED_GUID =
@@ -204,7 +194,6 @@ final class GraphQLMutationValueCoercer {
                 + "', but received '" + clrName(value.getClass()) + "'.");
     }
 
-    /** The .NET type name a C# user would see for the equivalent Java type. */
     static String clrName(Class<?> type) {
         if (type == String.class) return "String";
         if (type == Integer.class) return "Int32";

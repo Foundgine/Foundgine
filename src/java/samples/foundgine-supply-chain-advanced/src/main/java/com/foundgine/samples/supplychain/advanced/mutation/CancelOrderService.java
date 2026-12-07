@@ -3,7 +3,7 @@ package com.foundgine.samples.supplychain.advanced.mutation;
 import com.foundgine.samples.supplychain.advanced.authorization.Authorization;
 import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
-import com.foundgine.samples.supplychain.advanced.semantics.ManualSupplyChainSemanticModel;
+import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -170,7 +170,7 @@ public final class CancelOrderService {
     private String planFingerprint() {
         return sha256(
                         "cancel_order|"
-                                + ManualSupplyChainSemanticModel.MODEL.contractFingerprint()
+                                + SupplyChainSemanticModel.MODEL.contractFingerprint()
                                 + "|Order|OrderItem|OrderAllocation|InventoryLot")
                 .substring(0, 24);
     }

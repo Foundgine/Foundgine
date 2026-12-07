@@ -5,12 +5,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.foundgine.core.abstractions.EntityId;
 import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.semantic.*;
-import com.foundgine.samples.supplychain.advanced.semantics.ManualSupplyChainSemanticModel;
+import com.foundgine.samples.supplychain.advanced.manual.ManualSupplyChainSemanticModel;
 import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
 import org.junit.jupiter.api.Test;
 
-/** Content-level port of the C# ManualSemanticModelTests. */
 class ManualSemanticModelParityTest {
     @Test
     void manualModelContainsOnlyOverlayEntities() {

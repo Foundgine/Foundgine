@@ -65,8 +65,7 @@ CREATE TABLE IF NOT EXISTS supply_chain_cancellation_idempotency (
 CREATE INDEX IF NOT EXISTS ix_orders_customer_status ON orders(customer_id, status);
 
 -- Backs the ambiguity-resolution demo capability
--- (find_top_supplier_overdue_orders / TopSupplierOverdueOrdersService), the
--- Java port of the C# database-backed benchmark MCP host sample's same-named tool. pg_trgm is
+-- (find_top_supplier_overdue_orders / TopSupplierOverdueOrdersService). pg_trgm is
 -- contrib and ships with every stock PostgreSQL image, so it needs no
 -- separate opt-in; the "did you mean" fallback in
 -- TopSupplierOverdueOrdersService degrades to no candidates if it is

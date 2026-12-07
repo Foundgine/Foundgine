@@ -9,12 +9,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Port of C# {@code Foundgine.E2E.Tests.WarrantPlanCacheAttackTests
- * .Different_warrants_cannot_share_an_authority_cache_key}: two warrants that differ only by
- * id/nonce must digest differently, so an authority-bearing provider-plan cache keyed by warrant
- * digest cannot be confused between them.
- */
 class WarrantCacheKeyParityTest {
 
     @Test

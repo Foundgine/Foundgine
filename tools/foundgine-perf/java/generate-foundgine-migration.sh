@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generates the Foundgine Java arm's Flyway migration from the SupplyChain fluent model using the
-# repository's foundgine-migrations tool (the Java counterpart of csharp/generate-foundgine-migration.sh).
+# repository's foundgine-migrations tool.
 # The Foundgine arm does not copy the SQL: it picks it up from the foundgine-sample-supply-chain dependency.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

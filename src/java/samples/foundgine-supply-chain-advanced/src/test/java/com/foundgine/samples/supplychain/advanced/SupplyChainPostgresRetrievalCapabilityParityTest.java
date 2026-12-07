@@ -11,7 +11,6 @@ import java.lang.reflect.Proxy;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 
-/** Database-free counterpart of C# SupplyChainRetrievalCapabilityTests. */
 final class SupplyChainPostgresRetrievalCapabilityParityTest {
     private static DataSource unreachableDataSource() {
         return (DataSource) Proxy.newProxyInstance(DataSource.class.getClassLoader(),
@@ -38,7 +37,7 @@ final class SupplyChainPostgresRetrievalCapabilityParityTest {
     }
 
     @Test
-    void fuzzy_and_full_text_can_be_disabled_like_the_csharp_provider() {
+    void fuzzy_and_full_text_can_be_disabled() {
         var source = new PostgresRetrievalCandidateSource(unreachableDataSource(), SupplyChainSemanticModel.Metadata,
                 new PostgresRetrievalOptions(false, false, false, false, "english", "foundgine"));
         var fuzzy = new SemanticRetrievalRequest(SupplyChainSemanticModel.SUPPLIER,

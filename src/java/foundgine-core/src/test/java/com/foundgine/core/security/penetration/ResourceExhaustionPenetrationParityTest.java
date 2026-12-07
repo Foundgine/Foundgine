@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/** Port of resource-exhaustion penetration tests against the protocol-neutral semantic boundary. */
 class ResourceExhaustionPenetrationParityTest {
     private static SecurityResourceLimits limits(int depth, int filterNodes, int page, int cursor) {
         var d = SecurityResourceLimits.defaults();

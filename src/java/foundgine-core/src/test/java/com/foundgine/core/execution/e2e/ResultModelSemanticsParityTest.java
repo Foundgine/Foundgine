@@ -24,25 +24,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.ResultModelSemanticsTests}.
- *
- * <p><b>Porting decisions:</b>
- *
  * <ul>
- *   <li>The C# original's first case ({@code
- *       Materializer_returns_the_canonical_semantic_result_type}) asserts {@code
- *       Assert.IsType<SemanticResult>(result)} - a runtime type check that only has meaning in C#
- *       because {@code ResultMaterializer.Materialize} could in principle be widened to return a
- *       base type or interface. The Java port's {@code ResultMaterializer.materialize} signature
- *       already declares a return type of {@code SemanticResult} (a Java {@code record}, not
- *       subclassable), so the type is a compile-time guarantee here and a dedicated
- *       runtime-type-check test would be vacuous. That case is not ported; the other two, which
- *       assert genuine behavioral contracts, are.
- *   <li>The existing {@code ResultMaterializationParityE2ETest} in this package covers
- *       row-collapsing and null-root/child-identity handling, but not the two contracts ported
- *       here: that identity fields are not required to appear in the field projection to
- *       reconstruct distinct nodes, and that page info / evidence survive materialization
- *       unchanged.
+ * <li> {@code ResultMaterializer.materialize} signature already declares a return type of {@code
+ * SemanticResult} (a Java {@code record}, not subclassable), so the type is a compile-time guarantee and a
+ * dedicated runtime-type-check test would be vacuous.
  * </ul>
  */
 class ResultModelSemanticsParityTest {

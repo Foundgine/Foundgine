@@ -7,7 +7,6 @@ import com.foundgine.core.serialization.JsonReadIntentAdapterOptions;
 
 import org.junit.jupiter.api.Test;
 
-/** Mirrors parser-hardening cases from Foundgine.Security.Tests/Penetration. */
 class IntentParserHardeningParityTest {
     @Test
     void selectionCannotClaimFieldAndRelationshipAtOnce() {

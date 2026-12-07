@@ -12,15 +12,11 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.EntityId} (a C# {@code readonly record struct}).
- *
  * <p>Stable identity of a semantic entity. The value is derived from the canonical semantic entity
  * name and is independent of declaration order, class metadata, or registration order.
  *
- * <p>{@code value} is the identity, interpreted as an <b>unsigned</b> 64-bit integer (see {@link
- * UnsignedLongJson}), matching the wrapped C# {@code ulong}. The nested (de)serializers cover both
- * the value position (equivalent to {@code Read}/{@code Write} in the C# converter) and use as a
- * {@code Map} key (equivalent to {@code ReadAsPropertyName}/{@code WriteAsPropertyName}).
+ * <p> The nested (de)serializers cover both the value position and use as a {@code Map} key (equivalent to {@code
+ * ReadAsPropertyName}/{@code WriteAsPropertyName}).
  */
 @JsonSerialize(using = EntityId.Serializer.class, keyUsing = EntityId.KeySerializer.class)
 @JsonDeserialize(using = EntityId.Deserializer.class, keyUsing = EntityId.KeyDeserializer.class)
