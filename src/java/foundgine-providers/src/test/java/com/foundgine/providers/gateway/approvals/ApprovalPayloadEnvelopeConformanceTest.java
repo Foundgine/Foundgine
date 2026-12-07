@@ -16,11 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Cross-language conformance for the approval payload envelope: the same vectors
- * (src/conformance/approval-envelope-vectors.json) are asserted by the C# test of the same name. Override the vector
- * directory with -Dfoundgine.conformance.dir=...
- */
+/** Override the vector directory with -Dfoundgine.conformance.dir=... */
 class ApprovalPayloadEnvelopeConformanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

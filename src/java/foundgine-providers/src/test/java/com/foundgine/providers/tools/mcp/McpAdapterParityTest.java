@@ -26,7 +26,6 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 
-/** Parity with the C# MCP adapter: tool names, fail-closed host security, host-context override, mutation approval, JSON-RPC core. */
 class McpAdapterParityTest {
     private static final ObjectMapper M = new ObjectMapper();
     private static final String INTENT = "{\"rootEntity\":\"Order\",\"selections\":[{\"field\":\"id\"}]}";
@@ -93,7 +92,7 @@ class McpAdapterParityTest {
     }
 
     @Test
-    void toolNamesMatchCSharp() {
+    void toolNamesAreStable() {
         assertEquals("foundgine_capabilities", FoundgineMcpToolNames.CAPABILITIES);
         assertEquals("foundgine_query", FoundgineMcpToolNames.QUERY);
         assertEquals("foundgine_query_semantic", FoundgineMcpToolNames.QUERY_SEMANTIC);

@@ -47,9 +47,7 @@ public final class SemanticResultNode {
     }
 
     /**
-     * C#'s {@code internal} is assembly-scoped (visible to every namespace in {@code
-     * Foundgine.Core}, including {@code Foundgine.Core.Execution}). This port has no JPMS module
-     * boundary around the single {@code foundgine-core} artifact, so the closest equivalent is
+     * There is no JPMS module boundary around the single {@code foundgine-core} artifact, so this is
      * {@code public} rather than package-private (needed by {@code
      * com.foundgine.core.execution.ResultMaterializer}).
      */

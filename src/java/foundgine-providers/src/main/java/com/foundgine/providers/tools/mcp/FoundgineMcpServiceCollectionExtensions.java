@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Registration of the Foundgine MCP adapter (port of {@code AddFoundgineMcp}). The application remains responsible for the MCP
- * transport ({@link FoundgineMcpServer} is a ready core) and for supplying execution context such as tenant and caller identity.
+ * The application remains responsible for the MCP transport ({@link FoundgineMcpServer} is a ready core) and for
+ * supplying execution context such as tenant and caller identity.
  */
 public final class FoundgineMcpServiceCollectionExtensions {
     private FoundgineMcpServiceCollectionExtensions() {}

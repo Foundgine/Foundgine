@@ -97,17 +97,14 @@ public final class SemanticModelFingerprint {
         }
     }
 
-    /** Unsigned decimal, matching the C# {@code ulong} identity values. */
     private static String u(long v) {
         return Long.toUnsignedString(v);
     }
 
-    /** Plain decimal without trailing zeros; the same text the C# encoder produces. */
     private static String decimal(java.math.BigDecimal v) {
         return v == null || v.signum() == 0 ? (v == null ? "" : "0") : v.stripTrailingZeros().toPlainString();
     }
 
-    /** C# {@code StringComparer.OrdinalIgnoreCase}: upper-case by code point, then compare UTF-16 ordinally. */
     private static String upper(String s) {
         var b = new StringBuilder(s.length());
         s.codePoints().forEach(cp -> b.appendCodePoint(Character.toUpperCase(cp)));
@@ -119,12 +116,10 @@ public final class SemanticModelFingerprint {
     private static final Comparator<java.math.BigDecimal> NULLS_FIRST_NUMERIC =
             Comparator.nullsFirst(Comparator.<java.math.BigDecimal>naturalOrder());
 
-    /** Source id as unsigned 64-bit, then name ordinally, as in C#. */
     private static final Comparator<SemanticTraversal> TRAVERSAL_ORDER =
             Comparator.<SemanticTraversal, Long>comparing(t -> t.source().value(), Long::compareUnsigned)
                     .thenComparing(SemanticTraversal::name);
 
-    /** Kind, then value (ordinal, null first), then minimum and maximum numerically (null first), as in C#. */
     private static final Comparator<SemanticConstraint> CONSTRAINT_ORDER =
             Comparator.comparingInt((SemanticConstraint c) -> c.kind().ordinal())
                     .thenComparing(SemanticConstraint::value, Comparator.nullsFirst(Comparator.<String>naturalOrder()))
@@ -156,7 +151,6 @@ public final class SemanticModelFingerprint {
         return b.toString();
     }
 
-    /** The C# enum member names, which the C# encoder prints. */
     private static String scalarName(SemanticScalarKind kind) {
         return switch (kind) {
             case STRING -> "String";

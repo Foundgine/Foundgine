@@ -138,13 +138,10 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
                                         + " produce a result set. PostgreSQL mutations must use"
                                         + " RETURNING rather than JDBC generated-key retrieval.");
                     }
-                    // Counterpart of C# ExecuteReader: a returned row counts as one affected row.
                     affected = 0;
                     if (readSingleRow(statement.getResultSet(), plan, values)) affected = 1;
                 }
 
-                // Counterpart of C# FallbackCommandText: an upsert whose DO UPDATE guard
-                // suppressed the write returns no row, so read the existing row instead.
                 if (affected == 0 && values.isEmpty() && plan.fallbackCommandText() != null) {
                     var fallback =
                             com.foundgine.providers.storage.sql.JdbcSqlPlaceholderRewriter
@@ -189,10 +186,8 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
     }
 
     /**
-     * Foundgine's SQL writers use deterministic named placeholders (@p0, @p1, ...) because the C#
-     * provider binds named DbParameters. JDBC PreparedStatement is positional, so the physical
-     * execution boundary normalizes those placeholders to '?'. The parameter list is already
-     * emitted in the same ordinal order.
+     * JDBC PreparedStatement is positional, so the physical execution boundary normalizes those placeholders to
+     * '?'. The parameter list is already emitted in the same ordinal order.
      */
     static String toJdbcSql(String sql) {
         return com.foundgine.providers.storage.sql.JdbcSqlPlaceholderRewriter.rewrite(sql);

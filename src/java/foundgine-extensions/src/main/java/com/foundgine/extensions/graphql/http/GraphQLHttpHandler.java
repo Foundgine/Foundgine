@@ -36,19 +36,11 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 
 /**
- * HTTP front door for Foundgine GraphQL on the JDK's built-in {@code com.sun.net.httpserver}: no web framework needed.
- * Port of the C# {@code GraphQLHttpEndpoint}: bearer-authenticated POST, parse, host authorization hook, root-field
- * role check, then the secure {@link FoundgineGraphQLQueryExecutor} (or mutation executor), with the flat row/cell
- * result re-assembled into the nested GraphQL shape. Missing or invalid token -> HTTP 401; authenticated but not
- * permitted -> a GraphQL error with HTTP 200, as in C#.
+ * HTTP front door for Foundgine GraphQL on the JDK's built-in {@code com.sun.net.httpserver}: no web framework
+ * needed.
  *
- * <p>The handler blocks on the executor on the request thread and publishes the caller through
- * {@link #currentPrincipal()} for the duration of the call, so a host {@code ISecurityExecutionContextProvider} or
- * authorization policy can read it the way the C# host reads {@code IHttpContextAccessor}. This relies on the ORM
- * provider executing on the calling thread, which {@code OrmExecutionProvider} does; give the {@link HttpServer} a
- * thread-pool executor, since the default executor serves one request at a time.
- *
- * <p>UNVERIFIED: written without a Maven build or package access; not compiled against the real jars or run.
+ * <p> This relies on the ORM provider executing on the calling thread, which {@code OrmExecutionProvider} does;
+ * give the {@link HttpServer} a thread-pool executor, since the default executor serves one request at a time.
  */
 public final class GraphQLHttpHandler implements HttpHandler {
     private static final int MAX_BODY_BYTES = 1 << 20;

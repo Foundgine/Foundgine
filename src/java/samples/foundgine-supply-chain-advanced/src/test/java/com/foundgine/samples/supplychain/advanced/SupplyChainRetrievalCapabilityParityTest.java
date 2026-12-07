@@ -9,11 +9,6 @@ import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pins Java Advanced retrieval capabilities to the C# Advanced contract:
- * Fuzzy, FullText, Search, GraphSimilarity and Vector are approximate/provider-backed;
- * Relational remains the deterministic non-approximate path.
- */
 final class SupplyChainRetrievalCapabilityParityTest {
     private static final Set<RetrievalStrategy> PROVIDER_BACKED = Set.of(
             RetrievalStrategy.FUZZY,
@@ -23,7 +18,7 @@ final class SupplyChainRetrievalCapabilityParityTest {
             RetrievalStrategy.VECTOR);
 
     @Test
-    void every_provider_backed_strategy_matches_the_csharp_advanced_capability_set() {
+    void every_provider_backed_strategy_matches_the_advanced_capability_set() {
         var expected = EnumSet.allOf(RetrievalStrategy.class);
         expected.remove(RetrievalStrategy.RELATIONAL);
         assertEquals(expected, PROVIDER_BACKED);
@@ -34,7 +29,7 @@ final class SupplyChainRetrievalCapabilityParityTest {
     }
 
     @Test
-    void postgres_default_capabilities_match_csharp_defaults() {
+    void postgres_default_capabilities_match_defaults() {
         var defaults = new PostgresRetrievalOptions();
         assertTrue(defaults.enablePgTrgm());
         assertTrue(defaults.enableFullText());

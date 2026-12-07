@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of {@code RelationshipJoinOrderingRuleTests} (Foundgine.Planning.Tests). */
 class RelationshipJoinOrderingRuleParityTest {
 
     @Test

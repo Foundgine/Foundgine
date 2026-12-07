@@ -26,8 +26,6 @@ public final class Scenarios {
             Set<Integer> suppliers) {}
 
     /**
-     * Port of C# SupplyChainScenarios.RecursiveSupplierRisk.
-     *
      * <p>The authorization context is deliberately part of the scenario API: supplier exposures are
      * filtered by tenant while traversing, rather than being filtered after an already-authorized
      * result has been constructed.
@@ -68,8 +66,7 @@ public final class Scenarios {
             return;
         }
 
-        // Match the C# scenario: once a product has been traversed outside the
-        // current path, do not traverse it again. Path cycles are still detected.
+        // Path cycles are still detected.
         if (!visited.add(product)) {
             path.remove(product);
             return;
@@ -111,8 +108,6 @@ public final class Scenarios {
     }
 
     /**
-     * Port of C# SupplyChainScenarios.FulfillmentPlanning.
-     *
      * <p>Demand is restricted to open customer orders. Inventory is reduced by reserved/quarantined
      * quantities and warehouse authorization. Inbound supply only comes from open or
      * partially-received purchase orders in authorized warehouses with an

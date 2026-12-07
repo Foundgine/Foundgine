@@ -1,4 +1,4 @@
-"""Static checks for tools/foundgine-perf/java (counterpart of csharp/). No Maven or database is used."""
+"""Static checks for tools/foundgine-perf/java. No Maven or database is used."""
 import pathlib
 import subprocess
 import unittest

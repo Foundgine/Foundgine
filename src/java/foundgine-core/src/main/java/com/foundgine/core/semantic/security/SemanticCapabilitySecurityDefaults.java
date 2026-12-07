@@ -8,14 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Port of {@code Foundgine.Core.Semantic.Security.SemanticCapabilitySecurityDefaults}.
- *
- * <p>Derives the minimum security contract for generic semantic capabilities.
- *
- * <p>Named {@code forCapability} rather than the C# name {@code For} because {@code for} is a
- * reserved keyword in Java.
- */
+/** <p>Derives the minimum security contract for generic semantic capabilities. */
 public final class SemanticCapabilitySecurityDefaults {
 
     private SemanticCapabilitySecurityDefaults() {}

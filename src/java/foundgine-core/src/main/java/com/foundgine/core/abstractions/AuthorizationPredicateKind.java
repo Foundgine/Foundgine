@@ -1,6 +1,5 @@
 package com.foundgine.core.abstractions;
 
-/** Port of {@code Foundgine.Core.Abstractions.AuthorizationPredicateKind}. */
 public enum AuthorizationPredicateKind {
     PARAMETER,
     CONTEXT_PARAMETER,

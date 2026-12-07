@@ -21,11 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Downloads and caches the realm JWKS. Like the C# JwtBearer setup it follows OpenID discovery
- * ({@code FoundgineKeycloakOptions.metadataAddress}, default {@code {authority}/.well-known/openid-configuration}) to find
- * {@code jwks_uri} and the {@code issuer}; when no explicit metadata address is configured and discovery is unavailable it
- * falls back to Keycloak's {@code {authority}/protocol/openid-connect/certs}. An unknown key id triggers at most one
- * refresh per {@link #MIN_REFRESH} so a flood of forged key ids cannot hammer Keycloak.
+ * Downloads and caches the realm JWKS. An unknown key id triggers at most one refresh per {@link #MIN_REFRESH} so a
+ * flood of forged key ids cannot hammer Keycloak.
  */
 public final class KeycloakJwksKeySource implements IKeycloakKeySource {
     static final Duration MIN_REFRESH = Duration.ofSeconds(30);

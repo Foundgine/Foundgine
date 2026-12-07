@@ -15,16 +15,10 @@ import com.foundgine.core.semantic.metadata.MetadataRegistry;
 import com.foundgine.core.semantic.metadata.RelationshipMetadata;
 import java.util.List;
 
-/**
- * Shared fixtures for the mutation-adapter tests. The C# test classes each repeat a private {@code BuildCustomer()}
- * returning {@code (SemanticModel, MetadataRegistry)}; the Java ports share this one definition (same ids, names and
- * CLR-to-Java type mapping: {@code typeof(long)} -> {@code long.class} (primitive = non-nullable, which the value coercer relies on),
- * {@code long?} -> {@code Long.class}, {@code string} -> {@link String}).
- */
+/** Shared fixtures for the mutation-adapter tests. */
 final class MutationAdapterFixtures {
     private MutationAdapterFixtures() {}
 
-    /** C# {@code (SemanticModel Model, MetadataRegistry Registry)} tuple. */
     record Built(SemanticModel model, MetadataRegistry registry) {
         GraphQLMutationAdapter adapter() {
             return new GraphQLMutationAdapter(model, registry);
@@ -178,7 +172,6 @@ final class MutationAdapterFixtures {
         return new Built(model, registry);
     }
 
-    /** C# {@code Assert.Contains(expected, message, StringComparison.OrdinalIgnoreCase)}. */
     static boolean containsIgnoreCase(String message, String expected) {
         return message != null && message.toLowerCase(java.util.Locale.ROOT).contains(expected.toLowerCase(java.util.Locale.ROOT));
     }

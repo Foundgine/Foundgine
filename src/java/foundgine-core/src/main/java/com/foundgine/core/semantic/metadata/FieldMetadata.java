@@ -20,7 +20,6 @@ public record FieldMetadata(
         this(id, name, clrType, column, null, false, null);
     }
 
-    /** Returns declared aliases, matching the C# metadata's null-as-empty semantics. */
     public List<AliasDeclaration> effectiveAliases() {
         return aliases == null ? List.of() : List.copyOf(aliases);
     }

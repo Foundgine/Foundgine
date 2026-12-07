@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Mirrors the C# graph resource-boundary tests. */
 class SemanticOperationGraphSafetyParityTest {
     @Test
     void rejectsExcessiveDepth() {

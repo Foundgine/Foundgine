@@ -30,7 +30,7 @@
 | **High assurance** | Opt-in runtime capability for stricter warrant handling (dev default uses ephemeral keys; use real keys in production). |
 | **Idempotent** | Doing it twice has the same effect as once; needed because delivery and retries can repeat. |
 | **Intent** | What the caller wants, in provider-neutral form. |
-| **JPA** | Jakarta Persistence, Java's ORM API. Foundgine has a JPA provider (partial, unverified). |
+| **JPA** | Jakarta Persistence, Java's ORM API. Foundgine has a JPA provider (partial). |
 | **EF Core** | .NET ORM. Foundgine's .NET ORM provider targets it. |
 | **MCP** | Model Context Protocol, how AI agents discover and call tools. |
 | **Metadata** | Structural facts about what exists. Not permission. |

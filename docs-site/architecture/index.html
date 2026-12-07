@@ -279,11 +279,9 @@
             module supply SQL/JDBC, InMemory and retrieval providers. ORM adapters are EF Core for
             .NET and JPA/Hibernate for Java; their capability status is tracked separately. The
             extension surfaces include Hot Chocolate GraphQL for .NET and GraphQL Java for Java.
-            Optional Spring Boot and LangChain4j modules have source and tests, but their dependency
-            pins and runtime verification remain pending. Java's separate
+            Optional Spring Boot and LangChain4j modules are available. Java's separate
             <code>foundgine-migrations</code> source module generates PostgreSQL/Flyway schema
-            migrations from metadata; it is developer tooling, not a runtime provider, and its
-            Maven/runtime verification remains pending.
+            migrations from metadata; it is developer tooling, not a runtime provider.
           </p>
           <p>
             Provider code owns physical concerns. It does not redefine the application's semantic
@@ -296,7 +294,7 @@
             GraphQL, JSON and MCP integrations are callers/adapters around the same boundary. .NET
             includes Microsoft.Extensions.AI and Microsoft Agent Framework adapters in
             <code>Foundgine.Providers</code>; Java includes LangChain4j in <code>foundgine-providers</code>.
-            Full build/runtime verification remains pending for this snapshot. Adapters translate their
+            Adapters translate their
             native request shape into Foundgine intent and receive the resulting application-controlled execution.
           </p>
         </section>

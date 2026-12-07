@@ -13,12 +13,6 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * Java parity for the C# advanced sample's {@code
- * Semantic/Tests/OpenIntentMutationSecurityTests.cs} — Supply Chain mutation cases that
- * deliberately exercise the open mutation surface beyond CRUD: branching generated-value flow,
- * target filters, upsert conflicts, relationship effects and fail-closed authoring validation.
- */
 class OpenIntentMutationSecurityParityTest {
 
     @Test

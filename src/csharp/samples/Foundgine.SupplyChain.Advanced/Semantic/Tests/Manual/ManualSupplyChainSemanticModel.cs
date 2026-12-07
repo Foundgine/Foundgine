@@ -1,21 +1,21 @@
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic;
+using Foundgine.SupplyChain.Advanced.Semantics;
 using D = Foundgine.SupplyChain.Advanced.Domain;
 
-namespace Foundgine.SupplyChain.Advanced.Semantics;
+namespace Foundgine.SupplyChain.Advanced.Tests;
 
 /// <summary>
-/// Small hand-authored semantic overlay used by the running Supply Chain sample.
+/// TEST-ONLY REFERENCE. This is NOT how the sample is configured, and the running application does not use it.
 ///
-/// The complete structural graph is still discovered from the fluent model metadata by
-/// <see cref="SupplyChainSemanticModel"/>. This class intentionally declares
-/// only two entities so the sample demonstrates the typed semantic API without
-/// recreating the entire supply-chain schema a second time.
+/// The Supply Chain sample is configured with the fluent configuration API: <c>SupplyChainModel</c> and
+/// <c>Semantics/Configuration/&lt;Entity&gt;Configuration.cs</c> (<c>.Semantic&lt;T&gt;()</c>, <c>.Persistence&lt;T&gt;()</c>,
+/// <c>.IdentityMap&lt;T&gt;(e =&gt; ...)</c>). That is the API to copy.
 ///
-/// The two entities are composed onto the metadata-discovered graph at startup.
-/// The overlay adds application meaning (aliases, constraints, capabilities and
-/// strongly typed relationships) while the metadata graph remains the source of
-/// structural truth.
+/// This class is the same small Product / ProductComponent overlay written by hand with the lower-level
+/// <c>SemanticModelBuilder</c>. It lives in the end-to-end tests because they use it to prove that the fluent
+/// overlay and the hand-authored builder produce the same semantic model (aliases, constraints, capabilities and
+/// relationships). It deliberately declares only two entities, so it is not a second copy of the schema.
 /// </summary>
 public static class ManualSupplyChainSemanticModel
 {

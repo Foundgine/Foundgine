@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 /**
  * Database-free checks for the advanced {@link FoundgineOrm}: generated maps cover the three mapped entities with an
  * identifier, the build fails closed, and the model-declared relationship is reachable through the plan path.
- * Test definitions only: not executed where they were written.
  */
 class AdvancedJpaOrmTest {
     private static Authorization.Context caller(Authorization.Role role) {

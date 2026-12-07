@@ -48,10 +48,7 @@ public final class CancellationTokenSource implements AutoCloseable {
         pendingCancel = SCHEDULER.schedule(this::cancel, delay.toMillis(), TimeUnit.MILLISECONDS);
     }
 
-    /**
-     * Port of {@code CancellationTokenSource.CreateLinkedTokenSource(CancellationToken)}. See class
-     * caveat above.
-     */
+    /** See class caveat above. */
     public static CancellationTokenSource createLinkedTokenSource(CancellationToken callerToken) {
         CancellationTokenSource source = new CancellationTokenSource();
         if (callerToken != null) {

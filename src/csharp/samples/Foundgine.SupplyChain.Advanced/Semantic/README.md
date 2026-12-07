@@ -24,7 +24,7 @@ The second traversal is intentionally adversarial: capability discovery must sup
 
 ## The hand-authored illustration
 
-`Semantics/ManualSupplyChainSemanticModel.cs` is **not** a second copy of the Supply Chain schema. It is the standalone `SemanticModelBuilder` form of the same small typed overlay; the running application declares the equivalent inline with `IdentityMap<T>(e => ...)` instead.
+`Tests/Manual/ManualSupplyChainSemanticModel.cs` is a **test-only reference**, not part of the application and not the way to configure a model. It is the hand-written `SemanticModelBuilder` form of the same small Product overlay, kept in the end-to-end tests to prove the fluent configuration (`IdentityMap<T>(e => ...)` in `Semantics/Configuration`) produces the same semantic model. It is not a second copy of the Supply Chain schema.
 
 It intentionally contains only two entities:
 

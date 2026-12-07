@@ -8,7 +8,6 @@ import com.foundgine.core.semantic.query.SemanticFilterOperator;
 
 import org.junit.jupiter.api.Test;
 
-/** Mirrors Foundgine.Semantics.Tests/SemanticMutationIntentBuilderTests.cs. */
 class SemanticMutationIntentBuilderParityTest {
     private static final EntityId CUSTOMER = new EntityId(1);
     private static final EntityId ACCOUNT = new EntityId(2);

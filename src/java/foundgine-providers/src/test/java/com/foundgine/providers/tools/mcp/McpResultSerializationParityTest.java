@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 
-/** C# serializes rows/pageInfo/evidence/receipt with JsonSerializerDefaults.Web; a real receipt carries timestamps. */
 class McpResultSerializationParityTest {
     @Test
     void realReceiptEvidenceAndPageInfoSerializeAsCamelCaseWithIsoTimestamps() throws Exception {

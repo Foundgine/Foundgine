@@ -2,11 +2,7 @@ package com.foundgine.core.semantic.security;
 
 import java.util.List;
 
-/**
- * Port of {@code Foundgine.Core.Semantic.Security.SecurityInvariantSet}.
- *
- * <p>Immutable, deterministically ordered invariant requirements.
- */
+/** <p>Immutable, deterministically ordered invariant requirements. */
 public record SecurityInvariantSet(List<SecurityInvariant> invariants) {
 
     public boolean contains(String id) {

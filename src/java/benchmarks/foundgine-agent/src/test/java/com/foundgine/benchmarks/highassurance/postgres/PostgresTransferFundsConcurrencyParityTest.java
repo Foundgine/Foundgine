@@ -15,10 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * PostgreSQL concurrency/visibility parity for the C# HighAssurance fixture. These tests are
- * intentionally opt-in because they require a live PostgreSQL server.
- */
+/** These tests are intentionally opt-in because they require a live PostgreSQL server. */
 class PostgresTransferFundsConcurrencyParityTest {
     private String url() {
         var value = System.getenv("FOUNDGINE_POSTGRES_CONNECTION_STRING");

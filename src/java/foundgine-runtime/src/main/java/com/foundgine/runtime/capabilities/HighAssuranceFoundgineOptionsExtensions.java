@@ -2,7 +2,6 @@ package com.foundgine.runtime.capabilities;
 
 import com.foundgine.runtime.FoundgineOptions;
 
-/** Java fluent equivalent of the C# HighAssurance extension methods. */
 public final class HighAssuranceFoundgineOptionsExtensions {
     private HighAssuranceFoundgineOptionsExtensions() {}
 

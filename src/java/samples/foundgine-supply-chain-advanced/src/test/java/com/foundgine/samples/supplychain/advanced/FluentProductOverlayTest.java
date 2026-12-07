@@ -5,13 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import com.foundgine.core.semantic.metadata.SemanticModelDiscovery;
 import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
-import com.foundgine.samples.supplychain.advanced.semantics.ManualSupplyChainSemanticModel;
+import com.foundgine.samples.supplychain.advanced.manual.ManualSupplyChainSemanticModel;
 import org.junit.jupiter.api.Test;
 
 /**
- * The Product contract is declared inline in the fluent model ({@code ProductConfiguration}), the same design as the
- * C# {@code ConfigureProductV1()} / {@code ConfigureProductV2()}. The standalone {@link ManualSupplyChainSemanticModel}
- * stays as the equivalent {@code SemanticModelBuilder} form, and the two must describe the same contract.
+ * The standalone {@link ManualSupplyChainSemanticModel} stays as the equivalent {@code SemanticModelBuilder} form,
+ * and the two must describe the same contract.
  */
 class FluentProductOverlayTest {
     private static String standaloneFingerprint(int version) {

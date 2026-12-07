@@ -22,9 +22,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Framework-neutral port of {@code MapFoundgineTemporal}: routes for starting, inspecting, deciding and cancelling
- * processes. Tenant and subject come only from the host {@link ISecurityExecutionContextProvider}; workflow ids are built
- * from the authenticated tenant, so a caller can never address another tenant workflow.
+ * Tenant and subject come only from the host {@link ISecurityExecutionContextProvider}; workflow ids are built from
+ * the authenticated tenant, so a caller can never address another tenant workflow.
  *
  * <pre>
  * POST {prefix}/{process}                    { "businessKey": "...", "payload": { ... } }  -> 202 (200 when it already existed)
@@ -33,8 +32,7 @@ import java.util.Objects;
  * POST {prefix}/{process}/{key}/cancel                                                      -> 202
  * </pre>
  *
- * <p>All routes require authorization. A request whose context has no tenant is rejected with 403 (the C# endpoint
- * silently produces an empty 200 in that case; failing closed is the safer behaviour here).
+ * <p> All routes require authorization. A request whose context has no tenant is rejected with 403.
  */
 public final class FoundgineTemporalRoutes {
     private final IFoundgineWorkflowStarter starter;

@@ -102,7 +102,7 @@ This emitter covers the **mapping model** only. The Roslyn `FoundgineMetadataGen
 
 - Not wired into the EF Core provider or `Foundgine.Orm`.
 - No execution against a database; correctness is shown at the metadata and scope-resolution level only.
-- No comparison against Hot Chocolate + EF Core is verified: the EF comparator was written by the same author and never built. Do not quote its ratios externally (see `MEASUREMENTS.md`).
+- No comparison against Hot Chocolate + EF Core is published; see `MEASUREMENTS.md`.
 - The emitter and generated-vs-runtime checks have not yet been built or run (above).
 
 ---

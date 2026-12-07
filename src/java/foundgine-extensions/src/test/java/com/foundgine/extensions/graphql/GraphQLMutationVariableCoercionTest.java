@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** Port of the C# {@code MutationVariableCoercionTests}. */
 class GraphQLMutationVariableCoercionTest {
     private static Map<String, Object> map(Object... keyValues) {
         var map = new LinkedHashMap<String, Object>();

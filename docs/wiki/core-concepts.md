@@ -64,3 +64,29 @@ The precise project/module layout is listed in [implementation map](implementati
 ## When to use Foundgine
 
 Use it when multiple callers need consistent, policy-controlled access to application capabilities; when AI or automation needs semantic discovery; when writes must be reviewed or approved; or when the application needs a stable facade over changing storage and integration details. For simple fixed CRUD endpoints, a conventional application service may be simpler.
+
+## Fluent configuration in C# and Java
+
+The same five concerns (semantic meaning, persistence, entity map, connections, authorization) are configured the same way in both languages: one file per entity chains them inline, and one model class lists the entities. The domain type can double as the storage type (`IdentityMap` / `identityMap`), so nothing is mapped member by member unless names differ.
+
+```csharp
+// C#: Semantics/Configuration/SupplierConfiguration.cs
+public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
+    .Semantic<Supplier>(s => { s.HasAlias("Vendor", 95); s.HasDimension(x => x.Country).As("country"); })
+    .Persistence<Supplier>(p => { p.ToTable("suppliers"); p.HasIndex(x => x.Country); })
+    .IdentityMap<Supplier>();
+```
+
+```java
+// Java: model/SupplierConfiguration.java (no extension methods, so the chain hangs off the registrar)
+static FoundgineModelRegistrar configureSupplier(FoundgineModelRegistrar model) {
+    return model
+            .semantic(Supplier.class, s -> { s.hasAlias("Vendor", 95); s.hasDimension(Supplier::country).as("country"); })
+            .persistence(Supplier.class, p -> { p.toTable("suppliers"); p.hasIndex(Supplier::country); })
+            .identityMap(Supplier.class);
+}
+```
+
+Java extras: `model.hasFieldNaming(FieldNaming.PASCAL_CASE)` sets the field vocabulary for every semantic model once (a per-entity call still wins), and `model.connection(c -> ...)` declares foreign keys inline. The older class-per-concern form (`FoundgineModelConfiguration`, `FoundginePersistenceConfiguration`, `FoundgineConnectionConfiguration`) still works and can be mixed with the inline form.
+
+`Build()` / `build()` validates the whole set and reports every problem in one exception. The Advanced samples keep a hand-written `ManualSupplyChainSemanticModel` only in their end-to-end tests, as a reference that the fluent overlay matches the lower-level `SemanticModelBuilder`; it is not a configuration style to copy.

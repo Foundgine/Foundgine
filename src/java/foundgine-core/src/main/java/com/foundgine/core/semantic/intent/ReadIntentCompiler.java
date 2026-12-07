@@ -57,9 +57,8 @@ public final class ReadIntentCompiler {
     }
 
     /**
-     * Compiles and validates a dynamic intent against provider-neutral operation graph resource
-     * limits before the graph can reach planning or execution. This mirrors the C# overload and
-     * keeps security bounds inside Core rather than relying on a particular JSON/MCP adapter.
+     * Compiles and validates a dynamic intent against provider-neutral operation graph resource limits before the
+     * graph can reach planning or execution.
      */
     public SemanticOperationGraph compileOperationGraph(
             ReadIntent intent, SecurityResourceLimits limits) {

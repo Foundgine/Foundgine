@@ -9,10 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Port of {@code Foundgine.Core.Execution.Mutation.MutationMaterializedNode} (a mutable class in
- * the C# source, not a record).
- */
 public final class MutationMaterializedNode {
 
     private final Map<RelationshipId, List<MutationMaterializedNode>> children =
@@ -41,20 +37,12 @@ public final class MutationMaterializedNode {
         return values;
     }
 
-    /**
-     * Recomputed on every call, matching the C# {@code Children} property's {@code ToDictionary}
-     * behavior.
-     */
     public Map<RelationshipId, List<MutationMaterializedNode>> children() {
         Map<RelationshipId, List<MutationMaterializedNode>> snapshot = new LinkedHashMap<>();
         children.forEach((key, value) -> snapshot.put(key, List.copyOf(value)));
         return snapshot;
     }
 
-    /**
-     * Package-private, matching the C# {@code internal} modifier: used by {@code
-     * MutationResultMaterializer} (not yet ported) within this package.
-     */
     List<MutationMaterializedNode> getChildren(RelationshipId relationshipId) {
         return children.computeIfAbsent(relationshipId, key -> new ArrayList<>());
     }

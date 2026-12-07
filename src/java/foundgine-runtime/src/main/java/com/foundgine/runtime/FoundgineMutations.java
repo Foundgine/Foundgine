@@ -5,15 +5,7 @@ import com.foundgine.core.semantic.mutation.SemanticMutationIntentBuilder;
 
 import java.util.Objects;
 
-/**
- * Port of {@code Foundgine.Runtime.FoundgineMutationExtensions}.
- *
- * <p>Convenience entry point for advanced/open mutation authoring.
- *
- * <p>C# exposes this as an extension method ({@code mutations.Mutate(model)}); Java has no
- * extension methods, so the port is a static factory taking the receiver as an explicit first
- * parameter, matching this port's established convention for ported C# extension methods.
- */
+/** <p>Convenience entry point for advanced/open mutation authoring. */
 public final class FoundgineMutations {
 
     private FoundgineMutations() {}

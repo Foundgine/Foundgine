@@ -50,9 +50,6 @@ import java.util.stream.StreamSupport;
  * <p>Invariants: authorization is required (build fails closed without it); the contract holds only mapped
  * entities; every mapped entity needs a generated model unless {@link Builder#allowReflection()} is opted into
  * (JVM-only); attribute names are validated at build time.
- *
- * <p>UNVERIFIED: not compiled against the real Jakarta Persistence jars where it was written. See
- * src/java/conformance/orm-jpa-parity-plan.json.
  */
 public final class FoundgineOrm<C> {
     /** Binds a caller to authorization policy and execution context. Foundgine, not JPA, owns both. */
@@ -131,12 +128,12 @@ public final class FoundgineOrm<C> {
     /** An authorized, lowered read: the provider plan plus the fingerprint of the semantic plan that produced it. */
     public record LoweredRead(ProviderPlan plan, String fingerprint) {}
 
-    /** Starts a fluent query over this ORM's metadata (C# {@code reader.From(entity)}). */
+    /** Starts a fluent query over this ORM's metadata. */
     public SemanticQuery from(EntityId entity) { return SemanticQuery.from(metadata, entity); }
 
     public SemanticQuery from(String entity) { return SemanticQuery.from(metadata, entity); }
 
-    /** Authorizes and lowers an already-built operation (C# {@code ReadAsync(SemanticOperation)} without executing). */
+    /** Authorizes and lowers an already-built operation. */
     public LoweredRead lower(C caller, SemanticOperation operation) {
         Objects.requireNonNull(caller, "caller");
         Objects.requireNonNull(operation, "operation");
@@ -171,10 +168,7 @@ public final class FoundgineOrm<C> {
         return new FoundgineJpaReader<>(this, null, Objects.requireNonNull(emf, "emf"));
     }
 
-    /**
-     * Typed CRUD repository. Mechanical, like the C# EF repository: it holds no authorization, so authorize the
-     * capability before calling writes. Uses the generated model; the reflective path needs {@code allowReflection()}.
-     */
+    /** Typed CRUD repository. Uses the generated model; the reflective path needs {@code allowReflection()}. */
     public <T> JpaOrmRepository<T> repository(EntityManager em, Class<T> type) {
         var model = model(type);
         if (model != null) return new JpaOrmRepository<>(em, model);

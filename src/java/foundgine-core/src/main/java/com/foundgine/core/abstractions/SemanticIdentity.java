@@ -2,14 +2,7 @@ package com.foundgine.core.abstractions;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * Port of {@code Foundgine.Core.Abstractions.SemanticIdentity}.
- *
- * <p>Canonical semantic identity and stable hashing rules shared by runtime identifiers and the AOT
- * generator. The canonical key is intentionally independent of JVM/CLR metadata, declaration order,
- * and runtime state, so the 64-bit hash produced here is byte-for-byte identical to the one
- * produced by the original C# implementation for the same input string.
- */
+/** <p> Canonical semantic identity and stable hashing rules shared by runtime identifiers and the AOT generator. */
 public final class SemanticIdentity {
 
     public static final String ENTITY_NAMESPACE = "entity";

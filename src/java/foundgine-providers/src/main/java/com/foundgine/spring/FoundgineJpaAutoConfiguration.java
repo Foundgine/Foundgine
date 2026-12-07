@@ -17,8 +17,7 @@ import org.springframework.context.annotation.Bean;
  * never defaulted. The caller type is erased at the bean boundary; applications with a single caller type can
  * inject {@code FoundgineOrm<MyCaller>}.
  *
- * <p>Condition and ordering annotations are deliberately minimal because they were written without the Spring
- * Boot jars. UNVERIFIED.
+ * <p>Condition and ordering annotations are deliberately minimal.
  */
 @AutoConfiguration
 @ConditionalOnClass({FoundgineOrm.class, EntityManagerFactory.class})

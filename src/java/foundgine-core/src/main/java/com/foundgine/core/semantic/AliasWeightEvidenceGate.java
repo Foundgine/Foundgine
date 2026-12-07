@@ -44,7 +44,6 @@ public final class AliasWeightEvidenceGate {
                             : List.copyOf(violatingRelationships);
         }
 
-        /** Compatibility projection retained for parity with the C# obsolete API. */
         @Deprecated
         public boolean isConclusive() {
             return status != AliasEvidenceStatus.INSUFFICIENT;

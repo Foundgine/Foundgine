@@ -77,7 +77,7 @@
         "codeRepository": "https://github.com/Foundgine/Foundgine",
         "programmingLanguage": ["C#", "Java", "TypeScript", "Python", "Rust"],
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "version": "3.4.5",
+        "version": "3.4.6",
         "url": "https://foundgine.io/"
       }
     </script>
@@ -206,7 +206,7 @@
       <section class="fx-hero fx-hero-simple" aria-labelledby="hero-title">
         <div class="fx-wrap">
           <div class="fx-hero-head">
-            <p class="fx-version">v3.4.5 &middot; .NET 10 &amp; Java 27</p>
+            <p class="fx-version">v3.4.6 &middot; .NET 10 &amp; Java 27</p>
             <h1 id="hero-title">The same rules. Applied every time.</h1>
             <p class="fx-lede">Foundgine is an open-source authorization and semantic execution layer for AI agents, MCP, GraphQL and APIs. Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
             <div class="fx-cta">
@@ -487,34 +487,21 @@ spec:
     }
 }</code></pre></div><div class="code-panel" role="tabpanel" id="p1-java" aria-labelledby="t1-java" data-lang="java"><span class="code-label">ShopModel.java (abbreviated)</span><pre><code>public final class ShopModel extends FoundgineModel {
     @Override public void configure(FoundgineModelRegistrar model) {
-        model.configure(CustomerSemantics.class);
-        model.configure(CustomerTable.class);
-        model.configure(Maps.CustomerMap.class);
-        model.configure(Connections.class);
-    }
-
-    // Semantics: relationships. Customer.orders also defines Order.customer.
-    static final class CustomerSemantics extends FoundgineModelConfiguration&lt;Customer&gt; {
-        @Override public void configure(FoundgineModelBuilder&lt;Customer&gt; m) {
-            m.toEntity(&quot;Customer&quot;);
-            m.hasMany(&quot;orders&quot;, Order.class).withOne(&quot;customer&quot;);
-        }
-    }
-
-    // Persistence: the legacy names.
-    static final class CustomerTable extends FoundginePersistenceConfiguration&lt;Customer&gt; {
-        @Override public void configure(FoundginePersistenceBuilder&lt;Customer&gt; m) {
-            m.toTable(&quot;tbl_customer&quot;); m.hasKey(Customer::id);
-            m.property(Customer::id).hasColumnName(&quot;cust_id&quot;);
-        }
-    }
-
-    // Relationship -&gt; foreign key, one connection for both directions.
-    static final class Connections extends FoundgineConnectionConfiguration {
-        @Override public void configure(FoundgineConnectionBuilder c) {
-            c.hasRelationship(Customer.class, Order.class).using(Customer.class, Order.class)
-                    .hasForeignKey(Order::customerId).references(Customer::id);
-        }
+        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+        model
+            // Semantics: relationships. Customer.orders also defines Order.customer.
+            .semantic(Customer.class, s -&gt; s.hasMany(&quot;orders&quot;, Order.class).withOne(&quot;customer&quot;))
+            // Persistence: the legacy names.
+            .persistence(Customer.class, p -&gt; {
+                p.toTable(&quot;tbl_customer&quot;);
+                p.hasKey(Customer::id);
+                p.property(Customer::id).hasColumnName(&quot;cust_id&quot;);
+            })
+            .identityMap(Customer.class)
+            // Relationship -&gt; foreign key, one connection for both directions.
+            .connection(c -&gt; c.hasRelationship(Customer.class, Order.class)
+                    .using(Customer.class, Order.class)
+                    .hasForeignKey(Order::customerId).references(Customer::id));
     }
 }</code></pre></div></div><p class="code-note">Semantics, legacy names and mapping in one place, validated at startup.</p></div><div class="code-group"><h4>2. Plug into EF Core and JPA</h4><div class="code-tabs"><div class="code-tabs-bar" role="tablist" aria-label="2. Plug into EF Core and JPA language"><button role="tab" id="t2-csharp" aria-controls="p2-csharp" aria-selected="true" data-lang="csharp">C#</button><button role="tab" id="t2-java" aria-controls="p2-java" aria-selected="false" tabindex="-1" data-lang="java">Java</button></div><div class="code-panel" role="tabpanel" id="p2-csharp" aria-labelledby="t2-csharp" data-lang="csharp"><span class="code-label">Program.cs</span><pre><code>// Your DbContext options stay yours; Foundgine plans, authorizes and hands EF Core the query.
 builder.Services.AddFoundgineEf(
@@ -734,7 +721,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.5 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.6 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js" defer></script>

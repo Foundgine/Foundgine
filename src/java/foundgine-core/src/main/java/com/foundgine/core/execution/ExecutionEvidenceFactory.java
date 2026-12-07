@@ -7,7 +7,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
-/** Port of {@code Foundgine.Core.Execution.ExecutionEvidenceFactory}. */
 public final class ExecutionEvidenceFactory {
 
     private ExecutionEvidenceFactory() {}
@@ -44,10 +43,6 @@ public final class ExecutionEvidenceFactory {
                 null);
     }
 
-    /**
-     * Port of {@code ExecutionEvidenceFactory.Hash}: lowercase-hex SHA-256, matching {@code
-     * Convert.ToHexString}'s uppercase form lowercased for Java's {@link HexFormat} default.
-     */
     public static String hash(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

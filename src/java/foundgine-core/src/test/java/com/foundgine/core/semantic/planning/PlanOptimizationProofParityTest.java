@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Port of {@code PlanOptimizationProofTests} (Foundgine.Planning.Tests). */
 class PlanOptimizationProofParityTest {
 
     @Test

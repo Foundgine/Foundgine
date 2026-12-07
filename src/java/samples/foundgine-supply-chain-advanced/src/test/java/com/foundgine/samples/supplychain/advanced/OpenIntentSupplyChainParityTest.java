@@ -18,11 +18,6 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Java parity for the C# advanced sample's {@code Semantic/Tests/OpenIntentSupplyChainTests.cs} —
- * the Open Intent (read + mutation) surface exercised directly against the real Supply Chain
- * semantic model, independent of any adapter (JSON/MCP/GraphQL).
- */
 class OpenIntentSupplyChainParityTest {
 
     @Test

@@ -26,7 +26,7 @@ Foundgine separates semantic discovery from permission to execute. Authorization
 
 ## Mutation warrant revalidation
 
-The Java query and mutation runtimes now mirror the C# warrant trust boundary. Warrant-backed
+The query and mutation runtimes share one warrant trust boundary. Warrant-backed
 discovery and planning require a configured revocation store. Both engines re-verify issuer/signature
 trust before dispatch and validate revocation again after provider execution, rejecting if the
 revocation sequence changed during the operation. The mutation engine additionally consumes its

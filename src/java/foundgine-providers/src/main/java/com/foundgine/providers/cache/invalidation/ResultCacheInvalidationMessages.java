@@ -14,10 +14,9 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Wire format of a result-cache invalidation on the transactional outbox
- * ({@code foundgine-result-cache-invalidation-v1}). Byte-compatible with the C# implementation and checked against
- * {@code src/conformance/result-cache-invalidation.json}. {@code occurredAt} is written as a UTC instant with seven
- * fractional digits; any ISO-8601 instant is accepted on read. Unknown fields are ignored on read.
+ * Wire format of a result-cache invalidation on the transactional outbox ({@code
+ * foundgine-result-cache-invalidation-v1}). {@code occurredAt} is written as a UTC instant with seven fractional
+ * digits; any ISO-8601 instant is accepted on read. Unknown fields are ignored on read.
  */
 public final class ResultCacheInvalidationMessages {
     public static final String TOPIC = "foundgine.result-cache.invalidated";

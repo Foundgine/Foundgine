@@ -238,7 +238,7 @@ class FoundgineKeycloakTest {
         assertThrows(SecurityException.class, () -> new FoundgineWarrantKeyResolver(Map.of("short", shortPem)));
         var o = options();
         o.trustedWarrantPublicKeys.put("k", keys.exportPublicKeyPem());
-        // the host own signing key always wins for its key id (same as the C# indexer assignment)
+        // the host own signing key always wins for its key id
         var resolver = FoundgineWarrantKeyResolver.create(o, keys);
         assertEquals(java.util.Set.of("k"), resolver.keyIds());
         var expected = Base64.getMimeDecoder().decode(keys.exportPublicKeyPem().replaceAll("-----[A-Z ]+-----", "").trim());

@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>261 files, 1009806 characters</stats>
+<stats>261 files, 1017245 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -246,7 +246,6 @@ src/
               SupplyChainConnections.cs
               SupplyChainModelConnections.cs
               WarehouseConfiguration.cs
-            ManualSupplyChainSemanticModel.cs
             README.md
             SupplyChainModel.cs
             SupplyChainSemanticModel.cs
@@ -258,6 +257,8 @@ src/
               SupplyChainGroundingBudgetTests.cs
               SupplyChainGroundingRetrievalDeadlineTests.cs
               SupplyChainGroundingUnresolvedTests.cs
+            Manual/
+              ManualSupplyChainSemanticModel.cs
             Mcp/
               AuthorizationMcpPenetrationTests.cs
             Retrieval/
@@ -284,6 +285,7 @@ src/
             MutationTransportAdapterTests.cs
             OpenIntentMutationSecurityTests.cs
             OpenIntentSupplyChainTests.cs
+            ProductVersioningTests.cs
             RecursiveSupplierRiskTests.cs
             SemanticModelTests.cs
             SensitiveFieldAuthorizationTests.cs
@@ -295,7 +297,6 @@ src/
           Foundgine.SupplyChain.Advanced.csproj
           Foundgine.SupplyChain.Advanced.sln
           GUIDE.md
-          Program.cs
           README.md
           global.json
         assets/
@@ -859,7 +860,6 @@ public sealed record ShopActor(int CustomerId);
 
 <file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/ShopModel.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 
 namespace Foundgine.Shop.Domain;
 
@@ -1318,7 +1318,7 @@ python3 tools/loc.py                       # reproduce the line counts below
 |---|---|---|
 | `Semantic<T>` | Which models relate | `Order.Customer` with inverse `Customer.Orders`, `Order.Lines`, `OrderLine.Product` |
 | `Persistence<T>` | Legacy table and column names | `Order -> tbl_order`, `Total -> ord_total` |
-| `IdentityEntityMap<T>` | The class is its own storage type | one line per entity |
+| `IdentityMap<T>()` | The class is its own storage type | one line per entity |
 
 Everything else is convention:
 
@@ -2286,9 +2286,7 @@ public static class Projections
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/Comparators/README.md">
 # EF Core comparator
 
-Hand-written EF Core 10 equivalents of the 11 `Scenarios/`. **Not yet compiled against the EF Core packages.**
-Only a Roslyn *syntax* check has been run, so EF API usage (e.g. `UsingEntity`, `OwnsOne(...).ToTable`, `UseTptMappingStrategy`) is unverified
-against the real library and may need fixes.
+Hand-written EF Core 10 equivalents of the 11 `Scenarios/`.
 
 Hot Chocolate has no separate column: its data layer is EF Core, and GraphQL is outside the mapping benchmark, so Hot Chocolate + EF Core
 adds no mapping code beyond what is here.
@@ -3322,7 +3320,7 @@ namespace Foundgine.SupplyChain.Advanced.OpenIntent;
 /// <c>MetadataRegistry</c> that the EF Core provider, the SQL compiler and the semantic engine consume.
 /// Replaces the former attributes, source-generated metadata and ORM maps, and the alias overlay.
 /// Entity names default to the record names; each record is both semantic model and EF entity, so
-/// <see cref="FoundgineIdentityEntityMap{T}"/> maps it onto itself; the key is the mapped <c>Id</c>; foreign keys come
+/// <c>IdentityMap&lt;T&gt;()</c> maps it onto itself; the key is the mapped <c>Id</c>; foreign keys come
 /// from member names except <c>Product.Inventory</c>. Column names are those of the schema created by
 /// <c>Foundgine.SupplyChain.Advanced/Database</c>.
 /// </summary>
@@ -3541,17 +3539,17 @@ public sealed class OpenIntentModel : FoundgineModel
         });
 
         // ---- Model -> entity: each record maps onto itself ----
-        model.Configure<FoundgineIdentityEntityMap<Customer>>();
-        model.Configure<FoundgineIdentityEntityMap<Order>>();
-        model.Configure<FoundgineIdentityEntityMap<OrderItem>>();
-        model.Configure<FoundgineIdentityEntityMap<Product>>();
-        model.Configure<FoundgineIdentityEntityMap<Supplier>>();
-        model.Configure<FoundgineIdentityEntityMap<Category>>();
-        model.Configure<FoundgineIdentityEntityMap<Inventory>>();
-        model.Configure<FoundgineIdentityEntityMap<Warehouse>>();
-        model.Configure<FoundgineIdentityEntityMap<Shipment>>();
-        model.Configure<FoundgineIdentityEntityMap<Carrier>>();
-        model.Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
+        model.IdentityMap<Customer>()
+             .IdentityMap<Order>()
+             .IdentityMap<OrderItem>()
+             .IdentityMap<Product>()
+             .IdentityMap<Supplier>()
+             .IdentityMap<Category>()
+             .IdentityMap<Inventory>()
+             .IdentityMap<Warehouse>()
+             .IdentityMap<Shipment>()
+             .IdentityMap<Carrier>()
+             .IdentityMap<PurchaseOrder>();
 
         // ---- The one foreign key the member names cannot give ----
         model.Configure<ProductInventoryConnection>();
@@ -6335,6 +6333,10 @@ The application handler classifies errors into a transport-neutral outcome and e
 DEMO ONLY: `X-Foundgine-Tenant` and `X-Foundgine-Role` are plain headers accepted only by `SupplyChainIntentDemoIdentityMiddleware` when the host is running in Development. A real host derives the principal from validated authentication (OIDC/JWT, mTLS, or another trusted mechanism). The intent body cannot choose its tenant, role or identity. Reads run on a snapshot of the in-memory fixture taken at startup. Tests: `Semantic/Tests/CanonicalIntentEndpointTests.cs`.
 
 Differences from the Java sample, all from the C# fixture: `Product` has `SafetyStock` rather than `UnitPrice`, so the ordering example sorts on `SafetyStock`; and the fixture has no customers table, so tenants come from suppliers and warehouses.
+
+### Contract versions
+
+The model builds two Product contract versions (`SupplyChainSemanticModel.Build(1)` / `Build(2)`; version 1 is the default and unchanged). The host serves the one named by the `SupplyChain:ModelVersion` configuration key (for example `SupplyChain__ModelVersion=2`). See [Semantic model versioning](../../../../docs/SEMANTIC-MODEL-VERSIONING.md#worked-example-two-product-versions-in-the-supply-chain-advanced-sample).
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Api/Mcp/Foundgine.SupplyChain.Advanced.Mcp.Api.csproj">
@@ -6467,10 +6469,13 @@ telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspN
 telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
 if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
     telemetry.UseOtlpExporter();
-builder.Services.AddSingleton(SupplyChainSemanticModel.Build());
+// Product contract version this host serves: configuration key SupplyChain:ModelVersion (env SupplyChain__ModelVersion), 1 or 2.
+// Unset means 1, the contract served before versions existed.
+var modelVersion = int.TryParse(builder.Configuration["SupplyChain:ModelVersion"], out var configuredVersion) ? configuredVersion : 1;
+builder.Services.AddSingleton(SupplyChainSemanticModel.Build(modelVersion));
 // One application-owned intent handler, shared by the REST, GraphQL and MCP protocol adapters.
 builder.Services.AddFoundgineIntentHttpPrincipal();
-builder.Services.AddSingleton(new SupplyChainIntentService(SupplyChainData.Seed()));
+builder.Services.AddSingleton(new SupplyChainIntentService(SupplyChainData.Seed(), modelVersion));
 builder.Services.AddSingleton<IFoundgineIntentHandler, SupplyChainIntentHandler>();
 // Mutation lifecycle state is application-owned and shared by MCP and GraphQL.
 // Replace the in-memory sample dispatcher with a durable implementation in production.
@@ -8300,9 +8305,9 @@ This sample is deliberately layered: start with conventions and add explicit con
 
 | Level | Use it when | API / sample |
 | --- | --- | --- |
-| 1. Convention-only entity | The CLR type is already the semantic and storage shape | `FoundgineIdentityEntityMap<T>`; see the identity registrations in `Semantics/SupplyChainModel.cs` |
+| 1. Convention-only entity | The CLR type is already the semantic and storage shape | `model.IdentityMap<T>()`; see the `.IdentityMap<T>()` line that ends each `Configuration/<Entity>Configuration.cs` |
 | 2. Inline semantic and persistence | A small model needs a few aliases, dimensions, tables or indexes | `model.Semantic<T>(...)` and `model.Persistence<T>(...)` |
-| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).Configure<FoundgineIdentityEntityMap<X>>();` |
+| 3a. One extension method per entity (recommended for larger models) | Many entities: keep an entity's semantic, persistence and map configuration in one file | `public static FoundgineModelBuilder ConfigureX(this FoundgineModelBuilder model) => model.Semantic<X>(...).Persistence<X>(...).IdentityMap<X>();` |
 | 3. Reusable configuration classes | Configuration is substantial, shared or should be tested independently | `FoundgineModelConfiguration<T>`, `FoundginePersistenceConfiguration<T>`, `FoundgineEntityMap<TModel,TEntity>` |
 | 4. Separate model and storage types | The API/domain vocabulary differs from physical persistence | Explicit `Property(...).To(...)`, followed by strict `Convention(ignore...)` |
 | 5. Explicit relationship topology | Names cannot safely infer the foreign key, especially multiple relationships between the same types | `FoundgineConnectionConfiguration` |
@@ -8358,7 +8363,7 @@ The persistence configuration is provider-independent metadata. A database migra
 
 ## Model-to-storage mapping
 
-When model and storage members have the same names and types, register `FoundgineIdentityEntityMap<T>`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
+When model and storage members have the same names and types, call `model.IdentityMap<T>()`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
 
 ```csharp
 public sealed class SupplierMap : FoundgineEntityMap<Supplier, SupplierRow>
@@ -8372,6 +8377,10 @@ public sealed class SupplierMap : FoundgineEntityMap<Supplier, SupplierRow>
 ```
 
 `Convention(ignore...)` maps remaining value-typed and string members with the same name and CLR type. It fails with a list of mismatches rather than silently dropping fields. Explicit mappings must come first. The convention path inspects public properties when the model is built; use explicit mappings when trimming/AOT constraints require avoiding that reflection path.
+
+## Strict mode
+
+`model.Strict()` turns the lenient conveniences into errors (a mapped type with no model or persistence configuration, a missing `HasKey`, a model with no map, a persistence configuration nothing uses). `model.Strict(FoundgineStrictRules.All)` adds three stricter checks: unmapped model members (list deliberate gaps with `map.Ignore(...)`), declared columns nothing uses, and storage members used but never declared. This sample stays in lenient mode because its entities rely on the `Id` key convention; see `Foundgine.Core/Semantic/Configuration/README.md` for the rules.
 
 ## Relationships and connections
 
@@ -8654,6 +8663,8 @@ public sealed record ComplianceIncident(
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Library only: the runnable host is Api/Mcp (Foundgine.SupplyChain.Advanced.Mcp.Api), the real MCP server. -->
+    <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
@@ -8760,7 +8771,7 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, overlays the small typed `ManualSupplyChainSemanticModel` for `Product` and `ProductComponent`, and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
+`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, applies the small typed overlay for `Product` and `ProductComponent` that is declared inline in `Configuration/ProductConfiguration.cs` and `ProductComponentConfiguration.cs` (`IdentityMap<T>(e => ...)`, carried by the metadata catalog), and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
 
 ### Authorization = what may be exercised
 
@@ -9241,13 +9252,17 @@ public sealed class SupplyChainIntentService
     /// <summary>The execution-context key the tenant predicate reads (<c>user.TenantId</c>).</summary>
     public const string TenantContextKey = "user.TenantId";
 
-    private static readonly SemanticModel Model = SupplyChainSemanticModel.Model;
-    private static readonly SemanticContractSnapshot Contract = Model.Freeze().CreateSnapshot();
+    // Entity ids, entity names and field names are identical in every Product contract version, so the static
+    // name lookups (row shaping, plan labels, error text) share the version 1 model. Everything that depends on
+    // the contract itself (compiling, resolving, the fingerprint, the engine) uses the per-instance model.
+    private static readonly SemanticModel Names = SupplyChainSemanticModel.Model;
     private static readonly TimeSpan ExecutionDeadline = TimeSpan.FromSeconds(10);
 
     private static readonly Regex EntityIdText =
         new(@"EntityId \{ Value = (\d+) \}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private readonly SemanticModel _model;
+    private readonly SemanticContractSnapshot _contract;
     private readonly JsonReadIntentAdapter _adapter = new();
     private readonly InMemoryCompiler _compiler;
     private readonly EvidencingProvider _provider;
@@ -9256,9 +9271,12 @@ public sealed class SupplyChainIntentService
     // and roles are an enum.
     private readonly ConcurrentDictionary<IntentCaller, IFoundgine> _engines = new();
 
-    public SupplyChainIntentService(SupplyChainData data)
+    /// <summary>Serves the given Product contract version (1 or 2); version 1 is the contract the application serves today.</summary>
+    public SupplyChainIntentService(SupplyChainData data, int modelVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(data);
+        _model = SupplyChainSemanticModel.Build(modelVersion);
+        _contract = _model.Freeze().CreateSnapshot();
         var dataSet = SupplyChainRows.Load(data);
         _compiler = new InMemoryCompiler(SupplyChainSemanticModel.Metadata, dataSet);
         _provider = new EvidencingProvider(new InMemoryExecutionProvider(SupplyChainSemanticModel.Metadata, dataSet));
@@ -9268,6 +9286,9 @@ public sealed class SupplyChainIntentService
         foreach (var warehouse in data.Warehouses) tenants.Add(warehouse.TenantId);
         KnownTenants = tenants;
     }
+
+    /// <summary>The contract fingerprint this service serves.</summary>
+    public string ContractFingerprint => _model.ContractFingerprint;
 
     /// <summary>Tenants present in the data; anything else is refused by <see>
     ///         <cref>IntentCaller.Resolve</cref>
@@ -9314,7 +9335,7 @@ public sealed class SupplyChainIntentService
         var shaped = new Dictionary<string, object?>();
         foreach (var (key, value) in row.EffectiveCells.OrderBy(cell => cell.Key.NodeId))
         {
-            var entity = Model.Get(key.EntityId);
+            var entity = Names.Get(key.EntityId);
             var name = $"{entity.Name}.{FieldName(entity, key.FieldId)}";
             if (shaped.ContainsKey(name)) name = $"{name}@{key.NodeId}";
             shaped[name] = Plain(value);
@@ -9384,7 +9405,7 @@ public sealed class SupplyChainIntentService
         var pruned = new List<string>();
         foreach (var node in graph.Nodes)
         {
-            var entity = Model.Get(node.EntityId);
+            var entity = _model.Get(node.EntityId);
             var step = new Dictionary<string, object?>
             {
                 ["node"] = node.Id,
@@ -9405,7 +9426,7 @@ public sealed class SupplyChainIntentService
         return new Dictionary<string, object?>
         {
             ["caller"] = CallerMap(caller),
-            ["contract"] = Model.ContractFingerprint,
+            ["contract"] = _model.ContractFingerprint,
             ["resolution"] = resolution,
             ["authorization"] = new Dictionary<string, object?> { ["prunedFields"] = pruned },
             ["plan"] = new Dictionary<string, object?>
@@ -9463,7 +9484,7 @@ public sealed class SupplyChainIntentService
         var entities = new List<Dictionary<string, object?>>();
         foreach (var capability in Engine(caller).DescribeCapabilities().Entities)
         {
-            var entity = Model.Get(capability.EntityId);
+            var entity = _model.Get(capability.EntityId);
             entities.Add(new Dictionary<string, object?>
             {
                 ["entity"] = capability.Name,
@@ -9544,7 +9565,7 @@ public sealed class SupplyChainIntentService
     {
         try
         {
-            var request = new ReadIntentCompiler(Model).Compile(_adapter.Parse(intentJson));
+            var request = new ReadIntentCompiler(_model).Compile(_adapter.Parse(intentJson));
             ResolveGraph(request);
             return request;
         }
@@ -9554,14 +9575,14 @@ public sealed class SupplyChainIntentService
         }
     }
 
-    private static SemanticGraph ResolveGraph(SemanticRequest request) =>
-        new SemanticRequestResolver(Contract).Resolve(request);
+    private SemanticGraph ResolveGraph(SemanticRequest request) =>
+        new SemanticRequestResolver(_contract).Resolve(request);
 
     private IFoundgine Engine(IntentCaller caller) =>
         _engines.GetOrAdd(caller, c =>
         {
             var services = new ServiceCollection();
-            services.AddFoundgine(Model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
+            services.AddFoundgine(_model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
             services.AddSingleton<IProviderPlanCompiler>(_compiler);
             services.AddSingleton<IExecutionProvider>(_provider);
             return services.BuildServiceProvider().GetRequiredService<IFoundgine>();
@@ -9575,13 +9596,13 @@ public sealed class SupplyChainIntentService
 
     private static string RelationshipName(EntityId parentEntity, SemanticGraphNode node)
     {
-        var parent = Model.Get(parentEntity);
+        var parent = Names.Get(parentEntity);
         var name = parent.Relationships.FirstOrDefault(r => r.Id == node.ViaRelationship)?.Name ?? "?";
         return $"{parent.Name}.{name}";
     }
 
     private static SemanticEntity? EntityByValue(ulong value) =>
-        Model.Entities.FirstOrDefault(e => e.Id.Value == value);
+        Names.Entities.FirstOrDefault(e => e.Id.Value == value);
 }
 </file>
 
@@ -10348,46 +10369,6 @@ internal sealed record MutationOrderLine(int Id, int OrderId, int ProductId, int
 internal sealed record MutationAllocation(int OrderLineId, int LotId, int Quantity);
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Program.cs">
-using Foundgine.SupplyChain.Advanced.Data;
-using Foundgine.SupplyChain.Advanced.Semantics;
-using Foundgine.SupplyChain.Advanced.Scenarios;
-using Foundgine.SupplyChain.Advanced.Domain;
-
-Console.WriteLine("Foundgine Supply Chain — semantic execution showcase");
-Console.WriteLine("===================================================");
-
-var semanticModel = SupplyChainSemanticModel.Build();
-var data = SupplyChainData.Seed();
-var auth = new AuthorizationContext("tenant-a", new HashSet<WarehouseId> { new(1), new(2) }, true, true);
-
-Console.WriteLine($"Semantic entities: {semanticModel.Entities.Count}");
-Console.WriteLine(
-    $"Products: {data.Products.Count}; suppliers: {data.Suppliers.Count}; warehouses: {data.Warehouses.Count}");
-Console.WriteLine();
-
-Console.WriteLine("01 — Recursive supplier risk");
-foreach (var x in SupplyChainScenarios.RecursiveSupplierRisk(data, new ProductId(1), auth))
-    Console.WriteLine(
-        $"  Product={x.ProductId.Value} Supplier={x.SupplierId.Value} Depth={x.Depth} Cycle={x.CycleDetected}");
-
-Console.WriteLine();
-Console.WriteLine("02 — Fulfillment planning (14-day horizon)");
-foreach (var x in SupplyChainScenarios.FulfillmentPlanning(data, new DateOnly(2026, 8, 27), auth))
-    Console.WriteLine(
-        $"  {x.Sku}: demand={x.Demand} available={x.Available} inbound={x.ProjectedInbound} shortage={x.ProjectedShortage}");
-
-Console.WriteLine();
-Console.WriteLine("03 — Adversarial invariants");
-SupplyChainScenarios.AssertAdversarialInvariants(data, auth);
-
-Console.WriteLine();
-Console.WriteLine("04 — Semantic intent");
-Console.WriteLine("  Find the top products likely to cause fulfillment failure within 14 days,");
-Console.WriteLine("  including recursive BOM dependencies, delayed inbound supply, authorization,");
-Console.WriteLine("  certification validity, aggregation, stable ordering and bounded traversal.");
-</file>
-
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/README.md">
 # Foundgine Supply Chain semantic boundary
 
@@ -10400,7 +10381,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then composes `ManualSupplyChainSemanticModel` as a small typed semantic overlay. It does not recreate the structural schema or replace metadata identities.
+`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then applies the typed semantic overlay declared inline in the fluent model (`IdentityMap<Product>(e => ...)` in `Configuration/ProductConfiguration.cs`). It does not recreate the structural schema or replace metadata identities.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -10415,7 +10396,7 @@ The second traversal is intentionally adversarial: capability discovery must sup
 
 ## The hand-authored illustration
 
-`Semantics/ManualSupplyChainSemanticModel.cs` is **not** a second copy of the Supply Chain schema. It is a small typed semantic overlay and **is wired into the application pipeline** through `SupplyChainSemanticModel.Build()`.
+`Tests/Manual/ManualSupplyChainSemanticModel.cs` is a **test-only reference**, not part of the application and not the way to configure a model. It is the hand-written `SemanticModelBuilder` form of the same small Product overlay, kept in the end-to-end tests to prove the fluent configuration (`IdentityMap<T>(e => ...)` in `Semantics/Configuration`) produces the same semantic model. It is not a second copy of the Supply Chain schema.
 
 It intentionally contains only two entities:
 
@@ -10471,7 +10452,7 @@ internal static class BusinessUnitConfiguration
             p.ToTable("business_units");
             p.HasIndex(x => x.CompanyId);
         })
-        .Configure<FoundgineIdentityEntityMap<BusinessUnit>>();
+        .IdentityMap<BusinessUnit>();
 }
 </file>
 
@@ -10487,7 +10468,7 @@ internal static class CompanyConfiguration
     public static FoundgineModelBuilder ConfigureCompany(this FoundgineModelBuilder model) => model
         .Semantic<Company>(s => s.HasDimension(x => x.TenantId).As("tenant"))
         .Persistence<Company>(p => p.ToTable("companies"))
-        .Configure<FoundgineIdentityEntityMap<Company>>();
+        .IdentityMap<Company>();
 }
 </file>
 
@@ -10507,7 +10488,7 @@ internal static class ComplianceIncidentConfiguration
             p.ToTable("compliance_incidents");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<ComplianceIncident>>();
+        .IdentityMap<ComplianceIncident>();
 }
 </file>
 
@@ -10523,7 +10504,7 @@ internal static class CustomerOrderConfiguration
     public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
         .Semantic<CustomerOrder>(s => s.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
         .Persistence<CustomerOrder>(p => p.ToTable("customer_orders"))
-        .Configure<FoundgineIdentityEntityMap<CustomerOrder>>();
+        .IdentityMap<CustomerOrder>();
 }
 </file>
 
@@ -10538,7 +10519,7 @@ internal static class CustomerOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrderLine(this FoundgineModelBuilder model) => model
         .Persistence<CustomerOrderLine>(p => p.ToTable("customer_order_lines"))
-        .Configure<FoundgineIdentityEntityMap<CustomerOrderLine>>();
+        .IdentityMap<CustomerOrderLine>();
 }
 </file>
 
@@ -10558,7 +10539,7 @@ internal static class InventoryLotConfiguration
             p.ToTable("inventory");
             p.HasIndex(x => x.ProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<InventoryLot>>();
+        .IdentityMap<InventoryLot>();
 }
 </file>
 
@@ -10578,11 +10559,13 @@ internal static class InventoryMovementConfiguration
             p.ToTable("inventory_movements");
             p.HasIndex(x => x.LotId);
         })
-        .Configure<FoundgineIdentityEntityMap<InventoryMovement>>();
+        .IdentityMap<InventoryMovement>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductComponentConfiguration.cs">
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 
@@ -10599,11 +10582,25 @@ internal static class ProductComponentConfiguration
             p.HasKey(x => x.ParentProductId);
             p.HasIndex(x => x.ComponentProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<ProductComponent>>();
+        .IdentityMap<ProductComponent>(e => e
+            .Identity(x => x.ParentProductId)
+            .Field(x => x.ComponentProductId)
+            .Field(x => x.QuantityPerParent,
+                capabilities: SemanticFieldCapabilities.Default |
+                              SemanticFieldCapabilities.Writable)
+            .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
+            .Relationship(
+                "componentProduct",
+                x => x.ComponentProductId,
+                (Product x) => x.Id,
+                EntityId.Create("Product"),
+                RelationshipCardinality.One));
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductConfiguration.cs">
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 
@@ -10612,7 +10609,29 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 /// <summary>Foundgine configuration of <see cref="Product"/>: semantic relationships, persistence and the model-to-storage map.</summary>
 internal static class ProductConfiguration
 {
-    public static FoundgineModelBuilder ConfigureProduct(this FoundgineModelBuilder model) => model
+    /// <summary>The Product contract the running application serves. Same as <see cref="ConfigureProductV1"/>.</summary>
+    public static FoundgineModelBuilder ConfigureProduct(this FoundgineModelBuilder model) => model.ConfigureProductV1();
+
+    /// <summary>Product contract of the given version (1 or 2).</summary>
+    public static FoundgineModelBuilder ConfigureProduct(this FoundgineModelBuilder model, int version) => version switch
+    {
+        1 => model.ConfigureProductV1(),
+        2 => model.ConfigureProductV2(),
+        _ => throw new ArgumentOutOfRangeException(nameof(version), version, "Supported Product contract versions are 1 and 2.")
+    };
+
+    /// <summary>Version 1 of the Product contract.</summary>
+    public static FoundgineModelBuilder ConfigureProductV1(this FoundgineModelBuilder model) => model
+        .ConfigureProductStructure()
+        .IdentityMap<Product>(e => Overlay(e, ["Item", "Item2"], skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null));
+
+    /// <summary>Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock. Structure is shared with v1.</summary>
+    public static FoundgineModelBuilder ConfigureProductV2(this FoundgineModelBuilder model) => model
+        .ConfigureProductStructure()
+        .IdentityMap<Product>(e => Overlay(e, ["Item", "Item2", "Goods"], skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m));
+
+    /// <summary>Structure shared by every version of Product: dimensions, relationships and persistence.</summary>
+    internal static FoundgineModelBuilder ConfigureProductStructure(this FoundgineModelBuilder model) => model
         .Semantic<Product>(s =>
         {
             s.HasDimension(x => x.Category).As("category");
@@ -10624,8 +10643,32 @@ internal static class ProductConfiguration
         {
             p.ToTable("products");
             p.HasIndex(x => x.Category);
-        })
-        .Configure<FoundgineIdentityEntityMap<Product>>();
+        });
+
+    // The hand-authored semantic overlay: application meaning (aliases, constraints, capabilities, typed
+    // relationships) on top of the structure discovered from the model. Versions differ only in the arguments.
+    private static SemanticEntityBuilder<Product> Overlay(
+        SemanticEntityBuilder<Product> e, string[] aliases, string skuPattern, decimal? maxSafetyStock) => e
+        .Aliases(aliases)
+        .Identity(x => x.Id)
+        .Field(x => x.Sku)
+        .FieldAlias(x => x.Sku, "PartNumber")
+        .Constraint(x => x.Sku, SemanticConstraint.Pattern(skuPattern))
+        .Field(x => x.Name)
+        .Field(x => x.Category,
+            capabilities: SemanticFieldCapabilities.Filterable |
+                          SemanticFieldCapabilities.Sortable |
+                          SemanticFieldCapabilities.Selectable)
+        .Field(x => x.SafetyStock,
+            capabilities: SemanticFieldCapabilities.Default |
+                          SemanticFieldCapabilities.Writable)
+        .Constraint(x => x.SafetyStock, SemanticConstraint.Range(minimum: 0m, maximum: maxSafetyStock))
+        .Relationship(
+            "components",
+            x => x.Id,
+            (ProductComponent x) => x.ParentProductId,
+            EntityId.Create("ProductComponent"),
+            RelationshipCardinality.Many);
 }
 </file>
 
@@ -10641,7 +10684,7 @@ internal static class ProductionOutputConfiguration
     public static FoundgineModelBuilder ConfigureProductionOutput(this FoundgineModelBuilder model) => model
         .Semantic<ProductionOutput>(s => s.IsEvent())
         .Persistence<ProductionOutput>(p => p.ToTable("production_outputs"))
-        .Configure<FoundgineIdentityEntityMap<ProductionOutput>>();
+        .IdentityMap<ProductionOutput>();
 }
 </file>
 
@@ -10673,7 +10716,7 @@ internal static class PurchaseOrderConfiguration
             p.HasIndex(x => x.SupplierId);
             p.HasIndex(x => x.WarehouseId);
         })
-        .Configure<FoundgineIdentityEntityMap<PurchaseOrder>>();
+        .IdentityMap<PurchaseOrder>();
 }
 </file>
 
@@ -10693,7 +10736,7 @@ internal static class PurchaseOrderLineConfiguration
             p.ToTable("purchase_order_lines");
             p.HasIndex(x => x.ProductId);
         })
-        .Configure<FoundgineIdentityEntityMap<PurchaseOrderLine>>();
+        .IdentityMap<PurchaseOrderLine>();
 }
 </file>
 
@@ -10708,7 +10751,7 @@ internal static class ShipmentConfiguration
 {
     public static FoundgineModelBuilder ConfigureShipment(this FoundgineModelBuilder model) => model
         .Persistence<Shipment>(p => p.ToTable("shipments"))
-        .Configure<FoundgineIdentityEntityMap<Shipment>>();
+        .IdentityMap<Shipment>();
 }
 </file>
 
@@ -10727,7 +10770,7 @@ internal static class SupplierCertificationConfiguration
             p.ToTable("supplier_certifications");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<SupplierCertification>>();
+        .IdentityMap<SupplierCertification>();
 }
 </file>
 
@@ -10760,7 +10803,7 @@ internal static class SupplierConfiguration
             p.Property(x => x.Name).HasMaxLength(200).IsRequired();
             p.HasIndex(x => x.Country);
         })
-        .Configure<FoundgineIdentityEntityMap<Supplier>>();
+        .IdentityMap<Supplier>();
 }
 </file>
 
@@ -10780,7 +10823,7 @@ internal static class SupplierSiteConfiguration
             p.ToTable("supplier_sites");
             p.HasIndex(x => x.SupplierId);
         })
-        .Configure<FoundgineIdentityEntityMap<SupplierSite>>();
+        .IdentityMap<SupplierSite>();
 }
 </file>
 
@@ -10861,95 +10904,7 @@ internal static class WarehouseConfiguration
             p.ToTable("warehouses");
             p.HasIndex(x => x.BusinessUnitId);
         })
-        .Configure<FoundgineIdentityEntityMap<Warehouse>>();
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/ManualSupplyChainSemanticModel.cs">
-using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic;
-using D = Foundgine.SupplyChain.Advanced.Domain;
-
-namespace Foundgine.SupplyChain.Advanced.Semantics;
-
-/// <summary>
-/// Small hand-authored semantic overlay used by the running Supply Chain sample.
-///
-/// The complete structural graph is still discovered from the fluent model metadata by
-/// <see cref="SupplyChainSemanticModel"/>. This class intentionally declares
-/// only two entities so the sample demonstrates the typed semantic API without
-/// recreating the entire supply-chain schema a second time.
-///
-/// The two entities are composed onto the metadata-discovered graph at startup.
-/// The overlay adds application meaning (aliases, constraints, capabilities and
-/// strongly typed relationships) while the metadata graph remains the source of
-/// structural truth.
-/// </summary>
-public static class ManualSupplyChainSemanticModel
-{
-    public static readonly EntityId Product = EntityId.Create("Product");
-    public static readonly EntityId ProductComponent = EntityId.Create("ProductComponent");
-
-    public static SemanticModel Model { get; } = Build();
-
-    public static SemanticModel Build()
-    {
-        var builder = new SemanticModelBuilder()
-            // Only Product is manually authored here. The complete Product
-            // schema in the running application still comes from metadata.
-            .Entity<D.Product>(Product, "Product", e => e
-                .Aliases("Item", "Item2")
-                .Identity(x => x.Id)
-                .Field(x => x.Sku)
-                .FieldAlias(x => x.Sku, "PartNumber")
-                .Constraint(x => x.Sku, SemanticConstraint.Pattern("^[A-Z0-9-]{3,32}$"))
-                .Field(x => x.Name)
-                .Field(x => x.Category,
-                    capabilities: SemanticFieldCapabilities.Filterable |
-                                  SemanticFieldCapabilities.Sortable |
-                                  SemanticFieldCapabilities.Selectable)
-                .Field(x => x.SafetyStock,
-                    capabilities: SemanticFieldCapabilities.Default |
-                                  SemanticFieldCapabilities.Writable)
-                .Constraint(x => x.SafetyStock, SemanticConstraint.Range(minimum: 0m))
-                .Relationship(
-                    "components",
-                    x => x.Id,
-                    (D.ProductComponent x) => x.ParentProductId,
-                    ProductComponent,
-                    RelationshipCardinality.Many))
-
-            // One related entity is enough to demonstrate strongly typed
-            // relationship authoring and relationship aliases without
-            // manually describing PurchaseOrders, Suppliers, Shipments, etc.
-            .Entity<D.ProductComponent>(ProductComponent, "ProductComponent", e => e
-                .Identity(x => x.ParentProductId)
-                .Field(x => x.ComponentProductId)
-                .Field(x => x.QuantityPerParent,
-                    capabilities: SemanticFieldCapabilities.Default |
-                                  SemanticFieldCapabilities.Writable)
-                .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
-                .Relationship(
-                    "componentProduct",
-                    x => x.ComponentProductId,
-                    (D.Product x) => x.Id,
-                    Product,
-                    RelationshipCardinality.One));
-
-        return builder.Build();
-    }
-
-    public static FieldId Field(string entityName, string fieldName) =>
-        Model.Entities.Single(entity =>
-                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
-            .Fields.Single(field =>
-                string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase)).Id;
-
-    public static RelationshipId Relationship(string entityName, string relationshipName) =>
-        Model.Entities.Single(entity =>
-                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
-            .Relationships.Single(relationship =>
-                string.Equals(relationship.Name, relationshipName, StringComparison.OrdinalIgnoreCase)).Id;
+        .IdentityMap<Warehouse>();
 }
 </file>
 
@@ -10963,7 +10918,7 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 | Concern | File |
 | --- | --- |
 | Entity names, aliases, dimensions, events, logical relationships; tables, keys, indexes | one file per entity: `Configuration/<Entity>Configuration.cs` (`.Semantic<T>(...)`, `.Persistence<T>(...)` and the identity map, chained in one `Configure<Entity>()` extension) |
-| Model member to storage member | none to write: the records are also the storage shape, so each entity file registers `FoundgineIdentityEntityMap<T>` (every value-typed member maps to the member of the same name) |
+| Model member to storage member | none to write: the records are also the storage shape, so each entity file ends with `.IdentityMap<T>()` (every value-typed member maps to the member of the same name) |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
 | Model-to-entity connection, field maps, conversions, authorization | `SupplyChainModelConnections.cs` |
 | Registration | `SupplyChainModel.cs` |
@@ -11009,8 +10964,13 @@ namespace Foundgine.SupplyChain.Advanced.Semantics;
 /// lists the entities, the connections and the authorization contract. <c>Build()</c> validates the whole set and
 /// produces the metadata registry the rest of the sample consumes.
 /// </summary>
-public sealed class SupplyChainModel : FoundgineModel
+public sealed class SupplyChainModel(int version = 1) : FoundgineModel
 {
+    /// <summary>The contract version this model builds (1 or 2). Register each as its own labelled model.</summary>
+    public int Version { get; } = version is 1 or 2
+        ? version
+        : throw new ArgumentOutOfRangeException(nameof(version), version, "Supported Supply Chain contract versions are 1 and 2.");
+
     public override void Configure(FoundgineModelBuilder model)
     {
         model
@@ -11020,7 +10980,7 @@ public sealed class SupplyChainModel : FoundgineModel
             .ConfigureSupplier()
             .ConfigureSupplierSite()
             .ConfigureSupplierCertification()
-            .ConfigureProduct()
+            .ConfigureProduct(Version)
             .ConfigureProductComponent()
             .ConfigurePurchaseOrder()
             .ConfigurePurchaseOrderLine()
@@ -11169,8 +11129,8 @@ namespace Foundgine.SupplyChain.Advanced.Semantics;
 /// <summary>
 /// Application semantic configuration for the Supply Chain showcase.
 /// Structural entities, fields, identities and direct relationships come from
-/// the fluent <see cref="SupplyChainModel"/> configuration. A small strongly typed manual semantic overlay
-/// then enriches Product and ProductComponent, while this layer adds the
+/// the fluent <see cref="SupplyChainModel"/> configuration. The Product and ProductComponent overlay
+/// (aliases, constraints, capabilities, relationships) is declared in the same fluent configuration, while this layer adds the
 /// application-level logical traversals that metadata cannot infer.
 /// </summary>
 public static class SupplyChainSemanticModel
@@ -11192,12 +11152,31 @@ public static class SupplyChainSemanticModel
     public static EntityId Certification => Entity("SupplierCertification");
     public static EntityId ComplianceIncident => Entity("ComplianceIncident");
 
-    public static SemanticModel Build() =>
-        Metadata.FromMetadata()
-            .Overlay(ManualSupplyChainSemanticModel.Model)
+    /// <summary>The contract the running application serves: version 1.</summary>
+    public static SemanticModel Build() => Build(1);
+
+    /// <summary>
+    /// The model of the given Product contract version (1 or 2). The structure is shared; only the Product overlay
+    /// differs (see <c>ProductConfiguration</c>). Register each version under its own label with
+    /// <c>options.AddModel("v1", ..., isDefault: true)</c> / <c>AddModel("v2", ...)</c>.
+    /// </summary>
+    public static SemanticModel Build(int version)
+    {
+        // Version 1 reuses the shared metadata; any other value goes through SupplyChainModel, which rejects
+        // unsupported versions with ArgumentOutOfRangeException.
+        IMetadataCatalog metadata;
+        if (version == 1)
+            metadata = Metadata;
+        else
+            metadata = new SupplyChainModel(version).Build();
+
+        return metadata.FromMetadata()
+            // The Product / ProductComponent overlay is declared in the fluent model (Configuration/Product*Configuration.cs)
+            // and applied by FromMetadata(); the hand-written SemanticModelBuilder equivalent lives only in Tests/Manual/ManualSupplyChainSemanticModel.cs, as a test reference.
             .Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
             .Traversal("Product", "supplierIncidents", "purchaseOrderLines", "purchaseOrder", "supplier", "incidents")
             .Build();
+    }
 
     public static FieldId Field(string entityName, string fieldName) =>
         Model.Get(Entity(entityName)).Fields.Single(field =>
@@ -14333,6 +14312,94 @@ public sealed class IntentRedTeamPenetrationTests
 }
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Manual/ManualSupplyChainSemanticModel.cs">
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using D = Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+/// <summary>
+/// TEST-ONLY REFERENCE. This is NOT how the sample is configured, and the running application does not use it.
+///
+/// The Supply Chain sample is configured with the fluent configuration API: <c>SupplyChainModel</c> and
+/// <c>Semantics/Configuration/&lt;Entity&gt;Configuration.cs</c> (<c>.Semantic&lt;T&gt;()</c>, <c>.Persistence&lt;T&gt;()</c>,
+/// <c>.IdentityMap&lt;T&gt;(e =&gt; ...)</c>). That is the API to copy.
+///
+/// This class is the same small Product / ProductComponent overlay written by hand with the lower-level
+/// <c>SemanticModelBuilder</c>. It lives in the end-to-end tests because they use it to prove that the fluent
+/// overlay and the hand-authored builder produce the same semantic model (aliases, constraints, capabilities and
+/// relationships). It deliberately declares only two entities, so it is not a second copy of the schema.
+/// </summary>
+public static class ManualSupplyChainSemanticModel
+{
+    public static readonly EntityId Product = EntityId.Create("Product");
+    public static readonly EntityId ProductComponent = EntityId.Create("ProductComponent");
+
+    public static SemanticModel Model { get; } = Build();
+
+    public static SemanticModel Build()
+    {
+        var builder = new SemanticModelBuilder()
+            // Only Product is manually authored here. The complete Product
+            // schema in the running application still comes from metadata.
+            .Entity<D.Product>(Product, "Product", e => e
+                .Aliases("Item", "Item2")
+                .Identity(x => x.Id)
+                .Field(x => x.Sku)
+                .FieldAlias(x => x.Sku, "PartNumber")
+                .Constraint(x => x.Sku, SemanticConstraint.Pattern("^[A-Z0-9-]{3,32}$"))
+                .Field(x => x.Name)
+                .Field(x => x.Category,
+                    capabilities: SemanticFieldCapabilities.Filterable |
+                                  SemanticFieldCapabilities.Sortable |
+                                  SemanticFieldCapabilities.Selectable)
+                .Field(x => x.SafetyStock,
+                    capabilities: SemanticFieldCapabilities.Default |
+                                  SemanticFieldCapabilities.Writable)
+                .Constraint(x => x.SafetyStock, SemanticConstraint.Range(minimum: 0m))
+                .Relationship(
+                    "components",
+                    x => x.Id,
+                    (D.ProductComponent x) => x.ParentProductId,
+                    ProductComponent,
+                    RelationshipCardinality.Many))
+
+            // One related entity is enough to demonstrate strongly typed
+            // relationship authoring and relationship aliases without
+            // manually describing PurchaseOrders, Suppliers, Shipments, etc.
+            .Entity<D.ProductComponent>(ProductComponent, "ProductComponent", e => e
+                .Identity(x => x.ParentProductId)
+                .Field(x => x.ComponentProductId)
+                .Field(x => x.QuantityPerParent,
+                    capabilities: SemanticFieldCapabilities.Default |
+                                  SemanticFieldCapabilities.Writable)
+                .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
+                .Relationship(
+                    "componentProduct",
+                    x => x.ComponentProductId,
+                    (D.Product x) => x.Id,
+                    Product,
+                    RelationshipCardinality.One));
+
+        return builder.Build();
+    }
+
+    public static FieldId Field(string entityName, string fieldName) =>
+        Model.Entities.Single(entity =>
+                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
+            .Fields.Single(field =>
+                string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase)).Id;
+
+    public static RelationshipId Relationship(string entityName, string relationshipName) =>
+        Model.Entities.Single(entity =>
+                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
+            .Relationships.Single(relationship =>
+                string.Equals(relationship.Name, relationshipName, StringComparison.OrdinalIgnoreCase)).Id;
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/ManualSemanticModelTests.cs">
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic;
@@ -14974,6 +15041,77 @@ public sealed class OpenIntentSupplyChainTests
         Assert.Contains(plan.Dependencies, x => x.ToOperationId == "1" && x.TargetField == linePurchaseOrderId);
         Assert.Contains(plan.Dependencies, x => x.ToOperationId == "2" && x.TargetField == shipmentPurchaseOrderId);
         Assert.IsType<SemanticFieldFilter>(plan.Operations[3].Filter);
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/ProductVersioningTests.cs">
+using Foundgine.Core.Semantic;
+using Foundgine.Core.Semantic.Metadata;
+using Foundgine.SupplyChain.Advanced.Data;
+using Foundgine.SupplyChain.Advanced.Intent;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+/// <summary>
+/// Two versions of the Product contract, each its own built model: the shared structure lives in one method and the
+/// per-version overlay differs only in its arguments, so the delta is visible and the fingerprints differ.
+/// </summary>
+public sealed class ProductVersioningTests
+{
+    private static SemanticModel Build(int version) => new SupplyChainModel(version).Build().FromMetadata().Build();
+
+    [Fact]
+    public void V2_adds_an_alias_and_a_safety_stock_bound_without_changing_the_structure()
+    {
+        var v1 = Build(1).Entities.Single(e => e.Name == "Product");
+        var v2 = Build(2).Entities.Single(e => e.Name == "Product");
+
+        Assert.DoesNotContain(v1.EffectiveAliases, a => a.Name == "Goods");
+        Assert.Contains(v2.EffectiveAliases, a => a.Name == "Goods");
+        Assert.Equal(v1.Fields.Count, v2.Fields.Count);
+        Assert.Null(v1.Fields.Single(f => f.Name == "SafetyStock").EffectiveConstraints.Single(c => c.Kind == SemanticConstraintKind.Range).Maximum);
+        Assert.Equal(100_000m, v2.Fields.Single(f => f.Name == "SafetyStock").EffectiveConstraints.Single(c => c.Kind == SemanticConstraintKind.Range).Maximum);
+    }
+
+    [Fact]
+    public void An_unsupported_version_is_rejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SupplyChainModel(3));
+    }
+
+    [Fact]
+    public void The_served_application_model_is_version_one_and_both_versions_are_available_from_the_application_model()
+    {
+        static string Fingerprint(SemanticModel model) => model.Freeze().CreateSnapshot().ContractFingerprint;
+
+        Assert.Equal(Fingerprint(SupplyChainSemanticModel.Build()), Fingerprint(SupplyChainSemanticModel.Build(1)));
+        Assert.NotEqual(Fingerprint(SupplyChainSemanticModel.Build(1)), Fingerprint(SupplyChainSemanticModel.Build(2)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SupplyChainSemanticModel.Build(3));
+    }
+
+    [Fact]
+    public void Each_version_has_its_own_stable_contract_fingerprint()
+    {
+        var v1 = Build(1).Freeze().CreateSnapshot().ContractFingerprint;
+        var v2 = Build(2).Freeze().CreateSnapshot().ContractFingerprint;
+
+        Assert.NotEqual(v1, v2);
+        Assert.Equal(v1, Build(1).Freeze().CreateSnapshot().ContractFingerprint);
+    }
+
+    [Fact]
+    public void The_intent_service_serves_the_requested_version()
+    {
+        var data = SupplyChainData.Seed();
+        var v1 = new SupplyChainIntentService(data);
+        var v2 = new SupplyChainIntentService(data, 2);
+
+        Assert.Equal(new SupplyChainIntentService(data, 1).ContractFingerprint, v1.ContractFingerprint);
+        Assert.NotEqual(v1.ContractFingerprint, v2.ContractFingerprint);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SupplyChainIntentService(data, 3));
     }
 }
 </file>
@@ -16354,7 +16492,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.5
+          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.6
           ports:
             - {name: http, containerPort: 8080}
           env:
@@ -18525,7 +18663,6 @@ ENTRYPOINT ["dotnet","Foundgine.SupplyChain.dll"]
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CarrierConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18540,13 +18677,12 @@ internal static class CarrierConfiguration
             p.Property(x => x.Id).HasColumnName("carrier_id");
             p.Property(x => x.Name).HasColumnName("carrier_name");
         })
-        .Configure<IdentityEntityMap<Carrier>>();
+        .IdentityMap<Carrier>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CatalogProductConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18571,13 +18707,12 @@ internal static class CatalogProductConfiguration
             p.Property(x => x.SupplierId).HasColumnName("supplier_id");
             p.Property(x => x.CategoryId).HasColumnName("category_id");
         })
-        .Configure<IdentityEntityMap<CatalogProduct>>();
+        .IdentityMap<CatalogProduct>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CategoryConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18592,13 +18727,12 @@ internal static class CategoryConfiguration
             p.Property(x => x.Id).HasColumnName("category_id");
             p.Property(x => x.Name).HasColumnName("category_name");
         })
-        .Configure<IdentityEntityMap<Category>>();
+        .IdentityMap<Category>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/CustomerConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18616,13 +18750,12 @@ internal static class CustomerConfiguration
             p.Property(x => x.LastName).HasColumnName("last_name");
             p.Property(x => x.Email).HasColumnName("email");
         })
-        .Configure<IdentityEntityMap<Customer>>();
+        .IdentityMap<Customer>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/InventoryPositionConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18641,13 +18774,12 @@ internal static class InventoryPositionConfiguration
             p.Property(x => x.QuantityOnHand).HasColumnName("quantity_on_hand");
             p.Property(x => x.ReorderLevel).HasColumnName("reorder_level");
         })
-        .Configure<IdentityEntityMap<InventoryPosition>>();
+        .IdentityMap<InventoryPosition>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SalesOrderConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18669,13 +18801,12 @@ internal static class SalesOrderConfiguration
             p.Property(x => x.Status).HasColumnName("status");
             p.Property(x => x.TotalAmount).HasColumnName("total_amount");
         })
-        .Configure<IdentityEntityMap<SalesOrder>>();
+        .IdentityMap<SalesOrder>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SalesOrderLineConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18694,13 +18825,12 @@ internal static class SalesOrderLineConfiguration
             p.Property(x => x.Quantity).HasColumnName("quantity");
             p.Property(x => x.UnitPrice).HasColumnName("unit_price");
         })
-        .Configure<IdentityEntityMap<SalesOrderLine>>();
+        .IdentityMap<SalesOrderLine>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/ShipmentConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18725,13 +18855,12 @@ internal static class ShipmentConfiguration
             p.Property(x => x.TrackingNumber).HasColumnName("tracking_number");
             p.Property(x => x.Status).HasColumnName("shipping_status");
         })
-        .Configure<IdentityEntityMap<Shipment>>();
+        .IdentityMap<Shipment>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SupplierConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18747,13 +18876,12 @@ internal static class SupplierConfiguration
             p.Property(x => x.Name).HasColumnName("supplier_name");
             p.Property(x => x.Email).HasColumnName("email");
         })
-        .Configure<IdentityEntityMap<Supplier>>();
+        .IdentityMap<Supplier>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/WarehouseConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Providers.EntityFrameworkCore;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.Domain.Configuration;
@@ -18769,7 +18897,7 @@ internal static class WarehouseConfiguration
             p.Property(x => x.Name).HasColumnName("warehouse_name");
             p.Property(x => x.Location).HasColumnName("location");
         })
-        .Configure<IdentityEntityMap<Warehouse>>();
+        .IdentityMap<Warehouse>();
 }
 </file>
 
@@ -20952,7 +21080,7 @@ public static class SupplyChainDomainFoundgineOptionsExtensions
 
 - `python3 tools/gen_migration.py Migrations` regenerates `InitialSupplyChain` (Up/Down), its Designer and the model snapshot from one schema spec (PostgreSQL / Npgsql). Keep the spec in step with `Domain/SupplyChainStorage.cs` and `Domain/SupplyChainModel.cs`.
 - With a .NET SDK prefer `dotnet ef migrations add <Name> --project samples/Foundgine.SupplyChain` (uses `SupplyChainDesignTimeFactory`; set `SupplyChainConnectionString`).
-- The first migration was written without an SDK: run `dotnet build` and `dotnet ef migrations has-pending-model-changes` once. Until then the pending-model-changes warning is suppressed (`SupplyChainEf.UseSupplyChainNpgsql`).
+- The pending-model-changes warning is suppressed in `SupplyChainEf.UseSupplyChainNpgsql`; run `dotnet ef migrations has-pending-model-changes` after changing the model.
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/tools/efgen.py">

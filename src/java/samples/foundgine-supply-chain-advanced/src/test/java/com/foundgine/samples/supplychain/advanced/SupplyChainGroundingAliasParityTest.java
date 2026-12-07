@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/** Content-level parity for the Advanced C# grounding-alias suite. */
 class SupplyChainGroundingAliasParityTest {
     private SemanticContractSnapshot contract() {
         return SupplyChainSemanticModel.MODEL.createSnapshot();

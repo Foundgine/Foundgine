@@ -14,15 +14,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Planning.Mutation.SemanticMutationExecutionLowerer}.
- *
  * <p>Lowers a semantic mutation plan into provider-neutral execution work. This is the first
  * boundary where semantic {@code FieldId} values are resolved to physical {@code ColumnId} values.
  * Provider-specific SQL remains outside this type.
- *
- * <p>C# declares this type in the {@code Execution/Mutation} source file but under the {@code
- * Foundgine.Core.Semantic.Planning.Mutation} namespace; this port follows the namespace (matching
- * this codebase's package-mirrors- namespace convention), not the C# file's location on disk.
  */
 public final class SemanticMutationExecutionLowerer {
 

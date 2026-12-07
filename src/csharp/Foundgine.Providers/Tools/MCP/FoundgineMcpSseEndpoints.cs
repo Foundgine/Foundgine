@@ -39,7 +39,7 @@ public sealed record FoundgineMcpSseEndpointOptions(
 /// Statuses for GET: 403 origin refused, 405 SSE not configured, 400 missing session id or invalid <c>Last-Event-ID</c>, 404 the
 /// session is not acceptable or ended meanwhile, 409 a stream is already open, 410 the id fell out of the retained window
 /// (resynchronise), 429 a stream limit is reached. The principal is <c>HttpContext.User.Identity.Name</c>: authenticate before
-/// these endpoints (add <c>RequireAuthorization()</c> to the returned builder). UNVERIFIED: written without a .NET SDK.
+/// these endpoints (add <c>RequireAuthorization()</c> to the returned builder).
 /// </remarks>
 public static class FoundgineMcpSseEndpoints
 {

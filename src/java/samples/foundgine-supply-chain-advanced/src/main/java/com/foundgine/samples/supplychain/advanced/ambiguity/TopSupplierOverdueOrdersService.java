@@ -19,10 +19,6 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Java parity port of the C# advanced sample's ambiguity-resolution demo capability, {@code
- * find_top_supplier_overdue_orders} in {@code Semantic/Api/Mcp/BenchmarkHost/Program.cs} (backed by the schema in
- * {@code Database/Program.cs}).
- *
  * <p>"top supplier in &lt;state&gt;" is not a database key, so it is resolved through ranked
  * candidates plus evidence, not silently guessed: an unambiguous top-by-value supplier resolves and
  * executes; a tie at the top, or a supplier name that doesn't match anything, comes back as {@code
@@ -30,12 +26,10 @@ import java.util.Objects;
  * caller (agent) has already been told candidates are tied and comes back with a specific name,
  * that closes the loop into a resolved result instead of asking again.
  *
- * <p><b>Known simplification vs. the C# original:</b> the C# version stamps every resolved response
- * with a real {@code SemanticPlan}/execution-IR fingerprint from the full planner + authorizer +
- * {@code ExecutionIRCompiler} chain. Wiring that whole chain for this one demo capability was out
- * of scope for this port; {@link #planFingerprint()} instead returns a stable hash of the (fixed)
- * Supplier read shape this capability always executes. The externally-visible shape of the response
- * ({@code plan} as an opaque short string) is preserved even though its provenance is weaker.
+ * <p> Wiring that whole chain for this one demo capability was out of scope for this port; {@link
+ * #planFingerprint()} instead returns a stable hash of the (fixed) Supplier read shape this capability always
+ * executes. The externally-visible shape of the response ({@code plan} as an opaque short string) is preserved even
+ * though its provenance is weaker.
  */
 public final class TopSupplierOverdueOrdersService {
     private final Connection connection;
@@ -434,10 +428,7 @@ public final class TopSupplierOverdueOrdersService {
         }
     }
 
-    // See the class-level Javadoc: this is a simplified stand-in for the C#
-    // version's real SemanticPlan/execution-IR fingerprint, not a port of
-    // ExecutionIRCompiler. It is a stable hash of the fixed Supplier read
-    // shape (Id, Name, State, TotalOrderValue, NegotiatedCost) this
+    // It is a stable hash of the fixed Supplier read shape (Id, Name, State, TotalOrderValue, NegotiatedCost) this
     // capability always executes.
     private static String planFingerprint() {
         return hash(

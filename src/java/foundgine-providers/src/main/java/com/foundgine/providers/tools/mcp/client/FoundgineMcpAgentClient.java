@@ -170,7 +170,6 @@ public final class FoundgineMcpAgentClient {
                 if (type == JsonNode.class) return type.cast(nested);
                 return mapper.treeToValue(nested, type);
             } catch (Exception ignored) {
-                // Continue looking for another textual content block, matching the C# client.
             }
         }
         throw new IllegalStateException("MCP tool result did not contain a JSON payload.");

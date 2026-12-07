@@ -38,15 +38,12 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Java counterpart of the C# {@code Gateway.MinimalApi} sample: one host composing the Gateway HTTP facade, an optional
- * PostgreSQL event journal, and capability/provider discovery, served by the JDK's built-in {@code HttpServer}.
+ * <p> The semantic model, the Runtime facade ({@link IFoundgine}, {@link IFoundgineExecutor}, {@link
+ * IFoundgineMutations}) and real authentication are application-owned; this sample does not fabricate them. Until
+ * you register them in {@link ApplicationRuntime}, the discovery, health and event endpoints work, and execution
+ * endpoints fail with a 500 whose cause is logged on stderr.
  *
- * <p>Like the C# sample it is a <em>composition</em> sample. The semantic model, the Runtime facade
- * ({@link IFoundgine}, {@link IFoundgineExecutor}, {@link IFoundgineMutations}) and real authentication are
- * application-owned; this sample does not fabricate them. Until you register them in {@link ApplicationRuntime}, the
- * discovery, health and event endpoints work, and execution endpoints fail with a 500 whose cause is logged on stderr.
- *
- * <p>Configuration (environment variables; the Java names of the C# configuration keys):
+ * <p> Configuration:
  * <pre>
  * FOUNDGINE_PORT                       port to listen on (default 8080; 0 picks a free port)
  * FOUNDGINE_HOST                       interface to bind (default 127.0.0.1)
@@ -68,8 +65,8 @@ public final class GatewayMinimalApi {
     private GatewayMinimalApi() { }
 
     /**
-     * Application-owned registrations: the equivalent of the C# README's "Application-owned registrations". Set these
-     * from your application's generated metadata/model before {@link #main}; they are deliberately {@code null} here.
+     * Set these from your application's generated metadata/model before {@link #main}; they are deliberately {@code
+     * null} here.
      */
     static final class ApplicationRuntime {
         static IFoundgine foundgine = null;
@@ -97,7 +94,7 @@ public final class GatewayMinimalApi {
         if (postgresUrl != null) {
             var dataSource = new org.postgresql.ds.PGSimpleDataSource();
             dataSource.setUrl(postgresUrl);
-            EventStoreMigrator.apply(dataSource); // migrations run before serving traffic, as in the C# sample
+            EventStoreMigrator.apply(dataSource);
             var events = new PostgresEventStore(dataSource);
             var gatewayJournal = new PostgresGatewayEventStore(events, new PostgresGatewayEventStoreOptions());
             providers.add(events);
@@ -142,7 +139,7 @@ public final class GatewayMinimalApi {
         var services = FoundgineGatewayHttpServices.builder().gateway(gateway).semanticSource(semantic)
                 .execution(execution).approvals(approvals).hub(hub).security(security).authorizer(authorizer).build();
 
-        // ---- routes: the gateway plus /health and /providers (both anonymous, as in the C# sample) ---------------
+        // ---- routes: the gateway plus /health and /providers ---------------
         var routes = new ArrayList<>(FoundgineGatewayRoutes.map(services).routes());
         routes.add(new GatewayHttpRoute("GET", "/health", false, (req, res) -> res.writeJson("{\"status\":\"ok\"}")));
         var mapper = new ObjectMapper();

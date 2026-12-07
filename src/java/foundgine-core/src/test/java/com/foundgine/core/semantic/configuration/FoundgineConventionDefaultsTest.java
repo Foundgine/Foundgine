@@ -17,12 +17,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/**
- * Port of the C# {@code FluentConventionDefaultsTests}, {@code FluentRegistrationHelperTests} and
- * {@code FluentConventionMapTests}: an entity map alone defines an entity, a mapped member named {@code id} is the
- * key, a relationship with no connection gets its foreign key from the member names, and the inline registration
- * helpers behave like configuration classes.
- */
 class FoundgineConventionDefaultsTest {
 
     // ---- models ----------------------------------------------------------------------------

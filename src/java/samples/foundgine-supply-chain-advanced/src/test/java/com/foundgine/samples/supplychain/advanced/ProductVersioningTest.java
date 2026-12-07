@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Two versions of the Product contract, each its own built model: the structure is shared and the per-version
- * overlay differs only in its arguments, so the delta is visible and the fingerprints differ. Mirrors the C#
- * {@code ProductVersioningTests}.
+ * overlay differs only in its arguments, so the delta is visible and the fingerprints differ.
  */
 class ProductVersioningTest {
     private static SemanticEntity product(int version) {

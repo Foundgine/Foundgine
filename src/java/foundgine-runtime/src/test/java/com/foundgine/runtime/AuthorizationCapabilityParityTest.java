@@ -28,22 +28,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.AuthorizationCapabilityTests}.
- *
- * <p><b>Porting decisions:</b>
- *
  * <ul>
  *   <li>No Java test anywhere in the repository calls {@code
  *       FoundgineEngine.describeCapabilities()} — this is a real, previously untested public entry
  *       point, not a duplicate of any existing coverage.
- *   <li>The C# original resolves against the archived Banking fixture; since only the {@code
- *       Customer} entity's capability is asserted, this test builds a minimal single-entity model
- *       inline rather than the full Customer/Account/ Transaction chain, following the same "don't
- *       invent a shared Banking fixture" approach as the other pipeline ports this round.
- *   <li>C#'s {@code customer.Read.Access}/{@code customer.Write.Access} properties become {@code
- *       customer.read().access()}/ {@code customer.write().access()}: the Java port models a
- *       read/write decision as an {@code AuthorizationDecision} record with an {@code access()}
- *       component, rather than C#'s {@code Access} property directly on the capability.
  *   <li>Test fixture classes ({@code TestProviderPlanCompiler}, {@code TestExecutionProvider},
  *       {@code TestPlan}) mirror the ones already established by {@code PlanCacheParityTest} in
  *       this same package, kept identical rather than reinvented.

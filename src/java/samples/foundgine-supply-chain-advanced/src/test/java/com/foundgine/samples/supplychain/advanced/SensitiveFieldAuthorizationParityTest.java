@@ -7,7 +7,6 @@ import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticM
 
 import org.junit.jupiter.api.Test;
 
-/** Exhaustive content parity with the C# SensitiveFieldAuthorizationTests. */
 class SensitiveFieldAuthorizationParityTest {
     @Test
     void supplierRiskScoreIsAnalystOrManagerOnly() {

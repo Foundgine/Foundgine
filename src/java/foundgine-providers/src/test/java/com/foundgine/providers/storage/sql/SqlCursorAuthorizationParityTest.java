@@ -15,9 +15,8 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 
 /**
- * SQL provider parity tests for the two stateful boundaries that are easy to get subtly wrong:
- * compound keyset cursors and authorization predicates. These mirror the C# provider's physical SQL
- * contracts without requiring a live PostgreSQL server.
+ * SQL provider parity tests for the two stateful boundaries that are easy to get subtly wrong: compound keyset
+ * cursors and authorization predicates.
  */
 class SqlCursorAuthorizationParityTest {
     private static final EntityId CUSTOMER = new EntityId(301);

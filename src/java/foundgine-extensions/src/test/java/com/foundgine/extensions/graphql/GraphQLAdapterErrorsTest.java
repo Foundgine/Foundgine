@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Error classification (C# GraphQLErrorSemanticsTests, adapter-error part). */
+/** Error classification. */
 class GraphQLAdapterErrorsTest {
     @Test
     void variable_problems_are_bad_user_input() {
