@@ -86,8 +86,18 @@ public static class SemanticModelDiscovery
     /// <summary>
     /// Starts a semantic configuration from structural metadata. Ordinary
     /// entities, fields, identities and direct relationships are discovered;
-    /// subsequent builder calls are reserved for application meaning.
+    /// subsequent builder calls are reserved for application meaning. Semantic overlays carried by the
+    /// catalog (declared through <c>FoundgineModelBuilder.SemanticOverlay</c>) are applied first.
     /// </summary>
-    public static SemanticModelBuilder FromMetadata(this IMetadataCatalog metadata) =>
-        new SemanticModelBuilder().Import(metadata.Discover());
+    public static SemanticModelBuilder FromMetadata(this IMetadataCatalog metadata)
+    {
+        var builder = new SemanticModelBuilder().Import(metadata.Discover());
+
+        // Overlays declared in the fluent model (SemanticOverlay / IdentityMap with a body) are part of the contract,
+        // so every consumer of the catalog gets them without a separate composition step.
+        foreach (var overlay in metadata.SemanticOverlays)
+            builder.Overlay(overlay);
+
+        return builder;
+    }
 }

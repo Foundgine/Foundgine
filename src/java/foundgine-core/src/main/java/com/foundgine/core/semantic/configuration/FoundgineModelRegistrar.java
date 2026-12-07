@@ -79,6 +79,75 @@ public final class FoundgineModelRegistrar {
         return configure(new FoundgineIdentityEntityMap<>(type));
     }
 
+    /** {@link #identityMap(Class)} plus a hand-authored semantic overlay for the same type, in one registration. */
+    public <T> FoundgineModelRegistrar identityMap(
+            Class<T> type, Consumer<FoundgineSemanticEntityBuilder<T>> semantic) {
+        return identityMap(type, semantic, null);
+    }
+
+    /** As {@link #identityMap(Class, Consumer)} with an explicit semantic entity name. */
+    public <T> FoundgineModelRegistrar identityMap(
+            Class<T> type, Consumer<FoundgineSemanticEntityBuilder<T>> semantic, String entityName) {
+        return identityMap(type).semanticOverlay(type, semantic, entityName);
+    }
+
+    /**
+     * Declares the hand-authored semantic overlay of one entity inline. The structure (entities, fields, identities and
+     * direct relationships) still comes from the model and persistence configuration; the overlay adds application
+     * meaning on top and is applied by {@code SemanticModelDiscovery.fromMetadata}, matching entities by semantic name.
+     * The entity name defaults to the name given with {@code toEntity(...)}, else the type's simple name.
+     */
+    public <T> FoundgineModelRegistrar semanticOverlay(
+            Class<T> modelType, Consumer<FoundgineSemanticEntityBuilder<T>> configure) {
+        return semanticOverlay(modelType, configure, null);
+    }
+
+    /** As {@link #semanticOverlay(Class, Consumer)} with an explicit semantic entity name, which wins. */
+    public <T> FoundgineModelRegistrar semanticOverlay(
+            Class<T> modelType, Consumer<FoundgineSemanticEntityBuilder<T>> configure, String entityName) {
+        Objects.requireNonNull(modelType, "modelType");
+        Objects.requireNonNull(configure, "configure");
+        if (entityName != null && entityName.isBlank())
+            throw new IllegalArgumentException("Entity name cannot be blank.");
+
+        context.semanticOverlays.add(
+                (overlay, ctx) -> {
+                    var model = ctx.models.get(modelType);
+                    String name =
+                            entityName != null
+                                    ? entityName
+                                    : model != null && model.entityName != null
+                                            ? model.entityName
+                                            : modelType.getSimpleName();
+                    FieldNaming naming = model != null ? model.fieldNaming : FieldNaming.AS_DECLARED;
+                    try {
+                        overlay.entity(
+                                com.foundgine.core.abstractions.EntityId.create(name),
+                                name,
+                                entity ->
+                                        configure.accept(
+                                                new FoundgineSemanticEntityBuilder<>(entity, name, naming)));
+                    } catch (IllegalStateException ex) {
+                        if (ex.getMessage() != null && ex.getMessage().contains("already registered"))
+                            throw new IllegalStateException(
+                                    "Semantic overlay for entity '" + name + "' is declared more than once.", ex);
+                        throw ex;
+                    }
+                });
+        return this;
+    }
+
+    /**
+     * Declares several hand-authored semantic entities in one body, for overlays that are easier to read together or
+     * that need ids and traversals directly. Equivalent to repeating {@link #semanticOverlay(Class, Consumer)}.
+     */
+    public FoundgineModelRegistrar semanticOverlay(
+            Consumer<com.foundgine.core.semantic.SemanticModelBuilder> configure) {
+        Objects.requireNonNull(configure, "configure");
+        context.semanticOverlays.add((overlay, ctx) -> configure.accept(overlay));
+        return this;
+    }
+
     /** Applies {@link #identityMap(Class)} to each listed type, replacing one registration line per entity. */
     public FoundgineModelRegistrar identityMaps(Class<?>... types) {
         Objects.requireNonNull(types, "types");

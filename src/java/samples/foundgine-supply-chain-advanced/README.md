@@ -324,3 +324,7 @@ The runtime also exposes `IAuditCheckpointSigner` so production hosts can sign a
 ### Sample audit stream
 
 The Advanced sample shares one `HashChainedAuditLog` across read execution, mutation execution and the opaque-approval boundary. It records read success/failure/denial, mutation dry-run, approval, success/failure/denial, and facade-level invalid, cross-tenant and replayed approval attempts. The sample store is in-memory: it demonstrates event correlation and chain verification, not durable production retention. Hosts can replace the sink with a durable `IAuditLog` and externally anchor checkpoints with `IAuditCheckpointSigner`.
+
+### Contract versions
+
+The model builds two Product contract versions (`SupplyChainSemanticModel.build(1)` / `build(2)`; version 1 is the default and unchanged). The host serves the one named by the `SUPPLYCHAIN_MODEL_VERSION` environment variable (for example `SUPPLYCHAIN_MODEL_VERSION=2`). See [Semantic model versioning](../../../../docs/SEMANTIC-MODEL-VERSIONING.md#worked-example-two-product-versions-in-the-supply-chain-advanced-sample).

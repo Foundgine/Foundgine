@@ -52,10 +52,15 @@ public final class AdvancedMcpFacade {
     private static final java.time.Duration APPROVAL_LIFETIME = java.time.Duration.ofMinutes(10);
 
     public AdvancedMcpFacade(SupplyChainData data, Authorization.Context auth) {
+        this(data, auth, 1);
+    }
+
+    /** Serves the given Product contract version (1 or 2); the two-argument constructor serves version 1. */
+    public AdvancedMcpFacade(SupplyChainData data, Authorization.Context auth, int modelVersion) {
         this.data = Objects.requireNonNull(data);
         this.authorizationTemplate = Objects.requireNonNull(auth);
 
-        this.intentService = new SupplyChainIntentService(data, auditLog);
+        this.intentService = new SupplyChainIntentService(data, auditLog, modelVersion);
         this.intentHandler = new SupplyChainRuntimeIntentHandler(
                 intentService,
                 caller -> new AdvancedMutationPipeline(

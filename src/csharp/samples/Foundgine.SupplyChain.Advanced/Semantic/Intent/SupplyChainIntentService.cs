@@ -46,13 +46,17 @@ public sealed class SupplyChainIntentService
     /// <summary>The execution-context key the tenant predicate reads (<c>user.TenantId</c>).</summary>
     public const string TenantContextKey = "user.TenantId";
 
-    private static readonly SemanticModel Model = SupplyChainSemanticModel.Model;
-    private static readonly SemanticContractSnapshot Contract = Model.Freeze().CreateSnapshot();
+    // Entity ids, entity names and field names are identical in every Product contract version, so the static
+    // name lookups (row shaping, plan labels, error text) share the version 1 model. Everything that depends on
+    // the contract itself (compiling, resolving, the fingerprint, the engine) uses the per-instance model.
+    private static readonly SemanticModel Names = SupplyChainSemanticModel.Model;
     private static readonly TimeSpan ExecutionDeadline = TimeSpan.FromSeconds(10);
 
     private static readonly Regex EntityIdText =
         new(@"EntityId \{ Value = (\d+) \}", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private readonly SemanticModel _model;
+    private readonly SemanticContractSnapshot _contract;
     private readonly JsonReadIntentAdapter _adapter = new();
     private readonly InMemoryCompiler _compiler;
     private readonly EvidencingProvider _provider;
@@ -61,9 +65,12 @@ public sealed class SupplyChainIntentService
     // and roles are an enum.
     private readonly ConcurrentDictionary<IntentCaller, IFoundgine> _engines = new();
 
-    public SupplyChainIntentService(SupplyChainData data)
+    /// <summary>Serves the given Product contract version (1 or 2); version 1 is the contract the application serves today.</summary>
+    public SupplyChainIntentService(SupplyChainData data, int modelVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(data);
+        _model = SupplyChainSemanticModel.Build(modelVersion);
+        _contract = _model.Freeze().CreateSnapshot();
         var dataSet = SupplyChainRows.Load(data);
         _compiler = new InMemoryCompiler(SupplyChainSemanticModel.Metadata, dataSet);
         _provider = new EvidencingProvider(new InMemoryExecutionProvider(SupplyChainSemanticModel.Metadata, dataSet));
@@ -73,6 +80,9 @@ public sealed class SupplyChainIntentService
         foreach (var warehouse in data.Warehouses) tenants.Add(warehouse.TenantId);
         KnownTenants = tenants;
     }
+
+    /// <summary>The contract fingerprint this service serves.</summary>
+    public string ContractFingerprint => _model.ContractFingerprint;
 
     /// <summary>Tenants present in the data; anything else is refused by <see>
     ///         <cref>IntentCaller.Resolve</cref>
@@ -119,7 +129,7 @@ public sealed class SupplyChainIntentService
         var shaped = new Dictionary<string, object?>();
         foreach (var (key, value) in row.EffectiveCells.OrderBy(cell => cell.Key.NodeId))
         {
-            var entity = Model.Get(key.EntityId);
+            var entity = Names.Get(key.EntityId);
             var name = $"{entity.Name}.{FieldName(entity, key.FieldId)}";
             if (shaped.ContainsKey(name)) name = $"{name}@{key.NodeId}";
             shaped[name] = Plain(value);
@@ -189,7 +199,7 @@ public sealed class SupplyChainIntentService
         var pruned = new List<string>();
         foreach (var node in graph.Nodes)
         {
-            var entity = Model.Get(node.EntityId);
+            var entity = _model.Get(node.EntityId);
             var step = new Dictionary<string, object?>
             {
                 ["node"] = node.Id,
@@ -210,7 +220,7 @@ public sealed class SupplyChainIntentService
         return new Dictionary<string, object?>
         {
             ["caller"] = CallerMap(caller),
-            ["contract"] = Model.ContractFingerprint,
+            ["contract"] = _model.ContractFingerprint,
             ["resolution"] = resolution,
             ["authorization"] = new Dictionary<string, object?> { ["prunedFields"] = pruned },
             ["plan"] = new Dictionary<string, object?>
@@ -268,7 +278,7 @@ public sealed class SupplyChainIntentService
         var entities = new List<Dictionary<string, object?>>();
         foreach (var capability in Engine(caller).DescribeCapabilities().Entities)
         {
-            var entity = Model.Get(capability.EntityId);
+            var entity = _model.Get(capability.EntityId);
             entities.Add(new Dictionary<string, object?>
             {
                 ["entity"] = capability.Name,
@@ -349,7 +359,7 @@ public sealed class SupplyChainIntentService
     {
         try
         {
-            var request = new ReadIntentCompiler(Model).Compile(_adapter.Parse(intentJson));
+            var request = new ReadIntentCompiler(_model).Compile(_adapter.Parse(intentJson));
             ResolveGraph(request);
             return request;
         }
@@ -359,14 +369,14 @@ public sealed class SupplyChainIntentService
         }
     }
 
-    private static SemanticGraph ResolveGraph(SemanticRequest request) =>
-        new SemanticRequestResolver(Contract).Resolve(request);
+    private SemanticGraph ResolveGraph(SemanticRequest request) =>
+        new SemanticRequestResolver(_contract).Resolve(request);
 
     private IFoundgine Engine(IntentCaller caller) =>
         _engines.GetOrAdd(caller, c =>
         {
             var services = new ServiceCollection();
-            services.AddFoundgine(Model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
+            services.AddFoundgine(_model, SupplyChainAuthorization.CreateReadPolicy(c.TenantId, c.Role));
             services.AddSingleton<IProviderPlanCompiler>(_compiler);
             services.AddSingleton<IExecutionProvider>(_provider);
             return services.BuildServiceProvider().GetRequiredService<IFoundgine>();
@@ -380,11 +390,11 @@ public sealed class SupplyChainIntentService
 
     private static string RelationshipName(EntityId parentEntity, SemanticGraphNode node)
     {
-        var parent = Model.Get(parentEntity);
+        var parent = Names.Get(parentEntity);
         var name = parent.Relationships.FirstOrDefault(r => r.Id == node.ViaRelationship)?.Name ?? "?";
         return $"{parent.Name}.{name}";
     }
 
     private static SemanticEntity? EntityByValue(ulong value) =>
-        Model.Entities.FirstOrDefault(e => e.Id.Value == value);
+        Names.Entities.FirstOrDefault(e => e.Id.Value == value);
 }

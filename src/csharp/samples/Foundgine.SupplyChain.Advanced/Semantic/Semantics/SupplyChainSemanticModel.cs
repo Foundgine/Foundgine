@@ -30,12 +30,31 @@ public static class SupplyChainSemanticModel
     public static EntityId Certification => Entity("SupplierCertification");
     public static EntityId ComplianceIncident => Entity("ComplianceIncident");
 
-    public static SemanticModel Build() =>
-        Metadata.FromMetadata()
-            .Overlay(ManualSupplyChainSemanticModel.Model)
+    /// <summary>The contract the running application serves: version 1.</summary>
+    public static SemanticModel Build() => Build(1);
+
+    /// <summary>
+    /// The model of the given Product contract version (1 or 2). The structure is shared; only the Product overlay
+    /// differs (see <c>ProductConfiguration</c>). Register each version under its own label with
+    /// <c>options.AddModel("v1", ..., isDefault: true)</c> / <c>AddModel("v2", ...)</c>.
+    /// </summary>
+    public static SemanticModel Build(int version)
+    {
+        // Version 1 reuses the shared metadata; any other value goes through SupplyChainModel, which rejects
+        // unsupported versions with ArgumentOutOfRangeException.
+        IMetadataCatalog metadata;
+        if (version == 1)
+            metadata = Metadata;
+        else
+            metadata = new SupplyChainModel(version).Build();
+
+        return metadata.FromMetadata()
+            // The Product / ProductComponent overlay is declared in the fluent model (Configuration/Product*Configuration.cs)
+            // and applied by FromMetadata(); ManualSupplyChainSemanticModel stays as the standalone typed-builder example.
             .Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
             .Traversal("Product", "supplierIncidents", "purchaseOrderLines", "purchaseOrder", "supplier", "incidents")
             .Build();
+    }
 
     public static FieldId Field(string entityName, string fieldName) =>
         Model.Get(Entity(entityName)).Fields.Single(field =>

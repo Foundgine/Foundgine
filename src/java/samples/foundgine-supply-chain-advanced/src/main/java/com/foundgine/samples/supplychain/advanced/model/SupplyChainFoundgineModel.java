@@ -10,6 +10,21 @@ import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
  * metadata registry the semantic model, planner and providers consume.
  */
 public final class SupplyChainFoundgineModel extends FoundgineModel {
+    private final int productContractVersion;
+
+    /** The model the running application serves: Product contract version 1. */
+    public SupplyChainFoundgineModel() {
+        this(1);
+    }
+
+    /**
+     * The model with the given Product contract version (1 or 2). Structure is shared; only the Product semantic
+     * overlay differs. An unsupported version is rejected by {@link #build()}.
+     */
+    public SupplyChainFoundgineModel(int productContractVersion) {
+        this.productContractVersion = productContractVersion;
+    }
+
     @Override
     public void configure(FoundgineModelRegistrar model) {
         model.configure(SemanticConfigurations.CompanySemantics.class);
@@ -64,6 +79,10 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
                 CustomerOrderLine.class, InventoryMovement.class, ProductionOutput.class,
                 ComplianceIncident.class
         );
+
+        // The hand-authored semantic overlay of Product (versioned) and ProductComponent, declared inline.
+        ProductConfiguration.configureProduct(model, productContractVersion);
+        ProductConfiguration.configureProductComponent(model);
 
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);

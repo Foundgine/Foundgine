@@ -34,10 +34,13 @@ telemetry.WithTracing(t => t.AddSource(FoundgineRuntimeDiagnostics.Name).AddAspN
 telemetry.WithMetrics(m => m.AddMeter(FoundgineRuntimeDiagnostics.Name).AddAspNetCoreInstrumentation());
 if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
     telemetry.UseOtlpExporter();
-builder.Services.AddSingleton(SupplyChainSemanticModel.Build());
+// Product contract version this host serves: configuration key SupplyChain:ModelVersion (env SupplyChain__ModelVersion), 1 or 2.
+// Unset means 1, the contract served before versions existed.
+var modelVersion = int.TryParse(builder.Configuration["SupplyChain:ModelVersion"], out var configuredVersion) ? configuredVersion : 1;
+builder.Services.AddSingleton(SupplyChainSemanticModel.Build(modelVersion));
 // One application-owned intent handler, shared by the REST, GraphQL and MCP protocol adapters.
 builder.Services.AddFoundgineIntentHttpPrincipal();
-builder.Services.AddSingleton(new SupplyChainIntentService(SupplyChainData.Seed()));
+builder.Services.AddSingleton(new SupplyChainIntentService(SupplyChainData.Seed(), modelVersion));
 builder.Services.AddSingleton<IFoundgineIntentHandler, SupplyChainIntentHandler>();
 // Mutation lifecycle state is application-owned and shared by MCP and GraphQL.
 // Replace the in-memory sample dispatcher with a durable implementation in production.

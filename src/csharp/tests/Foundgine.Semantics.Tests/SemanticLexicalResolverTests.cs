@@ -378,16 +378,15 @@ public sealed class SemanticLexicalResolverTests
         // A fresh timeout for the fallback would incorrectly allow it to
         // complete; the shared deadline must reject it.
         //
-        // The margins here are deliberately wide (well beyond Windows' ~15ms
-        // default thread-timer resolution, which can silently round a
-        // Thread.Sleep(1) up to that much) so the assertions don't flake
-        // depending on OS scheduling: the first lookup sleeps for 0ms (no
-        // rounding risk at all), and the fallback's 500ms is far past any
-        // plausible scheduler jitter on top of the 200ms budget.
+        // The first lookup returns immediately, so the only way for it to miss the budget is a
+        // runner stall as long as the whole budget; the budget is therefore a full second rather
+        // than a few hundred milliseconds. The fallback sleeps well past what is left of that
+        // budget, so a fresh per-fallback timeout would be accepted and the shared deadline refused.
+        // Only the fallback ever waits, and a sleep can only overshoot, which keeps the outcome stable.
         var source = new SequencedSlowEmptyLexicalSource(
             TimeSpan.Zero,
-            TimeSpan.FromMilliseconds(500));
-        var resolver = new SemanticLexicalResolver(model, source, retrievalTimeout: TimeSpan.FromMilliseconds(200));
+            TimeSpan.FromMilliseconds(1500));
+        var resolver = new SemanticLexicalResolver(model, source, retrievalTimeout: TimeSpan.FromMilliseconds(1000));
 
         var decision = resolver.Ground("customer profile");
 

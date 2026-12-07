@@ -23,9 +23,19 @@ public final class SupplyChainSemanticModel {
 
     public static final SemanticModel MODEL = build();
 
+    /** The contract the running application serves: version 1. */
     public static SemanticModel build() {
-        return SemanticModelDiscovery.fromMetadata(Metadata)
-                .overlay(ManualSupplyChainSemanticModel.MODEL)
+        return build(1);
+    }
+
+    /**
+     * The model of the given Product contract version (1 or 2). Structure is shared; the Product overlay is declared
+     * in the fluent model ({@code ProductConfiguration}) and travels with the metadata, so {@code fromMetadata}
+     * applies it. Register each version under its own label with {@code FoundgineOptions.addModel}.
+     */
+    public static SemanticModel build(int version) {
+        var metadata = version == 1 ? Metadata : new SupplyChainFoundgineModel(version).build();
+        return SemanticModelDiscovery.fromMetadata(metadata)
                 .traversal(
                         "Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
                 .traversal(

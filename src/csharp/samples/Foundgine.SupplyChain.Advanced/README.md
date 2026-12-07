@@ -254,3 +254,7 @@ The application handler classifies errors into a transport-neutral outcome and e
 DEMO ONLY: `X-Foundgine-Tenant` and `X-Foundgine-Role` are plain headers accepted only by `SupplyChainIntentDemoIdentityMiddleware` when the host is running in Development. A real host derives the principal from validated authentication (OIDC/JWT, mTLS, or another trusted mechanism). The intent body cannot choose its tenant, role or identity. Reads run on a snapshot of the in-memory fixture taken at startup. Tests: `Semantic/Tests/CanonicalIntentEndpointTests.cs`.
 
 Differences from the Java sample, all from the C# fixture: `Product` has `SafetyStock` rather than `UnitPrice`, so the ordering example sorts on `SafetyStock`; and the fixture has no customers table, so tenants come from suppliers and warehouses.
+
+### Contract versions
+
+The model builds two Product contract versions (`SupplyChainSemanticModel.Build(1)` / `Build(2)`; version 1 is the default and unchanged). The host serves the one named by the `SupplyChain:ModelVersion` configuration key (for example `SupplyChain__ModelVersion=2`). See [Semantic model versioning](../../../../docs/SEMANTIC-MODEL-VERSIONING.md#worked-example-two-product-versions-in-the-supply-chain-advanced-sample).

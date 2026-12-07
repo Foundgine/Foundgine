@@ -16,7 +16,7 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, overlays the small typed `ManualSupplyChainSemanticModel` for `Product` and `ProductComponent`, and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
+`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, applies the small typed overlay for `Product` and `ProductComponent` that is declared inline in `Configuration/ProductConfiguration.cs` and `ProductComponentConfiguration.cs` (`IdentityMap<T>(e => ...)`, carried by the metadata catalog), and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
 
 ### Authorization = what may be exercised
 

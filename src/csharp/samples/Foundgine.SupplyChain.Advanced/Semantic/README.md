@@ -9,7 +9,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then composes `ManualSupplyChainSemanticModel` as a small typed semantic overlay. It does not recreate the structural schema or replace metadata identities.
+`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then applies the typed semantic overlay declared inline in the fluent model (`IdentityMap<Product>(e => ...)` in `Configuration/ProductConfiguration.cs`). It does not recreate the structural schema or replace metadata identities.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -24,7 +24,7 @@ The second traversal is intentionally adversarial: capability discovery must sup
 
 ## The hand-authored illustration
 
-`Semantics/ManualSupplyChainSemanticModel.cs` is **not** a second copy of the Supply Chain schema. It is a small typed semantic overlay and **is wired into the application pipeline** through `SupplyChainSemanticModel.Build()`.
+`Semantics/ManualSupplyChainSemanticModel.cs` is **not** a second copy of the Supply Chain schema. It is the standalone `SemanticModelBuilder` form of the same small typed overlay; the running application declares the equivalent inline with `IdentityMap<T>(e => ...)` instead.
 
 It intentionally contains only two entities:
 

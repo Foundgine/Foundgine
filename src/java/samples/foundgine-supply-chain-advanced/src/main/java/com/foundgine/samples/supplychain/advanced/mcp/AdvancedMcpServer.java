@@ -280,13 +280,22 @@ public final class AdvancedMcpServer {
         }
     }
 
+    /**
+     * Product contract version the demo server serves: environment variable {@code SUPPLYCHAIN_MODEL_VERSION}
+     * (1 or 2). Unset means 1, the contract served before versions existed.
+     */
+    static int modelVersion() {
+        String value = System.getenv("SUPPLYCHAIN_MODEL_VERSION");
+        return value == null || value.isBlank() ? 1 : Integer.parseInt(value.trim());
+    }
+
     /** Runs the demo server against the seeded sample data set. */
     public static void main(String[] args) throws IOException {
         var data = SupplyChainData.seed();
         var auth =
                 new Authorization.Context(
                         "tenant-a", Set.of(1, 2), Authorization.Role.SUPPLY_CHAIN_MANAGER, false);
-        var facade = new AdvancedMcpFacade(data, auth);
+        var facade = new AdvancedMcpFacade(data, auth, modelVersion());
 
         int port = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_PORT;
         var server = new AdvancedMcpServer(facade, DEFAULT_HOST, port);

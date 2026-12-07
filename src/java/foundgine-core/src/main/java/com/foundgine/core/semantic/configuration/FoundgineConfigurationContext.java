@@ -13,6 +13,9 @@ public final class FoundgineConfigurationContext {
     final List<EntityMapDefinition> maps = new ArrayList<>();
     final List<ConnectionDefinition> connections = new ArrayList<>();
     final List<ModelConnectionDefinition> modelConnections = new ArrayList<>();
+    /** Deferred semantic-overlay declarations; evaluated by the compiler once model names and field naming are known. */
+    final List<java.util.function.BiConsumer<com.foundgine.core.semantic.SemanticModelBuilder, FoundgineConfigurationContext>>
+            semanticOverlays = new ArrayList<>();
     private final Map<Class<?>, Object> features = new LinkedHashMap<>();
     private final List<Runnable> extensionValidators = new ArrayList<>();
 

@@ -20,6 +20,19 @@ public sealed class MetadataRegistry : IMetadataCatalog, IMutationSchema
 
     private readonly Dictionary<AuthorizationId, AuthorizationMetadata> _authorizations = new();
 
+    private readonly List<SemanticModel> _semanticOverlays = new();
+
+    public IReadOnlyList<SemanticModel> SemanticOverlays =>
+        _semanticOverlays;
+
+    /// <summary>Adds a hand-authored semantic overlay that <c>FromMetadata()</c> applies after discovery, in registration order.</summary>
+    public void RegisterSemanticOverlay(SemanticModel overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+
+        _semanticOverlays.Add(overlay);
+    }
+
     public IEnumerable<EntityMetadata> Entities =>
         _entities.Values;
 
