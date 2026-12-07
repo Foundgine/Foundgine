@@ -54,9 +54,9 @@
       "sourcePaths": [
         "src/typescript"
       ],
-      "files": 13,
-      "characters": 66205,
-      "approxTokens": 16551,
+      "files": 14,
+      "characters": 71913,
+      "approxTokens": 17978,
       "site": "https://foundgine.io/repomix/sdk-typescript.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-typescript.xml"
     },

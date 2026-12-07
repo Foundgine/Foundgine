@@ -4,15 +4,32 @@
   "description": "Thin TypeScript client for Foundgine MCP and workflow endpoints.",
   "license": "Apache-2.0",
   "homepage": "https://foundgine.io/",
-  "keywords": ["foundgine", "mcp", "model-context-protocol", "ai-agents", "authorization", "semantic-layer", "temporal"],
+  "keywords": [
+    "foundgine",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "authorization",
+    "semantic-layer",
+    "temporal"
+  ],
   "type": "module",
   "sideEffects": false,
-  "engines": { "node": ">=20" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "scripts": {
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
@@ -21,7 +38,10 @@
     "test": "npm run build && npm run test:unit",
     "pack:check": "npm pack --dry-run"
   },
-  "devDependencies": { "typescript": "^7.0.2" },
+  "devDependencies": {
+    "fast-check": "4.11.0",
+    "typescript": "^7.0.2"
+  },
   "publishConfig": {
     "access": "public"
   },
