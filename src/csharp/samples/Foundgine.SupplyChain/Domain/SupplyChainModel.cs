@@ -1,5 +1,4 @@
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Domain.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
 
@@ -44,29 +43,7 @@ public class SupplyChainModel : FoundgineModel
                 .References(p => p.Id);
         });
 
-        // Semantic authorization declaration. The starter's application facade still performs its
-        // actor/token/capability checks; this declaration makes the semantic role contract explicit
-        // and keeps it available to generated authorization tooling and future protocol adapters.
-        // CUSTOMER reads the catalog; every staff role reads the same set.
-        model.Authorization<SupplyChainActor>(auth =>
-        {
-            auth.Claim(x => x.ActorId, "sub");
-
-            auth.Role("CUSTOMER").Read<CatalogProduct>();
-
-            foreach (var staff in new[] { "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER" })
-                auth.Role(staff)
-                    .Read<Supplier>()
-                    .Read<Warehouse>()
-                    .Read<CatalogProduct>()
-                    .Read<Customer>()
-                    .Read<SalesOrder>()
-                    .Read<SalesOrderLine>()
-                    .Read<InventoryPosition>()
-                    .Read<Shipment>();
-        });
+        model.ConfigureSupplyChainAuthorization();
     }
 }
 
-/// <summary>Trusted actor data projected from the authenticated host identity. <c>CustomerId</c> is bound only by hosts that declare the <c>customer_id</c> claim.</summary>
-public sealed record SupplyChainActor(string ActorId, int CustomerId = 0);

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Foundgine.Providers.Orm;
 
@@ -10,7 +11,7 @@ public sealed class OrmFieldBinding<TEntity> where TEntity : class
 {
     public OrmFieldBinding(
         string name,
-        Type clrType,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicConstructors)] Type clrType,
         bool isPrimaryKey,
         Func<TEntity, object?> get,
         Expression<Func<TEntity, object?>> selector,
@@ -39,6 +40,7 @@ public sealed class OrmFieldBinding<TEntity> where TEntity : class
     }
 
     public string Name { get; }
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicConstructors)]
     public Type ClrType { get; }
     public bool IsPrimaryKey { get; }
     public Func<TEntity, object?> Get { get; }

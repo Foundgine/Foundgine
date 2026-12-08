@@ -24,9 +24,16 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * <p>Java has only the untyped {@code SemanticModelBuilder}, so this test covers every scenario that is expressible
- * through the untyped builder and the metadata-discovery path. Typed-selector scenarios (field/relationship
- * derivation from property selectors, mismatched property-type rejection) do not apply.
+ * Port of {@code Foundgine.Core.Semantic.Tests.SemanticModelTests}.
+ *
+ * <p><b>Porting decision:</b> most of the C# fixture exercises typed builder overloads ({@code
+ * Entity<T>(...)}, {@code Field(x => x.Name)}, {@code Relationship<T1, T2>(...)}) that rely on C#
+ * expression trees to derive field/relationship identity from domain model properties. Java has no
+ * equivalent typed/expression-tree builder — only the untyped {@code SemanticModelBuilder} exists —
+ * so this port covers every scenario that is expressible through the untyped builder and the
+ * metadata-discovery path (which was never typed to begin with), and omits the typed-selector
+ * scenarios (field/relationship derivation from POCO properties, mismatched property-type
+ * rejection) that have no Java counterpart.
  */
 class SemanticModelParityTest {
 

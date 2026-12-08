@@ -2,7 +2,8 @@
 
 `Foundgine.Extensions.GraphQL.Http` ships a ready-made HTTP front door for Foundgine GraphQL. It maps one bearer-authenticated `POST` route onto the secure query executor (and, when you opt in, the mutation executor), so a host no longer needs its own copy of the parsing, authorization and result-shaping code.
 
-The endpoint was moved out of the Foundgine.Shop sample and the SupplyChain benchmark API. The Java equivalent is `GraphQLHttpHandler` in `foundgine-extensions`.
+!!! note "Status"
+    The endpoint was moved out of the Foundgine.Shop sample and the SupplyChain benchmark API. It has **not yet been built or run**. Build the solution and run the benchmark/sample tests before relying on it. There is no Java equivalent; the Java GraphQL extension has executors but no HTTP endpoint.
 
 ## What it does
 
@@ -109,6 +110,7 @@ The library project references `Microsoft.AspNetCore.App`; it is bundled into th
 
 ## Limits
 
+- Not compiled or run in this snapshot (see the note above).
 - One root field is returned per query response (above).
 - Only query and, optionally, mutation operations; subscriptions are rejected.
 - It is not a GraphQL server: there is no schema validation or introspection beyond what the Foundgine adapters do.

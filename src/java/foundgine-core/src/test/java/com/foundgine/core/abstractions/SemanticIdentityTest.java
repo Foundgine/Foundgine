@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Port of {@code SemanticIdentityTests} / {@code SemanticIdentityJsonTests}
+ * (Foundgine.Semantics.Tests), for the identity types ported so far.
+ */
 class SemanticIdentityTest {
 
     @Test

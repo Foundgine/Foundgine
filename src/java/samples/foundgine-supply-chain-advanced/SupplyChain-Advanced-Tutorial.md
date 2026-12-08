@@ -1,6 +1,8 @@
 # Building the Foundgine Supply Chain "Advanced" Sample (Java) — Step by Step
 
-This single tutorial walks through five concerns in order, against the
+This is the Java counterpart to the C# advanced sample's numbered `docs/` set
+(`00-Overview-And-Setup.md` through `05-Adversarial-Security-Testing.md`). Rather than five
+separate files, this single tutorial walks through the same five concerns in order, against the
 real code in `src/java/samples/foundgine-supply-chain-advanced`, so you can build the module from
 an empty Maven project and understand why each piece exists.
 
@@ -99,8 +101,10 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 
 | File | Declares |
 |---|---|
-| `<Entity>Configuration` | one file per entity chaining `semantic(...)` (name, aliases, dimensions, events, relationships), `persistence(...)` (table, key, indexes) and `identityMap(...)` (each domain record is its own storage type, so every member maps to the member of the same name; use `FoundgineEntityMap<TModel, TEntity>` only where names differ) |
-| `model.connection(...)` in `SupplyChainFoundgineModel` | which keys join each pair of related entities |
+| `SemanticConfigurations` | entity name, aliases, dimensions, events, relationships (`FoundgineModelConfiguration<T>`) |
+| `PersistenceConfigurations` | table, key and indexes (`FoundginePersistenceConfiguration<T>`) |
+| `model.identityMaps(...)` | each domain record is its own storage type, so every member maps to the member of the same name (use `FoundgineEntityMap<TModel, TEntity>` only where the names differ) |
+| `SupplyChainConnections` | which keys join each pair of related entities |
 | `SupplyChainModelConnections` | what a model may visit, how members correspond, and who may follow the connection (`FoundgineModelConnectionConfiguration<T>`) |
 | `SupplyChainFoundgineModel` | the single registration point; `build()` validates everything and returns the `MetadataRegistry` |
 
@@ -122,7 +126,7 @@ static final class WarehouseSemantics extends FoundgineModelConfiguration<Wareho
     }
 }
 
-// in SupplyChainFoundgineModel: model.connection(connections -> { ... })
+// in SupplyChainConnections
 connections.hasRelationship(Warehouse.class, InventoryLot.class)
         .using(Warehouse.class, InventoryLot.class)
         .hasForeignKey(InventoryLot::warehouseId)
@@ -180,17 +184,18 @@ final class SupplyChainModelConnections extends FoundgineModelConnectionConfigur
   provider does. One conversion exists per type pair.
 - `authorize(...)` describes the predicate with a small operand builder, `a.context(...)` for the
   caller and `a.resource(...)` for the connected entity. It is read as data, never executed, and
-  only member access, constants, `eq`, `ne`, `and`, `or` and `not` exist, a deliberately small subset. The authorization id is derived from the connection plus the name you
+  only member access, constants, `eq`, `ne`, `and`, `or` and `not` exist, the same subset as the
+  .NET expression-tree form. The authorization id is derived from the connection plus the name you
   give it.
 
 **Not covered yet:** composite primary and foreign keys, and conversions on entity maps (they
 exist on model connections only). `build()` reports an unsupported shape rather than guessing.
 
-Then build the Foundgine `SemanticModel` from it in `semantics/SupplyChainSemanticModel.java`. This
-sample uses the **manual builder** path (`SemanticModelBuilder`) on top of the registry built by
-`SupplyChainFoundgineModel`, so it can declare things the fluent configuration doesn't express yet — weighted
-aliases on relationships, and two purely semantic **command entities** that don't correspond to a
-domain record at all:
+The application `SemanticModel` is generated from the metadata in
+`semantics/SupplyChainSemanticModel.java`; the fluent model configuration is the source of truth for
+its domain entities and Product contract versions. The mutation boundary separately builds a small
+`SemanticModelBuilder` model for two purely semantic **command entities** that do not correspond to a
+domain record. That local command model is not a second declaration of the application domain model:
 
 ```java
 b.entity(EntityId.create("PlaceOrderCommand"), "PlaceOrderCommand", e -> {
@@ -208,7 +213,7 @@ they are business operations with their own inputs. Modeling them as semantic en
 flow through the _same_ mutation engine, authorization, and evidence machinery as every other
 mutation, instead of being a side channel that bypasses Foundgine's boundary.
 
-The weighted aliases use the "weighted alias evidence" feature:
+The weighted aliases mirror the C# advanced sample's "weighted alias evidence" feature exactly:
 
 | Declaration                                   |             Weight | Scope              |
 | --------------------------------------------- | -----------------: | ------------------ |
@@ -328,7 +333,7 @@ if ("PlaceOrderCommand".equals(name)) {
 }
 ```
 
-`PlaceOrderService.placeOrder` then enforces these invariants, in this
+`PlaceOrderService.placeOrder` then enforces the same invariants as the C# `PlaceOrder`, in this
 order:
 
 1. Reject empty line lists and non-positive quantities.
@@ -356,7 +361,7 @@ Run the smoke test to see both operations — and both of their idempotent repla
 
 ```bash
 mvn -pl samples/foundgine-supply-chain-advanced -am compile exec:java \
-  -Dexec.mainClass=com.foundgine.samples.supplychain.advanced.InMemoryDemo
+  -Dexec.mainClass=com.foundgine.samples.supplychain.advanced.Main
 ```
 
 You should see matching `planFingerprint`/`resultFingerprint` pairs for the original call and its
@@ -373,7 +378,7 @@ contract against real PostgreSQL instead of the in-memory fixture, using:
   the same key serialize instead of racing each other into two different orders.
 - A `request_fingerprint` column on `supply_chain_idempotency`, checked with `FOR SHARE` before any
   write — the SQL-level version of the in-memory service's fingerprint check.
-- The schema for this sample's entities —
+- The same schema shape as the C# sample's PostgreSQL tables, adapted to this sample's entities —
   see `src/main/resources/db/migration/V1__supply_chain_advanced.sql` (`customers`, `products`, `warehouses`,
   `inventory_lots`, `orders`, `order_items`, `order_allocations`, `supply_chain_idempotency`,
   `supply_chain_cancellation_idempotency`) and `db/demo/R__demo_data.sql` for the deterministic fixture data,
@@ -399,7 +404,8 @@ reconciled with its physical tables; do not generate or apply an Advanced migrat
 
 `mcp/AdvancedMcpServer.java` hosts `AdvancedMcpFacade` behind a minimal JSON-RPC-over-HTTP `/mcp`
 endpoint, using only the JDK's built-in `com.sun.net.httpserver.HttpServer` — no MCP SDK dependency,
-the sample's own server implementation. It exposes exactly two tools:
+the Java sample's own server implementation; the C# sample has separate hosts but with a hand-rolled transport instead of
+`ModelContextProtocol.AspNetCore`. It exposes exactly two tools:
 
 - `foundgine_query` — `{"tool": "capabilities"}` for capability discovery.
 - `foundgine_mutation` — `{"tool": "place_order", "actor": ..., "customerId": ..., "productId": ...,
@@ -416,9 +422,9 @@ run it against a running server to see `place_order` and `cancel_order` executed
 
 ### Adversarial invariants
 
-`scenarios/Scenarios.java` and `scenarios/ScenariosAdversarialInvariants.java` are the sample's
-security test suite (recursive supplier risk, graph
-security boundary, sensitive-field authorization), run against the **live** semantic model and
+`scenarios/Scenarios.java` and `scenarios/ScenariosAdversarialInvariants.java` are the Java
+equivalent of the C# advanced sample's security test suite (`RecursiveSupplierRiskTests`, graph
+security boundary, sensitive-field authorization) — but run against the **live** semantic model and
 authorization context built in steps 1–2, not a disconnected fixture:
 
 - **Recursive supplier risk** — the same cycle-safe BOM traversal as the starter's `Scenarios`, but
@@ -431,7 +437,7 @@ authorization context built in steps 1–2, not a disconnected fixture:
   `tenant-a` context, the same invariant asserted in the starter, now checked as part of a scenario
   that also touches the semantic model and claims machinery.
 
-Run the smoke test one more time and read its output against this section — `InMemoryDemo` prints the
+Run the smoke test one more time and read its output against this section — `Main` prints the
 detected cycle count, fulfillment row count, and the plan/result fingerprints for both mutations, so
 you can see every piece from steps 1–5 exercised together in one process.
 
@@ -442,3 +448,10 @@ you can see every piece from steps 1–5 exercised together in one process.
 You now have the full **MCP → semantic model → authorization → mutation engine → PostgreSQL** path
 working in Java, with claims-based scope reduction, high-assurance `place_order`/`cancel_order`,
 and the adversarial invariants that prove the boundary holds under malformed and untrusted input.
+
+Not yet ported from the C# advanced sample: the ambiguity-resolution capability
+(`find_top_supplier_overdue_orders`), the PostgreSQL retrieval strategies (`pg_trgm` fuzzy,
+full-text, optional `pg_search`/BM25, optional Apache AGE graph similarity), and the GraphQL/Hot
+Chocolate surface. These remain tracked against the C# reference in
+[`../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/`](../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/03-Ambiguity-And-Grounding.md)
+as the next parity work for this module.

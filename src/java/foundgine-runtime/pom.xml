@@ -12,7 +12,7 @@
   </parent>
   <artifactId>foundgine-runtime</artifactId>
   <name>Foundgine Runtime</name>
-  <description>Foundgine.Runtime: the application-facing execution layer for Foundgine. Coordinates intent handling, semantic resolution, authorization and plan approval, provider dispatch, mutation execution, and task routing. Depends on foundgine-core but does not itself provide a database provider, GraphQL server, MCP transport, or LLM client.</description>
+  <description>Port of Foundgine.Runtime: the application-facing execution layer for Foundgine. Coordinates intent handling, semantic resolution, authorization and plan approval, provider dispatch, mutation execution, and task routing. Depends on foundgine-core but does not itself provide a database provider, GraphQL server, MCP transport, or LLM client.</description>
   <dependencies>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

@@ -3,6 +3,9 @@ package com.foundgine.runtime.controlplane.policygateway;
 import java.util.List;
 
 /**
+ * Port of {@code Foundgine.Runtime.ControlPlane.PolicyGateway.PolicyDecision}, together with the
+ * {@code PolicyOutcome} enum declared in the same C# file.
+ *
  * <p>The result of evaluating policy for a tool call. Always carries the policy that produced it
  * and a human-readable reason — a bare {@link PolicyOutcome} is never surfaced on its own, matching
  * the explainability requirement already established by {@code

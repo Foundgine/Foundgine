@@ -11,6 +11,7 @@ import com.foundgine.core.semantic.planning.mutation.MutationKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Port of the C# {@code MutationAdapterTests}. */
 class GraphQLMutationAdapterTest {
     @Test
     void create_mutation_translates_to_mutation_intent_and_return_fields() {

@@ -8,9 +8,9 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BiConsumer;
 
 /**
- * Dependency-free, low-cardinality gateway metrics. Hosts bridge to OpenTelemetry/Micrometer by calling {@link
- * #snapshot()} or installing an {@link #observer}. Labels never contain payloads, user/tenant ids or arbitrary
- * subjects.
+ * Dependency-free, low-cardinality gateway metrics (the Java counterpart of the .NET Meter/ActivitySource).
+ * Hosts bridge to OpenTelemetry/Micrometer by calling {@link #snapshot()} or installing an {@link #observer}.
+ * Labels never contain payloads, user/tenant ids or arbitrary subjects.
  */
 public final class FoundgineGatewayDiagnostics {
     public static final String INSTRUMENTATION_NAME = "Foundgine.Gateway";

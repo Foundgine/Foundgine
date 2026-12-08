@@ -23,14 +23,15 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
 
 /**
- * MCP arguments are translated into Foundgine inputs; MCP never owns domain semantics, authorization, planning, or
- * provider execution.
+ * MCP transport adapter for the Foundgine semantic application contract (port of
+ * {@code Foundgine.Providers.Tools.MCP.FoundgineMcpTools}). MCP arguments are translated into Foundgine inputs; MCP never owns
+ * domain semantics, authorization, planning, or provider execution.
  *
- * <p> Tools: {@value FoundgineMcpToolNames#CAPABILITIES}, {@value FoundgineMcpToolNames#QUERY} (natural-language or
- * JSON intent, lexical grounding) and {@value FoundgineMcpToolNames#QUERY_SEMANTIC} (already-structured intent).
- * Authentication, tenant and authorization context are host-owned: they come only from the {@link
- * ISecurityExecutionContextProvider}, are required before any parsing or execution (fail closed), and replace
- * whatever {@code security} a parsed intent carried.
+ * <p>Tools: {@value FoundgineMcpToolNames#CAPABILITIES}, {@value FoundgineMcpToolNames#QUERY} (natural-language or JSON intent,
+ * lexical grounding) and {@value FoundgineMcpToolNames#QUERY_SEMANTIC} (already-structured intent). Authentication, tenant and
+ * authorization context are host-owned: they come only from the {@link ISecurityExecutionContextProvider}, are required before any
+ * parsing or execution (fail closed), and replace whatever {@code security} a parsed intent carried. Async failures are reported
+ * as failed stages (the C# {@code Task} faults); {@link #describeCapabilities()} throws synchronously, like the C# method.
  *
  * <p>The transport (HTTP, stdio) is the host's; {@link FoundgineMcpServer} is a ready JSON-RPC core for it.
  */

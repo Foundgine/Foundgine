@@ -82,7 +82,7 @@ namespace Foundgine.Providers.Aot.Generator
     internal sealed record ClaimModel(string Member, string ClaimName, ScalarType Scalar);
     internal sealed record EntityModel(string SemanticId, string SourceType);
     internal sealed record MemberGrantModel(string Member, EquatableArray<Op> Operations);
-    internal sealed record EvidenceModel(string ClaimName, string? Value);
+    internal sealed record EvidenceModel(string ClaimName, string? Value, string? Pattern = null, int? MinLength = null, int? MaxLength = null);
     internal sealed record SelectionModel(FieldMode Mode, EquatableArray<string> Except);
 
     internal sealed record ConditionModel(
@@ -121,7 +121,9 @@ namespace Foundgine.Providers.Aot.Generator
         string GeneratedName,
         DeclarationModel? Declaration,
         EquatableArray<EntityTypeModel>? EntityTypes,
-        DiagnosticModel? Error);
+        DiagnosticModel? Error,
+        string Narrowing = "",
+        EquatableArray<string> ConfiguredClaims = default);
 }
 
 namespace Foundgine.Providers.Aot.Generator

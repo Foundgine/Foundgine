@@ -5,6 +5,10 @@ import java.security.*;
 import java.time.*;
 import java.util.*;
 
+/**
+ * Canonical form v1, shared byte for byte with the C# implementation (see conformance/README.md): minimal JSON
+ * escaping, UTF-16 code-unit ordering, UTC timestamps with seven fractional digits and a literal {@code Z}.
+ */
 public final class SecurityWarrantCanonicalizer {
     private SecurityWarrantCanonicalizer() {}
 

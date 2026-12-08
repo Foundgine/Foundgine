@@ -68,4 +68,4 @@ near-empty tables. The benchmark pairs are never touched by the background data.
 
 * `RUN5_SEED` (default 20261202): same seed, same rows. `RUN5_SEED=0` restores the old fixture (pairs only, empty history).
 * `RUN5_MIN_ROWS` (default 1000).
-* `Run5SameClient` uses the same seeder.
+* `Run5SameClient` uses the same seeder. Not compiled yet, like the rest of checkpoint 5.

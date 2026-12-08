@@ -17,9 +17,18 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * <p> Governs a single tool call end to end: looks the tool up in the registry, scores its risk, evaluates policy,
- * and either denies it, opens a human approval request, or routes it to a {@code TaskContract} — auditing every
- * step along the way. An unknown or non-active tool is always denied.
+ * Port of {@code Foundgine.Runtime.ControlPlane.ToolCallGovernor}.
+ *
+ * <p>Governs a single tool call end to end: looks the tool up in the registry, scores its risk,
+ * evaluates policy, and either denies it, opens a human approval request, or routes it to a {@code
+ * TaskContract} — auditing every step along the way. This sits in front of {@code
+ * Foundgine.Providers.Tools.MCP} (not yet ported); it does not call {@code FoundgineEngine} or
+ * participate in the compile/authorize/execute pipeline. An unknown or non-active tool is always
+ * denied.
+ *
+ * <p><b>Porting decision:</b> C#'s {@code $"..."} interpolated audit summaries (e.g. {@code $"Risk
+ * tier {riskScore.Tier} (value {riskScore.Value:F2})..."}) are ported with {@link String#format}
+ * using {@code %.2f} for the C# {@code F2} numeric format specifier.
  */
 public final class ToolCallGovernor {
     private final IToolRegistry registry;

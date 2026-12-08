@@ -43,9 +43,10 @@ import java.util.Set;
  * Translates GraphQL mutation syntax into provider-neutral Foundgine mutation intents. GraphQL variables, fragments,
  * aliases, directives and output projection remain entirely at this adapter boundary.
  *
- * <p> Java has no optional parameters, so {@code variables} / {@code operationName} are explicit overloads; passing
- * a bare {@code null} for both of the last two arguments of {@code adapt(String, ?, ?)} is ambiguous and needs a
- * cast.
+ * <p>Port of the C# {@code HotChocolateMutationAdapter}; parsing is done with graphql-java's {@link Parser} instead of
+ * {@code HotChocolate.Language}. Java has no optional parameters, so {@code variables} / {@code operationName} are
+ * explicit overloads; passing a bare {@code null} for both of the last two arguments of {@code adapt(String, ?, ?)} is
+ * ambiguous and needs a cast.
  *
  * <p>Value coercion ({@link GraphQLMutationValueCoercer}) mirrors {@code CoerceMutationValue}.
  */
@@ -74,7 +75,10 @@ public final class GraphQLMutationAdapter {
         return adaptResultShape(graphql, variables, operationName).intent();
     }
 
-    /** Operation-name-only form. */
+    /**
+     * Operation-name-only form. C# reaches this through {@code Adapt(graphql, operationName, variables = null)}; Java has
+     * no optional parameters, so the overload is explicit.
+     */
     public NestedMutationIntent adapt(String graphql, String operationName) {
         return adapt(graphql, operationName, null);
     }
@@ -324,6 +328,7 @@ public final class GraphQLMutationAdapter {
         return new MutationBuildResult(fields, filter, conflictColumns, nested);
     }
 
+    /** C# prints the enum member name ({@code Update}, {@code Delete}). */
     private static String kindName(MutationKind kind) {
         var lower = kind.name().toLowerCase(Locale.ROOT);
         return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
@@ -661,6 +666,9 @@ public final class GraphQLMutationAdapter {
     /**
      * Narrows each mutation's return fields to what the GraphQL selection requested (plus the identity when children
      * need it for key propagation).
+     *
+     * <p>Parity note: like the C# original, only the FIRST nested child per relationship is carried over when that
+     * relationship is also requested in the result; further children for the same relationship are not retained.
      */
     private NestedMutationIntent applyReturnShape(NestedMutationIntent intent, GraphQLMutationResultShape shape) {
         var requestedFields = new ArrayList<FieldId>();

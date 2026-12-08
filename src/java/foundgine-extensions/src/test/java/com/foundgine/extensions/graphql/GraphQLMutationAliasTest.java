@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Port of the C# {@code MutationAliasTests}. */
 class GraphQLMutationAliasTest {
     private static final String CREATE_WITH_ALIASES = """
             mutation CreateCustomer {

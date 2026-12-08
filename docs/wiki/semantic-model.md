@@ -26,6 +26,10 @@ Do not put application-specific generated code into the core contract layer. Gen
 - **Stable identity:** IDs for models, entities, fields, relationships, and columns prevent accidental dependence on display names.
 - **Fingerprint/attestation:** a deterministic representation that can identify the exact semantic contract used for a plan or decision.
 
+## Fluent configuration API
+
+Use a `FoundgineModel` composition root and focused semantic, persistence, mapping and connection configuration classes. C# registers generic configuration types through `FoundgineModelBuilder`; Java registers configuration classes through `FoundgineModelRegistrar`. The resulting contract is provider-independent. See [Fluent model configuration and C# / Java parity](fluent-configuration.md) for current code examples and the parity boundary.
+
 ## Configuration and compilation lifecycle
 
 1. Define the model and entities.

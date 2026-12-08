@@ -8,6 +8,7 @@ import com.foundgine.core.abstractions.RelationshipId;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors Foundgine.Semantics.Tests/SemanticAliasTests.cs. */
 class SemanticAliasParityTest {
     @Test
     void entityAliasResolvesWithoutChangingIdentity() {

@@ -1,0 +1,26 @@
+namespace Foundgine.Workflow;
+
+public enum Cardinality { One, Many }
+
+public sealed record WorkflowAlias(string Alias, int Weight);
+
+/// <summary>A relationship of one entity. The two fields are null when the source of the metadata (a published vocabulary) does not state them; the composition's links then carry the join.</summary>
+public sealed record WorkflowRelationship(string Name, string Target, string? SourceField, string? TargetField, Cardinality Cardinality);
+
+/// <summary>A claim scope the owning domain will enforce on reads of the entity: the claim narrows <c>Field</c>.</summary>
+public sealed record WorkflowScope(string Claim, string Field);
+
+public sealed record WorkflowEntity(
+    string Name, bool Readable, string Key,
+    IReadOnlyList<string> Fields, IReadOnlyList<string> InternalFields,
+    IReadOnlyList<WorkflowAlias> Aliases, IReadOnlyList<WorkflowRelationship> Relationships,
+    IReadOnlyList<WorkflowScope> Scopes,
+    // True when the role may reach the entity through a relationship but not start a plan at it.
+    bool NestedOnly = false);
+
+public sealed record WorkflowDomainMetadata(string Domain, string TaskQueue, string TenantField, IReadOnlyList<WorkflowEntity> Entities);
+
+/// <summary>A join between two entities, across or inside a domain: <c>FromField</c> of a parent row selects the rows whose <c>ToField</c> equals it.</summary>
+public sealed record WorkflowLink(
+    string Name, string FromDomain, string FromEntity, string FromField,
+    string ToDomain, string ToEntity, string ToField, Cardinality Cardinality);

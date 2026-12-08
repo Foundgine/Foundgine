@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
 
+/** Port of {@code SemanticIdentityJsonTests} (Foundgine.Semantics.Tests). */
 class IdentityJsonTest {
 
     private final ObjectMapper mapper = new ObjectMapper();

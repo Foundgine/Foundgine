@@ -10,15 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-/** Keycloak identity integration settings. */
+/** Keycloak identity integration settings. Port of {@code FoundgineKeycloakOptions}. */
 public final class FoundgineKeycloakOptions {
     // ---- Token validation (resource-server side) ----
 
     /** Realm issuer URL, for example {@code https://id.example.com/realms/foundgine}. */
     public String authority = "";
     /**
-     * Optional OpenID discovery document URL. Use it when the realm is reachable on an internal address that
-     * differs from the public issuer. Default: {@code {authority}/.well-known/openid-configuration}.
+     * Optional OpenID discovery document URL (C# {@code MetadataAddress}). Use it when the realm is reachable on an
+     * internal address that differs from the public issuer. Default: {@code {authority}/.well-known/openid-configuration}.
      */
     public String metadataAddress;
     /** The {@code aud} a token must carry (add an audience mapper to the Keycloak client). */

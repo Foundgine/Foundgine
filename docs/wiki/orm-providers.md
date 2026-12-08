@@ -10,7 +10,7 @@
 | Your existing tool | Entity Framework Core (`DbContext`) | Jakarta Persistence (`EntityManager`) |
 | Main classes | `EfCoreExecutionProvider`, `EfCoreQuerySource`, `EfCoreMutationSource` | `JpaOrmProvider`, `JpaOrmQuerySource`, `JpaOrmMutationSource`, `JpaPredicates`, `JpaOrmSnapshotPageSession` |
 | Shared engine underneath | `Foundgine.Providers.Orm` | `storage/orm` |
-| Maturity | Most complete; SQLite tests are defined, but translation/runtime evidence is still `test-defined-not-run` | Partial; see the status table |
+| Maturity | Most complete; SQLite tests are defined, but translation/runtime evidence is still `test-defined-not-run` | Partial; implemented capabilities remain unverified; see the status table |
 
 **Which should I use instead of the SQL provider?** Choose the ORM provider when your application already owns its entities and database access through EF Core or JPA and you want one data-access stack, your existing connection and transaction handling, and your ORM's database support. Choose the [SQL provider](providers.md) when you want Foundgine to write the SQL itself, with its cost estimator and PostgreSQL batching. Both keep the same permission rules.
 
@@ -87,18 +87,18 @@ The neutral core references **no** ORM package. The .NET ORM track contains EF C
 7. **Mutations are atomic.** Validate the whole batch first, one transaction boundary, roll back on failure, never silently commit a caller's transaction.
 8. **No accidental graph walking.** No lazy loads or N+1; relationships use planned joins/subqueries or batched child-key fetches.
 
-## Status
+## Honest status
 
 | Capability | .NET (EF Core) | Java (JPA) |
 |---|---|---|
-| Scalar filters, projection, root authorization | implemented; translation and runtime are `test-defined-not-run` in the matrix | implemented; Hibernate/H2 and PostgreSQL test layers are defined |
-| Relationship traversal | implemented; translation/runtime evidence remains `test-defined-not-run` | implemented; bounded-depth correlated traversal |
-| Relationship filters (some/none/all) | implemented; translation/runtime evidence remains `test-defined-not-run` | implemented; bounded-depth correlated `SOME`/`NONE`/`ALL` |
-| Aggregate filters (count/min/max) | implemented; translation/runtime evidence remains `test-defined-not-run` | implemented |
-| Aggregate ordering | opt-in count implementation; translation/runtime evidence remains `test-defined-not-run` | implemented for non-paged, one-hop count/min/max ordering |
-| Aggregate cursor pagination | groundwork only; gate disabled and not certified | CI execution-evidence gate added |
-| Snapshot reads across pages | not claimed | `JpaOrmSnapshotPageSession` and H2/PostgreSQL concurrency tests are implemented |
-| Atomic mutation batches | transaction/rollback implementation; not separately tracked in the current provider matrix | resource-local mutation implementation |
+| Scalar filters, projection, root authorization | implemented; translation and runtime are `test-defined-not-run` in the matrix | `implemented-unverified`; Hibernate/H2 and PostgreSQL test layers are defined, but execution evidence is pending |
+| Relationship traversal | implemented; translation/runtime evidence remains `test-defined-not-run` | bounded-depth correlated traversal is present in source; source/runtime evidence remains unverified |
+| Relationship filters (some/none/all) | implemented; translation/runtime evidence remains `test-defined-not-run` | bounded-depth correlated `SOME`/`NONE`/`ALL` source is present; unverified |
+| Aggregate filters (count/min/max) | implemented; translation/runtime evidence remains `test-defined-not-run` | `implemented-unverified` |
+| Aggregate ordering | opt-in count implementation; translation/runtime evidence remains `test-defined-not-run` | `implemented-unverified` for non-paged, one-hop count/min/max ordering |
+| Aggregate cursor pagination | groundwork only; gate disabled and not certified | CI execution-evidence gate added; still unverified |
+| Snapshot reads across pages | not claimed | `JpaOrmSnapshotPageSession` and H2/PostgreSQL concurrency tests are implemented; runtime execution remains unverified |
+| Atomic mutation batches | transaction/rollback implementation; not separately tracked in the current provider matrix | resource-local mutation implementation is present; runtime evidence remains unverified |
 | Native AOT / Native Image | publish-warning gate configured but not run; native execution not certified | not assessed |
 
 The machine-readable source of truth for .NET is [`src/csharp/conformance/orm/provider-conformance-matrix.json`](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/conformance/orm/provider-conformance-matrix.json). It separates implementation, translation, runtime, Native AOT publish and native execution, and states the policy: *a capability is certified only by executed, provider-specific evidence; source presence, expression construction and a configured CI job are not passing evidence.* The Java JSON plan applies the same evidence rule. For Java, see [`src/java/conformance/orm-jpa-parity-plan.json`](https://github.com/Foundgine/Foundgine/blob/main/src/java/conformance/orm-jpa-parity-plan.json) (workstreams JPA-0 to JPA-9).

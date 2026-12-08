@@ -77,7 +77,7 @@ class FluentAuthorizationDeclarationTest {
         assertEquals(com.foundgine.core.abstractions.AuthorizationDecision.DENIED, denied);
 
         var withEvidence = new AuthorizationIdentity(true, Set.of("SUPPLY_CHAIN_MANAGER"),
-                Map.of("tenant_id", "tenant-a", "reason", "cycle-count", "change_ticket", "CHG-42"));
+                Map.of("tenant_id", "tenant-a", "reason", "cycle-count", "change_ticket", "CHG-0042"));
         var allowed = declaration.createPolicy(() -> withEvidence).getEntityAccess(
                 SupplyChainSemanticModel.INVENTORY_LOT, AuthorizationOperation.WRITE,
                 new AuthorizationOperationName("inventory.reconcile"));

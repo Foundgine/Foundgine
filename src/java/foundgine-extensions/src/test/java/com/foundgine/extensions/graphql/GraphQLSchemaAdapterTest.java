@@ -10,6 +10,7 @@ import com.foundgine.core.semantic.RelationshipCardinality;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import org.junit.jupiter.api.Test;
 
+/** Port of the C# GraphQLIntrospectionTests (schema descriptor / SDL). */
 class GraphQLSchemaAdapterTest {
     private static com.foundgine.core.semantic.SemanticModel customerAccountModel() {
         var customer = new EntityId(1);
@@ -42,7 +43,7 @@ class GraphQLSchemaAdapterTest {
     }
 
     @Test
-    void relationship_and_scalar_mapping_follow_the_schema_vocabulary() {
+    void relationship_and_scalar_mapping_follow_the_csharp_vocabulary() {
         var sdl = new GraphQLSchemaAdapter(customerAccountModel()).buildSdl();
 
         assertTrue(sdl.contains("accounts: [Account!]!"), sdl);
@@ -80,7 +81,7 @@ class GraphQLSchemaAdapterTest {
     }
 
     @Test
-    void type_mapper_maps_java_types_to_scalars() {
+    void type_mapper_matches_the_csharp_mapping() {
         assertEquals("String", GraphQLTypeMapper.map(String.class));
         assertEquals("String", GraphQLTypeMapper.map(java.util.UUID.class));
         assertEquals("Boolean", GraphQLTypeMapper.map(boolean.class));
@@ -90,7 +91,7 @@ class GraphQLSchemaAdapterTest {
         assertEquals("Float", GraphQLTypeMapper.map(java.math.BigDecimal.class));
         assertEquals("DateTime", GraphQLTypeMapper.map(java.time.Instant.class));
         assertEquals("DateTime", GraphQLTypeMapper.map(java.time.OffsetDateTime.class));
-        assertEquals("String", GraphQLTypeMapper.map(java.time.LocalDate.class));
+        assertEquals("String", GraphQLTypeMapper.map(java.time.LocalDate.class)); // C# DateOnly stays String
         assertEquals("TimeUnit", GraphQLTypeMapper.map(java.util.concurrent.TimeUnit.class));
         assertEquals("String", GraphQLTypeMapper.map(Object.class));
     }

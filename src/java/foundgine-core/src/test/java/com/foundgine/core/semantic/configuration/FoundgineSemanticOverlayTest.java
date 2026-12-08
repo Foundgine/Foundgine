@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The hand-authored semantic overlay can be declared inside the fluent model chain ({@code identityMap(T, body)} /
  * {@code semanticOverlay}) and travels with the metadata, so {@code fromMetadata} applies it without a second step.
+ * Mirrors the C# {@code FluentSemanticOverlayTests}.
  */
 class FoundgineSemanticOverlayTest {
 

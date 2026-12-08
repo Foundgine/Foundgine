@@ -6,7 +6,9 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** DB-free tests for the AES-256-GCM approval envelope, including the vector the .NET suite must also decrypt. */
 class ApprovalPayloadEnvelopeTest {
+    /** Produced by this implementation with key bytes 7..38 and nonce bytes 0..11; the .NET test embeds the same value. */
     static final String VECTOR = "{\"v\":1,\"kid\":\"vec-1\",\"n\":\"AAECAwQFBgcICQoL\",\"c\":\"WB4POqmwxqUIbQzVCLv/QmgRFb0cT6SGYNzsTf+L+tU=\"}";
 
     private static byte[] key(int seed) { var b = new byte[32]; for (int i = 0; i < 32; i++) b[i] = (byte) (seed + i); return b; }

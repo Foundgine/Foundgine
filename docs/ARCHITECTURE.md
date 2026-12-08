@@ -80,7 +80,7 @@ Supported entry surfaces include:
 - GraphQL adapters (Hot Chocolate for .NET, GraphQL Java for Java);
 - MCP adapters in both runtimes;
 - Microsoft.Extensions.AI tool integration for .NET;
-- a LangChain4j integration module in Java;
+- a LangChain4j integration module in Java (build/test status is reported by the Java workflow; adapter behavior is tracked separately from core C# / Java parity);
 - semantic mutation builders in both runtimes.
 
 Intent is untrusted input.
@@ -194,7 +194,7 @@ The existence of SQL and InMemory providers is an architectural test: the logica
 
 ## Migration tooling
 
-Java's `foundgine-migrations` source module is schema tooling, not a runtime execution provider. It derives a PostgreSQL-oriented schema from `MetadataRegistry`, diffs it against a committed JSON snapshot, and writes versioned Flyway SQL, rollback SQL and migration history. Its supported schema model covers tables, columns, keys, indexes, CHECK constraints and selected PostgreSQL extensions. It does not infer renames, partial/expression indexes, triggers, views, generated columns or safe data backfills; generated SQL must be reviewed. See the [migration module README](https://github.com/Foundgine/Foundgine/blob/main/src/java/foundgine-migrations/README.md) and the [Java starter migration example](https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain/README.md).
+Java's `foundgine-migrations` source module is schema tooling, not a runtime execution provider. It derives a PostgreSQL-oriented schema from `MetadataRegistry`, diffs it against a committed JSON snapshot, and writes versioned Flyway SQL, rollback SQL and migration history. Maven/runtime verification remains pending. Its supported schema model covers tables, columns, keys, indexes, CHECK constraints and selected PostgreSQL extensions. It does not infer renames, partial/expression indexes, triggers, views, generated columns or safe data backfills; generated SQL must be reviewed. See the [migration module README](https://github.com/Foundgine/Foundgine/blob/main/src/java/foundgine-migrations/README.md) and the [Java starter migration example](https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain/README.md).
 
 ### Retrieval strategies inside the SQL provider
 

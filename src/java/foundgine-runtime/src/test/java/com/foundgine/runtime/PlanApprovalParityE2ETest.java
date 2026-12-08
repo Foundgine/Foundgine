@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/** Mirrors C# PlanApprovalTests at the Java Runtime boundary. */
 class PlanApprovalParityE2ETest {
     @Test
     void approvalExecutesWhenCurrentPlanMatchesApprovedPlan() {

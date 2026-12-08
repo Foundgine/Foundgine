@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 
+/** Mirrors the C# {@code ResultCachePrefetcherTests}. */
 class ResultCachePrefetcherTest {
     private static final ExecutionResult ROWS = new ExecutionResult(List.of());
 

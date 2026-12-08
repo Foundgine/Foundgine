@@ -102,7 +102,7 @@ public final class FoundgineGatewayExecution implements IFoundgineGatewayExecuti
             correlationId = UUID.randomUUID().toString().replace("-", "");
             events.publish(FoundgineGatewayEventType.EXECUTION_STARTED, subject, correlationId, null, Map.of());
         } catch (Throwable failure) {
-            // Nothing started: no outcome event.
+            // Nothing started: no outcome event. Surfaces as a failed stage, like an async C# method.
             return CompletableFuture.failedFuture(failure);
         }
         CompletionStage<T> stage;

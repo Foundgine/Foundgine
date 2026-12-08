@@ -16,12 +16,11 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, applies the small typed overlay for `Product` and `ProductComponent` that is declared inline in `Configuration/ProductConfiguration.cs` and `ProductComponentConfiguration.cs` (`IdentityMap<T>(e => ...)`, carried by the metadata catalog), and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
+`SupplyChainSemanticModel` is generated from the fluent configuration. `Semantics/Configuration` declares the meaning of each entity with `Semantic<T>(...)`, including the `Product.shipments` and `Product.supplierIncidents` traversals.
 
 ### Authorization = what may be exercised
 
-`Authorization/SupplyChainAuthorization.cs` contains only Supply Chain policy data and
-actor-specific values. Authorization still evaluates every expanded relationship and
+`SupplyChainAuthorization` is generated from the authorization configuration in `SupplyChainModel` and the claim scopes declared in the `Warehouse` and `InventoryLot` configurations. Authorization still evaluates every expanded relationship and
 intermediate entity in a traversal.
 
 ### Intent = what the caller wants

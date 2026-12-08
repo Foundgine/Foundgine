@@ -14,10 +14,19 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
+ * Port of {@code Foundgine.E2E.Tests.ProviderBoundaryTests}.
+ *
+ * <p><b>Porting decisions:</b>
+ *
  * <ul>
- * <li> {@code Provider_mutation_plan_is_opaque_to_planning_types} and {@code
- * Provider_mutation_batch_plan_exposes_only_provider_plans} check, via reflection, that the two opaque
- * provider-mutation-plan marker types don't leak provider-specific shape to the execution layer.
+ *   <li>{@code Provider_mutation_plan_is_opaque_to_planning_types} and {@code
+ *       Provider_mutation_batch_plan_exposes_only_provider_plans} check, via reflection, that the
+ *       two opaque provider-mutation-plan marker types don't leak provider-specific shape to the
+ *       execution layer. C#'s {@code GetProperties}/{@code GetFields} become Java's {@code
+ *       getDeclaredMethods}/{@code getDeclaredFields} filtered to {@code public}; Java has no
+ *       property concept distinct from methods, so the "no public surface beyond the documented
+ *       one" check is expressed as "no public methods/fields other than the ones the class is
+ *       documented to have" rather than an exact API match to the C# reflection calls.
  *   <li>{@code Execution_does_not_reference_sql_provider} checks, via assembly references, that the
  *       execution layer's assembly doesn't reference the SQL provider assembly. Maven has no
  *       equivalent of a compiled assembly reference list to inspect at runtime; the module-level

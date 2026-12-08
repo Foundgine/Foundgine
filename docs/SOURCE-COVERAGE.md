@@ -6,7 +6,7 @@ This page is an implementation inventory checked against the supplied `Foundgine
 
 | Runtime | Value found in source | Evidence |
 |---|---|---|
-| Foundgine release line | `3.4.6` | `Directory.Build.props` `VersionPrefix` and `src/java/pom.xml` `<revision>` |
+| Foundgine release line | `3.4.5` | `Directory.Build.props` `VersionPrefix` and `src/java/pom.xml` `<revision>` |
 | .NET | `net10.0` | C# project files, including `Foundgine.Core.csproj` |
 | Java | `27` | `src/java/pom.xml` `maven.compiler.release` |
 
@@ -49,9 +49,9 @@ The parent Maven reactor includes additional source modules, but the Java publis
 
 | SDK | Package metadata in source | Documented boundary |
 |---|---|---|
-| TypeScript | `src/typescript/package.json` — `@foundgine/typescript`, `3.4.6` | HTTP/MCP and Temporal workflow transport client; not the C#/Java semantic runtime. |
-| Python | `src/python/pyproject.toml` — `foundgine`, `3.4.6` | Async and synchronous HTTP/MCP and Temporal workflow transport client; not the C#/Java semantic runtime. |
-| Rust / WebAssembly | `src/wasm/package.json` — `@foundgine/wasm`, `3.4.6`; Rust crate under `src/wasm/Cargo.toml` | Sans-I/O transport core with host-injected fetch; not the C#/Java semantic runtime. |
+| TypeScript | `src/typescript/package.json` — `@foundgine/typescript`, `3.4.5` | HTTP/MCP and Temporal workflow transport client; not the C#/Java semantic runtime. |
+| Python | `src/python/pyproject.toml` — `foundgine`, `3.4.5` | Async and synchronous HTTP/MCP and Temporal workflow transport client; not the C#/Java semantic runtime. |
+| Rust / WebAssembly | `src/wasm/package.json` — `@foundgine/wasm`, `3.4.5`; Rust crate under `src/wasm/Cargo.toml` | Sans-I/O transport core with host-injected fetch; not the C#/Java semantic runtime. |
 
 See [Client SDKs](wiki/client-sdks.md) for the combined overview. The SDK READMEs record their own test coverage and remaining limitations. The current README status sections identify remaining gaps, including live-server integration and runtime-specific coverage. Package metadata and a passing unit suite do not establish compatibility with every browser/runtime or a successful live-server integration.
 
@@ -86,7 +86,7 @@ Presence in both source trees does not prove identical behavior, supported featu
 
 The source tree contains dedicated .NET test projects for semantic behavior, planning, SQL, InMemory, ORM, MCP, GraphQL, AOT, event store, gateway, security/authority, high assurance, Microsoft Agent Framework, and end-to-end behavior. It also contains security harnesses, conformance data and runnable Supply Chain / Temporal samples.
 
-Java verification is distributed across module tests, the `foundgine-redteam` module, ORM/JPA parity plan and the starter/advanced Supply Chain samples. The `foundgine-aot-generator` module is part of the root reactor and is excluded from standalone publication; processor-related sources also exist in `foundgine-providers`. The `foundgine-migrations` module has source and tests. The C# Agent Framework adapter and its test project are included in `Foundgine.sln`.
+Java verification is distributed across module tests, the `foundgine-redteam` module, ORM/JPA parity tests and the starter/advanced Supply Chain samples. The `foundgine-aot-generator` module is part of the root reactor and is excluded from standalone publication; processor-related sources also exist in `foundgine-providers`. The `foundgine-migrations` module and PostgreSQL schema-parity tests have dedicated test coverage. The C# Agent Framework adapter and its test project are included in `Foundgine.sln`. Use the current [Java workflow](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml) and [C# workflow](https://github.com/Foundgine/Foundgine/actions/workflows/csharp-build.yml) runs as the authoritative build/test result for the commit being evaluated. A source file or test class describes coverage; a passing workflow job is the evidence that its configured gate passed.
 
 ## Completeness rule for future changes
 

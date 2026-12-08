@@ -31,7 +31,10 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 
 /**
- * {@link SecurityException} maps to 403; {@link IllegalArgumentException} maps to 400.
+ * The endpoint implementations, a port of {@code FoundgineGatewayEndpointRouteBuilderExtensions}. Status codes,
+ * headers, execution-lifecycle events and the SSE protocol follow the .NET handlers. {@link SecurityException} is the
+ * Java counterpart of {@code UnauthorizedAccessException} (403); {@link IllegalArgumentException} of
+ * {@code ArgumentException} (400).
  */
 final class FoundgineGatewayHandlers {
     private static final String EXECUTION_ID_HEADER = "X-Foundgine-Execution-Id";

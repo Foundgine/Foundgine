@@ -14,8 +14,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Tokens with {@code alg} other than RS256 (including {@code none} and HS256) are rejected outright, and the
- * validated claims are the only source of subject, tenant and roles.
+ * Validates a Keycloak access token the way the C# JwtBearer setup does: RS256 signature from the realm JWKS, issuer equal
+ * to the discovered issuer (or the authority when none was discovered), the configured audience, a required {@code exp} (with clock skew) and {@code nbf} when present.
+ * Tokens with {@code alg} other than RS256 (including {@code none} and HS256) are rejected outright, and the validated
+ * claims are the only source of subject, tenant and roles.
  */
 public final class KeycloakJwtValidator {
     private final FoundgineKeycloakOptions options;

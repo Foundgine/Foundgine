@@ -14,7 +14,7 @@
   <name>Foundgine Extensions</name>
   <description>Optional transport and framework integration boundary for Foundgine.</description>
   <dependencies>
-    <!-- GraphQL parser/AST. -->
+    <!-- GraphQL parser/AST: the Java counterpart of HotChocolate.Language used by the C# adapter. -->
     <dependency>
       <groupId>com.graphql-java</groupId>
       <artifactId>graphql-java</artifactId>

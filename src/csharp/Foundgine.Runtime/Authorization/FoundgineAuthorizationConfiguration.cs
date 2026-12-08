@@ -18,7 +18,12 @@ internal sealed class AuthorizationDefinition(Type actorType) : IFoundgineConfig
     public Type ActorType { get; } = actorType;
     public Dictionary<string, AuthorizationClaimBinding> Claims { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<AuthorizationRuleDefinition>> Roles { get; } = new(StringComparer.Ordinal);
+    public List<ClaimScopeDefinition> ClaimScopes { get; } = [];
+    public List<ReadOnlyDefinition> ReadOnlyClaims { get; } = [];
 }
+
+internal sealed record ClaimScopeDefinition(Type EntityType, string ClaimName, string Member, int MaxValues = FoundgineAuthorizationModel.DefaultMaxScopeValues);
+internal sealed record ReadOnlyDefinition(string ClaimName, string Value);
 
 internal sealed record AuthorizationClaimBinding(string Member, string ClaimName, Type Type);
 internal sealed record AuthorizationRuleDefinition(
@@ -44,6 +49,37 @@ public sealed class FoundgineAuthorizationBuilder<TActor>
         if (_definition.Claims.ContainsKey(reference.Name))
             throw new InvalidOperationException($"Actor member '{reference.Name}' has more than one claim binding.");
         _definition.Claims.Add(reference.Name, new AuthorizationClaimBinding(reference.Name, claimName.Trim(), reference.Type));
+        return this;
+    }
+
+    /// <summary>
+    /// Narrows reads of <typeparamref name="TEntity"/> to the values of a claim (comma separated, or repeated). A principal
+    /// without the claim is not narrowed; a claim with no values denies every row. It can only remove rows, never grant them,
+    /// and it applies to every role. The format of the claim follows from the member: <c>int</c> and <c>long</c> members take
+    /// positive numbers, <c>Guid</c> members take GUIDs, <c>string</c> members take non-empty text, as a comma-separated list of at
+    /// most <paramref name="maxValues"/> values. A malformed claim on the principal denies every row. Hosts check a claim value
+    /// before it reaches the principal with <see cref="FoundgineAuthorizationModel.ValidateClaim"/>.
+    /// </summary>
+    public FoundgineAuthorizationBuilder<TActor> ClaimScope<TEntity>(string claimName, Expression<Func<TEntity, object?>> member,
+        int maxValues = FoundgineAuthorizationModel.DefaultMaxScopeValues)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        if (maxValues < 1) throw new ArgumentOutOfRangeException(nameof(maxValues), "A claim scope must allow at least one value.");
+        var memberName = ConfigurationExpression.Member(member).Name;
+        FoundgineAuthorizationModel.ScopeMemberType(typeof(TEntity), memberName, claimName.Trim());
+        var scope = new ClaimScopeDefinition(typeof(TEntity), claimName.Trim(), memberName, maxValues);
+        if (_definition.ClaimScopes.Any(x => x.EntityType == scope.EntityType && x.ClaimName == scope.ClaimName))
+            throw new InvalidOperationException($"Claim scope '{scope.ClaimName}' is already declared on '{typeof(TEntity).Name}'.");
+        _definition.ClaimScopes.Add(scope);
+        return this;
+    }
+
+    /// <summary>Denies every write while the principal carries this claim value (compared ignoring case).</summary>
+    public FoundgineAuthorizationBuilder<TActor> ReadOnlyWhen(string claimName, string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        _definition.ReadOnlyClaims.Add(new ReadOnlyDefinition(claimName.Trim(), value));
         return this;
     }
 
@@ -254,6 +290,12 @@ public sealed class FoundgineAuthorizationModel
     private readonly IReadOnlyDictionary<string, AuthorizationClaimBinding> _claims;
     private readonly IReadOnlyDictionary<string, AuthorizationRuleDefinition[]> _roles;
     private readonly IReadOnlyDictionary<Type, string> _entities;
+    private ClaimScopeDefinition[] _claimScopes = [];
+    private ReadOnlyDefinition[] _readOnlyClaims = [];
+    /// <summary>The most values a claim scope accepts unless the configuration says otherwise.</summary>
+    public const int DefaultMaxScopeValues = 64;
+    // CLR types the generated host declared as semantic entities, including ones no role grants anything on.
+    private IReadOnlySet<Type> _declaredTypes = new HashSet<Type>();
 
     internal FoundgineAuthorizationModel(
         IReadOnlyDictionary<string, AuthorizationClaimBinding> claims,
@@ -324,7 +366,7 @@ public sealed class FoundgineAuthorizationModel
                         condition.Predicate is null ? null : ConvertPredicate(condition.Predicate), null,
                         condition.MaxAgeSeconds is null ? null : TimeSpan.FromSeconds(condition.MaxAgeSeconds.Value),
                         condition.AuthTimeClaim ?? "auth_time",
-                        condition.Evidence.Select(e => new AuthorizationEvidenceRequirement(e.ClaimName, e.Value)).ToArray());
+                        condition.Evidence.Select(e => new AuthorizationEvidenceRequirement(e.ClaimName, e.Value, e.Pattern, e.MinLength, e.MaxLength)).ToArray());
                 }).ToArray();
                 rules.Add(new AuthorizationRuleDefinition(type, grant.Scope != AuthorizationGrantScope.Root, predicate, null,
                     grant.Operations, grant.Fields, grant.Relationships, grant.Capabilities, grant.FieldSelection, conditions));
@@ -333,7 +375,7 @@ public sealed class FoundgineAuthorizationModel
             roles.Add(role.Name, rules.ToArray());
         }
         if (errors.Count > 0) throw new InvalidOperationException("Generated Foundgine authorization declaration is invalid: " + string.Join("; ", errors));
-        return new FoundgineAuthorizationModel(claims, roles, entities);
+        return new FoundgineAuthorizationModel(claims, roles, entities) { _declaredTypes = entityTypes.Values.ToHashSet() };
     }
 
     private static void ValidateGeneratedPredicate(AuthorizationPredicateIr predicate,
@@ -385,6 +427,154 @@ public sealed class FoundgineAuthorizationModel
     /// <summary>The fixed list of declared roles. Overlays and warrant registration can only use these.</summary>
     public IReadOnlyList<string> Roles => _roleNames ??= Array.AsReadOnly(_roles.Keys.Order(StringComparer.Ordinal).ToArray());
 
+    internal static Type ScopeMemberType(Type entityType, string member, string claim)
+    {
+        var raw = entityType.GetProperty(member)?.PropertyType ?? entityType.GetField(member)?.FieldType
+            ?? throw new InvalidOperationException($"Claim scope '{claim}': '{entityType.Name}' has no member '{member}'.");
+        var type = Nullable.GetUnderlyingType(raw) ?? raw;
+        if (IsSupportedScopeScalar(type)) return type;
+
+        // Strongly typed IDs (for example readonly record struct WarehouseId(int Value))
+        // are common domain keys. Claims use the stable wire representation of their
+        // underlying scalar, while the entity member remains strongly typed.
+        var valueType = type.GetProperty("Value")?.PropertyType ?? type.GetField("Value")?.FieldType;
+        valueType = valueType is null ? null : Nullable.GetUnderlyingType(valueType) ?? valueType;
+        if (valueType is not null && IsSupportedScopeScalar(valueType)) return valueType;
+
+        throw new InvalidOperationException($"Claim scope '{claim}': member '{member}' has unsupported type '{type.Name}'; use string, int, long, Guid or a value type wrapping one of these in a Value member.");
+    }
+
+
+    private static bool IsSupportedScopeScalar(Type type) =>
+        type == typeof(string) || type == typeof(int) || type == typeof(long) || type == typeof(Guid);
+
+    private static bool TryParseScopeValue(Type type, string raw, out object? value)
+    {
+        value = null;
+        if (type == typeof(string)) { value = raw; return raw.Length > 0; }
+        if (type == typeof(int) && int.TryParse(raw, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var i) && i > 0) { value = i; return true; }
+        if (type == typeof(long) && long.TryParse(raw, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var l) && l > 0) { value = l; return true; }
+        if (type == typeof(Guid) && Guid.TryParse(raw, out var g)) { value = g; return true; }
+        return false;
+    }
+
+    private static string ScopeFormat(Type type) => type == typeof(Guid) ? "Must be a comma-separated list of GUIDs."
+        : type == typeof(string) ? "Must be a comma-separated list of non-empty values."
+        : "Must be a comma-separated list of positive integers.";
+
+    private static object ToTypedArray(Type type, List<object> values) =>
+        type == typeof(int) ? values.Cast<int>().ToArray()
+        : type == typeof(long) ? values.Cast<long>().ToArray()
+        : type == typeof(Guid) ? values.Cast<Guid>().ToArray()
+        : values.Cast<string>().ToArray();
+
+    private static bool PatternMatches(string pattern, string value)
+    {
+        try { return System.Text.RegularExpressions.Regex.IsMatch(value, pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)); }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return false; }
+    }
+
+    private static string? EvidenceFormatError(AuthorizationEvidenceRequirement requirement, string value)
+    {
+        var lowest = requirement.MinLength ?? 0;
+        var highest = requirement.MaxLength ?? int.MaxValue;
+        if (value.Length < lowest || value.Length > highest)
+            return requirement.MaxLength is null ? $"Must be at least {lowest} characters." : $"Must be between {lowest} and {highest} characters.";
+        if (requirement.Pattern is not null && !PatternMatches(requirement.Pattern, value))
+            return "Does not match the required format.";
+        return null;
+    }
+
+    /// <summary>
+    /// Checks a claim value against what this model declares for the claim: the member type and value count of every
+    /// claim scope that uses it, and the pattern and length of every evidence requirement that names it. Returns null when
+    /// the model does not act on the claim. A claim that is also checked elsewhere (a read-only marker, a spoofing rule) is
+    /// not covered here.
+    /// </summary>
+    public ClaimCheck? ValidateClaim(string claimName, string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        ArgumentNullException.ThrowIfNull(value);
+        var scopes = _claimScopes.Where(scope => string.Equals(scope.ClaimName, claimName, StringComparison.Ordinal)).ToArray();
+        var evidence = _roles.Values.SelectMany(rules => rules)
+            .SelectMany(rule => rule.CapabilityConditions ?? Array.Empty<AuthorizationCapabilityCondition>())
+            .SelectMany(condition => condition.Evidence)
+            .Where(requirement => string.Equals(requirement.ClaimName, claimName, StringComparison.Ordinal)).ToArray();
+        if (scopes.Length == 0 && evidence.Length == 0) return null;
+
+        object? typed = null;
+        foreach (var scope in scopes)
+        {
+            var type = ScopeMemberType(scope.EntityType, scope.Member, scope.ClaimName);
+            var items = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToArray();
+            if (items.Length == 0 || items.Length > scope.MaxValues)
+                return ClaimCheck.Invalid($"Must contain between 1 and {scope.MaxValues} values.");
+            var parsed = new List<object>();
+            foreach (var item in items)
+            {
+                if (!TryParseScopeValue(type, item, out var parsedValue)) return ClaimCheck.Invalid(ScopeFormat(type));
+                parsed.Add(parsedValue!);
+            }
+            typed = ToTypedArray(type, parsed);
+        }
+        foreach (var requirement in evidence)
+            if (EvidenceFormatError(requirement, value) is { } error) return ClaimCheck.Invalid(error);
+        return new ClaimCheck(true, null, typed ?? value);
+    }
+
+    /// <summary>Claim names that narrow reads and named operations through <c>ClaimScope</c>, ordered by name.</summary>
+    public IReadOnlyList<string> ScopeClaims => _claimScopes.Select(s => s.ClaimName).Distinct(StringComparer.Ordinal)
+        .Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>
+    /// Every declared <c>ClaimScope</c> as (semantic entity, claim, member), ordered. Compilers that do not enforce rows
+    /// themselves (the workflow metadata compiler) use it to record what the owning domain will require.
+    /// </summary>
+    public IReadOnlyList<FoundgineDeclaredScope> Scopes => _claimScopes
+        .Where(s => _entities.ContainsKey(s.EntityType))
+        .Select(s => new FoundgineDeclaredScope(_entities[s.EntityType], s.ClaimName, s.Member))
+        .OrderBy(s => s.Entity, StringComparer.Ordinal).ThenBy(s => s.ClaimName, StringComparer.Ordinal).ToArray();
+
+    /// <summary>Claim names that make a caller read-only through <c>ReadOnlyWhen</c>, ordered by name.</summary>
+    public IReadOnlyList<string> ReadOnlyClaims => _readOnlyClaims.Select(r => r.ClaimName).Distinct(StringComparer.Ordinal)
+        .Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>Claim names that any role's named operations require as evidence, ordered by name.</summary>
+    public IReadOnlyList<string> EvidenceClaims => _roles.Values.SelectMany(rules => rules)
+        .SelectMany(rule => rule.CapabilityConditions ?? Array.Empty<AuthorizationCapabilityCondition>())
+        .SelectMany(condition => condition.Evidence.Select(e => e.ClaimName))
+        .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+
+    /// <summary>
+    /// Describes what a declared role may read, write and invoke, entity by entity. The answers are computed by the
+    /// enforcing policy for a caller that holds only the role, so they describe the role's grants and nothing about a
+    /// particular caller's claims, row predicates, claim scopes or read-only rules.
+    /// </summary>
+    public RolePermissions DescribeRole(string role)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
+        if (!_roles.TryGetValue(role, out var rules))
+            throw new ArgumentException($"Role '{role}' is not declared.", nameof(role));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "Foundgine", ClaimTypes.Name, ClaimTypes.Role));
+        var policy = new FluentAuthorizationPolicy(this, () => principal, TimeProvider.System);
+        var entities = rules.Where(rule => _entities.ContainsKey(rule.EntityType))
+            .GroupBy(rule => _entities[rule.EntityType], StringComparer.Ordinal)
+            .OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new EntityPermissions(
+                group.Key,
+                group.All(rule => rule.Nested),
+                group.SelectMany(rule => rule.Operations ?? [AuthorizationOperationIr.Read]).Distinct().Order().ToArray(),
+                group.SelectMany(rule => (rule.Capabilities ?? []).Select(name =>
+                {
+                    var condition = ConditionFor(rule, name);
+                    return new CapabilityPermission(name, rule.Operations ?? [AuthorizationOperationIr.Read],
+                        condition?.Evidence.Select(e => e.ClaimName).ToArray() ?? [], condition?.MaxAge, condition?.Predicate is not null);
+                })).ToArray(),
+                policy))
+            .ToArray();
+        return new RolePermissions(role, entities);
+    }
+
     /// <summary>The fixed list of declared actor claim bindings.</summary>
     public IReadOnlyList<FoundgineDeclaredClaim> Claims => _declaredClaims ??= Array.AsReadOnly(_claims.Values
         .OrderBy(c => c.Member, StringComparer.Ordinal).Select(c => new FoundgineDeclaredClaim(c.Member, c.ClaimName)).ToArray());
@@ -420,9 +610,133 @@ public sealed class FoundgineAuthorizationModel
             foreach (var rule in rules)
                 ValidateRule(role, rule, typeof(TActor), _entities, _claims, errors);
         ThrowIfInvalid(errors);
-        return new FoundgineAuthorizationModel(_claims, roles.ToDictionary(p => p.Key, p => p.Value.ToArray(), StringComparer.Ordinal), _entities);
+        return new FoundgineAuthorizationModel(_claims, roles.ToDictionary(p => p.Key, p => p.Value.ToArray(), StringComparer.Ordinal), _entities)
+        {
+            _claimScopes = _claimScopes,
+            _readOnlyClaims = _readOnlyClaims,
+            _declaredTypes = _declaredTypes
+        };
     }
     public IReadOnlyCollection<string> Entities => _entities.Values.Distinct(StringComparer.Ordinal).ToArray();
+
+    /// <summary>Returns a new model that also narrows reads of an entity by a claim. Used by generated factories.</summary>
+    public FoundgineAuthorizationModel WithClaimScope(Type entityType, string claimName, string member, int maxValues = DefaultMaxScopeValues)
+    {
+        ArgumentNullException.ThrowIfNull(entityType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(member);
+        // An entity the host declared but no role grants anything on has no readable rows to narrow. Keep the scope so
+        // its claim name stays a valid allow-list name; Narrow ignores it because the entity has no grants.
+        if (!_entities.ContainsKey(entityType) && !_declaredTypes.Contains(entityType))
+            throw new InvalidOperationException($"Claim scope '{claimName}' targets '{entityType.Name}', which is not a semantic entity.");
+        if (maxValues < 1) throw new ArgumentOutOfRangeException(nameof(maxValues), "A claim scope must allow at least one value.");
+        ScopeMemberType(entityType, member, claimName);
+        return new FoundgineAuthorizationModel(_claims, _roles, _entities)
+        {
+            _claimScopes = [.. _claimScopes, new ClaimScopeDefinition(entityType, claimName, member, maxValues)],
+            _readOnlyClaims = _readOnlyClaims,
+            _declaredTypes = _declaredTypes
+        };
+    }
+
+    /// <summary>Returns a new model that also denies writes for a claim value. Used by generated factories.</summary>
+    public FoundgineAuthorizationModel WithReadOnlyWhen(string claimName, string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        return new FoundgineAuthorizationModel(_claims, _roles, _entities)
+        {
+            _claimScopes = _claimScopes,
+            _readOnlyClaims = [.. _readOnlyClaims, new ReadOnlyDefinition(claimName, value)],
+            _declaredTypes = _declaredTypes
+        };
+    }
+
+    /// <summary>
+    /// Returns a policy for an identity the host has already authenticated and a set of claims it has already validated.
+    /// </summary>
+    /// <param name="role">The authenticated role.</param>
+    /// <param name="identity">Server-derived claims such as the tenant. <paramref name="claims"/> cannot replace them.</param>
+    /// <param name="claims">Additional validated claims. Identity and role keys in this set are ignored.</param>
+    /// <param name="allowLists">Server-side allow-lists by scope claim name; intersected with the claim when both exist.</param>
+    /// <param name="readOnly">True denies every write.</param>
+    /// <param name="timeProvider">Clock for capability lifetimes.</param>
+    public ISemanticAuthorizationPolicy CreatePolicy(
+        string role,
+        IReadOnlyDictionary<string, string> identity,
+        IReadOnlyDictionary<string, string>? claims = null,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? allowLists = null,
+        bool readOnly = false,
+        TimeProvider? timeProvider = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
+        ArgumentNullException.ThrowIfNull(identity);
+        var values = new List<Claim>();
+        foreach (var (name, value) in identity)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value, name);
+            values.Add(new Claim(name, value));
+        }
+        values.Add(new Claim(ClaimTypes.Role, role));
+        var reserved = new HashSet<string>(identity.Keys, StringComparer.OrdinalIgnoreCase) { "role", ClaimTypes.Role };
+        reserved.UnionWith(_claims.Values.Select(c => c.ClaimName));
+        values.AddRange((claims ?? new Dictionary<string, string>())
+            .Where(pair => !reserved.Contains(pair.Key))
+            .Select(pair => new Claim(pair.Key, pair.Value)));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(values, "Foundgine", ClaimTypes.Name, ClaimTypes.Role));
+
+        // A misspelled allow-list name would silently leave the caller unrestricted.
+        var lists = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, list) in allowLists ?? new Dictionary<string, IReadOnlyCollection<string>>())
+        {
+            if (!_claimScopes.Any(s => string.Equals(s.ClaimName, name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException($"No claim scope named '{name}' is declared.", nameof(allowLists));
+            lists[name] = list;
+        }
+        return new FluentAuthorizationPolicy(this, () => principal, timeProvider ?? TimeProvider.System, lists, readOnly);
+    }
+
+    private bool IsReadOnly(ClaimsPrincipal? principal) => principal is not null && _readOnlyClaims.Any(rule =>
+        principal.FindAll(rule.ClaimName).Any(c => string.Equals(c.Value, rule.Value, StringComparison.OrdinalIgnoreCase)));
+
+    private AuthorizationPredicate? Narrow(AuthorizationPredicate? predicate, ClaimsPrincipal? principal, EntityId entityId,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? allowLists)
+    {
+        foreach (var scope in _claimScopes)
+        {
+            if (!_entities.TryGetValue(scope.EntityType, out var name) || EntityId.Create(name) != entityId) continue;
+            var claimed = principal?.FindAll(scope.ClaimName).ToArray() ?? [];
+            var fromClaim = claimed.Length == 0 ? null : claimed
+                .SelectMany(c => c.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .Distinct(StringComparer.Ordinal).ToArray();
+            var fromHost = allowLists is not null && allowLists.TryGetValue(scope.ClaimName, out var list) ? list : null;
+            // A claim that does not fit the scope member's type, or carries too many values, is not trusted to narrow:
+            // it denies every row instead of being compared as text.
+            var memberType = ScopeMemberType(scope.EntityType, scope.Member, scope.ClaimName);
+            if (fromClaim is not null && (fromClaim.Length > scope.MaxValues || fromClaim.Any(v => !TryParseScopeValue(memberType, v, out _))))
+            {
+                var none = AuthorizationPredicate.Constant("false");
+                predicate = predicate is null ? none : AuthorizationPredicate.And(predicate, none);
+                continue;
+            }
+            var allowed = fromHost is null ? fromClaim
+                : fromClaim is null ? fromHost.Distinct(StringComparer.Ordinal).ToArray()
+                : fromHost.Intersect(fromClaim, StringComparer.Ordinal).ToArray();
+            if (allowed is null) continue;
+
+            AuthorizationPredicate? rows = null;
+            foreach (var value in allowed)
+            {
+                var equals = AuthorizationPredicate.Equal(
+                    AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), scope.Member),
+                    AuthorizationPredicate.Constant(value));
+                rows = rows is null ? equals : AuthorizationPredicate.Or(rows, equals);
+            }
+            rows ??= AuthorizationPredicate.Constant("false");
+            predicate = predicate is null ? rows : AuthorizationPredicate.And(predicate, rows);
+        }
+        return predicate;
+    }
 
     public IReadOnlyList<string> RootRoles(string entityName) => _roles
         .Where(pair => pair.Value.Any(rule => !rule.Nested && _entities.TryGetValue(rule.EntityType, out var name) && name == entityName))
@@ -522,7 +836,8 @@ public sealed class FoundgineAuthorizationModel
         if (principal?.Identity?.IsAuthenticated != true) return false;
         foreach (var requirement in condition.Evidence)
             if (!principal.Claims.Any(claim => string.Equals(claim.Type, requirement.ClaimName, StringComparison.Ordinal) &&
-                                               (requirement.Value is null || string.Equals(claim.Value, requirement.Value, StringComparison.Ordinal))))
+                                               (requirement.Value is null || string.Equals(claim.Value, requirement.Value, StringComparison.Ordinal)) &&
+                                               EvidenceFormatError(requirement, claim.Value) is null))
                 return false;
         if (condition.MaxAge is not { } maxAge) return true;
         if (!long.TryParse(principal.FindFirst(condition.AuthTimeClaim)?.Value, System.Globalization.NumberStyles.Integer,
@@ -564,8 +879,10 @@ public sealed class FoundgineAuthorizationModel
             foreach (var member in ContextMembers(node.Right)) yield return member;
     }
 
-    private sealed class FluentAuthorizationPolicy(FoundgineAuthorizationModel model, Func<ClaimsPrincipal?> principalAccessor, TimeProvider timeProvider) : ISemanticAuthorizationPolicy
+    private sealed class FluentAuthorizationPolicy(FoundgineAuthorizationModel model, Func<ClaimsPrincipal?> principalAccessor, TimeProvider timeProvider,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? allowLists = null, bool readOnly = false) : ISemanticAuthorizationPolicy
     {
+        private bool ReadOnly => readOnly || model.IsReadOnly(principalAccessor());
         private IEnumerable<AuthorizationRuleDefinition> Rules(EntityId id)
         {
             var principal = principalAccessor();
@@ -578,7 +895,7 @@ public sealed class FoundgineAuthorizationModel
         private static bool HasOperation(AuthorizationRuleDefinition rule, AuthorizationOperationIr operation) =>
             (rule.Operations ?? [AuthorizationOperationIr.Read]).Contains(operation);
         public bool CanAccessEntity(EntityId entityId) => Rules(entityId).Any(rule => HasOperation(rule, AuthorizationOperationIr.Read));
-        public bool CanWriteEntity(EntityId entityId) => Rules(entityId).Any(rule =>
+        public bool CanWriteEntity(EntityId entityId) => !ReadOnly && Rules(entityId).Any(rule =>
             HasOperation(rule, AuthorizationOperationIr.Create) || HasOperation(rule, AuthorizationOperationIr.Update) || HasOperation(rule, AuthorizationOperationIr.Delete));
         public bool CanAccessField(EntityId entityId, FieldId fieldId)
         {
@@ -589,7 +906,7 @@ public sealed class FoundgineAuthorizationModel
         public bool CanWriteField(EntityId entityId, FieldId fieldId)
         {
             var grants = Rules(entityId).Where(rule => HasOperation(rule, AuthorizationOperationIr.Create) || HasOperation(rule, AuthorizationOperationIr.Update)).ToArray();
-            return grants.Length > 0 && grants.All(rule => SelectionAllows(entityId, fieldId, rule.FieldSelection) &&
+            return !ReadOnly && grants.Length > 0 && grants.All(rule => SelectionAllows(entityId, fieldId, rule.FieldSelection) &&
                 (MemberAllowed(entityId, fieldId, rule.Fields, AuthorizationOperationIr.Create, false) || MemberAllowed(entityId, fieldId, rule.Fields, AuthorizationOperationIr.Update, false)));
         }
         public bool CanAccessRelationship(EntityId sourceEntityId, RelationshipId relationshipId)
@@ -600,7 +917,7 @@ public sealed class FoundgineAuthorizationModel
         public bool CanWriteRelationship(EntityId sourceEntityId, RelationshipId relationshipId)
         {
             var grants = Rules(sourceEntityId).Where(rule => HasOperation(rule, AuthorizationOperationIr.Create) || HasOperation(rule, AuthorizationOperationIr.Update)).ToArray();
-            return grants.Length > 0 && grants.All(rule => MemberAllowed(sourceEntityId, relationshipId, rule.Relationships, AuthorizationOperationIr.Create, true) || MemberAllowed(sourceEntityId, relationshipId, rule.Relationships, AuthorizationOperationIr.Update, true));
+            return !ReadOnly && grants.Length > 0 && grants.All(rule => MemberAllowed(sourceEntityId, relationshipId, rule.Relationships, AuthorizationOperationIr.Create, true) || MemberAllowed(sourceEntityId, relationshipId, rule.Relationships, AuthorizationOperationIr.Update, true));
         }
         public AuthorizationDecision GetEntityAccess(EntityId entityId, AuthorizationOperation operation) =>
             operation == AuthorizationOperation.Read
@@ -627,7 +944,9 @@ public sealed class FoundgineAuthorizationModel
             // This is important for capabilities such as customer.order.cancel: possessing the
             // name alone must not turn a customer-scoped grant into an unrestricted operation.
             // A capability-specific predicate narrows it further.
-            var entityPredicate = model.PredicateFor(principal, entityId);
+            // The claim scope and host allow-list that narrow reads narrow named operations too, so a
+            // warehouse-scoped caller cannot run inventory.reconcile on another warehouse's lots.
+            var entityPredicate = model.Narrow(model.PredicateFor(principal, entityId), principal, entityId, allowLists);
             var capabilityPredicate = model.CapabilityPredicate(principal, effective, name.Value.Value);
             var predicate = entityPredicate is null ? capabilityPredicate
                 : capabilityPredicate is null ? entityPredicate
@@ -635,7 +954,9 @@ public sealed class FoundgineAuthorizationModel
             return predicate is null ? AuthorizationDecision.Allowed : AuthorizationDecision.Conditional(predicate);
         }
         public AuthorizationPredicate? GetPredicate(EntityId entityId, AuthorizationOperation operation) =>
-            operation == AuthorizationOperation.Read ? model.PredicateFor(principalAccessor(), entityId) : null;
+            operation == AuthorizationOperation.Read
+                ? model.Narrow(model.PredicateFor(principalAccessor(), entityId), principalAccessor(), entityId, allowLists)
+                : null;
         private bool SelectionAllows(EntityId entityId, FieldId fieldId, AuthorizationFieldSelectionIr? selection)
         {
             if (selection is null) return true;
@@ -771,6 +1092,11 @@ public sealed class FoundgineAuthorizationModel
             roles.Add(role, rules.ToArray());
         }
         ThrowIfInvalid(errors);
-        return new FoundgineAuthorizationModel(definition.Claims, roles, entities);
+        var compiled = new FoundgineAuthorizationModel(definition.Claims, roles, entities);
+        foreach (var scope in definition.ClaimScopes)
+            compiled = compiled.WithClaimScope(scope.EntityType, scope.ClaimName, scope.Member, scope.MaxValues);
+        foreach (var rule in definition.ReadOnlyClaims)
+            compiled = compiled.WithReadOnlyWhen(rule.ClaimName, rule.Value);
+        return compiled;
     }
 }

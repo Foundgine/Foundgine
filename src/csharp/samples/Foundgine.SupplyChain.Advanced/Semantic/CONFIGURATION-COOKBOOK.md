@@ -62,6 +62,8 @@ Available persistence operations in this C# API:
 
 The persistence configuration is provider-independent metadata. A database migration or ORM provider remains responsible for applying physical schema changes.
 
+The sample's per-entity configuration extension classes are `public static partial` classes. Applications can add more `ConfigureX` methods in another partial declaration in the same assembly, or compose additional public extension methods from a separate assembly without editing the sample's registration point.
+
 ## Model-to-storage mapping
 
 When model and storage members have the same names and types, call `model.IdentityMap<T>()`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
@@ -109,7 +111,7 @@ connections.HasConnection<Supplier>(x => x.SupplierId)
 
 ## Authorization declared per entity
 
-`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds.
+`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds. Put entity claim scopes in the matching entity configuration; put actor bindings, shared read-only rules, role grants and named capability evidence in a shared authorization configuration extension. The generated facade and declaration classes (including generated role/claim constant groups) are `partial`, so application-specific overloads and helpers can be added without editing generated files. The generated `Claims` constants include actor bindings, `ClaimScope`, `ReadOnlyWhen`, and capability evidence/lifetime claim names, so those wire names do not need to be repeated in application enums. Use authorization overlays to refine configured roles at runtime/build boundaries rather than duplicating the base declaration.
 
 Role names must be compile-time constants: a string literal, a `const`, or the variable of a `foreach` over a literal list. Anything else is a build error (`FGAOT004`) rather than a silently dropped role.
 

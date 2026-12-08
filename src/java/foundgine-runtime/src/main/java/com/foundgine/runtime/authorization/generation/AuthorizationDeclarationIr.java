@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Language-neutral compiler input for generated authorization policies. Schema version 1 is the base shape; version
- * 2 adds field selections on a grant; version 3 adds per-capability conditions (and includes version 2). A
- * declaration that carries a feature newer than its schema version is rejected, never reinterpreted.
+ * Language-neutral compiler input for generated authorization policies. Schema version 1 is the base shape; version 2
+ * adds field selections on a grant; version 3 adds per-capability conditions (and includes version 2). The shapes match
+ * the C# IR. A declaration that carries a feature newer than its schema version is rejected, never reinterpreted.
  */
 public record AuthorizationDeclarationIr(
         int schemaVersion,
@@ -44,7 +44,15 @@ public record AuthorizationDeclarationIr(
                                 grant.fields().stream().sorted(java.util.Comparator.comparing(MemberGrant::member)).map(this::normalizeMember).toList(),
                                 grant.relationships().stream().sorted(java.util.Comparator.comparing(MemberGrant::member)).map(this::normalizeMember).toList(),
                                 grant.capabilities().stream().distinct().sorted().toList(),
-                                grant.capabilityConditions().stream().sorted(java.util.Comparator.comparing(CapabilityCondition::capability)).toList(),
+                                grant.capabilityConditions().stream().sorted(java.util.Comparator.comparing(CapabilityCondition::capability))
+                                        .map(condition -> new CapabilityCondition(condition.capability(), condition.predicate(),
+                                                condition.maxAgeSeconds(), condition.authTimeClaim(),
+                                                condition.evidence().stream().distinct()
+                                                        .sorted(java.util.Comparator.comparing(Evidence::claimName, java.util.Comparator.nullsFirst(String::compareTo))
+                                                                .thenComparing(e -> e.value() == null ? "" : e.value())
+                                                                .thenComparing(e -> e.pattern() == null ? "" : e.pattern()))
+                                                        .toList()))
+                                        .toList(),
                                 grant.fieldSelection())).toList())).toList();
         // Overlay order is semantic: operations are applied sequentially and must not be reordered.
         return new AuthorizationDeclarationIr(schemaVersion, actorType, normalizedClaims, normalizedEntities, normalizedRoles, overlays);
@@ -182,6 +190,20 @@ public record AuthorizationDeclarationIr(
                         errors.add(where + "lifetime needs an authentication time claim.");
                     if (condition.evidence().stream().anyMatch(e -> e.claimName() == null || e.claimName().isBlank()))
                         errors.add(where + "has evidence without a claim name.");
+                    for (Evidence e : condition.evidence()) {
+                        if (e.pattern() != null) {
+                            try { java.util.regex.Pattern.compile(e.pattern()); }
+                            catch (java.util.regex.PatternSyntaxException invalid) {
+                                errors.add(where + "evidence '" + e.claimName() + "' has an invalid pattern: " + invalid.getDescription() + ".");
+                            }
+                        }
+                        if (e.minLength() != null && e.minLength() < 0)
+                            errors.add(where + "evidence '" + e.claimName() + "' minLength must not be negative.");
+                        if (e.maxLength() != null && e.maxLength() < 0)
+                            errors.add(where + "evidence '" + e.claimName() + "' maxLength must not be negative.");
+                        if (e.minLength() != null && e.maxLength() != null && e.maxLength() < e.minLength())
+                            errors.add(where + "evidence '" + e.claimName() + "' maxLength is below minLength.");
+                    }
                 }
                 unique(grant.fields().stream().map(MemberGrant::member).toList(), "field grant in role '" + role.name() + "' / '" + grant.entityId() + "'", errors);
                 unique(grant.relationships().stream().map(MemberGrant::member).toList(), "relationship grant in role '" + role.name() + "' / '" + grant.entityId() + "'", errors);
@@ -267,8 +289,13 @@ public record AuthorizationDeclarationIr(
                                       List<Evidence> evidence) {
         public CapabilityCondition { evidence = evidence == null ? List.of() : List.copyOf(evidence); }
     }
-    /** A claim the authenticated identity must carry, optionally with a specific value. */
-    public record Evidence(String claimName, String value) {}
+    /**
+     * A claim the authenticated identity must carry, optionally with a specific value and a format:
+     * a regular expression searched in the value and an inclusive length range. A null component adds no constraint.
+     */
+    public record Evidence(String claimName, String value, String pattern, Integer minLength, Integer maxLength) {
+        public Evidence(String claimName, String value) { this(claimName, value, null, null, null); }
+    }
     public record MemberGrant(String member, List<Operation> operations) { public MemberGrant { operations = List.copyOf(operations); } }
     public record Overlay(OverlayOperation operation, String target, String source) {}
 

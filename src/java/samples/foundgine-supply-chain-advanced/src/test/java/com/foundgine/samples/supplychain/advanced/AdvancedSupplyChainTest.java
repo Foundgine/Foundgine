@@ -1,9 +1,11 @@
 package com.foundgine.samples.supplychain.advanced;
 
+import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.samples.supplychain.advanced.authorization.Authorization;
-import com.foundgine.samples.supplychain.advanced.authorization.claims.Claims;
+import com.foundgine.runtime.authorization.ClientClaimsValidator;
 import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.scenarios.Scenarios;
 
@@ -41,9 +43,10 @@ public class AdvancedSupplyChainTest {
 
     @Test
     void claimSpoofingFailsClosed() {
-        var r = Claims.validate(Map.of("tenant", "tenant-a", "scope", "full"), Instant.now());
+        var r = ClientClaimsValidator.validate(Map.of("tenant", "tenant-a", "scope", "full"), Instant.now(),
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertTrue(r.isSpoofingAttempt());
-        assertEquals(Claims.Severity.SUSPICIOUS, r.spoofingSeverity());
+        assertEquals(ClientClaimsValidator.Severity.SUSPICIOUS, r.spoofingSeverity());
         assertTrue(r.accepted().isEmpty());
     }
 
@@ -51,7 +54,7 @@ public class AdvancedSupplyChainTest {
     void expiryRetractsEvidence() {
         var now = Instant.parse("2026-09-11T00:00:00Z");
         var r =
-                Claims.validate(
+                ClientClaimsValidator.validate(
                         Map.of(
                                 "reason",
                                 "approved operational reason",
@@ -59,7 +62,8 @@ public class AdvancedSupplyChainTest {
                                 "CHG-1234",
                                 "not_after",
                                 "2026-09-20T00:00:00Z"),
-                        now);
+                        now,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertTrue(r.accepted().isEmpty());
         assertFalse(r.rejected().isEmpty());
     }
@@ -69,7 +73,8 @@ public class AdvancedSupplyChainTest {
         var identity =
                 new Authorization.Context(
                         "tenant-a", Set.of(1, 2), Authorization.Role.ANALYST, false);
-        var r = Claims.validate(Map.of("warehouse", "2"), Instant.now());
+        var r = ClientClaimsValidator.validate(Map.of("warehouse", "2"), Instant.now(),
+                        SupplyChainAuthorization.clientClaimsSchema());
         var effective = Authorization.applyClaims(identity, r);
         assertEquals(Set.of(2), effective.allowedWarehouses());
     }

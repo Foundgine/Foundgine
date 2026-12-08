@@ -109,6 +109,25 @@ public sealed class SemanticModelBuilder
     /// overlay. This is the composition point for metadata-first applications
     /// that want a small amount of strongly typed semantic authoring.
     /// </summary>
+    internal void Refine(Foundgine.Core.Semantic.Metadata.SemanticFieldRefinement refinement)
+    {
+        var entity = _entities.Values.FirstOrDefault(x =>
+                         string.Equals(x.Name, refinement.Entity, StringComparison.OrdinalIgnoreCase))
+                     ?? throw new InvalidOperationException($"Semantic entity '{refinement.Entity}' is not known.");
+        var fields = entity.Fields.ToArray();
+        var index = Array.FindIndex(fields, x => string.Equals(x.Name, refinement.Field, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            throw new InvalidOperationException(
+                $"'{refinement.Entity}.{refinement.Field}' has constraints or capabilities but is not a semantic field.");
+        fields[index] = fields[index] with
+        {
+            Capabilities = refinement.Capabilities ?? fields[index].Capabilities,
+            NullableOverride = refinement.Required ? false : fields[index].NullableOverride,
+            Constraints = MergeConstraints(fields[index].EffectiveConstraints, refinement.Constraints.ToArray())
+        };
+        _entities[entity.Id] = entity with { Fields = fields };
+    }
+
     public SemanticModelBuilder Overlay(SemanticModel overlay)
     {
         ArgumentNullException.ThrowIfNull(overlay);

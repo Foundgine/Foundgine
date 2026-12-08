@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Batched lookups and stores over any {@link IResultCache}. Caches that implement {@link IAsyncResultCache} get one
  * network round trip; every other cache is read and written key by key on the calling thread.
+ * Equivalent of the C# {@code ResultCacheBatchExtensions}.
  */
 public final class ResultCacheBatch {
     private ResultCacheBatch() { }

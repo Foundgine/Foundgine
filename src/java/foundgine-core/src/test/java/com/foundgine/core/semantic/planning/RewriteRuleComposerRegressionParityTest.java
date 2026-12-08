@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Port of {@code RewriteRuleComposerRegressionTests} (Foundgine.Planning.Tests). */
 class RewriteRuleComposerRegressionParityTest {
 
     @Test
@@ -32,6 +33,9 @@ class RewriteRuleComposerRegressionParityTest {
         assertTrue(result.applications().isEmpty());
     }
 
+    /**
+     * Mirrors the C# nested {@code EquivalentRebuildRule}: rebuilds an identical plan each pass.
+     */
     private static final class EquivalentRebuildRule implements IPlanRewriteRule {
         @Override
         public String name() {

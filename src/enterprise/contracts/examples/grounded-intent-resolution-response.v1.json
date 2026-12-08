@@ -1,0 +1,42 @@
+{
+  "status": "COMPLETED",
+  "workflowRef": "GroundedIntent:tenant-a:corr-123",
+  "resolution": {
+    "requestId": "selection-001",
+    "customerId": 205,
+    "status": "ACCEPTED",
+    "message": "The original workflow resumed and completed."
+  },
+  "question": null,
+  "candidates": [
+    {
+      "customerId": 102,
+      "name": "Acme Limited",
+      "email": "accounts@acme.co.nz"
+    },
+    {
+      "customerId": 205,
+      "name": "Acme Holdings",
+      "email": "finance@acme.co.nz"
+    }
+  ],
+  "trace": [
+    {
+      "level": "L8",
+      "input": "Acme",
+      "output": "CRM customer id 205",
+      "explanation": "Selected candidate bound to the original plan"
+    }
+  ],
+  "data": {
+    "status": "Completed",
+    "order": [
+      "crm-customer",
+      "erp-customer",
+      "erp-orders",
+      "erp-shipments",
+      "erp-invoices"
+    ],
+    "results": {}
+  }
+}

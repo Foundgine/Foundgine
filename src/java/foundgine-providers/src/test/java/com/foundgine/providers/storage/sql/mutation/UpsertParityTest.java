@@ -29,6 +29,16 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Port of C# {@code Foundgine.E2E.Tests.UpsertTests}.
+ *
+ * <p>The C# original executes against an in-memory SQLite database ({@code Microsoft.Data.Sqlite}).
+ * The Java port has no embedded-database test dependency, so the compile-only assertions (which
+ * don't need a live connection) are ported directly, and the execution-based assertions are ported
+ * against the same opt-in real PostgreSQL pattern already used by {@code
+ * SqlExecutionPostgresE2ETest} / the benchmark-agent E2E suite (set {@code
+ * FOUNDGINE_POSTGRES_CONNECTION_STRING} to run them).
+ */
 class UpsertParityTest {
     private static final EntityId CUSTOMER = new EntityId(501);
     private static final FieldId CUSTOMER_ID = new FieldId(1);

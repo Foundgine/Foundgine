@@ -33,6 +33,26 @@ public sealed class MetadataRegistry : IMetadataCatalog, IMutationSchema
         _semanticOverlays.Add(overlay);
     }
 
+    private readonly List<SemanticFieldRefinement> _fieldRefinements = new();
+
+    private readonly List<SemanticTraversalDeclaration> _traversals = new();
+
+    public IReadOnlyList<SemanticFieldRefinement> FieldRefinements => _fieldRefinements;
+
+    public IReadOnlyList<SemanticTraversalDeclaration> Traversals => _traversals;
+
+    public void RegisterFieldRefinement(SemanticFieldRefinement refinement)
+    {
+        ArgumentNullException.ThrowIfNull(refinement);
+        _fieldRefinements.Add(refinement);
+    }
+
+    public void RegisterTraversal(SemanticTraversalDeclaration traversal)
+    {
+        ArgumentNullException.ThrowIfNull(traversal);
+        _traversals.Add(traversal);
+    }
+
     public IEnumerable<EntityMetadata> Entities =>
         _entities.Values;
 

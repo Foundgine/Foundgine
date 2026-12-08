@@ -113,8 +113,12 @@ public final class MutationResultMaterializer {
     }
 
     /**
-     * Slices {@code result.results()} back into per-item chunks (same order the planner concatenated them in) and
-     * materializes each independently, so nested children within one item still resolve correctly.
+     * Batch form of {@link #materialize}: takes N independent (key, intent) pairs — e.g. one per
+     * aliased root field from a HotChocolate mutation adapter combined into one plan via {@code
+     * MutationPlanner.plan(List<NestedMutationIntent>)} — and ONE flat {@link MutationBatchResult}
+     * produced by executing that combined plan. Slices {@code result.results()} back into per-item
+     * chunks (same order the planner concatenated them in) and materializes each independently, so
+     * nested children within one item still resolve correctly.
      */
     public List<KeyedResult> materializeBatch(List<Item> items, MutationBatchResult result) {
         Objects.requireNonNull(items);

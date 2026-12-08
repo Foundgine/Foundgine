@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
+ * Port of {@code Foundgine.Core.Execution.Mutation.MutationSecurityConformanceResult}.
+ *
  * <p>Concrete provider evidence for mutation execution. Provider declarations are not sufficient to
  * cross the mutation execution boundary.
  */

@@ -13,8 +13,8 @@ The folders are architectural boundaries; they do not require separate assemblie
 - Domain classes that are **both** the Foundgine semantic model and the EF Core entity: no storage types, no
   mapping layer, no DTOs (`Domain/Models.cs`).
 - Fluent Foundgine configuration only. One file per entity (`Domain/Configuration/<Entity>Configuration.cs`: relationships,
-  table and columns, identity map); `Domain/SupplyChainModel.cs` lists the entities, the two non-conventional foreign keys
-  and the authorization declaration.
+  table and columns, identity map); `Domain/SupplyChainModel.cs` composes the entity configurations and declares the two non-conventional foreign keys;
+  shared role and actor-claim rules live in `Domain/Configuration/SupplyChainAuthorizationConfiguration.cs`.
   EF-only storage details (lengths, checks, indexes, foreign keys, the two workflow tables) are in
   `SupplyChainStorage.cs`.
 - **EF migrations** (`Migrations/`, applied at startup when `Database:MigrateOnStart` is true; demo rows with

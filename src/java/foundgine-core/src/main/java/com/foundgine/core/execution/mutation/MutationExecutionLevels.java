@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Port of {@code Foundgine.Core.Execution.Mutation.MutationExecutionLevels}.
+ *
  * <p>Provider-facing immutable dependency levels derived from the canonical execution dependency
  * graph.
  */

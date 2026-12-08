@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The order-to-cash workflow model: CRM (compiled from CrmModel into generated/) plus ERP (its published vocabulary).
+       Run scripts/generate-workflow-metadata.sh before building: generated/*.g.cs is produced by the tool. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../csharp/Foundgine.Workflow/Foundgine.Workflow.csproj" />
+    <Compile Include="../../generated/CrmWorkflowMetadata.g.cs" Link="Generated/CrmWorkflowMetadata.g.cs" />
+    <EmbeddedResource Include="../../../contracts/semantic/erp.vocabulary.v1.json" LogicalName="erp.vocabulary.v1.json" />
+  </ItemGroup>
+</Project>

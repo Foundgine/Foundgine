@@ -12,8 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Canonical JSON form of a {@link MutationExecutionRecord} ({@code foundgine-mutation-ledger-v1}). One record is
- * one line in the file ledger.
+ * Canonical JSON form of a {@link MutationExecutionRecord} ({@code foundgine-mutation-ledger-v1}). One record is one
+ * line in the file ledger. The .NET and Java runtimes read and write the same form: camelCase names in a fixed order,
+ * UTC timestamps as {@code yyyy-MM-ddTHH:mm:ss.fffffffZ} (100 ns, the .NET tick), no payloads.
  */
 public final class MutationExecutionRecordJson {
     public static final String FORMAT = "foundgine-mutation-ledger-v1";

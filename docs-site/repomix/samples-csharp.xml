@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>261 files, 1017245 characters</stats>
+<stats>263 files, 996237 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -41,6 +41,11 @@ src/
       Foundgine.Comparison/
         Foundgine.Shop/
           Domain/
+            Configuration/
+              CustomerConfiguration.cs
+              OrderConfiguration.cs
+              OrderLineConfiguration.cs
+              ProductConfiguration.cs
             Models.cs
             ShopAuthorizationModel.cs
             ShopModel.cs
@@ -139,6 +144,7 @@ src/
             SalesOrderLineConfiguration.cs
             ShipmentConfiguration.cs
             SupplierConfiguration.cs
+            SupplyChainAuthorizationConfiguration.cs
             WarehouseConfiguration.cs
           Models.cs
           SupplyChainModel.cs
@@ -182,6 +188,8 @@ src/
               FoundgineMutationGraphQLResolver.cs
               FoundgineMutationMcpTools.cs
               Program.cs
+              SupplyChainMcpEndpoints.cs
+              SupplyChainMcpTools.cs
             README.md
           Application/
             Scenarios/
@@ -189,15 +197,7 @@ src/
             README.md
             SupplyChainExecutionLimits.cs
           Authorization/
-            Claims/
-              ClaimSchema.cs
-              CrossFieldClaimValidator.cs
-              IClaimValidator.cs
-              IdentitySpoofingValidator.cs
-              SupplyChainClaimKey.cs
-              SupplyChainClaimSchema.cs
-            ClientClaims.cs
-            SupplyChainAuthorization.cs
+            SupplyChainRole.cs
           Benchmarks/
             Foundgine.SupplyChain.Advanced.Benchmarks.csproj
             Program.cs
@@ -221,7 +221,6 @@ src/
             Program.cs
           Mutation/
             CancelOrderService.cs
-            MutationApprovalHandleStore.cs
             PlaceOrderService.cs
             SupplyChainMutationDispatcher.cs
             SupplyChainMutationModels.cs
@@ -243,12 +242,13 @@ src/
               SupplierCertificationConfiguration.cs
               SupplierConfiguration.cs
               SupplierSiteConfiguration.cs
+              SupplyChainAuthorizationConfiguration.cs
+              SupplyChainAuthorizationExtensions.cs
               SupplyChainConnections.cs
               SupplyChainModelConnections.cs
               WarehouseConfiguration.cs
             README.md
             SupplyChainModel.cs
-            SupplyChainSemanticModel.cs
           Tests/
             Grounding/
               SupplyChainAliasWeightTests.cs
@@ -257,8 +257,6 @@ src/
               SupplyChainGroundingBudgetTests.cs
               SupplyChainGroundingRetrievalDeadlineTests.cs
               SupplyChainGroundingUnresolvedTests.cs
-            Manual/
-              ManualSupplyChainSemanticModel.cs
             Mcp/
               AuthorizationMcpPenetrationTests.cs
             Retrieval/
@@ -271,14 +269,15 @@ src/
             AuthorizationPolicyTests.cs
             CanonicalIntentEndpointTests.cs
             CapabilityBoundaryTests.cs
+            ClaimSchemaBuilderTests.cs
             Foundgine.SupplyChain.Advanced.Tests.csproj
             FoundgineMutationIntentContractTests.cs
             FulfillmentPlanningTests.cs
+            GeneratedAuthorizationFacadeTests.cs
             GraphQlIntentAdapterTests.cs
             GraphSecurityBoundaryTests.cs
             IntentInjectionCorpusTests.cs
             IntentRedTeamPenetrationTests.cs
-            ManualSemanticModelTests.cs
             MetadataProducerBoundaryTests.cs
             ModelConnectionTests.cs
             MutationLifecycleTests.cs
@@ -287,6 +286,7 @@ src/
             OpenIntentSupplyChainTests.cs
             ProductVersioningTests.cs
             RecursiveSupplierRiskTests.cs
+            SemanticModelBuilderTests.cs
             SemanticModelTests.cs
             SensitiveFieldAuthorizationTests.cs
             SupplyChainDataFixtureTests.cs
@@ -297,6 +297,7 @@ src/
           Foundgine.SupplyChain.Advanced.csproj
           Foundgine.SupplyChain.Advanced.sln
           GUIDE.md
+          Program.cs
           README.md
           global.json
         assets/
@@ -815,6 +816,98 @@ Authorization: Bearer {{token}}
 The Minimal API sample demonstrates the provider interfaces together through dependency injection. Infrastructure-backed integrations are opt-in through configuration; the application still supplies its generated metadata, Runtime facade, authorization context, embedding model and chat client.
 </file>
 
+<file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/Configuration/CustomerConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Shop.Domain;
+
+namespace Foundgine.Shop.Domain.Configuration;
+
+public sealed class CustomerPersistenceConfiguration : FoundginePersistenceConfiguration<Customer>
+{
+    public override void Configure(FoundginePersistenceBuilder<Customer> model)
+    {
+        model.ToTable("tbl_customer");
+        model.Property(x => x.Id).HasColumnName("cust_id");
+        model.Property(x => x.FirstName).HasColumnName("first_nm");
+        model.Property(x => x.LastName).HasColumnName("last_nm");
+        model.Property(x => x.Email).HasColumnName("email_addr");
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/Configuration/OrderConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Shop.Domain;
+
+namespace Foundgine.Shop.Domain.Configuration;
+
+public sealed class OrderSemanticConfiguration : FoundgineModelConfiguration<Order>
+{
+    public override void Configure(FoundgineModelBuilder<Order> model)
+    {
+        model.HasRelationship(x => x.Customer).To<Customer>().WithMany(x => x.Orders);
+        model.HasRelationship(x => x.Lines).To<OrderLine>();
+    }
+}
+
+public sealed class OrderPersistenceConfiguration : FoundginePersistenceConfiguration<Order>
+{
+    public override void Configure(FoundginePersistenceBuilder<Order> model)
+    {
+        model.ToTable("tbl_order");
+        model.Property(x => x.Id).HasColumnName("ord_id");
+        model.Property(x => x.CustomerId).HasColumnName("cust_id");
+        model.Property(x => x.Status).HasColumnName("ord_status");
+        model.Property(x => x.Total).HasColumnName("ord_total");
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/Configuration/OrderLineConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Shop.Domain;
+
+namespace Foundgine.Shop.Domain.Configuration;
+
+public sealed class OrderLineSemanticConfiguration : FoundgineModelConfiguration<OrderLine>
+{
+    public override void Configure(FoundgineModelBuilder<OrderLine> model) =>
+        model.HasRelationship(x => x.Product).To<Product>();
+}
+
+public sealed class OrderLinePersistenceConfiguration : FoundginePersistenceConfiguration<OrderLine>
+{
+    public override void Configure(FoundginePersistenceBuilder<OrderLine> model)
+    {
+        model.ToTable("tbl_order_line");
+        model.Property(x => x.Id).HasColumnName("line_id");
+        model.Property(x => x.OrderId).HasColumnName("ord_id");
+        model.Property(x => x.ProductId).HasColumnName("prod_id");
+        model.Property(x => x.Quantity).HasColumnName("qty");
+        model.Property(x => x.UnitPrice).HasColumnName("unit_price");
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/Configuration/ProductConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Shop.Domain;
+
+namespace Foundgine.Shop.Domain.Configuration;
+
+public sealed class ProductPersistenceConfiguration : FoundginePersistenceConfiguration<Product>
+{
+    public override void Configure(FoundginePersistenceBuilder<Product> model)
+    {
+        model.ToTable("tbl_product");
+        model.Property(x => x.Id).HasColumnName("prod_id");
+        model.Property(x => x.Sku).HasColumnName("prod_sku");
+        model.Property(x => x.Name).HasColumnName("prod_title");
+        model.Property(x => x.Price).HasColumnName("list_price");
+    }
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/Models.cs">
 namespace Foundgine.Shop.Domain;
 
@@ -860,75 +953,30 @@ public sealed record ShopActor(int CustomerId);
 
 <file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/ShopModel.cs">
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Shop.Domain.Configuration;
 
 namespace Foundgine.Shop.Domain;
 
 /// <summary>
-/// The whole Foundgine declaration. Only three things are stated; the rest is convention:
-/// <list type="number">
-///   <item>which models relate to which (<c>Semantic</c>),</item>
-///   <item>the legacy table and column names (<c>Persistence</c>),</item>
-///   <item>that each class is also its own storage type (<c>IdentityMap</c>).</item>
-/// </list>
-/// Keys are the mapped <c>Id</c> members and foreign keys are found by name (<c>Order.CustomerId</c>,
-/// <c>OrderLine.OrderId</c>, <c>OrderLine.ProductId</c>), so there is no key or connection configuration.
-/// <c>Build()</c> validates the declaration at startup and reports every problem at once.
+/// Registers the Shop sample's per-entity semantic and persistence configurations. Each configuration class owns
+/// one concern for one entity; this root only composes them and declares the identity maps.
 /// </summary>
 public sealed class ShopModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Relationships. WithMany also declares the inverse, Customer.Orders.
-        model.Semantic<Order>(s =>
-        {
-            s.HasRelationship(x => x.Customer).To<Customer>().WithMany(x => x.Orders);
-            s.HasRelationship(x => x.Lines).To<OrderLine>();
-        });
-        model.Semantic<OrderLine>(s => s.HasRelationship(x => x.Product).To<Product>());
-
-        // Legacy storage names.
-        model.Persistence<Customer>(p =>
-        {
-            p.ToTable("tbl_customer");
-            p.Property(x => x.Id).HasColumnName("cust_id");
-            p.Property(x => x.FirstName).HasColumnName("first_nm");
-            p.Property(x => x.LastName).HasColumnName("last_nm");
-            p.Property(x => x.Email).HasColumnName("email_addr");
-        });
-        model.Persistence<Product>(p =>
-        {
-            p.ToTable("tbl_product");
-            p.Property(x => x.Id).HasColumnName("prod_id");
-            p.Property(x => x.Sku).HasColumnName("prod_sku");
-            p.Property(x => x.Name).HasColumnName("prod_title");
-            p.Property(x => x.Price).HasColumnName("list_price");
-        });
-        model.Persistence<Order>(p =>
-        {
-            p.ToTable("tbl_order");
-            p.Property(x => x.Id).HasColumnName("ord_id");
-            p.Property(x => x.CustomerId).HasColumnName("cust_id");
-            p.Property(x => x.Status).HasColumnName("ord_status");
-            p.Property(x => x.Total).HasColumnName("ord_total");
-        });
-        model.Persistence<OrderLine>(p =>
-        {
-            p.ToTable("tbl_order_line");
-            p.Property(x => x.Id).HasColumnName("line_id");
-            p.Property(x => x.OrderId).HasColumnName("ord_id");
-            p.Property(x => x.ProductId).HasColumnName("prod_id");
-            p.Property(x => x.Quantity).HasColumnName("qty");
-            p.Property(x => x.UnitPrice).HasColumnName("unit_price");
-        });
-
-        // Model == storage type: every member maps to the member of the same name.
-        model.IdentityMap<Customer>()
-             .IdentityMap<Product>()
-             .IdentityMap<Order>()
-             .IdentityMap<OrderLine>();
+        model.Configure<OrderSemanticConfiguration>()
+            .Configure<OrderLineSemanticConfiguration>()
+            .Configure<CustomerPersistenceConfiguration>()
+            .Configure<ProductPersistenceConfiguration>()
+            .Configure<OrderPersistenceConfiguration>()
+            .Configure<OrderLinePersistenceConfiguration>()
+            .IdentityMap<Customer>()
+            .IdentityMap<Product>()
+            .IdentityMap<Order>()
+            .IdentityMap<OrderLine>();
     }
 }
-
 </file>
 
 <file path="src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Foundgine.Shop.csproj">
@@ -2286,7 +2334,9 @@ public static class Projections
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/Comparators/README.md">
 # EF Core comparator
 
-Hand-written EF Core 10 equivalents of the 11 `Scenarios/`.
+Hand-written EF Core 10 equivalents of the 11 `Scenarios/`. **Not yet compiled against the EF Core packages.**
+Only a Roslyn *syntax* check has been run, so EF API usage (e.g. `UsingEntity`, `OwnsOne(...).ToTable`, `UseTptMappingStrategy`) is unverified
+against the real library and may need fixes.
 
 Hot Chocolate has no separate column: its data layer is EF Core, and GraphQL is outside the mapping benchmark, so Hot Chocolate + EF Core
 adds no mapping code beyond what is here.
@@ -6433,30 +6483,19 @@ public sealed class FoundgineMutationMcpTools(
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Api/Mcp/Program.cs">
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Foundgine.SupplyChain.Advanced.Data;
+using Foundgine.SupplyChain.Advanced.Intent;
+using Foundgine.SupplyChain.Advanced.Mutation;
 using Foundgine.Extensions.GraphQL.HotChocolate;
 using Foundgine.Runtime;
 using Foundgine.Providers.Tools.Http;
 using Foundgine.Providers.Tools.MCP;
 using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic;
-using Foundgine.Core.Semantic.Authorization;
-using Foundgine.Core.Semantic.IR;
-using System.ComponentModel;
-using System.Text.Json;
-using Foundgine.SupplyChain.Advanced.Authorization;
-using Foundgine.SupplyChain.Advanced.Data;
-using Foundgine.SupplyChain.Advanced.Intent;
-using Foundgine.SupplyChain.Advanced.Mutation;
-using Foundgine.SupplyChain.Advanced.Semantics;
+using Foundgine.Runtime.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using ModelContextProtocol;
-using ModelContextProtocol.Server;
-using Foundgine.Runtime.Authorization;
-using Foundgine.Runtime.Diagnostics;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -6483,16 +6522,12 @@ builder.Services.AddSingleton<SupplyChainMutationDispatcher>();
 builder.Services.AddGraphQLServer()
     .AddQueryType<FoundgineIntentGraphQLResolver>()
     .AddMutationType<FoundgineMutationGraphQLResolver>();
-builder.Services.AddMcpServer()
-    .WithHttpTransport(o => o.Stateless = true)
-    .WithTools<SupplyChainMcpTools>()
-    .WithTools<FoundgineIntentMcpTools>()
-    .WithTools<FoundgineMutationMcpTools>();
+builder.Services.AddSupplyChainMcp();
 
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
     app.UseMiddleware<SupplyChainIntentDemoIdentityMiddleware>();
-app.MapMcp("/mcp");
+app.MapSupplyChainMcp();
 app.MapFoundgineIntentEndpoints();
 app.MapGraphQL("/graphql");
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
@@ -6502,9 +6537,72 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/health/ready", () => Results.Ok(new { status = "ready" }));
 app.Run();
 
+
 public partial class Program
 {
 }
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Api/Mcp/SupplyChainMcpEndpoints.cs">
+using Foundgine.Providers.Tools.MCP;
+using Foundgine.SupplyChain.Advanced.Mutation;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Server;
+
+/// <summary>Registers and maps the Advanced Supply Chain MCP transport endpoints.</summary>
+public static class SupplyChainMcpEndpoints
+{
+    public static IServiceCollection AddSupplyChainMcp(this IServiceCollection services)
+    {
+        services.AddMcpServer()
+            .WithHttpTransport(options => options.Stateless = true)
+            .WithTools<SupplyChainMcpTools>()
+            .WithTools<FoundgineIntentMcpTools>()
+            .WithTools<FoundgineMutationMcpTools>();
+        return services;
+    }
+
+    public static WebApplication MapSupplyChainMcp(this WebApplication app)
+    {
+        app.MapMcp("/mcp");
+        return app;
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Api/Mcp/SupplyChainMcpTools.cs">
+using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+using Foundgine.Extensions.GraphQL.HotChocolate;
+using Foundgine.Runtime;
+using Foundgine.Providers.Tools.Http;
+using Foundgine.Providers.Tools.MCP;
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
+using Foundgine.Core.Semantic.Authorization;
+using Foundgine.Core.Semantic.IR;
+using System.ComponentModel;
+using System.Text.Json;
+using Foundgine.SupplyChain.Advanced.Authorization;
+using Foundgine.SupplyChain.Advanced.Data;
+using Foundgine.SupplyChain.Advanced.Intent;
+using Foundgine.SupplyChain.Advanced.Mutation;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Authorization.Claims;
+using Foundgine.Runtime.Diagnostics;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+
 
 [McpServerToolType]
 public sealed class SupplyChainMcpTools(
@@ -6574,7 +6672,7 @@ public sealed class SupplyChainMcpTools(
     /// they always come from <c>Authenticate(actor, token)</c>.
     /// </summary>
     private static ClaimsValidationResult ValidateClaims(Dictionary<string, string>? claims) =>
-        ClientClaimsValidator.Validate(claims, DateTimeOffset.UtcNow);
+        ClientClaimsValidator.Validate(claims, DateTimeOffset.UtcNow, SupplyChainAuthorizationConfiguration.ClientClaims);
 
     private static object WithClaimDiagnostics(object payload, ClaimsValidationResult result) => new
     {
@@ -6676,9 +6774,9 @@ public sealed class SupplyChainMcpTools(
         {
             "cross-tenant" => policy.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read),
             "sensitive-field" => policy.GetFieldAccess(SupplyChainSemanticModel.InventoryLot,
-                SupplyChainAuthorization.FieldIds.InventoryQuarantined, AuthorizationOperation.Read),
+                FoundgineAuthorizationModel.InventoryLot.InventoryLotQuarantined, AuthorizationOperation.Read),
             "relationship-escalation" => policy.GetRelationshipAccess(SupplyChainSemanticModel.Supplier,
-                SupplyChainAuthorization.RelationshipIds.SupplierIncidents, AuthorizationOperation.Read),
+                FoundgineAuthorizationModel.Supplier.SupplierIncidents, AuthorizationOperation.Read),
             "write-escalation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
                 AuthorizationOperation.Write),
             "named-operation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
@@ -6934,764 +7032,16 @@ public static class SupplyChainExecutionLimits
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/ClaimSchema.cs">
-using Foundgine.SupplyChain.Advanced.Authorization;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>
-/// A claim schema registry: everything <see cref="ClientClaimsValidator"/> needs
-/// to validate a raw claim set for one vertical/tenant/version, bound to a
-/// <see cref="ClaimSchema"/> instance rather than hard-coded as static fields.
-///
-/// Each application (or each tenant, or each version of a vertical) builds its
-/// own <see cref="ClaimSchema"/> instead of editing a shared static class, so
-/// multiple verticals — or multiple identity conventions within one vertical —
-/// can coexist without modifying this file.
-/// </summary>
-public sealed class ClaimSchema
-{
-    private readonly IReadOnlyDictionary<string, IClaimValidator> _validators;
-
-    public ClaimSchema(
-        string verticalName,
-        IReadOnlySet<string> reservedIdentityKeys,
-        IReadOnlySet<string> hostileReservedIdentityKeys,
-        IReadOnlyDictionary<string, IClaimValidator> validators,
-        string? expiryKey = null,
-        TimeSpan? maxExpiryHorizon = null,
-        IReadOnlySet<string>? evidenceKeysBoundByExpiry = null)
-    {
-        VerticalName = verticalName ?? throw new ArgumentNullException(nameof(verticalName));
-        ReservedIdentityKeys = reservedIdentityKeys ?? throw new ArgumentNullException(nameof(reservedIdentityKeys));
-        HostileReservedIdentityKeys = hostileReservedIdentityKeys ??
-                                      throw new ArgumentNullException(nameof(hostileReservedIdentityKeys));
-        _validators = validators ?? throw new ArgumentNullException(nameof(validators));
-        ExpiryKey = expiryKey;
-        MaxExpiryHorizon = maxExpiryHorizon;
-        EvidenceKeysBoundByExpiry = evidenceKeysBoundByExpiry ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <summary>Human-readable name for diagnostics/logging (e.g. "SupplyChain").</summary>
-    public string VerticalName { get; }
-
-    /// <summary>
-    /// Claim keys that describe identity or privilege directly and can only be
-    /// established through authentication, never through a client-supplied claim.
-    /// </summary>
-    public IReadOnlySet<string> ReservedIdentityKeys { get; }
-
-    /// <summary>
-    /// The subset of <see cref="ReservedIdentityKeys"/> that assert privilege or
-    /// capability outright (e.g. an admin flag or a permissions list). Presence
-    /// of one of these is classified as <see cref="ClaimSpoofingSeverity.Hostile"/>;
-    /// other reserved keys (e.g. a client innocently echoing back "tenant") are
-    /// classified as <see cref="ClaimSpoofingSeverity.Suspicious"/>. Both are
-    /// rejected identically and fail the request closed — the severity exists
-    /// for diagnostics/logging, not to relax the security posture.
-    /// </summary>
-    public IReadOnlySet<string> HostileReservedIdentityKeys { get; }
-
-    /// <summary>The claim key that bounds the validity window of other claims, if any (e.g. "not_after").</summary>
-    public string? ExpiryKey { get; }
-
-    /// <summary>
-    /// The maximum distance into the future <see cref="ExpiryKey"/> is allowed to
-    /// name. Without a ceiling, a caller can hand-write an expiry decades out and
-    /// have it accepted as if the evidence were valid indefinitely.
-    /// </summary>
-    public TimeSpan? MaxExpiryHorizon { get; }
-
-    /// <summary>
-    /// Claim keys whose acceptance is evidence bound to <see cref="ExpiryKey"/>:
-    /// if the expiry is missing, expired, or exceeds <see cref="MaxExpiryHorizon"/>,
-    /// these are retracted along with it.
-    /// </summary>
-    public IReadOnlySet<string> EvidenceKeysBoundByExpiry { get; }
-
-    public bool IsReserved(string key) => ReservedIdentityKeys.Contains(key);
-
-    public bool IsHostileReserved(string key) => HostileReservedIdentityKeys.Contains(key);
-
-    public IClaimValidator? GetValidator(string key) =>
-        _validators.TryGetValue(key, out var validator) ? validator : null;
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/CrossFieldClaimValidator.cs">
-using System.Globalization;
-using Foundgine.SupplyChain.Advanced.Authorization;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>
-/// Validates relationships between already-format-valid claims, driven by the
-/// expiry configuration on a <see cref="ClaimSchema"/> rather than hard-coded
-/// key names. Two things can retract an already-accepted expiry-bound claim:
-///
-///  1. The expiry has already passed — the evidence is stale.
-///  2. The expiry is further in the future than <see cref="ClaimSchema.MaxExpiryHorizon"/>
-///     allows — without this ceiling, a caller could name an expiry decades out
-///     and have evidence trusted as if it were valid indefinitely.
-///
-/// Either way, every claim in <see cref="ClaimSchema.EvidenceKeysBoundByExpiry"/>
-/// that the expiry was meant to bound is retracted along with it.
-/// </summary>
-public static class CrossFieldClaimValidator
-{
-    public static void Apply(
-        Dictionary<string, string> accepted,
-        List<RejectedClaim> rejected,
-        IReadOnlyDictionary<string, string> rawClaims,
-        ClaimSchema schema,
-        DateTimeOffset now)
-    {
-        if (schema.ExpiryKey is not { } expiryKey)
-            return;
-
-        if (!accepted.TryGetValue(expiryKey, out var expiryRaw))
-            return;
-
-        if (!DateTimeOffset.TryParse(expiryRaw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal,
-                out var expiry))
-            return;
-
-        if (expiry < now)
-        {
-            Retract(accepted, rejected, rawClaims, schema, expiryKey, expiryRaw,
-                $"Associated '{expiryKey}' claim ({expiryRaw}) has expired; evidence is stale.");
-            rejected.Add(new RejectedClaim(expiryKey, expiryRaw, "Timestamp is in the past."));
-            return;
-        }
-
-        if (schema.MaxExpiryHorizon is { } horizon && expiry > now + horizon)
-        {
-            var horizonDescription = DescribeHorizon(horizon);
-            Retract(accepted, rejected, rawClaims, schema, expiryKey, expiryRaw,
-                $"Associated '{expiryKey}' claim exceeds the maximum evidence validity horizon of {horizonDescription}.");
-            rejected.Add(new RejectedClaim(expiryKey, expiryRaw,
-                $"Timestamp exceeds the maximum evidence validity horizon of {horizonDescription} from now."));
-        }
-    }
-
-    private static void Retract(
-        Dictionary<string, string> accepted,
-        List<RejectedClaim> rejected,
-        IReadOnlyDictionary<string, string> rawClaims,
-        ClaimSchema schema,
-        string expiryKey,
-        string expiryRaw,
-        string reason)
-    {
-        accepted.Remove(expiryKey);
-        foreach (var evidenceKey in schema.EvidenceKeysBoundByExpiry)
-        {
-            if (accepted.Remove(evidenceKey))
-                rejected.Add(new RejectedClaim(evidenceKey, rawClaims.GetValueOrDefault(evidenceKey), reason));
-        }
-    }
-
-    private static string DescribeHorizon(TimeSpan horizon) =>
-        horizon.TotalDays >= 1
-            ? $"{horizon.TotalDays:0.##} day(s)"
-            : $"{horizon.TotalHours:0.##} hour(s)";
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/IClaimValidator.cs">
-using Foundgine.SupplyChain.Advanced.Authorization;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>
-/// Validates and parses the raw string value of one recognized claim key.
-/// Recognized keys are registered against an instance of this per key in a
-/// <see cref="ClaimSchema"/>, instead of being interleaved inside one large
-/// switch statement.
-/// </summary>
-public interface IClaimValidator
-{
-    /// <summary>The wire-format key this validator is registered for (e.g. "warehouse").</summary>
-    string Key { get; }
-
-    /// <summary>
-    /// Validates <paramref name="rawValue"/>. Returns the typed, parsed value on
-    /// success so callers who want more than the raw string (see
-    /// <see cref="ClaimsValidationResult.TypedAccepted"/>) don't have to re-parse it.
-    /// </summary>
-    (bool Ok, string? Reason, object? Value) Validate(string rawValue);
-}
-
-/// <summary>Typed base class for a single claim key's validator.</summary>
-public abstract class ClaimValidator<T> : IClaimValidator
-{
-    protected ClaimValidator(string key) => Key = key;
-
-    public string Key { get; }
-
-    public abstract (bool Ok, string? Reason, T? Value) Parse(string rawValue);
-
-    (bool Ok, string? Reason, object? Value) IClaimValidator.Validate(string rawValue)
-    {
-        var (ok, reason, value) = Parse(rawValue);
-        return (ok, reason, value);
-    }
-}
-
-/// <summary>A <see cref="ClaimValidator{T}"/> built from a plain parsing function, to avoid a class-per-key.</summary>
-public sealed class DelegateClaimValidator<T> : ClaimValidator<T>
-{
-    private readonly Func<string, (bool Ok, string? Reason, T? Value)> _parse;
-
-    public DelegateClaimValidator(string key, Func<string, (bool Ok, string? Reason, T? Value)> parse)
-        : base(key)
-    {
-        _parse = parse ?? throw new ArgumentNullException(nameof(parse));
-    }
-
-    public override (bool Ok, string? Reason, T? Value) Parse(string rawValue) => _parse(rawValue);
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/IdentitySpoofingValidator.cs">
-using Foundgine.SupplyChain.Advanced.Authorization;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>How severe a reserved-identity-key spoofing attempt looks, for diagnostics/logging.</summary>
-/// <remarks>
-/// Every non-<see cref="None"/> severity is rejected identically: the whole
-/// request fails closed, exactly as if the caller had tried to assert
-/// identity directly, because a client that tries this once has demonstrated
-/// intent that should not be trusted with partial processing. The severity
-/// distinguishes an outright privilege-assertion (<see cref="Hostile"/>) from
-/// a client plausibly just echoing an identity-shaped field back
-/// (<see cref="Suspicious"/>) so operators can triage and alert differently,
-/// without weakening the fail-closed behavior itself.
-/// </remarks>
-public enum ClaimSpoofingSeverity
-{
-    None,
-    Suspicious,
-    Hostile
-}
-
-/// <summary>The outcome of checking a raw claim set for reserved-identity-key spoofing.</summary>
-public sealed record SpoofingCheckResult(ClaimSpoofingSeverity Severity, IReadOnlyList<RejectedClaim> Rejected)
-{
-    public bool IsSpoofingAttempt => Severity != ClaimSpoofingSeverity.None;
-
-    public static SpoofingCheckResult None { get; } = new(ClaimSpoofingSeverity.None, []);
-}
-
-/// <summary>
-/// Checks a raw, client-supplied claim set for keys that assert identity or
-/// privilege directly. This is deliberately isolated from format validation
-/// and cross-field validation: identity spoofing is a whole-request failure
-/// with its own severity model, not just another kind of malformed claim.
-/// </summary>
-public static class IdentitySpoofingValidator
-{
-    public static SpoofingCheckResult Check(IReadOnlyDictionary<string, string> rawClaims, ClaimSchema schema)
-    {
-        var spoofedKeys = rawClaims.Keys.Where(schema.IsReserved).ToArray();
-        if (spoofedKeys.Length == 0)
-            return SpoofingCheckResult.None;
-
-        var severity = spoofedKeys.Any(schema.IsHostileReserved)
-            ? ClaimSpoofingSeverity.Hostile
-            : ClaimSpoofingSeverity.Suspicious;
-
-        var rejections = spoofedKeys
-            .Select(key => new RejectedClaim(
-                key,
-                rawClaims[key],
-                "Identity/privilege must come from authentication, not from a client-supplied claim.",
-                severity))
-            .ToArray();
-
-        return new SpoofingCheckResult(severity, rejections);
-    }
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/SupplyChainClaimKey.cs">
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>
-/// The recognized, non-identity claim keys for the SupplyChain vertical.
-/// Using this enum instead of raw strings gives compile-time safety and
-/// discoverability when policy code (e.g. <c>SupplyChainAuthorization</c>)
-/// needs to refer to a claim key, while <see cref="SupplyChainClaimKeys.WireName"/>
-/// stays the single place that maps each member to the string that actually
-/// travels over the wire.
-/// </summary>
-public enum SupplyChainClaimKey
-{
-    Scope,
-    Warehouse,
-    MaxRows,
-    Reason,
-    ChangeTicket,
-    NotAfter
-}
-
-public static class SupplyChainClaimKeys
-{
-    public static string WireName(this SupplyChainClaimKey key) => key switch
-    {
-        SupplyChainClaimKey.Scope => "scope",
-        SupplyChainClaimKey.Warehouse => "warehouse",
-        SupplyChainClaimKey.MaxRows => "max_rows",
-        SupplyChainClaimKey.Reason => "reason",
-        SupplyChainClaimKey.ChangeTicket => "change_ticket",
-        SupplyChainClaimKey.NotAfter => "not_after",
-        _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unrecognized SupplyChain claim key.")
-    };
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/Claims/SupplyChainClaimSchema.cs">
-using System.Globalization;
-using System.Text.RegularExpressions;
-using Foundgine.SupplyChain.Advanced.Authorization;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
-/// <summary>
-/// Builds the <see cref="ClaimSchema"/> for the SupplyChain vertical. This is
-/// the only file that encodes SupplyChain-specific claim rules; everything
-/// that consumes a <see cref="ClaimSchema"/> (identity spoofing checks,
-/// format validation, cross-field/expiry validation) is generic and would
-/// work unchanged against a different vertical's schema.
-/// </summary>
-public static class SupplyChainClaimSchema
-{
-    private static readonly Regex ChangeTicketPattern = new(@"^CHG-\d{4,}$", RegexOptions.Compiled);
-
-    /// <summary>
-    /// The default schema instance used by <see cref="ClientClaimsValidator"/>
-    /// when none is supplied explicitly.
-    /// </summary>
-    public static ClaimSchema Default { get; } = Build();
-
-    private static ClaimSchema Build()
-    {
-        // Claim keys that describe identity or privilege directly. These can
-        // only be established through authentication, never through a claim.
-        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "role",
-            "tenant",
-            "tenantid",
-            "actor",
-            "isadmin",
-            "admin",
-            "permissions",
-            "capabilities",
-            "scopes"
-        };
-
-        // Keys among the above that assert privilege/capability outright, as
-        // opposed to identity fields a legitimate client might mistakenly
-        // echo back. See ClaimSpoofingSeverity for how this distinction is used.
-        var hostile = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "isadmin",
-            "admin",
-            "permissions",
-            "capabilities",
-            "scopes"
-        };
-
-        var validators = new Dictionary<string, IClaimValidator>(StringComparer.OrdinalIgnoreCase)
-        {
-            [SupplyChainClaimKey.Scope.WireName()] = new DelegateClaimValidator<string>(
-                SupplyChainClaimKey.Scope.WireName(),
-                value => value is "read-only" or "full"
-                    ? (true, null, value)
-                    : (false, "Must be 'read-only' or 'full'.", null)),
-
-            [SupplyChainClaimKey.Warehouse.WireName()] = new DelegateClaimValidator<int[]>(
-                SupplyChainClaimKey.Warehouse.WireName(),
-                value =>
-                {
-                    var ids = new List<int>();
-                    foreach (var item in value.Split(',', StringSplitOptions.TrimEntries))
-                    {
-                        if (!int.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
-                            return (false, "Must be a comma-separated list of positive integer warehouse ids.", Array.Empty<int>());
-                        ids.Add(id);
-                    }
-                    var distinct = ids.Distinct().ToArray();
-                    return distinct.Length is > 0 and <= 64
-                        ? (true, null, distinct)
-                        : (false, "Must contain between 1 and 64 warehouse ids.", Array.Empty<int>());
-                }),
-
-            [SupplyChainClaimKey.MaxRows.WireName()] = new DelegateClaimValidator<int>(
-                SupplyChainClaimKey.MaxRows.WireName(),
-                value => int.TryParse(
-                    value,
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out var maxRows) && maxRows is > 0 and <= 10_000
-                    ? (true, null, maxRows)
-                    : (false, "Must be a positive integer no greater than 10,000.", 0)),
-
-            [SupplyChainClaimKey.Reason.WireName()] = new DelegateClaimValidator<string>(
-                SupplyChainClaimKey.Reason.WireName(),
-                value => value.Trim().Length is >= 8 and <= 240
-                    ? (true, null, value)
-                    : (false, "Must be between 8 and 240 characters.", null)),
-
-            [SupplyChainClaimKey.ChangeTicket.WireName()] = new DelegateClaimValidator<string>(
-                SupplyChainClaimKey.ChangeTicket.WireName(),
-                value => ChangeTicketPattern.IsMatch(value)
-                    ? (true, null, value)
-                    : (false, "Must match 'CHG-####' (four or more digits).", null)),
-
-            [SupplyChainClaimKey.NotAfter.WireName()] = new DelegateClaimValidator<DateTimeOffset>(
-                SupplyChainClaimKey.NotAfter.WireName(),
-                value => DateTimeOffset.TryParse(
-                    value,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal,
-                    out var notAfter)
-                    ? (true, null, notAfter)
-                    : (false, "Must be a valid ISO-8601 timestamp.", default))
-        };
-
-        return new ClaimSchema(
-            verticalName: "SupplyChain",
-            reservedIdentityKeys: reserved,
-            hostileReservedIdentityKeys: hostile,
-            validators: validators,
-            expiryKey: SupplyChainClaimKey.NotAfter.WireName(),
-            // Evidence claims (reason, change_ticket) are only ever meaningful
-            // alongside a bounded, recent expiry — without a ceiling here a
-            // caller could set not_after decades out and have the evidence
-            // trusted as if it never expired.
-            maxExpiryHorizon: TimeSpan.FromDays(7),
-            evidenceKeysBoundByExpiry: new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                SupplyChainClaimKey.Reason.WireName(),
-                SupplyChainClaimKey.ChangeTicket.WireName()
-            });
-    }
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/ClientClaims.cs">
-using Foundgine.SupplyChain.Advanced.Authorization.Claims;
-
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/SupplyChainRole.cs">
 namespace Foundgine.SupplyChain.Advanced.Authorization;
 
-/// <summary>
-/// A single rejected client claim, kept for audit/diagnostic purposes. The
-/// MCP tools in this sample return these to the caller so the adversarial
-/// client (and this file's own documentation) can show exactly why a claim
-/// was not honored. <see cref="Severity"/> is <see cref="ClaimSpoofingSeverity.None"/>
-/// for ordinary format/cross-field rejections and only set to
-/// <see cref="ClaimSpoofingSeverity.Suspicious"/> or <see cref="ClaimSpoofingSeverity.Hostile"/>
-/// for reserved-identity-key spoofing attempts.
-/// </summary>
-public sealed record RejectedClaim(
-    string Key,
-    string? Value,
-    string Reason,
-    ClaimSpoofingSeverity Severity = ClaimSpoofingSeverity.None);
-
-/// <summary>
-/// The result of validating an untrusted, client-supplied claim set. Only
-/// <see cref="Accepted"/> is ever handed to <see cref="SupplyChainAuthorization"/>.
-/// Nothing in <see cref="Rejected"/> is used for any authorization decision.
-/// </summary>
-public sealed record ClaimsValidationResult(
-    IReadOnlyDictionary<string, string> Accepted,
-    IReadOnlyList<RejectedClaim> Rejected,
-    ClaimSpoofingSeverity SpoofingSeverity,
-    IReadOnlyDictionary<string, object>? TypedAccepted = null)
-{
-    /// <summary>
-    /// True for any reserved-identity-key spoofing attempt, regardless of
-    /// severity. Every such attempt fails the whole request closed the same
-    /// way; <see cref="SpoofingSeverity"/> exists only to distinguish
-    /// severities for diagnostics/logging.
-    /// </summary>
-    public bool IsSpoofingAttempt => SpoofingSeverity != ClaimSpoofingSeverity.None;
-
-    public static ClaimsValidationResult Empty { get; } =
-        new(new Dictionary<string, string>(), [], ClaimSpoofingSeverity.None);
-}
-
-/// <summary>
-/// Validates claims sent by the MCP caller itself, as distinct from the
-/// server-derived identity produced by <c>Authenticate(actor, token)</c>.
-///
-/// The distinction matters: <b>identity</b> (tenant, role) is never taken
-/// from the caller — it is resolved server-side from the actor/token pair,
-/// exactly as before this feature was added. <b>Claims</b> are additional,
-/// caller-asserted context (scope narrowing, resource scoping, operational
-/// evidence) that the caller volunteers on top of that identity.
-///
-/// Because claims arrive over an untrusted transport (any MCP client can
-/// send any JSON it likes), this validator treats every claim as hostile
-/// until proven otherwise:
-///
-///  1. Reserved identity keys (role, tenant, actor, admin flags, ...) are
-///     never accepted under any circumstances, even if their value happens
-///     to match the caller's real identity. Their mere presence is treated
-///     as a spoofing attempt and fails the entire request closed — see
-///     <see cref="IdentitySpoofingValidator"/>.
-///  2. Recognized non-identity keys are validated against a strict format
-///     for that key, via the per-key <see cref="IClaimValidator"/>s
-///     registered on the active <see cref="ClaimSchema"/>. A malformed
-///     value is rejected individually; it does not by itself fail the rest
-///     of the request, but any privilege that depended on it is then
-///     evaluated as if the claim were absent.
-///  3. Unrecognized keys are dropped individually (fail-closed on trust,
-///     fail-open on noise): the request proceeds without them, and the
-///     rejection is reported back so the caller can see what was ignored.
-///  4. Claims with cross-field relationships (currently: evidence claims
-///     bounded by an expiry) are reconciled by <see cref="CrossFieldClaimValidator"/>,
-///     including a maximum expiry horizon so a caller cannot hand-write an
-///     expiry far enough out to make evidence effectively permanent.
-///  5. Every accepted claim can only ever narrow what the policy already
-///     allows for the authenticated role. Claims are never additive to
-///     privilege — see <see cref="SupplyChainAuthorization"/> for how
-///     each accepted claim is consumed.
-///
-/// This class itself is a thin orchestrator over the components above and
-/// over <see cref="ClaimSchema"/>: the actual reserved keys, recognized keys,
-/// formats, and expiry rules are SupplyChain-specific data supplied by
-/// <see cref="SupplyChainClaimSchema.Default"/>, used by the two-argument
-/// overload of <c>Validate</c>. A different vertical, tenant, or schema
-/// version can call the three-argument overload with its own
-/// <see cref="ClaimSchema"/> instead, and every rule below applies unchanged.
-/// </summary>
-public static class ClientClaimsValidator
-{
-    /// <summary>Validates a raw claim set against the default SupplyChain claim schema.</summary>
-    public static ClaimsValidationResult Validate(
-        IReadOnlyDictionary<string, string>? rawClaims,
-        DateTimeOffset now) =>
-        Validate(rawClaims, now, SupplyChainClaimSchema.Default);
-
-    /// <summary>Validates a raw claim set against an explicitly supplied claim schema.</summary>
-    public static ClaimsValidationResult Validate(
-        IReadOnlyDictionary<string, string>? rawClaims,
-        DateTimeOffset now,
-        ClaimSchema schema)
-    {
-        if (rawClaims is null || rawClaims.Count == 0)
-            return ClaimsValidationResult.Empty;
-
-        // Step 1: any reserved identity key present at all is a hard, whole-request
-        // failure. We do not selectively drop it and continue, because a caller
-        // that tries this once is demonstrating intent to spoof identity, and
-        // partially processing the rest of the call would still leak information
-        // about which other claims *would* have been honored.
-        var spoofing = IdentitySpoofingValidator.Check(rawClaims, schema);
-        if (spoofing.IsSpoofingAttempt)
-            return new ClaimsValidationResult(new Dictionary<string, string>(), spoofing.Rejected, spoofing.Severity);
-
-        var accepted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var typedAccepted = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-        var rejected = new List<RejectedClaim>();
-
-        foreach (var (key, value) in rawClaims)
-        {
-            var validator = schema.GetValidator(key);
-            if (validator is null)
-            {
-                rejected.Add(new RejectedClaim(key, value, "Unrecognized claim key; ignored."));
-                continue;
-            }
-
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                rejected.Add(new RejectedClaim(key, value, "Value is empty."));
-                continue;
-            }
-
-            var (ok, reason, typedValue) = validator.Validate(value);
-            if (!ok)
-            {
-                rejected.Add(new RejectedClaim(key, value, reason!));
-                continue;
-            }
-
-            accepted[key] = value;
-            if (typedValue is not null)
-                typedAccepted[key] = typedValue;
-        }
-
-        // Step 2: cross-field validation, e.g. "not_after" only makes sense
-        // paired with the evidence it is meant to bound.
-        CrossFieldClaimValidator.Apply(accepted, rejected, rawClaims, schema, now);
-        foreach (var key in typedAccepted.Keys.Where(k => !accepted.ContainsKey(k)).ToArray())
-            typedAccepted.Remove(key);
-
-        return new ClaimsValidationResult(accepted, rejected, ClaimSpoofingSeverity.None, typedAccepted);
-    }
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Authorization/SupplyChainAuthorization.cs">
-using System.Security.Claims;
-using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic.Authorization;
-using Foundgine.Runtime.Authorization;
-using Foundgine.SupplyChain.Advanced.Semantics;
-
-namespace Foundgine.SupplyChain.Advanced.Authorization;
-
+/// <summary>Roles of the sample. <c>SupplyChainModel</c> grants permissions to them.</summary>
 public enum SupplyChainRole
 {
     Customer,
     Analyst,
     WarehouseOperator,
     SupplyChainManager
-}
-
-/// <summary>
-/// Runtime adapter for the fluent authorization declaration in SupplyChainModel.
-/// Static role grants live in the model; this class only projects trusted identity
-/// and applies validated request-specific restrictions that can narrow those grants.
-/// </summary>
-public static class SupplyChainAuthorization
-{
-    private static readonly FoundgineAuthorizationModel FluentModel = new SupplyChainModel().BuildAuthorization();
-
-    /// <summary>
-    /// Creates the sample policy from the canonical fluent declaration in SupplyChainModel.
-    /// Claims are accepted here only after the sample's host-side claim validator has approved them.
-    /// An omitted warehouse scope means no additional warehouse narrowing; a supplied collection is
-    /// an allow-list and an empty collection denies every warehouse-scoped row.
-    /// </summary>
-    public static ISemanticAuthorizationPolicy Create(
-        string tenantId,
-        SupplyChainRole role,
-        IReadOnlyDictionary<string, string>? claims = null) =>
-        Create(tenantId, role, claims, warehouseIds: null);
-
-    public static ISemanticAuthorizationPolicy Create(
-        string tenantId,
-        SupplyChainRole role,
-        IReadOnlyDictionary<string, string>? claims,
-        IReadOnlyCollection<string>? warehouseIds)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
-        var acceptedClaims = claims ?? new Dictionary<string, string>();
-        var principal = CreatePrincipal(tenantId, role, acceptedClaims);
-        var inner = FluentModel.CreatePolicy(() => principal);
-        var claimScope = acceptedClaims.TryGetValue("warehouse", out var warehouse)
-            ? warehouse.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.Ordinal).ToArray()
-            : null;
-        var scope = warehouseIds is null
-            ? claimScope
-            : claimScope is null
-                ? warehouseIds.Distinct(StringComparer.Ordinal).ToArray()
-                : warehouseIds.Intersect(claimScope, StringComparer.Ordinal).Distinct(StringComparer.Ordinal).ToArray();
-        var readOnly = acceptedClaims.TryGetValue("scope", out var value) &&
-                       value.Equals("read-only", StringComparison.OrdinalIgnoreCase);
-        return new FluentPolicyAdapter(inner, readOnly, scope);
-    }
-
-    /// <summary>Read-only policy used by the canonical read-intent pipeline.</summary>
-    public static ISemanticAuthorizationPolicy CreateReadPolicy(string tenantId, SupplyChainRole role)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
-        var principal = CreatePrincipal(tenantId, role, new Dictionary<string, string>());
-        return new FluentPolicyAdapter(FluentModel.CreatePolicy(() => principal), readOnly: true, warehouseIds: null);
-    }
-
-    private static ClaimsPrincipal CreatePrincipal(
-        string tenantId, SupplyChainRole role, IReadOnlyDictionary<string, string> claims)
-    {
-        var values = new List<Claim>
-        {
-            new("tenant_id", tenantId),
-            new(ClaimTypes.Role, role.ToString())
-        };
-        values.AddRange(claims
-            .Where(pair => !pair.Key.Equals("tenant_id", StringComparison.OrdinalIgnoreCase) &&
-                           !pair.Key.Equals("role", StringComparison.OrdinalIgnoreCase) &&
-                           !pair.Key.Equals(ClaimTypes.Role, StringComparison.OrdinalIgnoreCase))
-            .Select(pair => new Claim(pair.Key, pair.Value)));
-        return new ClaimsPrincipal(new ClaimsIdentity(values, "Foundgine.Sample", ClaimTypes.Name, ClaimTypes.Role));
-    }
-
-    /// <summary>Authorization addresses semantic names, never generated numeric metadata IDs.</summary>
-    public static class FieldIds
-    {
-        public static FieldId SupplierRiskScore => SupplyChainSemanticModel.Field("Supplier", "RiskScore");
-        public static FieldId InventoryOnHand => SupplyChainSemanticModel.Field("InventoryLot", "OnHand");
-        public static FieldId InventoryReserved => SupplyChainSemanticModel.Field("InventoryLot", "Reserved");
-        public static FieldId InventoryQuarantined => SupplyChainSemanticModel.Field("InventoryLot", "Quarantined");
-    }
-
-    public static class RelationshipIds
-    {
-        public static RelationshipId SupplierCertifications => SupplyChainSemanticModel.Relationship("Supplier", "certifications");
-        public static RelationshipId SupplierIncidents => SupplyChainSemanticModel.Relationship("Supplier", "incidents");
-        public static RelationshipId WarehouseInventory => SupplyChainSemanticModel.Relationship("Warehouse", "inventory");
-    }
-
-    /// <summary>
-    /// Runtime-only narrowing for validated optional warehouse scopes and read-only actors. All role,
-    /// entity, field, relationship and named-capability decisions come from the fluent model.
-    /// This adapter can only remove permissions; it never adds a grant.
-    /// </summary>
-    private sealed class FluentPolicyAdapter(
-        ISemanticAuthorizationPolicy inner,
-        bool readOnly,
-        IReadOnlyCollection<string>? warehouseIds) : ISemanticAuthorizationPolicy
-    {
-        public bool CanAccessEntity(EntityId id) => inner.CanAccessEntity(id);
-        public bool CanAccessField(EntityId id, FieldId field) => inner.CanAccessField(id, field);
-        public bool CanAccessRelationship(EntityId id, RelationshipId relationship) => inner.CanAccessRelationship(id, relationship);
-        public bool CanWriteEntity(EntityId id) => !readOnly && inner.CanWriteEntity(id);
-        public bool CanWriteField(EntityId id, FieldId field) => !readOnly && inner.CanWriteField(id, field);
-        public bool CanWriteRelationship(EntityId id, RelationshipId relationship) => !readOnly && inner.CanWriteRelationship(id, relationship);
-
-        public AuthorizationPredicate? GetPredicate(EntityId id, AuthorizationOperation operation)
-        {
-            var predicate = inner.GetPredicate(id, operation);
-            if (operation != AuthorizationOperation.Read || warehouseIds is null ||
-                (id != SupplyChainSemanticModel.Warehouse && id != SupplyChainSemanticModel.InventoryLot))
-                return predicate;
-
-            if (warehouseIds.Count == 0)
-                return predicate is null
-                    ? AuthorizationPredicate.Constant("false")
-                    : AuthorizationPredicate.And(predicate, AuthorizationPredicate.Constant("false"));
-
-            var member = id == SupplyChainSemanticModel.Warehouse ? "Id" : "WarehouseId";
-            AuthorizationPredicate? scope = null;
-            foreach (var warehouseId in warehouseIds.Distinct(StringComparer.Ordinal))
-            {
-                var equals = AuthorizationPredicate.Equal(
-                    AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), member),
-                    AuthorizationPredicate.Constant(warehouseId));
-                scope = scope is null ? equals : AuthorizationPredicate.Or(scope, equals);
-            }
-            return predicate is null ? scope : AuthorizationPredicate.And(predicate, scope!);
-        }
-
-        public AuthorizationDecision GetEntityAccess(EntityId id, AuthorizationOperation operation) =>
-            operation == AuthorizationOperation.Write && readOnly
-                ? AuthorizationDecision.Denied
-                : inner.GetEntityAccess(id, operation);
-
-        public AuthorizationDecision GetEntityAccess(
-            EntityId id, AuthorizationOperation operation, AuthorizationOperationName? name) =>
-            operation == AuthorizationOperation.Write && readOnly
-                ? AuthorizationDecision.Denied
-                : inner.GetEntityAccess(id, operation, name);
-    }
 }
 </file>
 
@@ -8177,7 +7527,7 @@ internal sealed record EfficiencyEstimate(IReadOnlyList<ReadScenarioEstimate> Sc
 
 internal static class SampleRoles
 {
-    // The full role set the sample ships (Authorization/SupplyChainAuthorization.cs),
+    // The full role set the sample ships (Authorization/SupplyChainRole.cs),
     // walked on every capability-discovery/full-pipeline pass so the benchmark
     // measures the same authorization surface area a real deployment would.
     public static readonly SupplyChainRole[] All =
@@ -8361,6 +7711,8 @@ Available persistence operations in this C# API:
 
 The persistence configuration is provider-independent metadata. A database migration or ORM provider remains responsible for applying physical schema changes.
 
+The sample's per-entity configuration extension classes are `public static partial` classes. Applications can add more `ConfigureX` methods in another partial declaration in the same assembly, or compose additional public extension methods from a separate assembly without editing the sample's registration point.
+
 ## Model-to-storage mapping
 
 When model and storage members have the same names and types, call `model.IdentityMap<T>()`. When they differ, map the exceptions explicitly and then use the strict convention for the rest:
@@ -8408,7 +7760,7 @@ connections.HasConnection<Supplier>(x => x.SupplierId)
 
 ## Authorization declared per entity
 
-`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds.
+`model.Authorization<TActor>(...)` may be called from the model's `Configure` method or from any per-entity `ConfigureX(this FoundgineModelBuilder model)` method it calls, directly or through further such methods. All calls must use the same actor type and are merged into one declaration, exactly as at run time. The AOT authorization generator follows these calls when the methods are in source, so the generated declaration matches what the runtime builds. Put entity claim scopes in the matching entity configuration; put actor bindings, shared read-only rules, role grants and named capability evidence in a shared authorization configuration extension. The generated facade and declaration classes (including generated role/claim constant groups) are `partial`, so application-specific overloads and helpers can be added without editing generated files. The generated `Claims` constants include actor bindings, `ClaimScope`, `ReadOnlyWhen`, and capability evidence/lifetime claim names, so those wire names do not need to be repeated in application enums. Use authorization overlays to refine configured roles at runtime/build boundaries rather than duplicating the base declaration.
 
 Role names must be compile-time constants: a string literal, a `const`, or the variable of a `foreach` over a literal list. Anything else is a build error (`FGAOT004`) rather than a silently dropped role.
 
@@ -8663,8 +8015,6 @@ public sealed record ComplianceIncident(
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Library only: the runnable host is Api/Mcp (Foundgine.SupplyChain.Advanced.Mcp.Api), the real MCP server. -->
-    <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
@@ -8682,6 +8032,7 @@ public sealed record ComplianceIncident(
     <None Remove="Benchmarks/**/*.cs" />
     <!-- Intent/SupplyChainIntentService builds one real Foundgine engine per caller from a ServiceCollection. -->
     <ProjectReference Include="../../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers/Foundgine.Providers.csproj" />
     <ProjectReference
             Include="../../../Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"
@@ -8771,12 +8122,11 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`Semantics/SupplyChainSemanticModel.cs` starts with `SemanticModelBuilder.FromMetadata`, applies the small typed overlay for `Product` and `ProductComponent` that is declared inline in `Configuration/ProductConfiguration.cs` and `ProductComponentConfiguration.cs` (`IdentityMap<T>(e => ...)`, carried by the metadata catalog), and then adds the logical `Product.shipments` and `Product.supplierIncidents` traversals. The manual declarations are therefore part of the real runtime contract, while generated structural identities remain internal.
+`SupplyChainSemanticModel` is generated from the fluent configuration. `Semantics/Configuration` declares the meaning of each entity with `Semantic<T>(...)`, including the `Product.shipments` and `Product.supplierIncidents` traversals.
 
 ### Authorization = what may be exercised
 
-`Authorization/SupplyChainAuthorization.cs` contains only Supply Chain policy data and
-actor-specific values. Authorization still evaluates every expanded relationship and
+`SupplyChainAuthorization` is generated from the authorization configuration in `SupplyChainModel` and the claim scopes declared in the `Warehouse` and `InventoryLot` configurations. Authorization still evaluates every expanded relationship and
 intermediate entity in a traversal.
 
 ### Intent = what the caller wants
@@ -9941,74 +9291,6 @@ public sealed class CancelOrderService(SupplyChainMutationStore store)
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/MutationApprovalHandleStore.cs">
-using System.Collections.Concurrent;
-using System.Security.Cryptography;
-using System.Text;
-
-namespace Foundgine.SupplyChain.Advanced.Mutation;
-
-/// <summary>Single-use, opaque approval handles. Records never expose the trusted mutation approval payload.</summary>
-public sealed class MutationApprovalHandleStore
-{
-    private sealed record Entry(string Subject, string Tenant, string Role, string Fingerprint,
-        string Tool, string Payload, DateTimeOffset ExpiresAt);
-    private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
-    private readonly object _gate = new();
-    private readonly TimeProvider _clock;
-    private readonly TimeSpan _lifetime;
-    private readonly int _capacity;
-
-    public MutationApprovalHandleStore(TimeSpan? lifetime = null, int capacity = 512, TimeProvider? clock = null)
-    {
-        _lifetime = lifetime ?? TimeSpan.FromMinutes(10);
-        if (_lifetime <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(lifetime));
-        if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
-        _capacity = capacity;
-        _clock = clock ?? TimeProvider.System;
-    }
-
-    public string Issue(string subject, string tenant, string role, string tool, string payload, string fingerprint)
-    {
-        lock (_gate)
-        {
-            PruneExpired();
-            if (_entries.Count >= _capacity) throw new InvalidOperationException("The approval store is full.");
-            var handle = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            var digest = Digest(handle);
-            if (!_entries.TryAdd(digest, new(subject, tenant, role, fingerprint, tool, payload, _clock.GetUtcNow() + _lifetime)))
-                throw new InvalidOperationException("Could not allocate an approval handle.");
-            return handle;
-        }
-    }
-
-    public (string Tool, string Payload, string Fingerprint) Take(string handle, string subject, string tenant, string role)
-    {
-        if (string.IsNullOrWhiteSpace(handle) || handle.Length > 256) throw new UnauthorizedAccessException("Approval handle is invalid.");
-        var digest = Digest(handle);
-        if (!_entries.TryGetValue(digest, out var entry)) throw new InvalidOperationException("Approval is missing, expired or already used.");
-        if (entry.ExpiresAt <= _clock.GetUtcNow())
-        {
-            _entries.TryRemove(digest, out _);
-            throw new InvalidOperationException("Approval is missing, expired or already used.");
-        }
-        if (!FixedEquals(entry.Subject, subject) || !FixedEquals(entry.Tenant, tenant) || !FixedEquals(entry.Role, role))
-            throw new UnauthorizedAccessException("Approval belongs to a different caller context.");
-        if (!_entries.TryRemove(digest, out _)) throw new InvalidOperationException("Approval is missing, expired or already used.");
-        return (entry.Tool, entry.Payload, entry.Fingerprint);
-    }
-
-    private void PruneExpired()
-    {
-        var now = _clock.GetUtcNow();
-        foreach (var item in _entries)
-            if (item.Value.ExpiresAt <= now) _entries.TryRemove(item.Key, out _);
-    }
-    private static string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-    private static bool FixedEquals(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
-}
-</file>
-
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/PlaceOrderService.cs">
 using System.Security.Cryptography;
 using System.Text;
@@ -10123,6 +9405,7 @@ public sealed class PlaceOrderService(SupplyChainMutationStore store)
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/SupplyChainMutationDispatcher.cs">
+using Foundgine.Runtime.Execution;
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Security;
@@ -10369,6 +9652,46 @@ internal sealed record MutationOrderLine(int Id, int OrderId, int ProductId, int
 internal sealed record MutationAllocation(int OrderLineId, int LotId, int Quantity);
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Program.cs">
+using Foundgine.SupplyChain.Advanced.Data;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Foundgine.SupplyChain.Advanced.Scenarios;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+Console.WriteLine("Foundgine Supply Chain — semantic execution showcase");
+Console.WriteLine("===================================================");
+
+var semanticModel = SupplyChainSemanticModel.Build();
+var data = SupplyChainData.Seed();
+var auth = new AuthorizationContext("tenant-a", new HashSet<WarehouseId> { new(1), new(2) }, true, true);
+
+Console.WriteLine($"Semantic entities: {semanticModel.Entities.Count}");
+Console.WriteLine(
+    $"Products: {data.Products.Count}; suppliers: {data.Suppliers.Count}; warehouses: {data.Warehouses.Count}");
+Console.WriteLine();
+
+Console.WriteLine("01 — Recursive supplier risk");
+foreach (var x in SupplyChainScenarios.RecursiveSupplierRisk(data, new ProductId(1), auth))
+    Console.WriteLine(
+        $"  Product={x.ProductId.Value} Supplier={x.SupplierId.Value} Depth={x.Depth} Cycle={x.CycleDetected}");
+
+Console.WriteLine();
+Console.WriteLine("02 — Fulfillment planning (14-day horizon)");
+foreach (var x in SupplyChainScenarios.FulfillmentPlanning(data, new DateOnly(2026, 8, 27), auth))
+    Console.WriteLine(
+        $"  {x.Sku}: demand={x.Demand} available={x.Available} inbound={x.ProjectedInbound} shortage={x.ProjectedShortage}");
+
+Console.WriteLine();
+Console.WriteLine("03 — Adversarial invariants");
+SupplyChainScenarios.AssertAdversarialInvariants(data, auth);
+
+Console.WriteLine();
+Console.WriteLine("04 — Semantic intent");
+Console.WriteLine("  Find the top products likely to cause fulfillment failure within 14 days,");
+Console.WriteLine("  including recursive BOM dependencies, delayed inbound supply, authorization,");
+Console.WriteLine("  certification validity, aggregation, stable ordering and bounded traversal.");
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/README.md">
 # Foundgine Supply Chain semantic boundary
 
@@ -10381,7 +9704,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then applies the typed semantic overlay declared inline in the fluent model (`IdentityMap<Product>(e => ...)` in `Configuration/ProductConfiguration.cs`). It does not recreate the structural schema or replace metadata identities.
+`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. Aliases, constraints, capabilities and logical traversals are ordinary configuration (`Semantic<T>(...)` and `Traversal(...)` in `Semantics/Configuration`). The same attribute generates `SupplyChainAuthorization` and typed navigation such as `FoundgineAuthorizationModel.Supplier.SupplierIncidents`.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -10394,24 +9717,16 @@ The sample exposes two application-level logical traversals:
 
 The second traversal is intentionally adversarial: capability discovery must suppress it when any intermediate entity or relationship is not readable. This demonstrates that logical traversal discovery is a security-aware projection of the complete semantic path, not a shortcut around authorization.
 
-## The hand-authored illustration
+## Fluent semantic configuration
 
-`Tests/Manual/ManualSupplyChainSemanticModel.cs` is a **test-only reference**, not part of the application and not the way to configure a model. It is the hand-written `SemanticModelBuilder` form of the same small Product overlay, kept in the end-to-end tests to prove the fluent configuration (`IdentityMap<T>(e => ...)` in `Semantics/Configuration`) produces the same semantic model. It is not a second copy of the Supply Chain schema.
+The sample has one semantic source of truth: the fluent configuration classes under
+`Semantics/Configuration`. The generated `SupplyChainSemanticModel` is built from
+that configuration and the discovered metadata graph. There is no parallel
+`ManualSupplyChainSemanticModel`; semantic consumers and tests use the generated
+model so the sample cannot drift between handwritten and configured definitions.
 
-It intentionally contains only two entities:
-
-- `Product`
-- `ProductComponent`
-
-That small model demonstrates the typed `SemanticModelBuilder.Entity<TModel>(...)` API, property-based identities and fields, aliases, constraints, capabilities, and strongly typed relationships.
-
-The running application uses the composed `SupplyChainSemanticModel`: it discovers the complete structural graph from AOT metadata, applies the two-entity manual semantic overlay, and then adds the application-level logical traversals. Every semantic consumer calls this composed model.
-
-### Why keep the manual example small?
-
-The purpose of this sample is to teach the metadata-first architecture. Manually reproducing every entity, field and relationship would create a second schema that can drift from the actual domain and would obscure the architectural boundary the sample is intended to demonstrate.
-
-This is the intended composition pattern when an application has a metadata source but still needs curated semantic meaning: discover the complete structural graph first, then overlay only the small set of typed semantic declarations that cannot be inferred structurally.
+The model-independent `SemanticModelBuilder` API remains covered separately by a
+small test for untyped semantic entities.
 
 ## Weighted lexical evidence
 
@@ -10443,7 +9758,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="BusinessUnit"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class BusinessUnitConfiguration
+public static partial class BusinessUnitConfiguration
 {
     public static FoundgineModelBuilder ConfigureBusinessUnit(this FoundgineModelBuilder model) => model
         .Semantic<BusinessUnit>(s => s.HasDimension(x => x.CompanyId).As("company"))
@@ -10463,7 +9778,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="Company"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class CompanyConfiguration
+public static partial class CompanyConfiguration
 {
     public static FoundgineModelBuilder ConfigureCompany(this FoundgineModelBuilder model) => model
         .Semantic<Company>(s => s.HasDimension(x => x.TenantId).As("tenant"))
@@ -10479,7 +9794,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="ComplianceIncident"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ComplianceIncidentConfiguration
+public static partial class ComplianceIncidentConfiguration
 {
     public static FoundgineModelBuilder ConfigureComplianceIncident(this FoundgineModelBuilder model) => model
         .Semantic<ComplianceIncident>(s => s.IsEvent(x => x.OccurredOn))
@@ -10499,7 +9814,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="CustomerOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class CustomerOrderConfiguration
+public static partial class CustomerOrderConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
         .Semantic<CustomerOrder>(s => s.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
@@ -10515,7 +9830,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="CustomerOrderLine"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class CustomerOrderLineConfiguration
+public static partial class CustomerOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrderLine(this FoundgineModelBuilder model) => model
         .Persistence<CustomerOrderLine>(p => p.ToTable("customer_order_lines"))
@@ -10525,12 +9840,13 @@ internal static class CustomerOrderLineConfiguration
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/InventoryLotConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Domain;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="InventoryLot"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class InventoryLotConfiguration
+public static partial class InventoryLotConfiguration
 {
     public static FoundgineModelBuilder ConfigureInventoryLot(this FoundgineModelBuilder model) => model
         .Semantic<InventoryLot>(s => s.HasRelationship(x => x.Warehouse).To<Warehouse>().Named("warehouse"))
@@ -10539,6 +9855,9 @@ internal static class InventoryLotConfiguration
             p.ToTable("inventory");
             p.HasIndex(x => x.ProductId);
         })
+        .Authorization<SupplyChainActor>(auth => auth
+            // A validated "warehouse" claim or host allow-list limits which rows can be read.
+            .ClaimScope<InventoryLot>("warehouse", x => x.WarehouseId))
         .IdentityMap<InventoryLot>();
 }
 </file>
@@ -10550,7 +9869,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="InventoryMovement"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class InventoryMovementConfiguration
+public static partial class InventoryMovementConfiguration
 {
     public static FoundgineModelBuilder ConfigureInventoryMovement(this FoundgineModelBuilder model) => model
         .Semantic<InventoryMovement>(s => s.IsEvent(x => x.OccurredAt))
@@ -10564,7 +9883,6 @@ internal static class InventoryMovementConfiguration
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductComponentConfiguration.cs">
-using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
@@ -10572,42 +9890,35 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="ProductComponent"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ProductComponentConfiguration
+public static partial class ProductComponentConfiguration
 {
     public static FoundgineModelBuilder ConfigureProductComponent(this FoundgineModelBuilder model) => model
-        .Semantic<ProductComponent>(s => s.HasRelationship(x => x.ComponentProduct).To<Product>().Named("componentProduct").WithMany(x => x.UsedInComponents))
+        .Semantic<ProductComponent>(s =>
+        {
+            s.Property(x => x.QuantityPerParent)
+                .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
+                .HasConstraint(SemanticConstraint.Range(minimum: 0m));
+            s.HasRelationship(x => x.ComponentProduct).To<Product>().Named("componentProduct").WithMany(x => x.UsedInComponents);
+        })
         .Persistence<ProductComponent>(p =>
         {
             p.ToTable("product_components");
             p.HasKey(x => x.ParentProductId);
             p.HasIndex(x => x.ComponentProductId);
         })
-        .IdentityMap<ProductComponent>(e => e
-            .Identity(x => x.ParentProductId)
-            .Field(x => x.ComponentProductId)
-            .Field(x => x.QuantityPerParent,
-                capabilities: SemanticFieldCapabilities.Default |
-                              SemanticFieldCapabilities.Writable)
-            .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
-            .Relationship(
-                "componentProduct",
-                x => x.ComponentProductId,
-                (Product x) => x.Id,
-                EntityId.Create("Product"),
-                RelationshipCardinality.One));
+        .IdentityMap<ProductComponent>();
 }
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/ProductConfiguration.cs">
-using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
-/// <summary>Foundgine configuration of <see cref="Product"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ProductConfiguration
+/// <summary>Foundgine configuration of <see cref="Product"/>: semantic meaning, persistence and the model-to-storage map.</summary>
+public static partial class ProductConfiguration
 {
     /// <summary>The Product contract the running application serves. Same as <see cref="ConfigureProductV1"/>.</summary>
     public static FoundgineModelBuilder ConfigureProduct(this FoundgineModelBuilder model) => model.ConfigureProductV1();
@@ -10622,19 +9933,31 @@ internal static class ProductConfiguration
 
     /// <summary>Version 1 of the Product contract.</summary>
     public static FoundgineModelBuilder ConfigureProductV1(this FoundgineModelBuilder model) => model
-        .ConfigureProductStructure()
-        .IdentityMap<Product>(e => Overlay(e, ["Item", "Item2"], skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null));
+        .ConfigureProductContract(["Item", "Item2"], skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null);
 
-    /// <summary>Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock. Structure is shared with v1.</summary>
+    /// <summary>Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock.</summary>
     public static FoundgineModelBuilder ConfigureProductV2(this FoundgineModelBuilder model) => model
-        .ConfigureProductStructure()
-        .IdentityMap<Product>(e => Overlay(e, ["Item", "Item2", "Goods"], skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m));
+        .ConfigureProductContract(["Item", "Item2", "Goods"], skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m);
 
-    /// <summary>Structure shared by every version of Product: dimensions, relationships and persistence.</summary>
-    internal static FoundgineModelBuilder ConfigureProductStructure(this FoundgineModelBuilder model) => model
+    // One ordinary semantic configuration; the versions differ only in the arguments.
+    private static FoundgineModelBuilder ConfigureProductContract(
+        this FoundgineModelBuilder model, string[] aliases, string skuPattern, decimal? maxSafetyStock) => model
         .Semantic<Product>(s =>
         {
+            foreach (var alias in aliases) s.HasAlias(alias);
+            s.Property(x => x.Sku)
+                .IsRequired()
+                .HasAlias("PartNumber")
+                .HasConstraint(SemanticConstraint.Pattern(skuPattern));
+            s.Property(x => x.Name).IsRequired();
             s.HasDimension(x => x.Category).As("category");
+            s.Property(x => x.Category).IsRequired().HasCapabilities(
+                SemanticFieldCapabilities.Filterable |
+                SemanticFieldCapabilities.Sortable |
+                SemanticFieldCapabilities.Selectable);
+            s.Property(x => x.SafetyStock)
+                .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
+                .HasConstraint(SemanticConstraint.Range(minimum: 0m, maximum: maxSafetyStock));
             s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
             s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
             s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
@@ -10643,32 +9966,11 @@ internal static class ProductConfiguration
         {
             p.ToTable("products");
             p.HasIndex(x => x.Category);
-        });
-
-    // The hand-authored semantic overlay: application meaning (aliases, constraints, capabilities, typed
-    // relationships) on top of the structure discovered from the model. Versions differ only in the arguments.
-    private static SemanticEntityBuilder<Product> Overlay(
-        SemanticEntityBuilder<Product> e, string[] aliases, string skuPattern, decimal? maxSafetyStock) => e
-        .Aliases(aliases)
-        .Identity(x => x.Id)
-        .Field(x => x.Sku)
-        .FieldAlias(x => x.Sku, "PartNumber")
-        .Constraint(x => x.Sku, SemanticConstraint.Pattern(skuPattern))
-        .Field(x => x.Name)
-        .Field(x => x.Category,
-            capabilities: SemanticFieldCapabilities.Filterable |
-                          SemanticFieldCapabilities.Sortable |
-                          SemanticFieldCapabilities.Selectable)
-        .Field(x => x.SafetyStock,
-            capabilities: SemanticFieldCapabilities.Default |
-                          SemanticFieldCapabilities.Writable)
-        .Constraint(x => x.SafetyStock, SemanticConstraint.Range(minimum: 0m, maximum: maxSafetyStock))
-        .Relationship(
-            "components",
-            x => x.Id,
-            (ProductComponent x) => x.ParentProductId,
-            EntityId.Create("ProductComponent"),
-            RelationshipCardinality.Many);
+        })
+        .IdentityMap<Product>()
+        // Application-level traversals that structure alone cannot infer.
+        .Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
+        .Traversal("Product", "supplierIncidents", "purchaseOrderLines", "purchaseOrder", "supplier", "incidents");
 }
 </file>
 
@@ -10679,7 +9981,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="ProductionOutput"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ProductionOutputConfiguration
+public static partial class ProductionOutputConfiguration
 {
     public static FoundgineModelBuilder ConfigureProductionOutput(this FoundgineModelBuilder model) => model
         .Semantic<ProductionOutput>(s => s.IsEvent())
@@ -10695,7 +9997,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="PurchaseOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class PurchaseOrderConfiguration
+public static partial class PurchaseOrderConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrder(this FoundgineModelBuilder model) => model
         .Semantic<PurchaseOrder>(s =>
@@ -10727,7 +10029,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="PurchaseOrderLine"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class PurchaseOrderLineConfiguration
+public static partial class PurchaseOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrderLine(this FoundgineModelBuilder model) => model
         .Semantic<PurchaseOrderLine>(s => s.HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder"))
@@ -10747,7 +10049,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="Shipment"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ShipmentConfiguration
+public static partial class ShipmentConfiguration
 {
     public static FoundgineModelBuilder ConfigureShipment(this FoundgineModelBuilder model) => model
         .Persistence<Shipment>(p => p.ToTable("shipments"))
@@ -10762,7 +10064,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="SupplierCertification"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class SupplierCertificationConfiguration
+public static partial class SupplierCertificationConfiguration
 {
     public static FoundgineModelBuilder ConfigureSupplierCertification(this FoundgineModelBuilder model) => model
         .Persistence<SupplierCertification>(p =>
@@ -10781,7 +10083,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="Supplier"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class SupplierConfiguration
+public static partial class SupplierConfiguration
 {
     public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
         .Semantic<Supplier>(s =>
@@ -10814,7 +10116,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="SupplierSite"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class SupplierSiteConfiguration
+public static partial class SupplierSiteConfiguration
 {
     public static FoundgineModelBuilder ConfigureSupplierSite(this FoundgineModelBuilder model) => model
         .Semantic<SupplierSite>(s => s.HasDimension(x => x.Country).As("country"))
@@ -10824,6 +10126,200 @@ internal static class SupplierSiteConfiguration
             p.HasIndex(x => x.SupplierId);
         })
         .IdentityMap<SupplierSite>();
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.cs">
+using System.Globalization;
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Authorization.Claims;
+using Foundgine.SupplyChain.Advanced.Authorization;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Central Supply Chain role grants and cross-entity authorization rules.</summary>
+/// <remarks>
+/// Entity-specific scope claims live beside their entity in its configuration file. This declaration
+/// owns the shared authenticated actor binding, global read-only rule, role grants and named capabilities.
+/// The generated authorization facade is derived from this configuration; extend it with overlays rather
+/// than copying the generated policy factory.
+/// </remarks>
+public static partial class SupplyChainAuthorizationConfiguration
+{
+    // All Supply Chain-specific claim rules live alongside the fluent authorization declarations.
+    // Lazy construction avoids compiling the model while its Configure method is still running.
+    private static readonly Lazy<ClaimSchema> ClientClaimsSchema = new(BuildClientClaims);
+
+    /// <summary>The validated client-claim contract derived from this fluent Supply Chain configuration.</summary>
+    public static ClaimSchema ClientClaims => ClientClaimsSchema.Value;
+
+    public static FoundgineModelBuilder ConfigureSupplyChainAuthorization(this FoundgineModelBuilder model)
+    {
+        model.Authorization<SupplyChainActor>(auth =>
+        {
+            auth.Claim(x => x.TenantId, "tenant_id");
+            auth.ReadOnlyWhen("scope", "read-only");
+
+            auth.Role(nameof(SupplyChainRole.Customer)).Read<Product>();
+
+            auth.Role(nameof(SupplyChainRole.Analyst))
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Read<ComplianceIncident>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("incidents")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .Fields<InventoryLot>(f => f.Exclude(x => x.Quarantined));
+
+            auth.Role(nameof(SupplyChainRole.WarehouseOperator))
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Update<InventoryLot>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .Fields<Supplier>(f => f.Exclude(x => x.RiskScore))
+                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
+                .FieldWrite<InventoryLot, decimal>(x => x.Reserved);
+
+            auth.Role(nameof(SupplyChainRole.SupplyChainManager))
+                .Read<Company>()
+                .Read<BusinessUnit>()
+                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
+                .Read<SupplierSite>()
+                .Read<SupplierCertification>()
+                .Read<Product>()
+                .Read<ProductComponent>()
+                .Read<PurchaseOrder>()
+                .Read<PurchaseOrderLine>()
+                .Read<Shipment>()
+                .Read<InventoryLot>()
+                .Read<CustomerOrder>()
+                .Read<CustomerOrderLine>()
+                .Read<InventoryMovement>()
+                .Read<ProductionOutput>()
+                .Read<ComplianceIncident>()
+                .Create<InventoryLot>()
+                .Update<InventoryLot>()
+                .Delete<InventoryLot>()
+                .Update<Warehouse>()
+                .Update<Supplier>()
+                .Update<Product>()
+                .Update<ProductComponent>()
+                .Update<PurchaseOrder>()
+                .Update<PurchaseOrderLine>()
+                .Update<CustomerOrder>()
+                .RelationshipRead<Supplier>("certifications")
+                .RelationshipRead<Supplier>("incidents")
+                .RelationshipRead<Supplier>("purchaseOrders")
+                .RelationshipRead<Warehouse>("inventory")
+                .RelationshipRead<Warehouse>("businessUnit")
+                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
+                .FieldWrite<InventoryLot, decimal>(x => x.Reserved)
+                .RelationshipWrite<Warehouse>("businessUnit")
+                .RelationshipWrite<Warehouse>("inventory")
+                .RelationshipWrite<Supplier>("certifications")
+                .RelationshipWrite<Supplier>("incidents")
+                .RelationshipWrite<Supplier>("purchaseOrders")
+                .RelationshipWrite<Product>("components")
+                .RelationshipWrite<Product>("purchaseOrderLines")
+                .RelationshipWrite<Product>("usedInComponents")
+                .RelationshipWrite<ProductComponent>("componentProduct")
+                .RelationshipWrite<PurchaseOrder>("lines")
+                .RelationshipWrite<PurchaseOrder>("shipments")
+                .RelationshipWrite<PurchaseOrder>("supplier")
+                .RelationshipWrite<PurchaseOrderLine>("purchaseOrder")
+                .RelationshipWrite<InventoryLot>("warehouse")
+                .RelationshipWrite<CustomerOrder>("lines")
+                .Capability<InventoryLot>("inventory.reconcile", c => c
+                    .RequiresEvidenceFormat("reason", null, 8, 240)
+                    .RequiresEvidenceFormat("change_ticket", @"^CHG-\d{4,}$"));
+        });
+        return model;
+    }
+
+    private static ClaimSchema BuildClientClaims()
+    {
+        var authorization = SupplyChainAuthorization.Model;
+        return new ClaimSchemaBuilder("SupplyChain")
+            .ReserveIdentity(authorization.Claims.Select(claim => claim.ClaimName).ToArray())
+            .ReserveIdentity("role", "tenant", "tenantid", "actor", "isadmin", "admin", "permissions", "capabilities", "scopes")
+            .MarkHostile("isadmin", "admin", "permissions", "capabilities", "scopes")
+            .Validate(new DelegateClaimValidator<string>(
+                GeneratedSupplyChainAuthorizationDeclaration.Claims.Scope,
+                value => value is "read-only" or "full"
+                    ? (true, null, value)
+                    : (false, "Must be 'read-only' or 'full'.", null)))
+            .Validate(new DelegateClaimValidator<int>(
+                "max_rows",
+                value => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var maxRows) && maxRows is > 0 and <= 10_000
+                    ? (true, null, maxRows)
+                    : (false, "Must be a positive integer no greater than 10,000.", 0)))
+            .Validate(new DelegateClaimValidator<DateTimeOffset>(
+                "not_after",
+                value => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var notAfter)
+                    ? (true, null, notAfter)
+                    : (false, "Must be a valid ISO-8601 timestamp.", default)))
+            .ValidateModelClaims(authorization)
+            .BindEvidenceToExpiry("not_after", TimeSpan.FromDays(7), authorization.EvidenceClaims)
+            .Build();
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainAuthorizationExtensions.cs">
+using Foundgine.Core.Semantic.Authorization;
+using Foundgine.SupplyChain.Advanced.Authorization;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics;
+
+/// <summary>
+/// Application-owned additions to the generated authorization facade. Keep custom conveniences in a separate
+/// partial declaration so regenerated code remains disposable and the generated policy remains the source of truth.
+/// </summary>
+public static partial class SupplyChainAuthorization
+{
+    /// <summary>Creates a read-only policy while preserving validated client claims and server-side warehouse limits.</summary>
+    public static ISemanticAuthorizationPolicy CreateReadOnly(
+        string tenantId,
+        SupplyChainRole role,
+        IReadOnlyDictionary<string, string>? claims = null,
+        IReadOnlyCollection<string>? warehouseIds = null) =>
+        Create(tenantId, role, claims, warehouseIds, readOnly: true);
 }
 </file>
 
@@ -10884,12 +10380,13 @@ public sealed class SupplyChainModelConnections : FoundgineModelConnectionConfig
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/WarehouseConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Domain;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="Warehouse"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class WarehouseConfiguration
+public static partial class WarehouseConfiguration
 {
     public static FoundgineModelBuilder ConfigureWarehouse(this FoundgineModelBuilder model) => model
         .Semantic<Warehouse>(s =>
@@ -10904,6 +10401,9 @@ internal static class WarehouseConfiguration
             p.ToTable("warehouses");
             p.HasIndex(x => x.BusinessUnitId);
         })
+        .Authorization<SupplyChainActor>(auth => auth
+            // A validated "warehouse" claim or host allow-list limits which rows can be read.
+            .ClaimScope<Warehouse>("warehouse", x => x.Id))
         .IdentityMap<Warehouse>();
 }
 </file>
@@ -10920,10 +10420,12 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 | Entity names, aliases, dimensions, events, logical relationships; tables, keys, indexes | one file per entity: `Configuration/<Entity>Configuration.cs` (`.Semantic<T>(...)`, `.Persistence<T>(...)` and the identity map, chained in one `Configure<Entity>()` extension) |
 | Model member to storage member | none to write: the records are also the storage shape, so each entity file ends with `.IdentityMap<T>()` (every value-typed member maps to the member of the same name) |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
-| Model-to-entity connection, field maps, conversions, authorization | `SupplyChainModelConnections.cs` |
+| Model-to-entity connection, field maps, conversions, connection authorization | `SupplyChainModelConnections.cs` |
+| Entity claim scopes | `WarehouseConfiguration.cs`, `InventoryLotConfiguration.cs` (`.ClaimScope<T>(...)`) |
+| Shared role grants, actor claim binding, read-only rule, evidence requirements and client-claim validation | `SupplyChainAuthorizationConfiguration.cs` (`.Authorization<TActor>(...)` plus the fluent `ClaimSchemaBuilder`) |
 | Registration | `SupplyChainModel.cs` |
 
-`new SupplyChainModel().Build()` validates the whole set and returns the metadata registry that `SupplyChainSemanticModel` starts from. Identities are now derived from names (entity and field ids from semantic names, column ids from table and column name), so the explicit numeric ids the attributes used to carry are gone.
+`new SupplyChainModel().Build()` validates the whole set and returns the metadata registry that `SupplyChainSemanticModel` starts from. The authorization source is intentionally split by responsibility: entity scopes sit beside the entity they constrain, while shared role grants and actor-level rules are composed by `SupplyChainAuthorizationConfiguration`. The generated `SupplyChainAuthorization` and `GeneratedSupplyChainAuthorizationDeclaration` types are partial so an application can add overloads/helpers without editing generated output. The generated `Claims` group includes actor, scope, read-only and capability-evidence keys; transport-only keys such as `max_rows` and `not_after` are declared alongside the other Supply Chain claim rules in `SupplyChainAuthorizationConfiguration`. Prefer model overlays for changing role grants; keep authentication and client-claim validation at the host boundary. Identities are now derived from names (entity and field ids from semantic names, column ids from table and column name), so the explicit numeric ids the attributes used to carry are gone.
 
 `SupplyChainModelConnections.cs` shows the model-to-entity side: `PurchaseOrder.SupplierId` connects to the `Supplier` entity, maps `SupplierId` to `Id`, and carries a tenant authorization predicate (`(context, supplier) => context.TenantId == supplier.TenantId`) that is read from the expression tree. A type conversion is a third argument to `Maps(...)`, for example `.Maps(x => x.Code, e => e.CodeNumber, int.Parse)`; see `Foundgine.Core/Semantic/Configuration/README.md`.
 
@@ -10960,10 +10462,11 @@ namespace Foundgine.SupplyChain.Advanced.Semantics;
 
 /// <summary>
 /// Single registration point for the Supply Chain model. Each entity's semantic configuration, persistence
-/// configuration and identity entity map live in <c>Configuration/&lt;Entity&gt;Configuration.cs</c>; this class
-/// lists the entities, the connections and the authorization contract. <c>Build()</c> validates the whole set and
+/// configuration, entity-specific authorization and identity entity map live in <c>Configuration/&lt;Entity&gt;Configuration.cs</c>;
+/// this class composes the entities, connections and shared authorization configuration. <c>Build()</c> validates the whole set and
 /// produces the metadata registry the rest of the sample consumes.
 /// </summary>
+[FoundgineGeneratedFacade]
 public sealed class SupplyChainModel(int version = 1) : FoundgineModel
 {
     /// <summary>The contract version this model builds (1 or 2). Register each as its own labelled model.</summary>
@@ -10998,198 +10501,14 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         // Model-to-entity connections with field maps and authorization
         model.Configure<SupplyChainModelConnections>();
 
-        // Declarative authorization contract. The host still validates client claims before projecting
-        // them into authorization. Optional multi-warehouse allow-lists are applied by the runtime adapter
-        // only after validation; the adapter can narrow these declared grants but cannot add permissions.
-        model.Authorization<SupplyChainActor>(auth =>
-        {
-            auth.Claim(x => x.TenantId, "tenant_id");
-
-            auth.Role("Customer").Read<Product>();
-
-            auth.Role("Analyst")
-                .Read<Company>()
-                .Read<BusinessUnit>()
-                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<SupplierSite>()
-                .Read<SupplierCertification>()
-                .Read<Product>()
-                .Read<ProductComponent>()
-                .Read<PurchaseOrder>()
-                .Read<PurchaseOrderLine>()
-                .Read<Shipment>()
-                .Read<InventoryLot>()
-                .Read<CustomerOrder>()
-                .Read<CustomerOrderLine>()
-                .Read<InventoryMovement>()
-                .Read<ProductionOutput>()
-                .Read<ComplianceIncident>()
-                .RelationshipRead<Supplier>("certifications")
-                .RelationshipRead<Supplier>("incidents")
-                .RelationshipRead<Supplier>("purchaseOrders")
-                .RelationshipRead<Warehouse>("inventory")
-                .RelationshipRead<Warehouse>("businessUnit")
-                .Fields<InventoryLot>(f => f.Exclude(x => x.Quarantined));
-
-            auth.Role("WarehouseOperator")
-                .Read<Company>()
-                .Read<BusinessUnit>()
-                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<SupplierSite>()
-                .Read<SupplierCertification>()
-                .Read<Product>()
-                .Read<ProductComponent>()
-                .Read<PurchaseOrder>()
-                .Read<PurchaseOrderLine>()
-                .Read<Shipment>()
-                .Read<InventoryLot>()
-                .Read<CustomerOrder>()
-                .Read<CustomerOrderLine>()
-                .Read<InventoryMovement>()
-                .Read<ProductionOutput>()
-                .Update<InventoryLot>()
-                .RelationshipRead<Supplier>("certifications")
-                .RelationshipRead<Supplier>("purchaseOrders")
-                .RelationshipRead<Warehouse>("inventory")
-                .RelationshipRead<Warehouse>("businessUnit")
-                .Fields<Supplier>(f => f.Exclude(x => x.RiskScore))
-                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
-                .FieldWrite<InventoryLot, decimal>(x => x.Reserved);
-
-            auth.Role("SupplyChainManager")
-                .Read<Company>()
-                .Read<BusinessUnit>()
-                .Read<Warehouse>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<Supplier>((actor, row) => actor.TenantId == row.TenantId)
-                .Read<SupplierSite>()
-                .Read<SupplierCertification>()
-                .Read<Product>()
-                .Read<ProductComponent>()
-                .Read<PurchaseOrder>()
-                .Read<PurchaseOrderLine>()
-                .Read<Shipment>()
-                .Read<InventoryLot>()
-                .Read<CustomerOrder>()
-                .Read<CustomerOrderLine>()
-                .Read<InventoryMovement>()
-                .Read<ProductionOutput>()
-                .Read<ComplianceIncident>()
-                .Create<InventoryLot>()
-                .Update<InventoryLot>()
-                .Delete<InventoryLot>()
-                .Update<Warehouse>()
-                .Update<Supplier>()
-                .Update<Product>()
-                .Update<ProductComponent>()
-                .Update<PurchaseOrder>()
-                .Update<PurchaseOrderLine>()
-                .Update<CustomerOrder>()
-                .RelationshipRead<Supplier>("certifications")
-                .RelationshipRead<Supplier>("incidents")
-                .RelationshipRead<Supplier>("purchaseOrders")
-                .RelationshipRead<Warehouse>("inventory")
-                .RelationshipRead<Warehouse>("businessUnit")
-                .FieldWrite<InventoryLot, decimal>(x => x.OnHand)
-                .FieldWrite<InventoryLot, decimal>(x => x.Reserved)
-                .RelationshipWrite<Warehouse>("businessUnit")
-                .RelationshipWrite<Warehouse>("inventory")
-                .RelationshipWrite<Supplier>("certifications")
-                .RelationshipWrite<Supplier>("incidents")
-                .RelationshipWrite<Supplier>("purchaseOrders")
-                .RelationshipWrite<Product>("components")
-                .RelationshipWrite<Product>("purchaseOrderLines")
-                .RelationshipWrite<Product>("usedInComponents")
-                .RelationshipWrite<ProductComponent>("componentProduct")
-                .RelationshipWrite<PurchaseOrder>("lines")
-                .RelationshipWrite<PurchaseOrder>("shipments")
-                .RelationshipWrite<PurchaseOrder>("supplier")
-                .RelationshipWrite<PurchaseOrderLine>("purchaseOrder")
-                .RelationshipWrite<InventoryLot>("warehouse")
-                .RelationshipWrite<CustomerOrder>("lines")
-                .Capability<InventoryLot>("inventory.reconcile", c => c
-                    .RequiresEvidence("reason")
-                    .RequiresEvidence("change_ticket"));
-        });
+        // Shared role grants and actor claims are composed from fluent configuration. Entity scope claims
+        // are declared beside their entities. The generated facade is derived from the complete configuration.
+        model.ConfigureSupplyChainAuthorization();
     }
 }
 
 /// <summary>Trusted actor data projected from the authenticated host identity.</summary>
 public sealed record SupplyChainActor(string TenantId);
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/SupplyChainSemanticModel.cs">
-using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic.Metadata;
-using Foundgine.Core.Semantic;
-
-namespace Foundgine.SupplyChain.Advanced.Semantics;
-
-/// <summary>
-/// Application semantic configuration for the Supply Chain showcase.
-/// Structural entities, fields, identities and direct relationships come from
-/// the fluent <see cref="SupplyChainModel"/> configuration. The Product and ProductComponent overlay
-/// (aliases, constraints, capabilities, relationships) is declared in the same fluent configuration, while this layer adds the
-/// application-level logical traversals that metadata cannot infer.
-/// </summary>
-public static class SupplyChainSemanticModel
-{
-    public static IMetadataCatalog Metadata { get; } = new SupplyChainModel().Build();
-    public static SemanticModel Model { get; } = Build();
-
-    public static EntityId Product => Entity("Product");
-    public static EntityId Component => Entity("ProductComponent");
-    public static EntityId Supplier => Entity("Supplier");
-    public static EntityId Shipment => Entity("Shipment");
-    public static EntityId InventoryLot => Entity("InventoryLot");
-    public static EntityId Warehouse => Entity("Warehouse");
-    public static EntityId BusinessUnit => Entity("BusinessUnit");
-    public static EntityId CustomerOrder => Entity("CustomerOrder");
-    public static EntityId CustomerOrderLine => Entity("CustomerOrderLine");
-    public static EntityId PurchaseOrder => Entity("PurchaseOrder");
-    public static EntityId PurchaseOrderLine => Entity("PurchaseOrderLine");
-    public static EntityId Certification => Entity("SupplierCertification");
-    public static EntityId ComplianceIncident => Entity("ComplianceIncident");
-
-    /// <summary>The contract the running application serves: version 1.</summary>
-    public static SemanticModel Build() => Build(1);
-
-    /// <summary>
-    /// The model of the given Product contract version (1 or 2). The structure is shared; only the Product overlay
-    /// differs (see <c>ProductConfiguration</c>). Register each version under its own label with
-    /// <c>options.AddModel("v1", ..., isDefault: true)</c> / <c>AddModel("v2", ...)</c>.
-    /// </summary>
-    public static SemanticModel Build(int version)
-    {
-        // Version 1 reuses the shared metadata; any other value goes through SupplyChainModel, which rejects
-        // unsupported versions with ArgumentOutOfRangeException.
-        IMetadataCatalog metadata;
-        if (version == 1)
-            metadata = Metadata;
-        else
-            metadata = new SupplyChainModel(version).Build();
-
-        return metadata.FromMetadata()
-            // The Product / ProductComponent overlay is declared in the fluent model (Configuration/Product*Configuration.cs)
-            // and applied by FromMetadata(); the hand-written SemanticModelBuilder equivalent lives only in Tests/Manual/ManualSupplyChainSemanticModel.cs, as a test reference.
-            .Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")
-            .Traversal("Product", "supplierIncidents", "purchaseOrderLines", "purchaseOrder", "supplier", "incidents")
-            .Build();
-    }
-
-    public static FieldId Field(string entityName, string fieldName) =>
-        Model.Get(Entity(entityName)).Fields.Single(field =>
-            string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase)).Id;
-
-    public static RelationshipId Relationship(string entityName, string relationshipName) =>
-        Model.Get(Entity(entityName)).Relationships.Single(relationship =>
-            string.Equals(relationship.Name, relationshipName, StringComparison.OrdinalIgnoreCase)).Id;
-
-    private static EntityId Entity(string entityName) =>
-        Metadata.Entities.Single(entity =>
-            string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase)).EntityId;
-}
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/AdversarialInvariantTests.cs">
@@ -11261,6 +10580,9 @@ public sealed class AdversarialInvariantTests
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/AuthorizationPolicyTests.cs">
+using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+using Foundgine.Runtime.Authorization.Claims;
+using Foundgine.Runtime.Authorization;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Authorization;
 using Foundgine.SupplyChain.Advanced.Authorization;
@@ -11276,20 +10598,21 @@ public sealed class AuthorizationPolicyTests
     {
         var analyst = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst);
         var operatorPolicy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
+        var product = FoundgineAuthorizationModel.Product;
+        var incident = FoundgineAuthorizationModel.ComplianceIncident;
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var supplier = FoundgineAuthorizationModel.Supplier;
+        var warehouse = FoundgineAuthorizationModel.Warehouse;
 
-        Assert.True(analyst.CanAccessEntity(SupplyChainSemanticModel.Product));
-        Assert.True(analyst.CanAccessEntity(SupplyChainSemanticModel.ComplianceIncident));
-        Assert.False(analyst.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryQuarantined));
-        Assert.False(operatorPolicy.CanAccessRelationship(SupplyChainSemanticModel.Supplier,
-            SupplyChainAuthorization.RelationshipIds.SupplierIncidents));
-        Assert.NotNull(analyst.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read));
-        Assert.False(analyst.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write)
-            .IsAllowed);
-        Assert.False(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write,
+        Assert.True(analyst.CanAccessEntity(product));
+        Assert.True(analyst.CanAccessEntity(incident));
+        Assert.False(analyst.CanAccessField(lot, lot.InventoryLotQuarantined));
+        Assert.False(operatorPolicy.CanAccessRelationship(supplier, supplier.SupplierIncidents));
+        Assert.NotNull(analyst.GetPredicate(warehouse, AuthorizationOperation.Read));
+        Assert.False(analyst.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
+        Assert.False(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write,
             new AuthorizationOperationName("inventory.reconcile")).IsAllowed);
-        Assert.True(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write)
-            .IsAllowed);
+        Assert.True(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
     }
 }
 
@@ -11316,9 +10639,9 @@ public sealed class ClientClaimsValidatorTests
     [InlineData("permissions")]
     public void Identity_claims_are_never_accepted_and_fail_the_whole_request_closed(string identityKey)
     {
-        var raw = new Dictionary<string, string> { [identityKey] = "SupplyChainManager" };
+        var raw = new Dictionary<string, string> { [identityKey] = nameof(SupplyChainRole.SupplyChainManager) };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.True(result.IsSpoofingAttempt);
         Assert.Empty(result.Accepted);
@@ -11333,7 +10656,7 @@ public sealed class ClientClaimsValidatorTests
         // have been correct anyway.
         var raw = new Dictionary<string, string> { ["tenant"] = "tenant-a" };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.True(result.IsSpoofingAttempt);
     }
@@ -11343,7 +10666,7 @@ public sealed class ClientClaimsValidatorTests
     {
         var raw = new Dictionary<string, string> { ["favorite_color"] = "blue", ["scope"] = "read-only" };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.True(result.Accepted.ContainsKey("scope"));
@@ -11362,7 +10685,7 @@ public sealed class ClientClaimsValidatorTests
     {
         var raw = new Dictionary<string, string> { [key] = value };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.DoesNotContain(key, result.Accepted.Keys);
@@ -11379,7 +10702,7 @@ public sealed class ClientClaimsValidatorTests
             ["not_after"] = "2020-01-01T00:00:00Z"
         };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.DoesNotContain("reason", result.Accepted.Keys);
@@ -11396,7 +10719,7 @@ public sealed class ClientClaimsValidatorTests
             ["change_ticket"] = "CHG-4821"
         };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.Equal("CHG-4821", result.Accepted["change_ticket"]);
@@ -11407,7 +10730,7 @@ public sealed class ClientClaimsValidatorTests
     public void Self_imposed_read_only_scope_claim_narrows_a_managers_write_access()
     {
         var raw = new Dictionary<string, string> { ["scope"] = "read-only" };
-        var claims = ClientClaimsValidator.Validate(raw, Now);
+        var claims = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, claims.Accepted);
         var managerWithoutClaim = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
 
@@ -11419,7 +10742,7 @@ public sealed class ClientClaimsValidatorTests
     public void Warehouse_scope_claim_is_anded_onto_the_existing_tenant_predicate_not_ored()
     {
         var raw = new Dictionary<string, string> { ["warehouse"] = "12" };
-        var claims = ClientClaimsValidator.Validate(raw, Now);
+        var claims = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var policy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst, claims.Accepted);
 
         var predicate = policy.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read);
@@ -11432,7 +10755,7 @@ public sealed class ClientClaimsValidatorTests
     public void Multi_warehouse_claim_is_validated_and_compiled_as_an_or_allow_list()
     {
         var validated = ClientClaimsValidator.Validate(
-            new Dictionary<string, string> { ["warehouse"] = "12,13" }, Now);
+            new Dictionary<string, string> { ["warehouse"] = "12,13" }, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         Assert.False(validated.IsSpoofingAttempt);
         Assert.Equal(new[] { 12, 13 }, Assert.IsType<int[]>(validated.TypedAccepted!["warehouse"]));
 
@@ -11443,7 +10766,7 @@ public sealed class ClientClaimsValidatorTests
         Assert.Equal(AuthorizationPredicateKind.Or, predicate.Right!.Kind);
 
         var malformed = ClientClaimsValidator.Validate(
-            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" }, Now);
+            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" }, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         Assert.DoesNotContain("warehouse", malformed.Accepted.Keys);
     }
 
@@ -11453,9 +10776,9 @@ public sealed class ClientClaimsValidatorTests
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
         var warehouseOperator = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
         Assert.True(manager.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
         Assert.False(warehouseOperator.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
     }
 
     [Fact]
@@ -11472,7 +10795,7 @@ public sealed class ClientClaimsValidatorTests
             ["reason"] = "Quarterly cycle count discrepancy",
             ["change_ticket"] = "CHG-4821"
         };
-        var validatedEvidence = ClientClaimsValidator.Validate(evidenceRaw, Now);
+        var validatedEvidence = ClientClaimsValidator.Validate(evidenceRaw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var withEvidence = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager,
             validatedEvidence.Accepted);
         Assert.True(withEvidence
@@ -11694,7 +11017,7 @@ public sealed class CanonicalIntentEndpointTests
         Assert.Equal("tenant-a", defaults.TenantId);
         Assert.Equal(IntentCaller.DefaultRole, defaults.Role);
         Assert.Equal(SupplyChainRole.WarehouseOperator, Caller("tenant-a", "warehouse-operator").Role);
-        Assert.Equal("WAREHOUSE_OPERATOR", Caller("tenant-a", "WarehouseOperator").RoleName);
+        Assert.Equal("WAREHOUSE_OPERATOR", Caller("tenant-a", nameof(SupplyChainRole.WarehouseOperator)).RoleName);
     }
 
     [Fact]
@@ -12229,6 +11552,54 @@ public sealed class CapabilityBoundaryTests
 }
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/ClaimSchemaBuilderTests.cs">
+using Foundgine.Runtime.Authorization.Claims;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+public sealed class ClaimSchemaBuilderTests
+{
+    [Fact]
+    public void Fluent_schema_builder_composes_reserved_keys_validators_and_expiry_bound_evidence()
+    {
+        var schema = new ClaimSchemaBuilder("TestVertical")
+            .ReserveIdentity("tenant_id", "role")
+            .MarkHostile("role")
+            .Validate(new DelegateClaimValidator<int>("max_rows", value =>
+                int.TryParse(value, out var parsed) && parsed is > 0 and <= 100
+                    ? (true, null, parsed)
+                    : (false, "Out of range.", 0)))
+            .Validate(new DelegateClaimValidator<DateTimeOffset>("not_after", value =>
+                DateTimeOffset.TryParse(value, out var parsed)
+                    ? (true, null, parsed)
+                    : (false, "Invalid timestamp.", default)))
+            .Validate(new DelegateClaimValidator<string>("reason", value =>
+                value.Length >= 3 ? (true, null, value) : (false, "Too short.", null)))
+            .BindEvidenceToExpiry("not_after", TimeSpan.FromDays(1), ["reason"])
+            .Build();
+
+        Assert.True(schema.IsReserved("TENANT_ID"));
+        Assert.True(schema.IsHostileReserved("ROLE"));
+        Assert.Contains("reason", schema.EvidenceKeysBoundByExpiry);
+        Assert.Equal(10, schema.GetValidator("max_rows")!.Validate("10").Value);
+    }
+
+    [Fact]
+    public void Fluent_schema_builder_rejects_duplicate_validators_and_unbounded_evidence()
+    {
+        var builder = new ClaimSchemaBuilder("TestVertical")
+            .Validate(new DelegateClaimValidator<string>("reason", value => (true, null, value)));
+
+        Assert.Throws<InvalidOperationException>(() => builder.Validate(
+            new DelegateClaimValidator<string>("reason", value => (true, null, value))));
+        Assert.Throws<InvalidOperationException>(() => new ClaimSchemaBuilder("TestVertical")
+            .BindEvidenceToExpiry("not_after", TimeSpan.FromDays(1), ["reason"])
+            .Build());
+    }
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj">
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -12425,6 +11796,309 @@ public sealed class FulfillmentPlanningTests
 
         Assert.True(
             risks.SequenceEqual(risks.OrderByDescending(x => x.ProjectedShortage).ThenBy(x => x.ProductId.Value)));
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/GeneratedAuthorizationFacadeTests.cs">
+using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+using Foundgine.Runtime.Authorization.Claims;
+using System.Security.Claims;
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic.Authorization;
+using Foundgine.Runtime.Authorization;
+using Foundgine.SupplyChain.Advanced.Authorization;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Xunit;
+using KeyNotFoundException = System.Collections.Generic.KeyNotFoundException;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+/// <summary>The navigation, policy factory and claim scopes generated from the model configuration.</summary>
+public sealed class GeneratedAuthorizationFacadeTests
+{
+    [Fact]
+    public void Property_and_lambda_navigation_resolve_to_the_semantic_model_ids()
+    {
+        var supplier = FoundgineAuthorizationModel.Supplier;
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+
+        Assert.Equal(SupplyChainSemanticModel.Relationship("Supplier", "incidents"), supplier.SupplierIncidents);
+        Assert.Equal(supplier.SupplierIncidents, supplier.Relationship(x => x.Incidents));
+        Assert.Equal(SupplyChainSemanticModel.Field("InventoryLot", "Quarantined"), lot.InventoryLotQuarantined);
+        Assert.Equal(lot.InventoryLotQuarantined, lot.Field(x => x.Quarantined));
+        Assert.Equal<EntityId>(SupplyChainSemanticModel.Supplier, supplier);
+        Assert.Throws<ArgumentException>(() => supplier.Field(x => x.Incidents));
+        Assert.Throws<ArgumentException>(() => supplier.Relationship(x => x.Name));
+    }
+
+    [Fact]
+    public void Every_generated_member_exists_in_the_semantic_model()
+    {
+        foreach (var property in typeof(SupplyChainEntities).GetProperties())
+        {
+            var reference = property.GetValue(null)!;
+            var entity = SupplyChainSemanticModel.Model.Entities.Single(e => e.Name == property.Name);
+            foreach (var member in reference.GetType().GetProperties())
+            {
+                if (member.PropertyType == typeof(FieldId))
+                    Assert.Contains(entity.Fields, f => f.Id.Equals(member.GetValue(reference)));
+                if (member.PropertyType == typeof(RelationshipId))
+                    Assert.Contains(entity.Relationships, r => r.Id.Equals(member.GetValue(reference)));
+            }
+        }
+    }
+
+    [Fact]
+    public void Warehouse_scope_comes_from_configuration_and_an_empty_allow_list_denies_every_row()
+    {
+        var denied = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst, warehouseIds: []);
+        var scoped = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst, warehouseIds: ["12"]);
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+
+        Assert.Equal("false", denied.GetPredicate(lot, AuthorizationOperation.Read)!.Value);
+        Assert.Equal(AuthorizationPredicateKind.Equal, scoped.GetPredicate(lot, AuthorizationOperation.Read)!.Kind);
+        Assert.Null(scoped.GetPredicate(FoundgineAuthorizationModel.Product, AuthorizationOperation.Read));
+    }
+
+    [Fact]
+    public void Extra_claims_cannot_replace_the_tenant_or_add_a_role()
+    {
+        var claims = new Dictionary<string, string>
+        {
+            ["TENANT_ID"] = "tenant-b",
+            ["role"] = nameof(SupplyChainRole.SupplyChainManager),
+            [ClaimTypes.Role] = nameof(SupplyChainRole.SupplyChainManager)
+        };
+        var policy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Customer, claims);
+
+        Assert.False(policy.CanWriteEntity(FoundgineAuthorizationModel.InventoryLot));
+        Assert.False(policy.CanAccessEntity(FoundgineAuthorizationModel.Supplier));
+    }
+
+    [Fact]
+    public void An_undeclared_allow_list_name_is_rejected_instead_of_ignored()
+    {
+        Assert.Throws<ArgumentException>(() => SupplyChainAuthorization.Model.CreatePolicy(
+            nameof(SupplyChainRole.Analyst),
+            new Dictionary<string, string> { ["tenant_id"] = "tenant-a" },
+            allowLists: new Dictionary<string, IReadOnlyCollection<string>> { ["warehose"] = ["12"] }));
+    }
+
+    [Fact]
+    public void The_compiled_ir_factory_keeps_the_claim_scope_and_read_only_rules()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Role, nameof(SupplyChainRole.SupplyChainManager)),
+            new Claim("tenant_id", "tenant-a"),
+            new Claim("warehouse", "12"),
+            new Claim("scope", "read-only")
+        ], "test"));
+        var policy = GeneratedSupplyChainAuthorizationDeclaration.CreateAuthorizationModel().CreatePolicy(() => principal);
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+
+        Assert.False(policy.CanWriteEntity(lot));
+        Assert.NotNull(policy.GetPredicate(lot, AuthorizationOperation.Read));
+    }
+
+
+    [Fact]
+    public void Generated_factory_accepts_request_level_read_only_and_is_composable_with_claim_rules()
+    {
+        var policy = SupplyChainAuthorization.CreateReadOnly(
+            "tenant-a",
+            SupplyChainRole.SupplyChainManager,
+            ReconcileEvidence,
+            warehouseIds: ["12"]);
+
+        Assert.False(policy.CanWriteEntity(FoundgineAuthorizationModel.InventoryLot));
+        Assert.True(policy.CanAccessEntity(FoundgineAuthorizationModel.InventoryLot));
+    }
+
+    private static readonly Dictionary<string, string> ReconcileEvidence = new()
+    {
+        ["reason"] = "Quarterly cycle count discrepancy",
+        ["change_ticket"] = "CHG-4821"
+    };
+
+    private static readonly AuthorizationOperationName Reconcile = new("inventory.reconcile");
+
+    private static bool Mentions(AuthorizationPredicate? node, AuthorizationPredicateKind kind, string? name = null, string? value = null) =>
+        node is not null &&
+        ((node.Kind == kind && (name is null || node.Name == name) && (value is null || node.Value == value)) ||
+         Mentions(node.Left, kind, name, value) || Mentions(node.Right, kind, name, value));
+
+    [Fact]
+    public void Warehouse_scope_narrows_the_named_reconcile_operation()
+    {
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var scoped = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, ReconcileEvidence, warehouseIds: ["12"]);
+        var decision = scoped.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile);
+
+        Assert.Equal(AuthorizationAccess.Conditional, decision.Access);
+        Assert.True(Mentions(decision.Predicate, AuthorizationPredicateKind.MemberAccess, "WarehouseId"));
+        Assert.True(Mentions(decision.Predicate, AuthorizationPredicateKind.Constant, value: "12"));
+    }
+
+    [Fact]
+    public void An_empty_warehouse_allow_list_denies_every_row_of_the_named_reconcile_operation()
+    {
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var none = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, ReconcileEvidence, warehouseIds: []);
+        var decision = none.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile);
+
+        Assert.Equal(AuthorizationAccess.Conditional, decision.Access);
+        Assert.True(Mentions(decision.Predicate, AuthorizationPredicateKind.Constant, value: "false"));
+    }
+
+    [Fact]
+    public void Without_a_warehouse_scope_the_named_reconcile_operation_gets_no_warehouse_predicate()
+    {
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var unscoped = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, ReconcileEvidence);
+        var decision = unscoped.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile);
+
+        Assert.True(decision.IsAllowed);
+        Assert.False(Mentions(decision.Predicate, AuthorizationPredicateKind.MemberAccess, "WarehouseId"));
+    }
+
+    [Fact]
+    public void A_warehouse_scope_cannot_stand_in_for_the_evidence_the_named_operation_requires()
+    {
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var scopedNoEvidence = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, warehouseIds: ["12"]);
+
+        Assert.False(scopedNoEvidence.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile).IsAllowed);
+    }
+
+    [Fact]
+    public void Role_permissions_list_the_named_operation_and_its_evidence()
+    {
+        var manager = SupplyChainAuthorization.Permissions(SupplyChainRole.SupplyChainManager).Entity("InventoryLot");
+        var capability = Assert.Single(manager.Capabilities, c => c.Name == "inventory.reconcile");
+
+        Assert.True(manager.Declares("inventory.reconcile"));
+        Assert.Contains("reason", capability.EvidenceClaims);
+        Assert.Contains("change_ticket", capability.EvidenceClaims);
+        Assert.False(SupplyChainAuthorization.Permissions(SupplyChainRole.WarehouseOperator).Entity("InventoryLot").Declares("inventory.reconcile"));
+    }
+
+    [Fact]
+    public void Role_permissions_answer_field_and_relationship_questions_directly()
+    {
+        var manager = SupplyChainAuthorization.Permissions(SupplyChainRole.SupplyChainManager);
+        var warehouseOperator = SupplyChainAuthorization.Permissions(SupplyChainRole.WarehouseOperator);
+
+        Assert.True(manager.Entity("Warehouse").CanWriteRelationship("inventory"));
+        Assert.False(warehouseOperator.Find("Warehouse")?.CanWriteRelationship("inventory") ?? false);
+        Assert.False(warehouseOperator.Find("Supplier")?.CanReadRelationship("incidents") ?? false);
+        Assert.False(SupplyChainAuthorization.Permissions(SupplyChainRole.Analyst).Find("InventoryLot")?.CanReadField("Quarantined") ?? false);
+        Assert.Throws<KeyNotFoundException>(() => manager.Entity("NoSuchEntity"));
+    }
+
+    [Fact]
+    public void Role_permissions_agree_with_the_enforcing_policy_for_every_role_and_entity()
+    {
+        foreach (var role in Enum.GetValues<SupplyChainRole>())
+        {
+            var policy = SupplyChainAuthorization.Create("tenant-a", role);
+            foreach (var entity in SupplyChainAuthorization.Permissions(role).Entities)
+            {
+                var id = EntityId.Create(entity.Entity);
+                Assert.Equal(policy.CanAccessEntity(id), entity.CanRead);
+                Assert.Equal(policy.CanWriteEntity(id), entity.CanWrite);
+            }
+        }
+    }
+
+    [Fact]
+    public void Describing_an_undeclared_role_fails()
+    {
+        Assert.Throws<ArgumentException>(() => SupplyChainAuthorization.Model.DescribeRole("NoSuchRole"));
+    }
+
+    [Fact]
+    public void The_claims_the_model_uses_are_declared_by_the_generated_authorization_model()
+    {
+        Assert.Equal("tenant_id", GeneratedSupplyChainAuthorizationDeclaration.Claims.TenantId);
+        Assert.Equal("warehouse", GeneratedSupplyChainAuthorizationDeclaration.Claims.Warehouse);
+        Assert.Equal("scope", GeneratedSupplyChainAuthorizationDeclaration.Claims.Scope);
+        Assert.Equal("reason", GeneratedSupplyChainAuthorizationDeclaration.Claims.Reason);
+        Assert.Equal("change_ticket", GeneratedSupplyChainAuthorizationDeclaration.Claims.ChangeTicket);
+
+        var model = SupplyChainAuthorization.Model;
+
+        Assert.Equal(["warehouse"], model.ScopeClaims);
+        Assert.Equal(["scope"], model.ReadOnlyClaims);
+        Assert.Equal(["change_ticket", "reason"], model.EvidenceClaims);
+    }
+
+    [Fact]
+    public void The_claim_schema_validates_every_claim_the_model_acts_on_and_takes_its_evidence_keys_from_it()
+    {
+        var model = SupplyChainAuthorization.Model;
+        var schema = SupplyChainAuthorizationConfiguration.ClientClaims;
+
+        foreach (var claim in model.ScopeClaims.Concat(model.ReadOnlyClaims).Concat(model.EvidenceClaims))
+            Assert.NotNull(schema.GetValidator(claim));
+        Assert.True(model.EvidenceClaims.ToHashSet().SetEquals(schema.EvidenceKeysBoundByExpiry));
+    }
+
+    [Fact]
+    public void The_actor_claim_names_of_the_model_are_reserved_so_a_client_cannot_assert_them()
+    {
+        foreach (var claim in SupplyChainAuthorization.Model.Claims)
+        {
+            var result = ClientClaimsValidator.Validate(
+                new Dictionary<string, string> { [claim.ClaimName] = "tenant-b" }, DateTimeOffset.UtcNow, SupplyChainAuthorizationConfiguration.ClientClaims);
+
+            Assert.True(result.IsSpoofingAttempt, claim.ClaimName);
+            Assert.Empty(result.Accepted);
+        }
+    }
+
+    [Fact]
+    public void The_model_validates_claim_values_by_the_formats_declared_in_the_configuration()
+    {
+        var model = SupplyChainAuthorization.Model;
+
+        Assert.Equal(new[] { 12, 13 }, Assert.IsType<int[]>(model.ValidateClaim("warehouse", "12, 13,12")!.Value));
+        Assert.False(model.ValidateClaim("warehouse", "0")!.IsValid);
+        Assert.False(model.ValidateClaim("warehouse", "-3")!.IsValid);
+        Assert.False(model.ValidateClaim("warehouse", "12,not-an-id")!.IsValid);
+        Assert.False(model.ValidateClaim("warehouse", string.Join(",", Enumerable.Range(1, 65)))!.IsValid);
+        Assert.True(model.ValidateClaim("warehouse", string.Join(",", Enumerable.Range(1, 64)))!.IsValid);
+
+        Assert.True(model.ValidateClaim("reason", "Quarterly cycle count discrepancy")!.IsValid);
+        Assert.False(model.ValidateClaim("reason", "short")!.IsValid);
+        Assert.True(model.ValidateClaim("change_ticket", "CHG-4821")!.IsValid);
+        Assert.False(model.ValidateClaim("change_ticket", "CHG-12")!.IsValid);
+        Assert.False(model.ValidateClaim("change_ticket", "CHG-4821\nx")!.IsValid);
+
+        Assert.Null(model.ValidateClaim("not_a_model_claim", "x"));
+    }
+
+    [Fact]
+    public void A_malformed_scope_claim_on_the_principal_denies_every_row_instead_of_being_compared_as_text()
+    {
+        var policy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst,
+            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" });
+
+        Assert.True(Mentions(policy.GetPredicate(FoundgineAuthorizationModel.InventoryLot, AuthorizationOperation.Read),
+            AuthorizationPredicateKind.Constant, value: "false"));
+    }
+
+    [Fact]
+    public void Evidence_that_does_not_match_the_declared_format_does_not_supply_the_named_operation()
+    {
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var malformed = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager,
+            new Dictionary<string, string> { ["reason"] = "short", ["change_ticket"] = "CHG-4821" });
+        var valid = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, ReconcileEvidence);
+
+        Assert.False(malformed.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile).IsAllowed);
+        Assert.True(valid.GetEntityAccess(lot, AuthorizationOperation.Write, Reconcile).IsAllowed);
     }
 }
 </file>
@@ -13028,7 +12702,7 @@ public sealed class SupplyChainGroundingAmbiguityTests
                 Value: "Open"),
             new SemanticLexicalCandidate(
                 "active", SemanticLexicalCandidateKind.Value, "SupplierCertification.ValidTo >= today", .895,
-                EntityId: SupplyChainSemanticModel.Certification,
+                EntityId: SupplyChainSemanticModel.SupplierCertification,
                 FieldId: SupplyChainSemanticModel.Field("SupplierCertification", "ValidTo"),
                 Value: "current"));
 
@@ -14312,181 +13986,6 @@ public sealed class IntentRedTeamPenetrationTests
 }
 </file>
 
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Manual/ManualSupplyChainSemanticModel.cs">
-using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic;
-using Foundgine.SupplyChain.Advanced.Semantics;
-using D = Foundgine.SupplyChain.Advanced.Domain;
-
-namespace Foundgine.SupplyChain.Advanced.Tests;
-
-/// <summary>
-/// TEST-ONLY REFERENCE. This is NOT how the sample is configured, and the running application does not use it.
-///
-/// The Supply Chain sample is configured with the fluent configuration API: <c>SupplyChainModel</c> and
-/// <c>Semantics/Configuration/&lt;Entity&gt;Configuration.cs</c> (<c>.Semantic&lt;T&gt;()</c>, <c>.Persistence&lt;T&gt;()</c>,
-/// <c>.IdentityMap&lt;T&gt;(e =&gt; ...)</c>). That is the API to copy.
-///
-/// This class is the same small Product / ProductComponent overlay written by hand with the lower-level
-/// <c>SemanticModelBuilder</c>. It lives in the end-to-end tests because they use it to prove that the fluent
-/// overlay and the hand-authored builder produce the same semantic model (aliases, constraints, capabilities and
-/// relationships). It deliberately declares only two entities, so it is not a second copy of the schema.
-/// </summary>
-public static class ManualSupplyChainSemanticModel
-{
-    public static readonly EntityId Product = EntityId.Create("Product");
-    public static readonly EntityId ProductComponent = EntityId.Create("ProductComponent");
-
-    public static SemanticModel Model { get; } = Build();
-
-    public static SemanticModel Build()
-    {
-        var builder = new SemanticModelBuilder()
-            // Only Product is manually authored here. The complete Product
-            // schema in the running application still comes from metadata.
-            .Entity<D.Product>(Product, "Product", e => e
-                .Aliases("Item", "Item2")
-                .Identity(x => x.Id)
-                .Field(x => x.Sku)
-                .FieldAlias(x => x.Sku, "PartNumber")
-                .Constraint(x => x.Sku, SemanticConstraint.Pattern("^[A-Z0-9-]{3,32}$"))
-                .Field(x => x.Name)
-                .Field(x => x.Category,
-                    capabilities: SemanticFieldCapabilities.Filterable |
-                                  SemanticFieldCapabilities.Sortable |
-                                  SemanticFieldCapabilities.Selectable)
-                .Field(x => x.SafetyStock,
-                    capabilities: SemanticFieldCapabilities.Default |
-                                  SemanticFieldCapabilities.Writable)
-                .Constraint(x => x.SafetyStock, SemanticConstraint.Range(minimum: 0m))
-                .Relationship(
-                    "components",
-                    x => x.Id,
-                    (D.ProductComponent x) => x.ParentProductId,
-                    ProductComponent,
-                    RelationshipCardinality.Many))
-
-            // One related entity is enough to demonstrate strongly typed
-            // relationship authoring and relationship aliases without
-            // manually describing PurchaseOrders, Suppliers, Shipments, etc.
-            .Entity<D.ProductComponent>(ProductComponent, "ProductComponent", e => e
-                .Identity(x => x.ParentProductId)
-                .Field(x => x.ComponentProductId)
-                .Field(x => x.QuantityPerParent,
-                    capabilities: SemanticFieldCapabilities.Default |
-                                  SemanticFieldCapabilities.Writable)
-                .Constraint(x => x.QuantityPerParent, SemanticConstraint.Range(minimum: 0m))
-                .Relationship(
-                    "componentProduct",
-                    x => x.ComponentProductId,
-                    (D.Product x) => x.Id,
-                    Product,
-                    RelationshipCardinality.One));
-
-        return builder.Build();
-    }
-
-    public static FieldId Field(string entityName, string fieldName) =>
-        Model.Entities.Single(entity =>
-                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
-            .Fields.Single(field =>
-                string.Equals(field.Name, fieldName, StringComparison.OrdinalIgnoreCase)).Id;
-
-    public static RelationshipId Relationship(string entityName, string relationshipName) =>
-        Model.Entities.Single(entity =>
-                string.Equals(entity.Name, entityName, StringComparison.OrdinalIgnoreCase))
-            .Relationships.Single(relationship =>
-                string.Equals(relationship.Name, relationshipName, StringComparison.OrdinalIgnoreCase)).Id;
-}
-</file>
-
-<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/ManualSemanticModelTests.cs">
-using Foundgine.Core.Abstractions;
-using Foundgine.Core.Semantic;
-using Foundgine.SupplyChain.Advanced.Semantics;
-using Xunit;
-
-namespace Foundgine.SupplyChain.Advanced.Tests;
-
-/// <summary>
-/// The manual model is deliberately a tiny semantic overlay, not a second copy of
-/// the complete metadata-discovered Supply Chain schema.
-/// </summary>
-public sealed class ManualSemanticModelTests
-{
-    [Fact]
-    public void Manual_model_contains_only_the_two_entities_used_by_the_overlay()
-    {
-        var model = ManualSupplyChainSemanticModel.Model;
-
-        Assert.Equal(2, model.Entities.Count);
-        Assert.Contains(model.Entities, e => e.Name == "Product");
-        Assert.Contains(model.Entities, e => e.Name == "ProductComponent");
-        Assert.DoesNotContain(model.Entities, e => e.Name == "Supplier");
-        Assert.DoesNotContain(model.Entities, e => e.Name == "PurchaseOrder");
-    }
-
-    [Fact]
-    public void Typed_manual_model_exercises_aliases_constraints_and_relationships()
-    {
-        var model = ManualSupplyChainSemanticModel.Model;
-        var product = model.Get(ManualSupplyChainSemanticModel.Product);
-        var component = model.Get(ManualSupplyChainSemanticModel.ProductComponent);
-
-        Assert.Contains(product.EffectiveAliases, a => a.Name == "Item");
-        Assert.Contains(product.EffectiveAliases, a => a.Name == "Item2");
-
-        var sku = product.Fields.Single(f => f.Name == "Sku");
-        Assert.Contains(sku.EffectiveAliases, a => a.Name == "PartNumber");
-        Assert.Contains(sku.EffectiveConstraints, c => c.Kind == SemanticConstraintKind.Pattern);
-
-        var safetyStock = product.Fields.Single(f => f.Name == "SafetyStock");
-        Assert.True(safetyStock.Capabilities.HasFlag(SemanticFieldCapabilities.Writable));
-        Assert.Contains(safetyStock.EffectiveConstraints, c => c.Kind == SemanticConstraintKind.Range);
-
-        Assert.Contains(product.Relationships, r => r.Name == "components" && r.Target == component.Id);
-        Assert.Contains(component.Relationships, r => r.Name == "componentProduct" && r.Target == product.Id);
-    }
-
-    [Fact]
-    public void Untyped_semantic_entities_are_first_class_and_do_not_require_a_clr_model()
-    {
-        var entityId = EntityId.Create("IntentOnly");
-        var fieldId = FieldId.Create("IntentOnly", "ExternalId");
-
-        var model = new SemanticModelBuilder()
-            .Entity(entityId, "IntentOnly", e => e
-                .Identity(fieldId, "ExternalId")
-                .Field(fieldId, "ExternalId", typeof(string))
-                .Alias("intent-only"))
-            .Build();
-
-        var entity = model.Get(entityId);
-        Assert.Null(entity.ModelType);
-        Assert.Equal("ExternalId", entity.Identity.Name);
-        Assert.Contains(entity.EffectiveAliases, a => a.Name == "intent-only");
-    }
-
-    [Fact]
-    public void Manual_model_can_be_composed_with_the_generated_model()
-    {
-        var manual = ManualSupplyChainSemanticModel.Model;
-        var generated = SupplyChainSemanticModel.Model;
-
-        Assert.NotSame(manual, generated);
-        Assert.Equal(2, manual.Entities.Count);
-        Assert.Equal(17, generated.Entities.Count);
-        Assert.Contains(generated.Entities, entity => entity.Name == "Product");
-        Assert.Contains(generated.Entities, entity => entity.Name == "ProductComponent");
-
-        var frozen = generated.Freeze();
-        Assert.True(frozen.IsFrozen);
-        frozen.CreateSnapshot();
-    }
-
-}
-</file>
-
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Mcp/AuthorizationMcpPenetrationTests.cs">
 using System.Linq;
 using System.Net;
@@ -14658,6 +14157,7 @@ public sealed class ModelConnectionTests
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/MutationLifecycleTests.cs">
+using Foundgine.Runtime.Execution;
 using System.Security.Claims;
 using System.Text.Json;
 using Foundgine.SupplyChain.Advanced.Intent;
@@ -14792,9 +14292,11 @@ public sealed class MutationLifecycleTests
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/MutationTransportAdapterTests.cs">
+using Foundgine.Runtime.Execution;
 using System.Security.Claims;
 using System.Text.Json;
 using Foundgine.Runtime;
+using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.SupplyChain.Advanced.Intent;
 using Foundgine.SupplyChain.Advanced.Mutation;
 using Xunit;
@@ -14810,7 +14312,7 @@ public sealed class MutationTransportAdapterTests
 
     private static ClaimsPrincipal Caller() => new(new ClaimsIdentity([
         new Claim("sub", "alice"), new Claim(IntentCaller.TenantClaim, "tenant-a"),
-        new Claim(ClaimTypes.Role, "Customer")
+        new Claim(ClaimTypes.Role, nameof(SupplyChainRole.Customer))
     ], "adapter-test"));
 
     [Fact]
@@ -15943,6 +15445,40 @@ public sealed class SupplyChainSearchRetrievalTests
 }
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/SemanticModelBuilderTests.cs">
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+/// <summary>
+/// Covers the model-independent semantic builder API independently of the
+/// Supply Chain sample's fluent configuration.
+/// </summary>
+public sealed class SemanticModelBuilderTests
+{
+    [Fact]
+    public void Untyped_semantic_entities_are_first_class_and_do_not_require_a_clr_model()
+    {
+        var entityId = EntityId.Create("IntentOnly");
+        var fieldId = FieldId.Create("IntentOnly", "ExternalId");
+
+        var model = new SemanticModelBuilder()
+            .Entity(entityId, "IntentOnly", e => e
+                .Identity(fieldId, "ExternalId")
+                .Field(fieldId, "ExternalId", typeof(string))
+                .Alias("intent-only"))
+            .Build();
+
+        var entity = model.Get(entityId);
+        Assert.Null(entity.ModelType);
+        Assert.Equal("ExternalId", entity.Identity.Name);
+        Assert.Contains(entity.EffectiveAliases, a => a.Name == "intent-only");
+    }
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/SemanticModelTests.cs">
 using Foundgine.SupplyChain.Advanced.Semantics;
 using Foundgine.SupplyChain.Advanced.Application;
@@ -15981,7 +15517,7 @@ public sealed class SemanticModelTests
     {
         var model = SupplyChainSemanticModel.Build();
         var product = model.Get(SupplyChainSemanticModel.Product);
-        var component = model.Get(SupplyChainSemanticModel.Component);
+        var component = model.Get(SupplyChainSemanticModel.ProductComponent);
 
         Assert.Equal(17, model.Entities.Count);
         Assert.Contains(product.EffectiveAliases, a => a.Name == "Item");
@@ -16015,10 +15551,10 @@ public sealed class FluentSampleAuthorizationDeclarationTests
     {
         var authorization = new SupplyChainModel().BuildAuthorization();
 
-        Assert.Contains("Customer", authorization.Roles);
-        Assert.Contains("Analyst", authorization.Roles);
-        Assert.Contains("WarehouseOperator", authorization.Roles);
-        Assert.Contains("SupplyChainManager", authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.Customer), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.Analyst), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.WarehouseOperator), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.SupplyChainManager), authorization.Roles);
         Assert.Contains(authorization.Claims, claim => claim.Member == "TenantId" && claim.ClaimName == "tenant_id");
     }
 }
@@ -16079,11 +15615,11 @@ public sealed class MetadataBackedAuthoringTests
     {
         Assert.Equal("RiskScore", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Fields
-            .Single(x => x.Id == SupplyChainAuthorization.FieldIds.SupplierRiskScore).Name);
+            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierRiskScore).Name);
 
         Assert.Equal("incidents", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Relationships
-            .Single(x => x.Id == SupplyChainAuthorization.RelationshipIds.SupplierIncidents).Name);
+            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierIncidents).Name);
     }
 }
 
@@ -16100,15 +15636,14 @@ public sealed class FluentAuthorizationRuntimeParityTests
     }
 
     [Theory]
-    [InlineData(SupplyChainRole.Customer, "Customer")]
-    [InlineData(SupplyChainRole.Analyst, "Analyst")]
-    [InlineData(SupplyChainRole.WarehouseOperator, "WarehouseOperator")]
-    [InlineData(SupplyChainRole.SupplyChainManager, "SupplyChainManager")]
-    public void Runtime_adapter_preserves_fluent_entity_field_and_relationship_grants(
-        SupplyChainRole role, string declaredRole)
+    [InlineData(SupplyChainRole.Customer)]
+    [InlineData(SupplyChainRole.Analyst)]
+    [InlineData(SupplyChainRole.WarehouseOperator)]
+    [InlineData(SupplyChainRole.SupplyChainManager)]
+    public void Runtime_adapter_preserves_fluent_entity_field_and_relationship_grants(SupplyChainRole role)
     {
         var authorization = new SupplyChainModel().BuildAuthorization();
-        Assert.Contains(declaredRole, authorization.Roles);
+        Assert.Contains(role.ToString(), authorization.Roles);
         var fluent = authorization.CreatePolicy(() => Principal(role));
         var adapted = SupplyChainAuthorization.Create("tenant-a", role);
         var model = SupplyChainSemanticModel.Model;
@@ -16183,6 +15718,7 @@ public sealed class FluentAuthorizationRuntimeParityTests
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/SensitiveFieldAuthorizationTests.cs">
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.SupplyChain.Advanced.Semantics;
 using Xunit;
@@ -16211,7 +15747,7 @@ public sealed class SensitiveFieldAuthorizationTests
         Assert.Equal(
             expectedAllowed,
             policy.CanAccessField(SupplyChainSemanticModel.Supplier,
-                SupplyChainAuthorization.FieldIds.SupplierRiskScore));
+                FoundgineAuthorizationModel.Supplier.SupplierRiskScore));
     }
 
     [Theory]
@@ -16227,7 +15763,7 @@ public sealed class SensitiveFieldAuthorizationTests
         Assert.Equal(
             expectedAllowed,
             policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-                SupplyChainAuthorization.FieldIds.InventoryQuarantined));
+                FoundgineAuthorizationModel.InventoryLot.InventoryLotQuarantined));
     }
 
     [Theory]
@@ -16244,16 +15780,16 @@ public sealed class SensitiveFieldAuthorizationTests
         if (!policy.CanAccessEntity(SupplyChainSemanticModel.InventoryLot))
         {
             Assert.False(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-                SupplyChainAuthorization.FieldIds.InventoryOnHand));
+                FoundgineAuthorizationModel.InventoryLot.InventoryLotOnHand));
             return;
         }
 
         // Field-level sensitivity is scoped to the specific gated fields; it
         // must not accidentally shadow every other field on the entity.
         Assert.True(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryOnHand));
+            FoundgineAuthorizationModel.InventoryLot.InventoryLotOnHand));
         Assert.True(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryReserved));
+            FoundgineAuthorizationModel.InventoryLot.InventoryLotReserved));
     }
 }
 </file>
@@ -16492,7 +16028,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.6
+          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.5
           ports:
             - {name: http, containerPort: 8080}
           env:
@@ -16710,8 +16246,8 @@ workload + merged pentest report), see the top-level `README.md` and
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/01-Claims-And-Authorization.md">
 # Claims and Authorization
 
-Files: `Authorization/SupplyChainAuthorization.cs`, `Authorization/ClientClaims.cs`,
-`Authorization/Claims/*.cs`.
+Files: `Semantic/Semantics/SupplyChainModel.cs`, `Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.cs`,
+`Foundgine.Runtime/Authorization/Claims/*.cs`.
 
 ## The concept: identity vs. claims
 
@@ -16752,7 +16288,7 @@ treats every claim as hostile until proven otherwise, in this order:
      relax the fail-closed behavior.
 2. **Per-key format validation.** Every _recognized_, non-identity key
    (`scope`, `warehouse`, `max_rows`, `reason`, `change_ticket`, `not_after`)
-   has its own `IClaimValidator` registered on `SupplyChainClaimSchema.Default`
+   has its own `IClaimValidator` registered by `SupplyChainAuthorizationConfiguration.ClientClaims`
    — e.g. `warehouse` must be a comma-separated list of positive integer IDs, `change_ticket` must
    match `^CHG-\d{4,}$`. A malformed value is rejected _individually_; it
    doesn't fail the whole request, but any privilege that depended on it is
@@ -16765,36 +16301,55 @@ treats every claim as hostile until proven otherwise, in this order:
    that evidence-bearing claims (`reason`, `change_ticket`) are only honored
    alongside a `not_after` expiry that (a) hasn't already passed and (b)
    doesn't exceed `ClaimSchema.MaxExpiryHorizon` (7 days, in
-   `SupplyChainClaimSchema`). The horizon ceiling matters specifically
+   `SupplyChainAuthorizationConfiguration`). The horizon ceiling matters specifically
    because without it, a caller could hand-write an expiry decades out and
    have the evidence trusted as if it never expired.
+
+## Runtime helpers versus sample configuration
+
+`ClientClaimsValidator`, `ClaimSchema`, `ClaimSchemaBuilder`, `IClaimValidator`,
+`IdentitySpoofingValidator`, `CrossFieldClaimValidator`, and
+`ModelClaimValidator` are reusable runtime infrastructure. They live in
+`Foundgine.Runtime.Authorization.Claims`, not in this sample. Other projects
+should reference the runtime package rather than copy these implementations.
+
+The sample owns its vertical-specific claim declarations in the same fluent
+configuration class as its authorization rules:
+`SupplyChainAuthorizationConfiguration` declares the reserved identity names,
+read-only marker format, transport-only formats (`max_rows`, `not_after`), and
+seven-day evidence expiry policy. `ValidateModelClaims(model)` supplies the
+scope/evidence validators directly from the fluent authorization declaration,
+so those formats are not restated in a separate schema class.
 
 ## Why a `ClaimSchema` object instead of static fields
 
 `ClaimSchema` bundles the reserved-key set, the hostile subset, the per-key
 validators, and the expiry rules into one instance
-(`SupplyChainClaimSchema.Default`) rather than hard-coding them as static
+(`SupplyChainAuthorizationConfiguration.ClientClaims`) rather than hard-coding them as static
 fields on the validator itself. The stated reason (`ClaimSchema`'s own doc
 comment): a different vertical, tenant, or schema version can build its own
 instance and reuse `IdentitySpoofingValidator` / `CrossFieldClaimValidator` /
-`ClientClaimsValidator` completely unchanged — those three are generic over
-_any_ `ClaimSchema`, and this file is the only place SupplyChain-specific
-claim rules live.
+`ClientClaimsValidator` from the runtime package unchanged — those three are generic over
+_any_ `ClaimSchema`, and `SupplyChainAuthorizationConfiguration` is the place for all SupplyChain-specific
+claim rules, alongside the fluent authorization declarations.
 
 ## The authorization policy itself: one fluent declaration
 
-The authoritative role contract is declared in
-`Semantic/Semantics/SupplyChainModel.cs` with `model.Authorization<SupplyChainActor>(...)`.
-That declaration owns entity grants, row predicates, field selection, relationship
+The authoritative role and claim contract is declared in
+`Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.cs` with
+`model.Authorization<SupplyChainActor>(...)` and its client-claim schema builder.
+That declaration owns actor claim binding, the read-only marker, entity grants,
+row predicates, field selection, relationship
 permissions, write operations, and the evidence-conditioned
 `inventory.reconcile` capability. It is compiled by `BuildAuthorization()` and
 consumed by `SupplyChainAuthorization.Create(...)`; the sample no longer rebuilds
 those static rules through `SemanticAuthorizationConfiguration` callbacks.
 
-`SupplyChainAuthorization` is now a narrow runtime adapter. It projects the
-server-authenticated tenant and role into a `ClaimsPrincipal`, compiles the
-fluent model policy, and applies only request-specific restrictions that the
-current typed declaration does not express:
+`SupplyChainAuthorization` is generated from that configuration. It passes the
+server-authenticated tenant and role, plus validated claims, to the runtime
+policy. Request-specific restrictions are declared too: `ReadOnlyWhen(...)` in
+`SupplyChainModel`, and `ClaimScope<T>(...)` in the `Warehouse` and
+`InventoryLot` configurations. They can only remove access.
 
 - An optional `warehouse` claim is a comma-separated allow-list of 1–64 positive
   integer IDs. Each value is validated before use. Multiple values become an
@@ -16807,65 +16362,35 @@ current typed declaration does not express:
   `change_ticket` and remains manager-only.
 
 The role/entity/field/relationship/capability matrix is therefore authored once
-in the fluent model. The adapter can narrow a decision but cannot introduce a
+in the fluent model. Claim scopes and read-only rules cannot introduce a
 new role grant. `AuthorizationPolicyTests.cs`,
 `SensitiveFieldAuthorizationTests.cs`, and `SemanticModelTests.cs` cover those
 contracts and the runtime narrowing behavior.
+
+A warehouse scope narrows `GetPredicate(..., Read)`. It does not narrow the
+decision returned for a named capability such as `inventory.reconcile`.
 
 ## Why claims narrow predicates instead of replacing them
 
 The fluent model always supplies the tenant predicate for `Supplier` and
 `Warehouse` reads. If a validated `warehouse` allow-list is present, the runtime
-adapter adds a second predicate and ANDs it with the tenant predicate. A claim
+policy adds a second predicate and ANDs it with the tenant predicate. A claim
 cannot replace the tenant predicate or create an OR exception around it. For
 `InventoryLot`, which has no tenant predicate in this sample's fluent contract,
 the warehouse allow-list is still applied directly to `WarehouseId`.
 
-## A note on how relationship/field ids are resolved here — and why
+## Navigating ids
 
-`SupplyChainAuthorization.FieldIds`/`RelationshipIds` resolve ids by
-**string name** at static-initialization time, e.g.:
+Ids are generated from the configuration, so nothing is spelled by hand:
 
 ```csharp
-public static RelationshipId SupplierCertifications =>
-    SupplyChainSemanticModel.Relationship("Supplier", "certifications");
+var supplier = FoundgineAuthorizationModel.Supplier;   // using Foundgine.Runtime.Authorization;
+policy.CanAccessRelationship(supplier, supplier.SupplierIncidents);
+policy.CanAccessRelationship(supplier, supplier.Relationship(x => x.Incidents));
 ```
 
-If you read the walkthrough for the simpler `Foundgine.SupplyChain` starter,
-you'll recognize this as the exact pattern that starter's semantic-model
-wrapper _used to_ have — and which we replaced there with typed handles
-(`SupplyChainSemantics.<Model>.Relationships.<Name>`) that are verified
-against the compiled registry the first time they are used.
-
-**We deliberately did not make that same change here**, for a reason this
-sample's own `Infrastructure/README.md` states explicitly: _"there is
-deliberately no hand-maintained structural model... replacing the AOT
-producer with an EF/database/other metadata producer should not require
-changes to semantic configuration."_ `SupplyChainSemanticModel.Build()` also
-layers in **logical traversals** that don't exist in generated metadata at
-all (`Product.shipments`, `Product.supplierIncidents` — see
-`SupplyChainSemanticModel.cs`'s `Build()` method) alongside the structural
-relationships. Any single lookup mechanism used everywhere in this file has
-to handle both kinds uniformly, and only the runtime, name-based
-`Model.Get(...).Relationships.Single(...)` lookup can — a
-typed handle over the structural registry only exists for the structural
-relationships, not the synthesized traversals.
-
-The typo-safety typed handles would have bought you is instead
-covered here by the test suite: `SemanticModelTests.cs` and
-`MetadataProducerBoundaryTests.cs` resolve every id this file uses, so a
-renamed or misspelled relationship fails a fast, deterministic unit test —
-not a `Single()` throw discovered in production. If you're extending this
-project and specifically want compile-time-checked ids for a _structural_
-(non-traversal) relationship, add typed handles in the style of the starter's
-`SupplyChainSemantics` (each one checked against the registry built by
-`new SupplyChainModel().Build()`) — just know that using them here is a
-deliberate trade against the "swap metadata producers freely" design goal,
-not a strict improvement.
-
----
-
-Next: [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md)
+Logical traversals (`Product.shipments`) have no generated member; resolve them with
+`SupplyChainSemanticModel.Model`.
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/02-High-Assurance-Scenarios.md">
@@ -18880,6 +18405,40 @@ internal static class SupplierConfiguration
 }
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/SupplyChainAuthorizationConfiguration.cs">
+using Foundgine.Core.Semantic.Configuration;
+using Foundgine.Runtime.Authorization;
+using Foundgine.SupplyChain.Domain.Models;
+
+namespace Foundgine.SupplyChain.Domain.Configuration;
+
+/// <summary>Shared role and trusted-actor declarations for the Supply Chain starter.</summary>
+public static class SupplyChainAuthorizationConfiguration
+{
+    public static FoundgineModelBuilder ConfigureSupplyChainAuthorization(this FoundgineModelBuilder model) =>
+        model.Authorization<SupplyChainActor>(auth =>
+        {
+            auth.Claim(x => x.ActorId, "sub");
+
+            auth.Role("CUSTOMER").Read<CatalogProduct>();
+
+            foreach (var staff in new[] { "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER" })
+                auth.Role(staff)
+                    .Read<Supplier>()
+                    .Read<Warehouse>()
+                    .Read<CatalogProduct>()
+                    .Read<Customer>()
+                    .Read<SalesOrder>()
+                    .Read<SalesOrderLine>()
+                    .Read<InventoryPosition>()
+                    .Read<Shipment>();
+        });
+}
+
+/// <summary>Trusted actor data projected from the authenticated host identity.</summary>
+public sealed record SupplyChainActor(string ActorId, int CustomerId = 0);
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/Configuration/WarehouseConfiguration.cs">
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
@@ -19010,7 +18569,6 @@ public sealed class Carrier
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/SupplyChainModel.cs">
 using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Domain.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
 
@@ -19055,32 +18613,10 @@ public class SupplyChainModel : FoundgineModel
                 .References(p => p.Id);
         });
 
-        // Semantic authorization declaration. The starter's application facade still performs its
-        // actor/token/capability checks; this declaration makes the semantic role contract explicit
-        // and keeps it available to generated authorization tooling and future protocol adapters.
-        // CUSTOMER reads the catalog; every staff role reads the same set.
-        model.Authorization<SupplyChainActor>(auth =>
-        {
-            auth.Claim(x => x.ActorId, "sub");
-
-            auth.Role("CUSTOMER").Read<CatalogProduct>();
-
-            foreach (var staff in new[] { "ANALYST", "WAREHOUSE_OPERATOR", "SUPPLY_CHAIN_MANAGER" })
-                auth.Role(staff)
-                    .Read<Supplier>()
-                    .Read<Warehouse>()
-                    .Read<CatalogProduct>()
-                    .Read<Customer>()
-                    .Read<SalesOrder>()
-                    .Read<SalesOrderLine>()
-                    .Read<InventoryPosition>()
-                    .Read<Shipment>();
-        });
+        model.ConfigureSupplyChainAuthorization();
     }
 }
 
-/// <summary>Trusted actor data projected from the authenticated host identity. <c>CustomerId</c> is bound only by hosts that declare the <c>customer_id</c> claim.</summary>
-public sealed record SupplyChainActor(string ActorId, int CustomerId = 0);
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Domain/SupplyChainSemantics.cs">
@@ -20906,8 +20442,8 @@ The folders are architectural boundaries; they do not require separate assemblie
 - Domain classes that are **both** the Foundgine semantic model and the EF Core entity: no storage types, no
   mapping layer, no DTOs (`Domain/Models.cs`).
 - Fluent Foundgine configuration only. One file per entity (`Domain/Configuration/<Entity>Configuration.cs`: relationships,
-  table and columns, identity map); `Domain/SupplyChainModel.cs` lists the entities, the two non-conventional foreign keys
-  and the authorization declaration.
+  table and columns, identity map); `Domain/SupplyChainModel.cs` composes the entity configurations and declares the two non-conventional foreign keys;
+  shared role and actor-claim rules live in `Domain/Configuration/SupplyChainAuthorizationConfiguration.cs`.
   EF-only storage details (lengths, checks, indexes, foreign keys, the two workflow tables) are in
   `SupplyChainStorage.cs`.
 - **EF migrations** (`Migrations/`, applied at startup when `Database:MigrateOnStart` is true; demo rows with
@@ -21080,7 +20616,7 @@ public static class SupplyChainDomainFoundgineOptionsExtensions
 
 - `python3 tools/gen_migration.py Migrations` regenerates `InitialSupplyChain` (Up/Down), its Designer and the model snapshot from one schema spec (PostgreSQL / Npgsql). Keep the spec in step with `Domain/SupplyChainStorage.cs` and `Domain/SupplyChainModel.cs`.
 - With a .NET SDK prefer `dotnet ef migrations add <Name> --project samples/Foundgine.SupplyChain` (uses `SupplyChainDesignTimeFactory`; set `SupplyChainConnectionString`).
-- The pending-model-changes warning is suppressed in `SupplyChainEf.UseSupplyChainNpgsql`; run `dotnet ef migrations has-pending-model-changes` after changing the model.
+- The first migration was written without an SDK: run `dotnet build` and `dotnet ef migrations has-pending-model-changes` once. Until then the pending-model-changes warning is suppressed (`SupplyChainEf.UseSupplyChainNpgsql`).
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/tools/efgen.py">

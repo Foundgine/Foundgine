@@ -10,6 +10,100 @@ import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 
 class FoundgineAotProcessorParityTest {
+    private static final String CLAIM_FORMAT_MODEL = """
+            package fixture;
+            import com.foundgine.core.semantic.configuration.*;
+            import com.foundgine.runtime.authorization.FoundgineAuthorization;
+            public final class LotAuthorizationModel extends FoundgineModel {
+                static final int MIN = 1;
+                static final int MAX = 10;
+                static String claim() { return "scope"; }
+                static String claimName() { return "evidence"; }
+                static String pattern() { return "^R-\\\\d+$"; }
+                public void configure(FoundgineModelRegistrar model) {
+                    FoundgineAuthorization.authorization(model, Actor.class).claim(Actor::tenant, "tenant")
+                        %s
+                        .role("manager").read(Lot.class).update(Lot.class)
+                        .capability(Lot.class, "Lot.Audit", c -> c%s);
+                }
+                public static final class Actor { public int tenant() { return 0; } }
+                public static final class Lot { public int id() { return 0; } public int warehouseId() { return 0; } }
+            }
+            """;
+
+
+    private static Compiled compileFormats(String narrowing, String evidence) throws Exception {
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        Path root = Files.createTempDirectory("foundgine-claim-format-test");
+        Path source = root.resolve("LotAuthorizationModel.java");
+        Files.writeString(source, CLAIM_FORMAT_MODEL.formatted(narrowing, evidence));
+        Path generated = Files.createDirectories(root.resolve("generated"));
+        Path classes = Files.createDirectories(root.resolve("classes"));
+        String cp = System.getProperty("java.class.path");
+        var diagnostics = new java.io.StringWriter();
+        int result = compiler.run(null, null, new java.io.PrintStream(new java.io.OutputStream() {
+            @Override public void write(int b) { diagnostics.write(b); }
+        }), "-cp", cp, "-processorpath", cp, "-processor", FoundgineAotProcessor.class.getName(),
+                "-s", generated.toString(), "-d", classes.toString(), source.toString());
+        return new Compiled(result, classes, generated, diagnostics.toString());
+    }
+
+    @Test
+    void claim_formats_and_scopes_reach_the_generated_authorization_model() throws Exception {
+        var compiled = compileFormats(
+                ".claimScope(Lot.class, \"warehouse\", Lot::warehouseId, 3).readOnlyWhen(\"scope\", \"read-only\")",
+                ".requiresEvidenceFormat(\"audit_ref\", \"^R-\\\\d+$\", 3, 12).requiresEvidenceFormat(\"note\", null, 8, 240).requiresEvidenceFormat(\"ticket\", \"^T-\\\\d+$\")");
+        assertEquals(0, compiled.result(), compiled.diagnostics());
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[] {compiled.classes().toUri().toURL()}, getClass().getClassLoader())) {
+            var generated = loader.loadClass("fixture.GeneratedLotAuthorizationDeclaration");
+            var declaration = (com.foundgine.runtime.authorization.generation.AuthorizationDeclarationIr)
+                    generated.getMethod("createDeclaration").invoke(null);
+            assertTrue(declaration.validate().isEmpty(), declaration.validate().toString());
+            var evidence = declaration.roles().get(0).grants().get(0).capabilityConditions().get(0).evidence();
+            assertEquals(3, evidence.size());
+            var audit = evidence.stream().filter(e -> e.claimName().equals("audit_ref")).findFirst().orElseThrow();
+            assertEquals("^R-\\d+$", audit.pattern());
+            assertEquals(3, audit.minLength());
+            assertEquals(12, audit.maxLength());
+            var note = evidence.stream().filter(e -> e.claimName().equals("note")).findFirst().orElseThrow();
+            assertNull(note.pattern());
+            assertEquals(8, note.minLength());
+            var lot = loader.loadClass("fixture.LotAuthorizationModel$Lot");
+            var model = (com.foundgine.runtime.authorization.FoundgineAuthorizationModel) generated
+                    .getMethod("createAuthorizationModel", java.util.Map.class).invoke(null, java.util.Map.of("Lot", lot));
+            assertTrue(model.validateClaim("audit_ref", "R-123").valid());
+            assertFalse(model.validateClaim("audit_ref", "X-123").valid());
+            assertFalse(model.validateClaim("audit_ref", "R-1234567890123").valid());
+            assertTrue(model.validateClaim("warehouse", "1,2,3").valid());
+            assertFalse(model.validateClaim("warehouse", "1,2,3,4").valid());
+            assertFalse(model.validateClaim("warehouse", "abc").valid());
+            assertEquals(java.util.List.of("warehouse"), model.scopeClaims());
+            assertEquals(java.util.List.of("scope"), model.readOnlyClaims());
+            assertEquals(java.util.List.of("audit_ref", "note", "ticket"), model.evidenceClaims());
+        }
+    }
+
+    @Test
+    void unsupported_claim_format_forms_fail_instead_of_being_dropped() throws Exception {
+        for (String evidence : new String[] {
+                ".requiresEvidenceFormat(claimName(), null)",
+                ".requiresEvidenceFormat(\"a\", pattern())",
+                ".requiresEvidenceFormat(\"a\", null, MIN, 10)",
+                ".requiresEvidenceFormat(\"a\", null, 5, 2)",
+                ".requiresEvidenceFormat(\"a\", \"(\")" }) {
+            var compiled = compileFormats("", evidence);
+            assertNotEquals(0, compiled.result(), "must not compile silently: " + evidence);
+        }
+        for (String narrowing : new String[] {
+                ".claimScope(Lot.class, claim(), Lot::id)",
+                ".claimScope(Lot.class, \"w\", x -> x.id())",
+                ".claimScope(Lot.class, \"w\", Lot::id, MAX)",
+                ".readOnlyWhen(claim(), \"read-only\")" }) {
+            var compiled = compileFormats(narrowing, "");
+            assertNotEquals(0, compiled.result(), "must not compile silently: " + narrowing);
+        }
+    }
+
     @Test
     void generatesDeterministicMetadataWithoutReflection() throws Exception {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();

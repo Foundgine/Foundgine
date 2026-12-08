@@ -4,7 +4,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="PurchaseOrder"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class PurchaseOrderConfiguration
+public static partial class PurchaseOrderConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrder(this FoundgineModelBuilder model) => model
         .Semantic<PurchaseOrder>(s =>

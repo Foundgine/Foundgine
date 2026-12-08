@@ -1,6 +1,9 @@
 package com.foundgine.providers.gateway.http;
 
-/** The gateway never authenticates callers itself. */
+/**
+ * Host-supplied authentication/authorization, the framework-neutral counterpart of ASP.NET's
+ * {@code RequireAuthorization()}. The gateway never authenticates callers itself.
+ */
 public interface GatewayHttpAuthorizer {
     enum Decision { ALLOWED, UNAUTHENTICATED, FORBIDDEN }
 

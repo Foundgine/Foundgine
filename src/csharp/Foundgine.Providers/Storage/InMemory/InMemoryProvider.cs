@@ -250,10 +250,10 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
     private bool EvaluateAuthorization(AuthorizationPredicate predicate, InMemoryRow row, ExecutionContext context) =>
         predicate.Kind switch
         {
-            AuthorizationPredicateKind.Equal => Equals(EvaluateValue(predicate.Left!, row, context),
-                EvaluateValue(predicate.Right!, row, context)),
-            AuthorizationPredicateKind.NotEqual => !Equals(EvaluateValue(predicate.Left!, row, context),
-                EvaluateValue(predicate.Right!, row, context)),
+            AuthorizationPredicateKind.Equal => AuthorizationValuesEqual(
+                EvaluateValue(predicate.Left!, row, context), EvaluateValue(predicate.Right!, row, context)),
+            AuthorizationPredicateKind.NotEqual => !AuthorizationValuesEqual(
+                EvaluateValue(predicate.Left!, row, context), EvaluateValue(predicate.Right!, row, context)),
             AuthorizationPredicateKind.And => EvaluateAuthorization(predicate.Left!, row, context) &&
                                               EvaluateAuthorization(predicate.Right!, row, context),
             AuthorizationPredicateKind.Or => EvaluateAuthorization(predicate.Left!, row, context) ||
@@ -261,6 +261,16 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
             AuthorizationPredicateKind.Not => !EvaluateAuthorization(predicate.Left!, row, context),
             _ => Convert.ToBoolean(EvaluateValue(predicate, row, context))
         };
+
+    private static bool AuthorizationValuesEqual(object? left, object? right)
+    {
+        if (Equals(left, right)) return true;
+        // Claim-scope constants use the underlying scalar wire value. Compare it
+        // with the Value member of a strongly typed domain ID.
+        static object? Unwrap(object? value) => value?.GetType().GetProperty("Value")?.GetValue(value)
+            ?? value?.GetType().GetField("Value")?.GetValue(value) ?? value;
+        return Equals(Unwrap(left), Unwrap(right));
+    }
 
     private object? EvaluateValue(AuthorizationPredicate node, InMemoryRow row, ExecutionContext context)
     {

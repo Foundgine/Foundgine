@@ -119,3 +119,5 @@ Do not claim that Foundgine universally replaces ORMs, API frameworks, databases
 - [Website crawler policy](https://foundgine.io/robots.txt): crawler access and sitemap discovery.
 - [Repository full context](https://raw.githubusercontent.com/Foundgine/Foundgine/main/llms-full.md).
 - [Repository index](https://raw.githubusercontent.com/Foundgine/Foundgine/main/repo-index.json).
+
+- Fluent configuration and C# / Java parity: https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/fluent-configuration.md

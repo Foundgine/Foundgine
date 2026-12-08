@@ -9,7 +9,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` starts from `SemanticModelBuilder.FromMetadata(...)` and then applies the typed semantic overlay declared inline in the fluent model (`IdentityMap<Product>(e => ...)` in `Configuration/ProductConfiguration.cs`). It does not recreate the structural schema or replace metadata identities.
+`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. Aliases, constraints, capabilities and logical traversals are ordinary configuration (`Semantic<T>(...)` and `Traversal(...)` in `Semantics/Configuration`). The same attribute generates `SupplyChainAuthorization` and typed navigation such as `FoundgineAuthorizationModel.Supplier.SupplierIncidents`.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -22,24 +22,16 @@ The sample exposes two application-level logical traversals:
 
 The second traversal is intentionally adversarial: capability discovery must suppress it when any intermediate entity or relationship is not readable. This demonstrates that logical traversal discovery is a security-aware projection of the complete semantic path, not a shortcut around authorization.
 
-## The hand-authored illustration
+## Fluent semantic configuration
 
-`Tests/Manual/ManualSupplyChainSemanticModel.cs` is a **test-only reference**, not part of the application and not the way to configure a model. It is the hand-written `SemanticModelBuilder` form of the same small Product overlay, kept in the end-to-end tests to prove the fluent configuration (`IdentityMap<T>(e => ...)` in `Semantics/Configuration`) produces the same semantic model. It is not a second copy of the Supply Chain schema.
+The sample has one semantic source of truth: the fluent configuration classes under
+`Semantics/Configuration`. The generated `SupplyChainSemanticModel` is built from
+that configuration and the discovered metadata graph. There is no parallel
+`ManualSupplyChainSemanticModel`; semantic consumers and tests use the generated
+model so the sample cannot drift between handwritten and configured definitions.
 
-It intentionally contains only two entities:
-
-- `Product`
-- `ProductComponent`
-
-That small model demonstrates the typed `SemanticModelBuilder.Entity<TModel>(...)` API, property-based identities and fields, aliases, constraints, capabilities, and strongly typed relationships.
-
-The running application uses the composed `SupplyChainSemanticModel`: it discovers the complete structural graph from AOT metadata, applies the two-entity manual semantic overlay, and then adds the application-level logical traversals. Every semantic consumer calls this composed model.
-
-### Why keep the manual example small?
-
-The purpose of this sample is to teach the metadata-first architecture. Manually reproducing every entity, field and relationship would create a second schema that can drift from the actual domain and would obscure the architectural boundary the sample is intended to demonstrate.
-
-This is the intended composition pattern when an application has a metadata source but still needs curated semantic meaning: discover the complete structural graph first, then overlay only the small set of typed semantic declarations that cannot be inferred structurally.
+The model-independent `SemanticModelBuilder` API remains covered separately by a
+small test for untyped semantic entities.
 
 ## Weighted lexical evidence
 

@@ -11,14 +11,23 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * Port of C# {@code Foundgine.Core.Semantic.Tests.SemanticNullabilityTests}.
+ *
+ * <p><b>Porting decisions - this is a partial port, not a 1:1 translation:</b>
+ *
  * <ul>
- * <li> Java has no equivalent language-level nullability metadata on a plain {@code String} field, so there is no
- * faithful Java translation of "infer nullability from a typed member's reflection annotation" - those two cases
- * are not portable as written.
- * <li> The Java {@code SemanticField} record already carries a {@code nullableOverride} field and {@code
- * isNullable()} correctly falls back to {@code !clrType.isPrimitive()} when it is {@code null} (see {@code
- * SemanticField.isNullable()}), and {@code SemanticModelFingerprint} already folds {@code isNullable()} into the
- * contract fingerprint - so the underlying feature this test exists to protect is present.
+ *   <li>The C# original's two "typed builder" cases rely on the C# compiler's
+ *       nullable-reference-type (NRT) annotations: {@code string?} vs {@code string} compile to the
+ *       same CLR type but differ in metadata that {@code SemanticModelBuilder.Entity<T>(...)} reads
+ *       via reflection. Java has no equivalent language-level nullability metadata on a plain
+ *       {@code String} field, so there is no faithful Java translation of "infer nullability from a
+ *       typed member's reflection annotation" - those two cases are not portable as written.
+ *   <li>The Java {@code SemanticField} record already carries a {@code nullableOverride} field and
+ *       {@code isNullable()} correctly falls back to {@code !clrType.isPrimitive()} when it is
+ *       {@code null} (see {@code SemanticField.isNullable()}), and {@code SemanticModelFingerprint}
+ *       already folds {@code isNullable()} into the contract fingerprint - so the underlying
+ *       feature this test exists to protect is present. What is ported below exercises that
+ *       reachable surface directly.
  *   <li><b>Gap worth flagging separately (not a test gap - an API gap):</b> {@code
  *       SemanticEntityBuilder} has no public method to set {@code nullableOverride} on a field. The
  *       only way to construct a {@code SemanticField} with an explicit override is to bypass the

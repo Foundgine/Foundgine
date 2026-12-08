@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
 
+/** Content-level parity with the C# AdversarialInvariantTests. */
 class AdversarialInvariantParityTest {
     @Test
     void documented_seed_and_scoped_tenant_pass() {

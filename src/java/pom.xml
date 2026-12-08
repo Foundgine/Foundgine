@@ -10,7 +10,7 @@
   <packaging>pom</packaging>
 
   <name>Foundgine Java</name>
-  <description>Java implementation of Foundgine.</description>
+  <description>Java implementation of Foundgine, aligned with the current C# source packages.</description>
   <url>https://foundgine.io/</url>
 
   <licenses>
@@ -36,7 +36,7 @@
   </scm>
 
   <properties>
-    <revision>3.4.6</revision>
+    <revision>3.4.5</revision>
     <maven.compiler.release>27</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -72,7 +72,7 @@
     <!-- EF-style migrations generator and CLI (Flyway). -->
     <module>foundgine-migrations</module>
     <!-- Spring Boot and LangChain4j adapters are compiled into foundgine-providers. -->
-    <!-- Compile-time metadata generator. -->
+    <!-- Compile-time metadata generator (Java counterpart of Foundgine.Providers.Aot.Generator). -->
     <module>foundgine-aot-generator</module>
     <module>foundgine-extensions</module>
     <module>security/foundgine-redteam</module>

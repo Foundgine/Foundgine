@@ -15,8 +15,8 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * Everything the gateway endpoints need, wired explicitly. Use {@link #builder()}; there is deliberately no DI
- * container.
+ * Everything the gateway endpoints need, wired explicitly (the Java counterpart of the services the ASP.NET handlers
+ * resolve from {@code RequestServices}). Use {@link #builder()}; there is deliberately no DI container.
  */
 public final class FoundgineGatewayHttpServices {
     final IFoundgineGateway gateway;

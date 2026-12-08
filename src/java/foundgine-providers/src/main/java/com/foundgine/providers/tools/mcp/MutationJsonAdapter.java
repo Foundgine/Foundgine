@@ -22,12 +22,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Parses the MCP mutation JSON into a {@link SemanticMutationRequest}. Shape: {@code
- * {"operations":[{"entity":<id>,"kind":"create|update|delete|upsert","fields":{"<fieldId>":value},"filter":{...},
- * "returnFields":[ids],"conflictFields":[ids]}]}}; a filter is {@code {"and":[..]}}, {@code {"or":[..]}} or {@code
- * {"field":<id>,"operator":"eq|neq|in|gt|gte|lt|lte","value":..}}. Ids are unsigned 64-bit integers. The result
- * never carries security: the tools attach the host's context. Malformed input is an {@link
- * IllegalArgumentException}.
+ * Parses the MCP mutation JSON into a {@link SemanticMutationRequest} (port of the C# {@code MutationJsonAdapter}). Shape:
+ * {@code {"operations":[{"entity":<id>,"kind":"create|update|delete|upsert","fields":{"<fieldId>":value},"filter":{...},
+ * "returnFields":[ids],"conflictFields":[ids]}]}}; a filter is {@code {"and":[..]}}, {@code {"or":[..]}} or
+ * {@code {"field":<id>,"operator":"eq|neq|in|gt|gte|lt|lte","value":..}}. Ids are unsigned 64-bit integers. The result never
+ * carries security: the tools attach the host's context. Malformed input is an {@link IllegalArgumentException}.
  */
 public final class MutationJsonAdapter {
     private MutationJsonAdapter() {}
@@ -114,7 +113,7 @@ public final class MutationJsonAdapter {
 
     private static long readUnsigned(JsonNode obj, String property) { return unsigned(obj.get(property), property); }
 
-    /** An unsigned 64-bit JSON integer; strings, fractions and negatives are rejected. */
+    /** An unsigned 64-bit JSON integer (C# {@code GetUInt64}); strings, fractions and negatives are rejected. */
     private static long unsigned(JsonNode node, String name) {
         if (node == null || !node.isIntegralNumber()) throw new IllegalArgumentException("'" + name + "' must be an unsigned 64-bit integer.");
         BigInteger value = node.bigIntegerValue();
@@ -136,6 +135,7 @@ public final class MutationJsonAdapter {
         return v.asText();
     }
 
+    /** Mirrors the C# value mapping: null, bool, long, decimal, string; arrays and objects stay structured. */
     private static Object toValue(JsonNode value) {
         if (value == null || value.isNull()) return null;
         if (value.isBoolean()) return value.booleanValue();

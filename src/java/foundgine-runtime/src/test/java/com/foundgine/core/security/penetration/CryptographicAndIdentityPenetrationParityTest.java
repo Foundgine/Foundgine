@@ -13,6 +13,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.List;
 
+/** Port of CryptographicAndIdentityPenetrationTests. */
 class CryptographicAndIdentityPenetrationParityTest {
     private static SecurityWarrant create(
             Instant now,

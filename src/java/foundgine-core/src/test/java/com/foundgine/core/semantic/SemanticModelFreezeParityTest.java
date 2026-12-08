@@ -6,6 +6,7 @@ import com.foundgine.core.abstractions.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors the immutable contract boundary in SemanticModelFreezeTests.cs. */
 class SemanticModelFreezeParityTest {
     @Test
     void builtModelIsNotFrozenUntilExplicitFreezeBoundary() {

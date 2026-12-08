@@ -23,7 +23,8 @@ import java.util.stream.StreamSupport;
  * Fluent builder for semantic reads. It only assembles the core IR ({@link SemanticOperation}); authorization,
  * planning and execution are unchanged. Defaults: all fields of the entity; an included relationship resolves its
  * target entity from the metadata and selects all of its fields. Fields may be given as ids or by name
- * (case-insensitive).
+ * (case-insensitive). The C# twin is {@code Foundgine.Core.Semantic.IR.SemanticQuery} with the same members in
+ * PascalCase ({@code From, Where, WhereEq, OrderBy, Select, Take, Skip, Include, Build}).
  *
  * <pre>{@code
  * var op = SemanticQuery.from(metadata, "Warehouse")

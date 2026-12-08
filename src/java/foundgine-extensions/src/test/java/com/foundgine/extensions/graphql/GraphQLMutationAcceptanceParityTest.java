@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** These tests deliberately stop at provider-neutral mutation intents and result-shape contracts. */
+/**
+ * Acceptance-level parity cases for the C# GraphQLMutationAcceptanceTests and the 9d-2e boundary.
+ * These tests deliberately stop at provider-neutral mutation intents and result-shape contracts.
+ */
 class GraphQLMutationAcceptanceParityTest {
     @Test
     void complete_nested_mutation_preserves_semantic_intent_and_graphql_response_aliases() {

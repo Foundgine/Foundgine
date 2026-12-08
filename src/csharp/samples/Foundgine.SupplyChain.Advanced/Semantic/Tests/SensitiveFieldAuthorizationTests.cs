@@ -1,3 +1,4 @@
+using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.SupplyChain.Advanced.Semantics;
 using Xunit;
@@ -26,7 +27,7 @@ public sealed class SensitiveFieldAuthorizationTests
         Assert.Equal(
             expectedAllowed,
             policy.CanAccessField(SupplyChainSemanticModel.Supplier,
-                SupplyChainAuthorization.FieldIds.SupplierRiskScore));
+                FoundgineAuthorizationModel.Supplier.SupplierRiskScore));
     }
 
     [Theory]
@@ -42,7 +43,7 @@ public sealed class SensitiveFieldAuthorizationTests
         Assert.Equal(
             expectedAllowed,
             policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-                SupplyChainAuthorization.FieldIds.InventoryQuarantined));
+                FoundgineAuthorizationModel.InventoryLot.InventoryLotQuarantined));
     }
 
     [Theory]
@@ -59,15 +60,15 @@ public sealed class SensitiveFieldAuthorizationTests
         if (!policy.CanAccessEntity(SupplyChainSemanticModel.InventoryLot))
         {
             Assert.False(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-                SupplyChainAuthorization.FieldIds.InventoryOnHand));
+                FoundgineAuthorizationModel.InventoryLot.InventoryLotOnHand));
             return;
         }
 
         // Field-level sensitivity is scoped to the specific gated fields; it
         // must not accidentally shadow every other field on the entity.
         Assert.True(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryOnHand));
+            FoundgineAuthorizationModel.InventoryLot.InventoryLotOnHand));
         Assert.True(policy.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryReserved));
+            FoundgineAuthorizationModel.InventoryLot.InventoryLotReserved));
     }
 }

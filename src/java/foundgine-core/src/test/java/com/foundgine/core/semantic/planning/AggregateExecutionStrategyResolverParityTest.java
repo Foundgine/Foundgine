@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
+/** Port of {@code AggregateExecutionStrategyResolverTests} (Foundgine.Planning.Tests). */
 class AggregateExecutionStrategyResolverParityTest {
 
     private static Stream<Arguments> existsShortCircuitCases() {

@@ -14,7 +14,10 @@ import com.foundgine.runtime.authorization.SemanticAuthorizer;
 
 import org.junit.jupiter.api.Test;
 
-/** Locks the provider-independent semantic-to-plan authorization boundary. */
+/**
+ * Port of {@code AuthorizationInvariantTests} (Foundgine.Planning.Tests). Locks the
+ * provider-independent semantic-to-plan authorization boundary.
+ */
 class AuthorizationInvariantParityTest {
 
     @Test

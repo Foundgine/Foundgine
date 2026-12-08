@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 final class PostgresRetrievalOptionsParityTest {
     @Test
-    void defaults_match_provider_defaults() {
+    void defaults_match_csharp_provider_defaults() {
         var options = new PostgresRetrievalOptions();
         assertTrue(options.enablePgTrgm());
         assertTrue(options.enableFullText());

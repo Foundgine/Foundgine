@@ -8,6 +8,10 @@ import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticM
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Content-level port of the C# MetadataProducerBoundaryTests, with the metadata produced by the
+ * fluent {@link SupplyChainFoundgineModel} configuration.
+ */
 class MetadataProducerBoundaryParityTest {
     @Test
     void configuredMetadataExposesStructuralCatalogBoundary() {

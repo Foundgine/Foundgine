@@ -1,3 +1,4 @@
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Metadata;
 
@@ -21,6 +22,9 @@ internal sealed class ModelDefinition(Type modelType)
 
     public Dictionary<string, List<AliasDeclaration>> FieldAliases { get; } = new(StringComparer.Ordinal);
     public List<RelationshipDefinition> Relationships { get; } = [];
+    public Dictionary<string, List<SemanticConstraint>> FieldConstraints { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> RequiredFields { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, SemanticFieldCapabilities> FieldCapabilities { get; } = new(StringComparer.Ordinal);
 }
 
 internal sealed class RelationshipDefinition(string member, Type memberType, Type targetModelType)

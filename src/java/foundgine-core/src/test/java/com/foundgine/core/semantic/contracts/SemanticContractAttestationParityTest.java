@@ -10,6 +10,7 @@ import com.foundgine.core.semantic.SemanticModelBuilder;
 
 import org.junit.jupiter.api.Test;
 
+/** C# semantic contract attestation behavioral parity tests. */
 class SemanticContractAttestationParityTest {
     private static SemanticModel model() {
         return new SemanticModelBuilder()

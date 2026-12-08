@@ -121,3 +121,5 @@ hosted service purges expired sessions and drops orphaned buffers every `SweepSe
 
 **Single instance only.** The registry, buffers, limits and sweep are in-process. A multi-instance deployment needs a shared
 event log and shared limits; until then use sticky routing or one instance.
+
+UNVERIFIED: written without a .NET SDK; build and run `Foundgine.MCP.Tests` before relying on it.

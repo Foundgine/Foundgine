@@ -11,8 +11,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * <p> The runtime resolver is intentionally constructed from the immutable {@link SemanticContractSnapshot};
- * provider metadata is not part of this boundary.
+ * Parity port of Foundgine.Semantics.Tests.SemanticContractRuntimeBoundaryTests.
+ *
+ * <p>The runtime resolver is intentionally constructed from the immutable {@link
+ * SemanticContractSnapshot}; provider metadata is not part of this boundary. The Java API has no C#
+ * model-constructor compatibility overload, so the snapshot-only contract is the canonical surface.
  */
 class SemanticContractRuntimeBoundaryParityTest {
 

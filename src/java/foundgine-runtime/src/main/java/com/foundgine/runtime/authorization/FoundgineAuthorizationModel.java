@@ -28,9 +28,22 @@ public final class FoundgineAuthorizationModel {
     private final Map<String, ClaimBinding> claims;
     private final Map<String, List<AuthorizationRule>> roles;
     private final Map<Class<?>, String> entities;
+    private final List<ClaimScopeDefinition> claimScopes;
+    private final List<ReadOnlyDefinition> readOnlyClaims;
+    private final Set<Class<?>> declaredTypes;
+    public static final int DEFAULT_MAX_SCOPE_VALUES = 64;
 
     private FoundgineAuthorizationModel(Map<String, ClaimBinding> claims,
             Map<String, List<AuthorizationRule>> roles, Map<Class<?>, String> entities) {
+        this(claims, roles, entities, List.of(), List.of(), Set.of());
+    }
+
+    private FoundgineAuthorizationModel(Map<String, ClaimBinding> claims,
+            Map<String, List<AuthorizationRule>> roles, Map<Class<?>, String> entities,
+            List<ClaimScopeDefinition> claimScopes, List<ReadOnlyDefinition> readOnlyClaims, Set<Class<?>> declaredTypes) {
+        this.claimScopes = List.copyOf(claimScopes);
+        this.readOnlyClaims = List.copyOf(readOnlyClaims);
+        this.declaredTypes = Set.copyOf(declaredTypes);
         this.claims = Map.copyOf(claims);
         var copiedRoles = new LinkedHashMap<String, List<AuthorizationRule>>();
         roles.forEach((role, rules) -> copiedRoles.put(role, List.copyOf(rules)));
@@ -81,7 +94,7 @@ public final class FoundgineAuthorizationModel {
                             condition.predicate() == null ? null : convertPredicate(condition.predicate()),
                             condition.maxAgeSeconds() == null ? null : java.time.Duration.ofSeconds(condition.maxAgeSeconds()),
                             condition.authTimeClaim(),
-                            condition.evidence().stream().map(e -> new CapabilityEvidence(e.claimName(), e.value())).toList()));
+                            condition.evidence().stream().map(e -> new CapabilityEvidence(e.claimName(), e.value(), e.pattern(), e.minLength(), e.maxLength())).toList()));
                 }
                 // The selection must reach the rule: dropping it would widen the grant to every field.
                 validateSelectionMembers(grant.fieldSelection(), type, entityTypes.values(), errors, role.name());
@@ -92,7 +105,8 @@ public final class FoundgineAuthorizationModel {
             roles.put(role.name(), List.copyOf(rules));
         }
         if (!errors.isEmpty()) throw new IllegalStateException("Generated Foundgine authorization declaration is invalid: " + String.join("; ", errors));
-        return new FoundgineAuthorizationModel(claims, roles, entities);
+        return new FoundgineAuthorizationModel(claims, roles, entities, List.of(), List.of(),
+                new java.util.HashSet<>(entityTypes.values()));
     }
 
     private static void validateGeneratedPredicate(AuthorizationDeclarationIr.Predicate predicate,
@@ -145,6 +159,173 @@ public final class FoundgineAuthorizationModel {
                 .map(Map.Entry::getKey).toList();
     }
 
+    /** Claim names that narrow reads and named operations through claimScope, ordered by name. */
+    public List<String> scopeClaims() {
+        return claimScopes.stream().map(ClaimScopeDefinition::claimName).distinct().sorted().toList();
+    }
+
+    /** Claim names that make a caller read-only through readOnlyWhen, ordered by name. */
+    public List<String> readOnlyClaims() {
+        return readOnlyClaims.stream().map(ReadOnlyDefinition::claimName).distinct().sorted().toList();
+    }
+
+    /** Claim names required as evidence by any role's named operations, ordered by name. */
+    public List<String> evidenceClaims() {
+        return allEvidence().map(CapabilityEvidence::claimName).distinct().sorted().toList();
+    }
+
+    private java.util.stream.Stream<CapabilityEvidence> allEvidence() {
+        return roles.values().stream().flatMap(List::stream).flatMap(rule -> rule.capabilityConditions().stream())
+                .flatMap(condition -> condition.evidence().stream());
+    }
+
+    /** Returns a new model that also narrows reads of an entity by a claim. */
+    public FoundgineAuthorizationModel withClaimScope(Class<?> entityType, String claimName, String member, int maxValues) {
+        Objects.requireNonNull(entityType, "entityType");
+        if (claimName == null || claimName.isBlank()) throw new IllegalArgumentException("Claim name is required.");
+        if (member == null || member.isBlank()) throw new IllegalArgumentException("Member is required.");
+        if (!entities.containsKey(entityType) && !declaredTypes.contains(entityType))
+            throw new IllegalStateException("Claim scope '" + claimName + "' targets '" + entityType.getSimpleName() + "', which is not a semantic entity.");
+        if (maxValues < 1) throw new IllegalArgumentException("A claim scope must allow at least one value.");
+        scopeMemberType(entityType, member, claimName);
+        var scopes = new ArrayList<>(claimScopes);
+        scopes.add(new ClaimScopeDefinition(entityType, claimName, member, maxValues));
+        return new FoundgineAuthorizationModel(claims, roles, entities, scopes, readOnlyClaims, declaredTypes);
+    }
+
+    /** Returns a new model that denies writes while an identity carries the given claim value. */
+    public FoundgineAuthorizationModel withReadOnlyWhen(String claimName, String value) {
+        if (claimName == null || claimName.isBlank()) throw new IllegalArgumentException("Claim name is required.");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Claim value is required.");
+        var rules = new ArrayList<>(readOnlyClaims);
+        rules.add(new ReadOnlyDefinition(claimName, value));
+        return new FoundgineAuthorizationModel(claims, roles, entities, claimScopes, rules, declaredTypes);
+    }
+
+    static Class<?> scopeMemberType(Class<?> entityType, String member, String claim) {
+        Class<?> raw = AuthorizationMemberNames.typeOf(entityType, member);
+        if (raw == null) throw new IllegalStateException("Claim scope '" + claim + "': '" + entityType.getSimpleName() + "' has no member '" + member + "'.");
+        Class<?> type = PropertyReflection.box(raw);
+        if (type != String.class && type != Integer.class && type != Long.class && type != UUID.class)
+            throw new IllegalStateException("Claim scope '" + claim + "': member '" + member + "' has unsupported type '" + type.getSimpleName() + "'; use String, int, long or UUID.");
+        return type;
+    }
+
+    private static final java.util.regex.Pattern CANONICAL_UUID =
+            java.util.regex.Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+
+    private static Object parseScopeValue(Class<?> type, String raw) {
+        try {
+            if (type == String.class) return raw.isEmpty() ? null : raw;
+            if (type == Integer.class) {
+                if (!raw.matches("[0-9]+")) return null;
+                int value = Integer.parseInt(raw);
+                return value > 0 ? value : null;
+            }
+            if (type == Long.class) {
+                if (!raw.matches("[0-9]+")) return null;
+                long value = Long.parseLong(raw);
+                return value > 0 ? value : null;
+            }
+            if (type == UUID.class) return CANONICAL_UUID.matcher(raw).matches() ? UUID.fromString(raw) : null;
+        } catch (NumberFormatException overflow) { return null; }
+        return null;
+    }
+
+    private static String scopeFormat(Class<?> type) {
+        return type == UUID.class ? "Must be a comma-separated list of GUIDs."
+                : type == String.class ? "Must be a comma-separated list of non-empty values."
+                : "Must be a comma-separated list of positive integers.";
+    }
+
+    private static Object toTypedArray(Class<?> type, List<Object> values) {
+        if (type == Integer.class) return values.stream().mapToInt(v -> (Integer) v).toArray();
+        if (type == Long.class) return values.stream().mapToLong(v -> (Long) v).toArray();
+        if (type == UUID.class) return values.toArray(new UUID[0]);
+        return values.toArray(new String[0]);
+    }
+
+    private static List<String> splitScope(String value) {
+        return java.util.Arrays.stream(value.split(",")).map(String::trim).filter(x -> !x.isEmpty()).distinct().toList();
+    }
+
+    /**
+     * Checks a claim against every declared scope and evidence format. Returns null when the model does not act on it.
+     */
+    public ClaimCheck validateClaim(String claimName, String value) {
+        if (claimName == null || claimName.isBlank()) throw new IllegalArgumentException("Claim name is required.");
+        Objects.requireNonNull(value, "value");
+        var scopes = claimScopes.stream().filter(scope -> scope.claimName().equals(claimName)).toList();
+        var evidence = allEvidence().filter(requirement -> requirement.claimName().equals(claimName)).toList();
+        if (scopes.isEmpty() && evidence.isEmpty()) return null;
+        Object typed = null;
+        for (ClaimScopeDefinition scope : scopes) {
+            Class<?> type = scopeMemberType(scope.entityType(), scope.member(), scope.claimName());
+            List<String> items = splitScope(value);
+            if (items.isEmpty() || items.size() > scope.maxValues())
+                return ClaimCheck.invalid("Must contain between 1 and " + scope.maxValues() + " values.");
+            List<Object> parsed = new ArrayList<>();
+            for (String item : items) {
+                Object one = parseScopeValue(type, item);
+                if (one == null) return ClaimCheck.invalid(scopeFormat(type));
+                parsed.add(one);
+            }
+            typed = toTypedArray(type, parsed);
+        }
+        for (CapabilityEvidence requirement : evidence) {
+            String error = requirement.formatError(value);
+            if (error != null) return ClaimCheck.invalid(error);
+        }
+        return new ClaimCheck(true, null, typed == null ? value : typed);
+    }
+
+    private static List<String> claimValues(AuthorizationIdentity identity, String name) {
+        var values = new ArrayList<String>();
+        if (identity == null) return values;
+        identity.claims().forEach((key, value) -> { if (key.equalsIgnoreCase(name) && value != null) values.add(value); });
+        identity.multiValuedClaims().forEach((key, set) -> { if (key.equalsIgnoreCase(name)) values.addAll(set); });
+        return values;
+    }
+
+    private boolean isReadOnly(AuthorizationIdentity identity) {
+        return identity != null && readOnlyClaims.stream().anyMatch(rule ->
+                claimValues(identity, rule.claimName()).stream().anyMatch(v -> v.equalsIgnoreCase(rule.value())));
+    }
+
+    private AuthorizationPredicate narrow(AuthorizationPredicate predicate, AuthorizationIdentity identity, EntityId entityId,
+            Map<String, java.util.Collection<String>> allowLists) {
+        for (ClaimScopeDefinition scope : claimScopes) {
+            String name = entities.get(scope.entityType());
+            if (name == null || !EntityId.create(name).equals(entityId)) continue;
+            List<String> claimedValues = claimValues(identity, scope.claimName());
+            List<String> fromClaim = claimedValues.isEmpty() ? null : claimedValues.stream()
+                    .flatMap(c -> java.util.Arrays.stream(c.split(","))).map(String::trim)
+                    .filter(x -> !x.isEmpty()).distinct().toList();
+            java.util.Collection<String> fromHost = allowLists == null ? null : allowLists.get(scope.claimName());
+            Class<?> memberType = scopeMemberType(scope.entityType(), scope.member(), scope.claimName());
+            if (fromClaim != null && (fromClaim.size() > scope.maxValues()
+                    || fromClaim.stream().anyMatch(v -> parseScopeValue(memberType, v) == null))) {
+                AuthorizationPredicate none = AuthorizationPredicate.constant("false");
+                predicate = predicate == null ? none : AuthorizationPredicate.and(predicate, none);
+                continue;
+            }
+            List<String> allowed = fromHost == null ? fromClaim
+                    : fromClaim == null ? fromHost.stream().distinct().toList()
+                    : fromHost.stream().filter(fromClaim::contains).distinct().toList();
+            if (allowed == null) continue;
+            AuthorizationPredicate rows = null;
+            for (String value : allowed) {
+                AuthorizationPredicate equals = AuthorizationPredicate.equal(
+                        AuthorizationPredicate.member(AuthorizationPredicate.resourceParameter("resource"), scope.member()),
+                        AuthorizationPredicate.constant(value));
+                rows = rows == null ? equals : AuthorizationPredicate.or(rows, equals);
+            }
+            if (rows == null) rows = AuthorizationPredicate.constant("false");
+            predicate = predicate == null ? rows : AuthorizationPredicate.and(predicate, rows);
+        }
+        return predicate;
+    }
+
     /** Projects configured claims only from a principal marked authenticated by the host adapter. */
     public ExecutionContext createExecutionContext(AuthorizationIdentity identity) {
         var values = new LinkedHashMap<String, Object>();
@@ -173,15 +354,57 @@ public final class FoundgineAuthorizationModel {
         return null;
     }
 
+    /**
+     * Creates a policy for an already-authenticated role and server-derived identity claims. Extra claims cannot
+     * replace identity claims, the role, or claims bound to actor members.
+     */
+    public ISemanticAuthorizationPolicy createPolicy(String role, Map<String, String> identity, Map<String, String> claims,
+            Map<String, ? extends java.util.Collection<String>> allowLists, boolean readOnly, java.time.Clock clock) {
+        if (role == null || role.isBlank()) throw new IllegalArgumentException("Role is required.");
+        Objects.requireNonNull(identity, "identity");
+        var values = new LinkedHashMap<String, String>();
+        var reserved = new java.util.HashSet<String>();
+        identity.forEach((name, value) -> {
+            if (value == null || value.isBlank()) throw new IllegalArgumentException("Identity claim '" + name + "' is required.");
+            values.put(name, value);
+            reserved.add(name.toLowerCase(java.util.Locale.ROOT));
+        });
+        reserved.add("role");
+        this.claims.values().forEach(binding -> reserved.add(binding.claimName().toLowerCase(java.util.Locale.ROOT)));
+        if (claims != null) claims.forEach((name, value) -> {
+            if (!reserved.contains(name.toLowerCase(java.util.Locale.ROOT)) && value != null) values.put(name, value);
+        });
+        var principal = new AuthorizationIdentity(true, Set.of(role), values);
+        return createPolicy(() -> principal, clock == null ? java.time.Clock.systemUTC() : clock, allowLists, readOnly);
+    }
+
     public ISemanticAuthorizationPolicy createPolicy(Supplier<AuthorizationIdentity> identityAccessor) {
         return createPolicy(identityAccessor, java.time.Clock.systemUTC());
     }
 
     /** As {@link #createPolicy(Supplier)} with a clock for capability lifetimes. */
     public ISemanticAuthorizationPolicy createPolicy(Supplier<AuthorizationIdentity> identityAccessor, java.time.Clock clock) {
+        return createPolicy(identityAccessor, clock, null, false);
+    }
+
+    /** Creates a policy with server-side allow-lists intersected with claim scopes and an optional read-only flag. */
+    public ISemanticAuthorizationPolicy createPolicy(Supplier<AuthorizationIdentity> identityAccessor, java.time.Clock clock,
+            Map<String, ? extends java.util.Collection<String>> allowLists, boolean readOnly) {
         Objects.requireNonNull(identityAccessor, "identityAccessor");
         Objects.requireNonNull(clock, "clock");
+        var lists = new java.util.TreeMap<String, java.util.Collection<String>>(String.CASE_INSENSITIVE_ORDER);
+        if (allowLists != null) allowLists.forEach((name, list) -> {
+            if (claimScopes.stream().noneMatch(scope -> scope.claimName().equalsIgnoreCase(name)))
+                throw new IllegalArgumentException("No claim scope named '" + name + "' is declared.");
+            lists.put(name, list);
+        });
+        return buildPolicy(identityAccessor, clock, lists, readOnly);
+    }
+
+    private ISemanticAuthorizationPolicy buildPolicy(Supplier<AuthorizationIdentity> identityAccessor, java.time.Clock clock,
+            Map<String, java.util.Collection<String>> lists, boolean readOnlyFlag) {
         return new ISemanticAuthorizationPolicy() {
+            private boolean readOnly() { return readOnlyFlag || isReadOnly(identityAccessor.get()); }
             private List<AuthorizationRule> rules(EntityId id) {
                 AuthorizationIdentity identity = identityAccessor.get();
                 if (identity == null || !identity.authenticated()) return List.of();
@@ -209,7 +432,7 @@ public final class FoundgineAuthorizationModel {
                         (relationship ? RelationshipId.create(entityName, g.member()).value() : FieldId.create(entityName, g.member()).value()) == memberId);
             }
             @Override public boolean canAccessEntity(EntityId id) { return rules(id).stream().anyMatch(r -> has(r, AuthorizationDeclarationIr.Operation.READ)); }
-            @Override public boolean canWriteEntity(EntityId id) { return rules(id).stream().anyMatch(r -> has(r, AuthorizationDeclarationIr.Operation.CREATE) || has(r, AuthorizationDeclarationIr.Operation.UPDATE) || has(r, AuthorizationDeclarationIr.Operation.DELETE)); }
+            @Override public boolean canWriteEntity(EntityId id) { return !readOnly() && rules(id).stream().anyMatch(r -> has(r, AuthorizationDeclarationIr.Operation.CREATE) || has(r, AuthorizationDeclarationIr.Operation.UPDATE) || has(r, AuthorizationDeclarationIr.Operation.DELETE)); }
             @Override public boolean canAccessField(EntityId id, FieldId field) {
                 var grants = rules(id).stream().filter(r -> has(r, AuthorizationDeclarationIr.Operation.READ)).toList();
                 return !grants.isEmpty() && grants.stream().allMatch(r -> selectionAllows(id, field, r.fieldSelection())
@@ -217,7 +440,7 @@ public final class FoundgineAuthorizationModel {
             }
             @Override public boolean canWriteField(EntityId id, FieldId field) {
                 var grants = rules(id).stream().filter(r -> has(r, AuthorizationDeclarationIr.Operation.CREATE) || has(r, AuthorizationDeclarationIr.Operation.UPDATE)).toList();
-                return !grants.isEmpty() && grants.stream().allMatch(r -> selectionAllows(id, field, r.fieldSelection())
+                return !readOnly() && !grants.isEmpty() && grants.stream().allMatch(r -> selectionAllows(id, field, r.fieldSelection())
                         && (memberAllowed(id, field.value(), r.fields(), AuthorizationDeclarationIr.Operation.CREATE, false) || memberAllowed(id, field.value(), r.fields(), AuthorizationDeclarationIr.Operation.UPDATE, false)));
             }
             /**
@@ -240,7 +463,7 @@ public final class FoundgineAuthorizationModel {
             }
             @Override public boolean canWriteRelationship(EntityId id, RelationshipId relationship) {
                 var grants = rules(id).stream().filter(r -> has(r, AuthorizationDeclarationIr.Operation.CREATE) || has(r, AuthorizationDeclarationIr.Operation.UPDATE)).toList();
-                return !grants.isEmpty() && grants.stream().allMatch(r -> memberAllowed(id, relationship.value(), r.relationships(), AuthorizationDeclarationIr.Operation.CREATE, true) || memberAllowed(id, relationship.value(), r.relationships(), AuthorizationDeclarationIr.Operation.UPDATE, true));
+                return !readOnly() && !grants.isEmpty() && grants.stream().allMatch(r -> memberAllowed(id, relationship.value(), r.relationships(), AuthorizationDeclarationIr.Operation.CREATE, true) || memberAllowed(id, relationship.value(), r.relationships(), AuthorizationDeclarationIr.Operation.UPDATE, true));
             }
             @Override public AuthorizationDecision getEntityAccess(EntityId id, AuthorizationOperation op, AuthorizationOperationName name) {
                 AuthorizationDecision coarse = getEntityAccess(id, op);
@@ -266,6 +489,7 @@ public final class FoundgineAuthorizationModel {
                 AuthorizationPredicate narrowing = capabilitySpecificPredicate(identity, effective, name.value());
                 AuthorizationPredicate predicate = entityPredicate == null ? narrowing
                         : narrowing == null ? entityPredicate : AuthorizationPredicate.and(entityPredicate, narrowing);
+                predicate = FoundgineAuthorizationModel.this.narrow(predicate, identity, id, lists);
                 return predicate == null ? AuthorizationDecision.ALLOWED : AuthorizationDecision.conditional(predicate);
             }
 
@@ -279,11 +503,12 @@ public final class FoundgineAuthorizationModel {
                 if (condition == null) return true;
                 if (identity == null || !identity.authenticated()) return false;
                 for (CapabilityEvidence requirement : condition.evidence()) {
+                    var candidates = new ArrayList<String>();
                     String single = identity.claims().get(requirement.claimName());
-                    var many = identity.multiValuedClaims().getOrDefault(requirement.claimName(), Set.<String>of());
-                    boolean present = requirement.value() == null
-                            ? single != null || !many.isEmpty()
-                            : requirement.value().equals(single) || many.contains(requirement.value());
+                    if (single != null) candidates.add(single);
+                    candidates.addAll(identity.multiValuedClaims().getOrDefault(requirement.claimName(), Set.<String>of()));
+                    boolean present = candidates.stream().anyMatch(v ->
+                            (requirement.value() == null || requirement.value().equals(v)) && requirement.formatError(v) == null);
                     if (!present) return false;
                 }
                 if (condition.maxAge() == null) return true;
@@ -354,7 +579,7 @@ public final class FoundgineAuthorizationModel {
                     }
                     combined = combined == null ? next : AuthorizationPredicate.and(combined, next);
                 }
-                return combined;
+                return FoundgineAuthorizationModel.this.narrow(combined, identity, id, lists);
             }
         };
     }
@@ -405,7 +630,13 @@ public final class FoundgineAuthorizationModel {
             }
         }));
         if (!errors.isEmpty()) throw new IllegalStateException("Foundgine authorization configuration is invalid: " + String.join("; ", errors));
-        return new FoundgineAuthorizationModel(definition.claims, definition.roles, entities);
+        var compiled = new FoundgineAuthorizationModel(definition.claims, definition.roles, entities,
+                List.of(), List.of(), entities.keySet());
+        for (ClaimScopeDefinition scope : definition.claimScopes)
+            compiled = compiled.withClaimScope(scope.entityType(), scope.claimName(), scope.member(), scope.maxValues());
+        for (ReadOnlyDefinition rule : definition.readOnlyClaims)
+            compiled = compiled.withReadOnlyWhen(rule.claimName(), rule.value());
+        return compiled;
     }
 
     // Generated declarations do not carry provider metadata. Detect relationship-valued members from the supplied

@@ -26,8 +26,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Vectors: src/conformance/warrant-signatures.json (test-only keys). Override the directory with
- * -Dfoundgine.conformance.dir=...
+ * Signature interoperability: RSA PKCS#1 v1.5 / SHA-256 is deterministic, so signing a vector warrant must reproduce
+ * the independently generated signature byte for byte, and verification must accept or reject each case with the same
+ * message as C#. Vectors: src/conformance/warrant-signatures.json (test-only keys).
+ * Override the directory with -Dfoundgine.conformance.dir=...
  */
 class WarrantSignatureConformanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();

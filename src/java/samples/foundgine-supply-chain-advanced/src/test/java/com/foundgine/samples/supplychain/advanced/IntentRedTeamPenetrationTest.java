@@ -32,8 +32,9 @@ import java.util.stream.Stream;
  *   <li>cross-caller bleed under concurrency.
  * </ul>
  *
- * <p> Every inference probe has a positive control showing that it does return information to an allowed role. They
- * run in process against the sample's in-memory provider, not over HTTP or against a database.
+ * <p>Every inference probe has a positive control showing that it does return information to an allowed
+ * role. They run in process against the sample's in-memory provider, not over HTTP or against a
+ * database. Mirrors the C# {@code IntentRedTeamPenetrationTests}.
  */
 class IntentRedTeamPenetrationTest {
     private static final SupplyChainIntentService SERVICE =

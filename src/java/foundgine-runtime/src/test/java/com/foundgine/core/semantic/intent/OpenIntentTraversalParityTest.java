@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.List;
 
+/** Port of the core open-intent traversal parity cases. */
 class OpenIntentTraversalParityTest {
     static final EntityId CUSTOMER = new EntityId(1),
             CUSTOMER_REL = new EntityId(2),

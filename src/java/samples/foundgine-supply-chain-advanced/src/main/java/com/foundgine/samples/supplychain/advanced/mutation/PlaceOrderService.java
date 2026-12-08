@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.*;
 
+/** High-assurance in-memory PlaceOrder boundary matching the Advanced C# invariants. */
 public final class PlaceOrderService {
     public record OrderLine(int productId, int quantity) {}
 

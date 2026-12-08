@@ -1,7 +1,6 @@
 package com.foundgine.samples.supplychain.advanced.model;
 
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
-import com.foundgine.core.semantic.configuration.FieldNaming;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
@@ -28,92 +27,72 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
 
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        // PascalCase field vocabulary for every semantic model.
-        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+        model.configure(SemanticConfigurations.CompanySemantics.class);
+        model.configure(SemanticConfigurations.BusinessUnitSemantics.class);
+        model.configure(SemanticConfigurations.WarehouseSemantics.class);
+        model.configure(SemanticConfigurations.SupplierSemantics.class);
+        model.configure(SemanticConfigurations.SupplierSiteSemantics.class);
+        model.configure(SemanticConfigurations.SupplierCertificationSemantics.class);
+        model.configure(SemanticConfigurations.ProductSemantics.class);
+        model.configure(SemanticConfigurations.ProductComponentSemantics.class);
+        model.configure(SemanticConfigurations.PurchaseOrderSemantics.class);
+        model.configure(SemanticConfigurations.PurchaseOrderLineSemantics.class);
+        model.configure(SemanticConfigurations.ShipmentSemantics.class);
+        model.configure(SemanticConfigurations.InventoryLotSemantics.class);
+        model.configure(SemanticConfigurations.CustomerOrderSemantics.class);
+        model.configure(SemanticConfigurations.CustomerOrderLineSemantics.class);
+        model.configure(SemanticConfigurations.InventoryMovementSemantics.class);
+        model.configure(SemanticConfigurations.ProductionOutputSemantics.class);
+        model.configure(SemanticConfigurations.ComplianceIncidentSemantics.class);
 
-        CompanyConfiguration.configureCompany(model);
-        BusinessUnitConfiguration.configureBusinessUnit(model);
-        WarehouseConfiguration.configureWarehouse(model);
-        SupplierConfiguration.configureSupplier(model);
-        SupplierSiteConfiguration.configureSupplierSite(model);
-        SupplierCertificationConfiguration.configureSupplierCertification(model);
+        model.configure(PersistenceConfigurations.CompanyStorage.class);
+        model.configure(PersistenceConfigurations.BusinessUnitStorage.class);
+        model.configure(PersistenceConfigurations.WarehouseStorage.class);
+        model.configure(PersistenceConfigurations.SupplierStorage.class);
+        model.configure(PersistenceConfigurations.SupplierSiteStorage.class);
+        model.configure(PersistenceConfigurations.SupplierCertificationStorage.class);
+        model.configure(PersistenceConfigurations.ProductStorage.class);
+        model.configure(PersistenceConfigurations.ProductComponentStorage.class);
+        model.configure(PersistenceConfigurations.PurchaseOrderStorage.class);
+        model.configure(PersistenceConfigurations.PurchaseOrderLineStorage.class);
+        model.configure(PersistenceConfigurations.ShipmentStorage.class);
+        model.configure(PersistenceConfigurations.InventoryLotStorage.class);
+        model.configure(PersistenceConfigurations.CustomerOrderStorage.class);
+        model.configure(PersistenceConfigurations.CustomerOrderLineStorage.class);
+        model.configure(PersistenceConfigurations.InventoryMovementStorage.class);
+        model.configure(PersistenceConfigurations.ProductionOutputStorage.class);
+        model.configure(PersistenceConfigurations.ComplianceIncidentStorage.class);
+        model.configure(PersistenceConfigurations.CustomerRowStorage.class);
+        model.configure(PersistenceConfigurations.OrderRowStorage.class);
+        model.configure(PersistenceConfigurations.OrderItemRowStorage.class);
+        model.configure(PersistenceConfigurations.OrderAllocationRowStorage.class);
+        model.configure(PersistenceConfigurations.IdempotencyRowStorage.class);
+        model.configure(PersistenceConfigurations.CancellationIdempotencyRowStorage.class);
+        model.configure(PersistenceConfigurations.SupplierRowStorage.class);
+        model.configure(PersistenceConfigurations.PurchaseOrderRowStorage.class);
+
+        // The domain records double as storage types: every member maps to the member of the same name.
+        model.identityMaps(
+                Company.class, BusinessUnit.class, Warehouse.class, Supplier.class, SupplierSite.class,
+                SupplierCertification.class, Product.class, ProductComponent.class, PurchaseOrder.class,
+                PurchaseOrderLine.class, Shipment.class, InventoryLot.class, CustomerOrder.class,
+                CustomerOrderLine.class, InventoryMovement.class, ProductionOutput.class,
+                ComplianceIncident.class
+        );
+
+        // The hand-authored semantic overlay of Product (versioned) and ProductComponent, declared inline.
         ProductConfiguration.configureProduct(model, productContractVersion);
-        ProductComponentConfiguration.configureProductComponent(model);
-        PurchaseOrderConfiguration.configurePurchaseOrder(model);
-        PurchaseOrderLineConfiguration.configurePurchaseOrderLine(model);
-        ShipmentConfiguration.configureShipment(model);
-        InventoryLotConfiguration.configureInventoryLot(model);
-        CustomerOrderConfiguration.configureCustomerOrder(model);
-        CustomerOrderLineConfiguration.configureCustomerOrderLine(model);
-        InventoryMovementConfiguration.configureInventoryMovement(model);
-        ProductionOutputConfiguration.configureProductionOutput(model);
-        ComplianceIncidentConfiguration.configureComplianceIncident(model);
-        ProductConfiguration.configureProductComponentOverlay(model);
-        TransactionalTablesConfiguration.configureTransactionalTables(model);
+        ProductConfiguration.configureProductComponent(model);
 
-        // Physical connections: which keys join each pair of related entities.
-        model.connection(connections -> {
-            connections.hasRelationship(Warehouse.class, InventoryLot.class)
-                    .using(Warehouse.class, InventoryLot.class)
-                    .hasForeignKey(InventoryLot::warehouseId)
-                    .references(Warehouse::id);
-
-            connections.hasRelationship(Supplier.class, SupplierCertification.class)
-                    .using(Supplier.class, SupplierCertification.class)
-                    .hasForeignKey(SupplierCertification::supplierId)
-                    .references(Supplier::id);
-
-            connections.hasRelationship(Supplier.class, ComplianceIncident.class)
-                    .using(Supplier.class, ComplianceIncident.class)
-                    .hasForeignKey(ComplianceIncident::supplierId)
-                    .references(Supplier::id);
-
-            connections.hasRelationship(Supplier.class, PurchaseOrder.class)
-                    .using(Supplier.class, PurchaseOrder.class)
-                    .hasForeignKey(PurchaseOrder::supplierId)
-                    .references(Supplier::id);
-
-            connections.hasRelationship(Product.class, ProductComponent.class, "components")
-                    .using(Product.class, ProductComponent.class)
-                    .hasForeignKey(ProductComponent::parentProductId)
-                    .references(Product::id);
-
-            connections.hasRelationship(Product.class, PurchaseOrderLine.class)
-                    .using(Product.class, PurchaseOrderLine.class)
-                    .hasForeignKey(PurchaseOrderLine::productId)
-                    .references(Product::id);
-
-            connections.hasRelationship(Product.class, ProductComponent.class, "usedInComponents")
-                    .using(Product.class, ProductComponent.class)
-                    .hasForeignKey(ProductComponent::componentProductId)
-                    .references(Product::id);
-
-            connections.hasRelationship(PurchaseOrder.class, PurchaseOrderLine.class)
-                    .using(PurchaseOrder.class, PurchaseOrderLine.class)
-                    .hasForeignKey(PurchaseOrderLine::purchaseOrderId)
-                    .references(PurchaseOrder::id);
-
-            connections.hasRelationship(PurchaseOrder.class, Shipment.class)
-                    .using(PurchaseOrder.class, Shipment.class)
-                    .hasForeignKey(Shipment::purchaseOrderId)
-                    .references(PurchaseOrder::id);
-
-            connections.hasRelationship(CustomerOrder.class, CustomerOrderLine.class)
-                    .using(CustomerOrder.class, CustomerOrderLine.class)
-                    .hasForeignKey(CustomerOrderLine::customerOrderId)
-                    .references(CustomerOrder::id);
-
-            connections.hasRelationship(Warehouse.class, BusinessUnit.class)
-                    .using(Warehouse.class, BusinessUnit.class)
-                    .hasForeignKeyOnSource(Warehouse::businessUnitId)
-                    .references(BusinessUnit::id);
-        });
+        model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);
 
-        // Relationship names are explicit because these immutable record models intentionally have no persistence
-        // navigation properties.
+        // Fluent authorization declaration shared with the C# sample. Relationship names are explicit
+        // because these immutable record models intentionally have no persistence navigation properties.
         FoundgineAuthorization.authorization(model, AuthorizationActor.class)
                 .claim(AuthorizationActor::tenantId, "tenant_id")
+                .claimScope(InventoryLot.class, "warehouse", InventoryLot::warehouseId, 64)
+                .readOnlyWhen("scope", "read-only")
                 .role("CUSTOMER")
                     .read(Product.class);
         FoundgineAuthorization.authorization(model, AuthorizationActor.class)
@@ -219,8 +198,8 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
                     .relationshipWrite(InventoryLot.class, "warehouse")
                     .relationshipWrite(CustomerOrder.class, "lines")
                     .capability(InventoryLot.class, "inventory.reconcile", c -> c
-                            .requiresEvidence("reason")
-                            .requiresEvidence("change_ticket"));
+                            .requiresEvidenceFormat("reason", null, 8, 240)
+                            .requiresEvidenceFormat("change_ticket", "^CHG-\\d{4,}$", 8, 32));
     }
 }
 

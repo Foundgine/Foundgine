@@ -1,22 +1,22 @@
 # Foundgine Providers — Java Gateway sample (JDK `HttpServer`)
 
-One host composes the Gateway HTTP facade, an optional PostgreSQL
+Java port of the C# `Gateway.MinimalApi` sample. One host composes the Gateway HTTP facade, an optional PostgreSQL
 event journal and provider discovery, served by the JDK's built-in `com.sun.net.httpserver.HttpServer` through
 `GatewayJdkHttpServer`. There is no web framework and no DI container; `GatewayMinimalApi.java` wires everything
 explicitly.
 
-## Composition
+## What maps to what
 
-| Concern | Java |
+| C# `Program.cs` | Java |
 |---|---|
-| Gateway and capabilities | `FoundgineGatewayOptions` + `FoundgineGateway` |
-| Approval store | `InMemoryFoundgineGatewayApprovalStore` |
-| Durable event journal | `PostgresEventStore` + `PostgresGatewayEventStore` + `EventStoreMigrator.apply` (only when PostgreSQL is configured) |
-| Gateway routes | `FoundgineGatewayRoutes.map(services)` hosted by `GatewayJdkHttpServer` |
-| `/health` | public route |
-| `/providers` | anonymous route (see Security notes) |
-| Security execution context | a `ThreadLocal` set by the authorizer and cleared by `GatewayJdkHttpServer.Builder.afterRequest` |
-| Authentication | `DevTokenAuthorizer` (dev only). Replace it with real validation. |
+| `AddFoundgineGateway` + `AddCapability` | `FoundgineGatewayOptions` + `FoundgineGateway` |
+| `AddFoundgineGatewayInMemoryApprovalStore` | `InMemoryFoundgineGatewayApprovalStore` |
+| `AddFoundgineGatewayPostgresEventStore` + `EventStoreMigrator.ApplyAsync` | `PostgresEventStore` + `PostgresGatewayEventStore` + `EventStoreMigrator.apply` (only when PostgreSQL is configured) |
+| `MapFoundgineGateway()` | `FoundgineGatewayRoutes.map(services)` hosted by `GatewayJdkHttpServer` |
+| `MapGet("/health")` | public `/health` route |
+| `MapGet("/providers")` | `/providers`, anonymous like the C# route (see Security notes) |
+| `HttpContextSecurityExecutionContextProvider` | a `ThreadLocal` set by the authorizer and cleared by `GatewayJdkHttpServer.Builder.afterRequest` |
+| JWT bearer authentication | `DevTokenAuthorizer` (dev only). Replace it with real validation. |
 
 The host now runs provider capability negotiation before opening its HTTP listener. The in-memory journal is registered
 when PostgreSQL is not configured; when PostgreSQL is configured, startup additionally requires a durable event-store
@@ -26,18 +26,18 @@ their own Java types.
 
 ## Configuration
 
-| Variable | Purpose |
-|---|---|
-| `FOUNDGINE_PORT` | Port, default `8080`; `0` picks a free port |
-| `FOUNDGINE_HOST` | Interface, default `127.0.0.1` |
-| `FOUNDGINE_GATEWAY_NAME` | Gateway display name |
-| `FOUNDGINE_POSTGRES_CONNECTION_STRING` | `jdbc:` URL or `Host=..;Database=..;Username=..;Password=..`; enables the durable journal |
-| `FOUNDGINE_SAMPLE_DEV_TOKEN` | Dev-only bearer token. Unset means every protected route answers 401. |
-| `FOUNDGINE_SAMPLE_DEV_SUBJECT`, `FOUNDGINE_SAMPLE_DEV_TENANT` | Identity the dev token maps to |
+| Variable | C# equivalent | Purpose |
+|---|---|---|
+| `FOUNDGINE_PORT` | (Kestrel URLs) | Port, default `8080`; `0` picks a free port |
+| `FOUNDGINE_HOST` | (Kestrel URLs) | Interface, default `127.0.0.1` |
+| `FOUNDGINE_GATEWAY_NAME` | `Foundgine:GatewayName` | Gateway display name |
+| `FOUNDGINE_POSTGRES_CONNECTION_STRING` | `ConnectionStrings:Postgres` | `jdbc:` URL or `Host=..;Database=..;Username=..;Password=..`; enables the durable journal |
+| `FOUNDGINE_SAMPLE_DEV_TOKEN` | `Authentication:*` | Dev-only bearer token. Unset means every protected route answers 401. |
+| `FOUNDGINE_SAMPLE_DEV_SUBJECT`, `FOUNDGINE_SAMPLE_DEV_TENANT` | | Identity the dev token maps to |
 
 ## Application-owned registrations
 
-The semantic model, `IFoundgine`, `IFoundgineExecutor` and `IFoundgineMutations` belong to the
+As in the C# sample, the semantic model, `IFoundgine`, `IFoundgineExecutor` and `IFoundgineMutations` belong to the
 application. Set them in `GatewayMinimalApi.ApplicationRuntime` before `main` runs. Until then `/health`,
 `/foundgine/capabilities`, `/foundgine/events` and `/providers` work, while `/foundgine/semantic` and the read/mutation
 endpoints return 500 and log the reason on stderr.
@@ -64,4 +64,4 @@ Then use `requests.http` (set `@token` to the same value).
   `IFoundgineGatewayApprovalStore` for several instances.
 - Each request, including each SSE stream, holds one worker thread (default pool: 64). Size it for the streams you
   allow, or pass a virtual-thread executor to the builder.
-- `/providers` is anonymous: it discloses provider identity and capabilities to any caller. That is fine for a sample; put it behind authorization (set the route's `requireAuthorization` flag to `true`) or remove it before exposing a real host.
+- `/providers` is anonymous, aligned with the C# sample: it discloses provider identity and capabilities to any caller. That is fine for a sample; put it behind authorization (set the route's `requireAuthorization` flag to `true`) or remove it before exposing a real host.

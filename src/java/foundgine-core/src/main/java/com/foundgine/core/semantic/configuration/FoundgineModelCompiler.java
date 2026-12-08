@@ -534,7 +534,7 @@ final class FoundgineModelCompiler {
         for (MemberPair pair : map.properties) {
             String dimension = model.dimensions.get(pair.model().name());
             List<AliasDeclaration> aliases = model.fieldAliases.get(pair.model().name());
-            String semanticName = context.fieldNamingOf(model).apply(pair.model().name());
+            String semanticName = model.fieldNaming.apply(pair.model().name());
             FieldMetadata fieldMetadata =
                     new FieldMetadata(
                             FieldId.create(entityName, semanticName),

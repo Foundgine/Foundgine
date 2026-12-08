@@ -5,7 +5,7 @@ using Foundgine.Core.Semantic.Configuration;
 namespace Foundgine.Runtime.Authorization;
 
 /// <summary>A claim the authenticated principal must carry for a capability, optionally with a specific value.</summary>
-internal sealed record AuthorizationEvidenceRequirement(string ClaimName, string? Value);
+internal sealed record AuthorizationEvidenceRequirement(string ClaimName, string? Value, string? Pattern = null, int? MinLength = null, int? MaxLength = null);
 
 /// <summary>Conditions attached to one named capability of one role grant.</summary>
 internal sealed record AuthorizationCapabilityCondition(
@@ -74,7 +74,23 @@ public sealed class FoundgineCapabilityBuilder<TActor, TEntity>
         return this;
     }
 
+    /// <summary>
+    /// Requires the principal to carry a claim whose value has a given format: a regular expression (matched against the whole
+    /// value, so anchor it yourself) and a length range. All arguments must be constants so the generator can mirror them, and
+    /// they are positional. The same format applies when the host validates the claim before it reaches the principal.
+    /// </summary>
+    public FoundgineCapabilityBuilder<TActor, TEntity> RequiresEvidenceFormat(string claimName, string? pattern = null, int minLength = 1, int maxLength = 1024)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claimName);
+        if (minLength < 0 || maxLength < minLength)
+            throw new ArgumentOutOfRangeException(nameof(maxLength), "The length range must satisfy 0 <= minLength <= maxLength.");
+        if (pattern is not null) _ = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        var requirement = new AuthorizationEvidenceRequirement(claimName.Trim(), null, pattern, minLength, maxLength);
+        if (!_evidence.Contains(requirement)) _evidence.Add(requirement);
+        return this;
+    }
+
     internal AuthorizationCapabilityCondition Build(string name) =>
         new(name, _predicate, _error, _maxAge, _authTimeClaim,
-            _evidence.OrderBy(e => e.ClaimName, StringComparer.Ordinal).ThenBy(e => e.Value, StringComparer.Ordinal).ToArray());
+            _evidence.OrderBy(e => e.ClaimName, StringComparer.Ordinal).ThenBy(e => e.Value, StringComparer.Ordinal).ThenBy(e => e.Pattern, StringComparer.Ordinal).ToArray());
 }

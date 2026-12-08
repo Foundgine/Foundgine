@@ -8,6 +8,7 @@ import com.foundgine.core.semantic.RelationshipCardinality;
 
 import org.junit.jupiter.api.Test;
 
+/** Port of {@code AggregateCardinalityProofTests} (Foundgine.Semantics.Tests). */
 class AggregateCardinalityProofParityTest {
 
     @Test

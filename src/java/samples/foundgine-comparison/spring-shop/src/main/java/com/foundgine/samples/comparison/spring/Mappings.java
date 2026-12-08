@@ -2,6 +2,7 @@ package com.foundgine.samples.comparison.spring;
 
 import com.foundgine.samples.comparison.spring.Entities.*;
 
+/** Hand-written row -> model mapping, one method per model (the analogue of Mappings.cs in the Hot Chocolate sample). */
 final class Mappings {
     private Mappings() {}
 

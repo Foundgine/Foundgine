@@ -3,6 +3,9 @@ namespace Foundgine.Runtime.Authorization;
 /// <summary>An actor member bound to a claim of the authenticated principal.</summary>
 public sealed record FoundgineDeclaredClaim(string Member, string ClaimName);
 
+/// <summary>A declared claim scope: reads of <paramref name="Entity"/> are narrowed by the claim on <paramref name="Member"/>.</summary>
+public sealed record FoundgineDeclaredScope(string Entity, string ClaimName, string Member);
+
 /// <summary>A warrant capability implied by a role declaration, for example <c>Order.read</c> / <c>read</c>.</summary>
 public sealed record FoundgineDeclaredCapability(string Capability, string Operation);
 

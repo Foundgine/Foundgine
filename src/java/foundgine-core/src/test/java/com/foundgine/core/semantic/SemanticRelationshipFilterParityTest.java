@@ -8,6 +8,7 @@ import com.foundgine.core.semantic.query.*;
 
 import org.junit.jupiter.api.Test;
 
+/** C# SemanticRelationshipFilter behavioral parity tests. */
 class SemanticRelationshipFilterParityTest {
     @Test
     void relationshipFilterRemainsProtocolNeutral() {

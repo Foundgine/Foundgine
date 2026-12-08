@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
-/** Shared mappers of the MCP adapter. Output uses camelCase record names. */
+/** Shared mappers of the MCP adapter. Output uses camelCase record names (the C# adapter's {@code JsonSerializerDefaults.Web}). */
 final class FoundgineMcpJson {
     private FoundgineMcpJson() {}
 

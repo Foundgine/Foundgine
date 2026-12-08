@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Connection and execution defaults for the optional Temporal integration. */
+/** Connection and execution defaults for the optional Temporal integration. Port of {@code FoundgineTemporalOptions}. */
 public final class FoundgineTemporalOptions {
     public String address = "localhost:7233";
     public String namespace = "default";

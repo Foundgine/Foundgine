@@ -1,0 +1,271 @@
+{
+  "schema": "foundgine.semantic-vocabulary.v1",
+  "domain": "erp",
+  "tenantField": "TenantId",
+  "generatedFrom": [
+    "erp/src/main/java/com/enterprise/erp/foundgine/ErpFoundgineModel.java"
+  ],
+  "entities": [
+    {
+      "name": "Customer",
+      "readable": true,
+      "key": "ErpCustomerId",
+      "aliases": [
+        {
+          "alias": "Account",
+          "weight": 90
+        },
+        {
+          "alias": "Client",
+          "weight": 85
+        }
+      ],
+      "fields": [
+        "CrmCustomerId",
+        "Email",
+        "ErpCustomerId",
+        "Kind",
+        "Name",
+        "Phone",
+        "Status",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "relationships": [
+        {
+          "name": "orders",
+          "target": "SalesOrder",
+          "cardinality": "MANY"
+        }
+      ],
+      "values": {
+        "Kind": [
+          "Business",
+          "Individual"
+        ],
+        "Status": [
+          "Active",
+          "Inactive"
+        ]
+      }
+    },
+    {
+      "name": "Invoice",
+      "readable": true,
+      "key": "ErpInvoiceId",
+      "aliases": [
+        {
+          "alias": "Bill",
+          "weight": 85
+        }
+      ],
+      "fields": [
+        "DueAt",
+        "ErpInvoiceId",
+        "ErpOrderId",
+        "InvoiceNumber",
+        "IssuedAt",
+        "Status",
+        "TenantId",
+        "Total",
+        "UpdatedAt",
+        "Version"
+      ],
+      "internalFields": [],
+      "relationships": [
+        {
+          "name": "order",
+          "target": "SalesOrder",
+          "cardinality": "ONE"
+        },
+        {
+          "name": "payments",
+          "target": "Payment",
+          "cardinality": "MANY"
+        }
+      ],
+      "values": {
+        "Status": [
+          "Issued",
+          "PartiallyPaid",
+          "Paid",
+          "Overdue",
+          "Void"
+        ]
+      }
+    },
+    {
+      "name": "Payment",
+      "readable": true,
+      "key": "ErpPaymentId",
+      "aliases": [],
+      "fields": [
+        "Amount",
+        "ErpInvoiceId",
+        "ErpOrderId",
+        "ErpPaymentId",
+        "Status",
+        "TenantId",
+        "UpdatedAt",
+        "Version"
+      ],
+      "internalFields": [
+        "IdempotencyKey"
+      ],
+      "relationships": [
+        {
+          "name": "invoice",
+          "target": "Invoice",
+          "cardinality": "ONE"
+        },
+        {
+          "name": "order",
+          "target": "SalesOrder",
+          "cardinality": "ONE"
+        }
+      ],
+      "values": {
+        "Status": [
+          "Received",
+          "Reconciled",
+          "Reversed"
+        ]
+      }
+    },
+    {
+      "name": "Return",
+      "readable": true,
+      "key": "ErpReturnId",
+      "aliases": [
+        {
+          "alias": "RMA",
+          "weight": 90
+        }
+      ],
+      "fields": [
+        "CrmReturnId",
+        "ErpOrderId",
+        "ErpReturnId",
+        "Note",
+        "Reason",
+        "Status",
+        "TenantId",
+        "UpdatedAt"
+      ],
+      "internalFields": [
+        "CorrelationId"
+      ],
+      "relationships": [
+        {
+          "name": "order",
+          "target": "SalesOrder",
+          "cardinality": "ONE"
+        }
+      ],
+      "values": {
+        "Status": [
+          "Authorized",
+          "Rejected",
+          "Completed"
+        ]
+      }
+    },
+    {
+      "name": "SalesOrder",
+      "readable": true,
+      "key": "ErpOrderId",
+      "aliases": [
+        {
+          "alias": "Order",
+          "weight": 95
+        }
+      ],
+      "fields": [
+        "CancelReason",
+        "CrmQuoteId",
+        "ErpCustomerId",
+        "ErpOrderId",
+        "Status",
+        "TenantId",
+        "Total",
+        "UpdatedAt"
+      ],
+      "internalFields": [
+        "CorrelationId"
+      ],
+      "relationships": [
+        {
+          "name": "customer",
+          "target": "Customer",
+          "cardinality": "ONE"
+        },
+        {
+          "name": "invoices",
+          "target": "Invoice",
+          "cardinality": "MANY"
+        },
+        {
+          "name": "payments",
+          "target": "Payment",
+          "cardinality": "MANY"
+        },
+        {
+          "name": "returns",
+          "target": "Return",
+          "cardinality": "MANY"
+        },
+        {
+          "name": "shipments",
+          "target": "Shipment",
+          "cardinality": "MANY"
+        }
+      ],
+      "values": {
+        "Status": [
+          "Open",
+          "Cancelled"
+        ]
+      }
+    },
+    {
+      "name": "Shipment",
+      "readable": true,
+      "key": "ErpShipmentId",
+      "aliases": [
+        {
+          "alias": "Delivery",
+          "weight": 85
+        }
+      ],
+      "fields": [
+        "Carrier",
+        "ErpOrderId",
+        "ErpShipmentId",
+        "Status",
+        "TenantId",
+        "TrackingNumber",
+        "UpdatedAt",
+        "Version"
+      ],
+      "internalFields": [
+        "IdempotencyKey"
+      ],
+      "relationships": [
+        {
+          "name": "order",
+          "target": "SalesOrder",
+          "cardinality": "ONE"
+        }
+      ],
+      "values": {
+        "Status": [
+          "Packed",
+          "Shipped",
+          "InTransit",
+          "Delivered",
+          "Cancelled"
+        ]
+      }
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+/** Port of {@code Foundgine.Core.Semantic.Tests.SemanticSemanticContractTests}. */
 class SemanticSemanticContractParityTest {
 
     @Test

@@ -19,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
+ * Java parity for the C# advanced sample's {@code
+ * Semantic/Tests/Grounding/SupplyChainAliasWeightTests.cs}.
+ *
  * <p>Weights are evidence metadata, not retrieval scores, and never grant authority. The gate is
  * deliberately exercised separately from lexical resolution so a low-confidence signal cannot
  * silently become an authorization decision.

@@ -1,6 +1,6 @@
 # Foundgine vs Spring GraphQL + JPA
 
-One shop application, one legacy PostgreSQL schema, two implementations.
+The Java counterpart to `src/csharp/samples/Foundgine.Comparison`: one shop application, one legacy PostgreSQL schema, two implementations.
 
 The comparison is about architecture, not a claim that Foundgine replaces Spring, Hibernate or JPA. Foundgine adds a configurable semantic and execution boundary above the persistence provider.
 
@@ -14,14 +14,16 @@ The comparison is about architecture, not a claim that Foundgine replaces Spring
 
 Rules: managers read all rows; customers read only their own Customer row and Orders derived from the `customer_id` claim, can reach Products and OrderLines through those Orders, and cannot start at `orderLine`. Invalid/missing JWT returns 401; missing `tenant_id` is denied.
 
-## Components
+## Status
 
-| Part | Role |
+| Part | State |
 |---|---|
-| `spring-shop/` | Spring GraphQL + JPA baseline |
-| `foundgine-shop/` | Foundgine implementation |
-| Java GraphQL HTTP handler | Reusable extension implementation used by `foundgine-shop/` |
-| `tools/parity.py` | Two-app comparison and one-URL expectation mode |
+| `spring-shop/` baseline | Written; build/runtime parity not yet verified |
+| `foundgine-shop/` | Written; build/runtime parity not yet verified |
+| Java GraphQL HTTP handler | Reusable extension implementation; sample integration has not been verified against resolved dependency jars |
+| `tools/parity.py` | Two-app comparison and one-URL expectation mode are present; not yet executed |
+
+A syntax-only pass is not a substitute for Maven compilation or integration testing. Do not treat the behavior or security assertions below as runtime-verified until `./run.sh` and the parity checks pass.
 
 ## Fluent configuration is the Foundgine model
 
@@ -99,6 +101,8 @@ Requires Docker, JDK 21 and Maven. The first command starts PostgreSQL, both app
 
 ## Caveats
 
+- No build, runtime or parity result is asserted by this README; execute the commands above before publishing functional claims.
+- The JPA relationship traversal path is marked `correlated-exists-bounded-depth-source-unverified` in `../../conformance/orm-jpa-parity-plan.json`.
 - Warrant signing and replay storage are ephemeral/in-memory in this local sample; multi-instance production use needs durable shared infrastructure and managed keys.
 - The Java comparison does not currently prove an annotation-free AOT registration experience.
 - This is not a performance benchmark.

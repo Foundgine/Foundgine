@@ -7,7 +7,7 @@ Stdlib-only Python 3.10+, so it runs anywhere the targets are reachable over HTT
 
 | Report action | Where | Status |
 |---|---|---|
-| 1 Resource telemetry, no placeholder zeros | `fpbench/sampler.py` (pid, cgroup v2, docker; runs on the host). A cell with zero samples is marked invalid | pid, docker and cgroup modes |
+| 1 Resource telemetry, no placeholder zeros | `fpbench/sampler.py` (pid, cgroup v2, docker; runs on the host). A cell with zero samples is marked invalid | pid mode verified; docker/cgroup modes written, not yet run |
 | 2 Response equivalence | `loadgen.canonical` + runner probe: normalised JSON hash per request, mismatch marks the scenario non-equivalent | verified incl. negative test |
 | 3 >=5 sessions, randomised interleaved order, stable-throughput warm-up, median ratio with 95% bootstrap CI | `runner.py`, `stats.py`, `report.py` | verified (3 sessions in selftest) |
 | 4 Environment disclosure | `env.py` -> `environment.json`; report blocks claim-grade if incomplete | verified |
@@ -19,7 +19,7 @@ Stdlib-only Python 3.10+, so it runs anywhere the targets are reachable over HTT
 ## Scenarios and stacks
 
 - `scenarios/gen_coffeebeanery.py` + generated `cb-*.json`: exact GraphQL operations from `CoffeeBeanery.LoadTest` (query top-50, upsert batch 1/10/50; logical ops/s).
-- `configs/coffeebeanery.json`, `compose/perf.override.yml`: published ports, equal CPU/memory limits and cpusets, loader on the host.
+- `configs/coffeebeanery.json`, `compose/perf.override.yml`: published ports, equal CPU/memory limits and cpusets, loader on the host. Not yet run.
 - `convention/footprint.py` (results in `docs/CONVENTION-TRACK.md`), `convention/startup_meter.py` (tested on a mock only), `docs/CONVENTION-TRACK.md` (three-arm design).
 - ORM pairs: arm `foundgine-ef` (Foundgine GraphQL + Foundgine EF Core provider over the same `BankingEntityContext` as Hot Chocolate + EF Core), wired into `compose/query.yml`, `compose/perf.override.yml` and `configs/coffeebeanery.json`. See `docs/ORM-PAIRS.md`. Not yet compiled or run; `tests/test_orm_pairs.py` checks wiring only. The Java pair (Spring GraphQL + Hibernate vs Foundgine + JPA provider) is planned.
 
@@ -27,7 +27,7 @@ Stdlib-only Python 3.10+, so it runs anywhere the targets are reachable over HTT
 
 - `fpbench/journey.py`, `fpbench/journey_report.py`, `fpbench/journeys/foundgine_e2e.py`: open-loop business journeys (latency from intended arrival), step timing, probes, fault-injection events, sustainable-rate report.
 - `configs/e2e-journeys.json`, `docs/E2E-JOURNEYS.md`: plan from report section 5 mapped to runnable cells. `selftest/run_selftest_journeys.sh` verifies the runner on a mock stack.
-- The e2e example builds and passes EG4 (E2E_OK and the Temporal CustomerToCash workflow Completed) once `readiness/prepare-e2e.sh` has patched a copy of it. The ten fixes are listed in that script's header: Foundgine version pin, split Extensions packages, Flyway starter, missing `Directory.Build.props` in the CRM images, `/dev/tcp` health probes under dash, the one-shot `erp-seed` in `up --wait`, and a Keycloak realm without the `basic` scope (tokens had no `sub`).
+- The e2e example builds and passes EG4 (E2E_OK and the Temporal CustomerToCash workflow Completed) once `readiness/prepare-e2e.sh` has patched a copy of it. The ten fixes are listed in that script's header: Foundgine version pin, split Extensions packages, Flyway starter, missing `Directory.Build.props` in the CRM images, `/dev/tcp` health probes under dash, the one-shot `erp-seed` in `up --wait`, and a Keycloak realm without the `basic` scope (tokens had no `sub`). The journeys and configs have not yet been run against it.
 - Staged-rate cells (`"staged": [{rate, s}, ...]` in journey configs), `fpbench check recovery` (R6 recovery time and graceful degradation) and `e2e-staged.json`; verified on the mock stack.
 
 ## Regression gate and tests
@@ -49,6 +49,7 @@ See `docs/PRODUCTION-READINESS-PLAN.md`.
 ## Status and limits
 
 - Verified without Docker, .NET or Java: unit tests, `selftest`, `calibrate`, and bash syntax of every stage.
+- Written but not yet run against a real stack: entry, e2e-up, lib-aa, lib, e2e-perf, faults, soak, tenant, ops, existing-suites, scans.
 - Selftest numbers come from Python mock servers and are not Foundgine performance.
 - Still open: equal-work controls (R5), cross-surface auth parity and Redis-down live tests (R13/R14), an agent attack corpus (R15); EG6, R20, R21, IND1 and IND2 are manual.
 - Convention/AOT track: `Foundgine.CoffeeBeanery.BenchmarkApi` declares its model with the fluent `FoundgineModel` (`CoffeeBeaneryModel.cs`: relationships, tables and identity maps; keys and foreign keys by convention), replacing the hand-built `CoffeeBeanerySemanticModel.cs` and `CoffeeBeaneryMetadata.cs`; it still does not use `Foundgine.Providers.Orm.Generator` (`[FoundgineEntity]` attributes), so current numbers do not exercise the convention path. A generator-based variant is needed, with scaffolding metrics (hand-written vs generated lines, time to first endpoint, AOT cold start, binary size, RSS).

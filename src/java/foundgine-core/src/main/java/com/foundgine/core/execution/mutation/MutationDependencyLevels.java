@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
+ * Port of {@code Foundgine.Core.Execution.Mutation.MutationDependencyLevels}.
+ *
  * <p>Computes execution levels directly from canonical mutation dependencies. No correlation-shaped
  * compatibility model is involved.
  */

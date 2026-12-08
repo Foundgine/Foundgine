@@ -79,6 +79,7 @@ public final class FoundgineGatewayEventHub implements IFoundgineGatewayEventPub
         FoundgineGatewayDiagnostics.recordPublished(type, providerId, System.nanoTime() - started);
     }
 
+    /** Live-only is not offered: like the .NET hub, subscribing replays everything the journal retains, then follows. */
     public FoundgineGatewaySubscription subscribe() { return subscribeAfter(0); }
 
     /** Replays retained events after {@code lastSequence}, then follows the live stream, gap-free. */

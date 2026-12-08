@@ -17,9 +17,9 @@ import java.util.stream.Collectors;
 /** Redis/Valkey/Garnet-backed cluster-wide version admission and execution lease coordinator. */
 public final class RedisFoundgineVersionLifecycleCoordinator implements IFoundgineVersionLifecycleCoordinator {
     // Every script (except RELEASE) starts with the same prelude. A version whose state is missing while its
-    // "initialized" marker exists, or whose state/epoch is malformed, fails closed instead of reverting to
-    // ACTIVE/1. State names are stored upper-case; legacy mixed-case values are accepted on read. Transitions only
-    // move forward (ACTIVE -> RETIRING -> RETIRED) and the epoch only increases.
+    // "initialized" marker exists, or whose state/epoch is malformed, fails closed instead of reverting to ACTIVE/1.
+    // State names are stored upper-case (the Java and C# SDKs share keys); legacy mixed-case values are accepted on read.
+    // Transitions only move forward (ACTIVE -> RETIRING -> RETIRED) and the epoch only increases.
     private static final String SNAPSHOT = """
             local t=redis.call('TIME'); local now=t[1]*1000+math.floor(t[2]/1000)
             local state=redis.call('HGET',KEYS[1],'state'); local epoch=redis.call('HGET',KEYS[1],'epoch')

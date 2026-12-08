@@ -29,6 +29,40 @@ public final class FoundgineAuthorizationBuilder<TActor> {
         return this;
     }
 
+    /**
+     * Narrows reads of {@code entityType} to the values of a claim (comma separated, or repeated). An identity without
+     * the claim is not narrowed; a claim with no values denies every row. It can only remove rows, never grant them,
+     * and it applies to every role. The member must be String, int, long or UUID.
+     */
+    public <TEntity> FoundgineAuthorizationBuilder<TActor> claimScope(
+            Class<TEntity> entityType, String claimName, PropertyRef<TEntity, ?> member) {
+        return claimScope(entityType, claimName, member, FoundgineAuthorizationModel.DEFAULT_MAX_SCOPE_VALUES);
+    }
+
+    /** As {@link #claimScope(Class, String, PropertyRef)} with an explicit maximum number of values. */
+    public <TEntity> FoundgineAuthorizationBuilder<TActor> claimScope(
+            Class<TEntity> entityType, String claimName, PropertyRef<TEntity, ?> member, int maxValues) {
+        Objects.requireNonNull(entityType, "entityType");
+        if (claimName == null || claimName.isBlank()) throw new IllegalArgumentException("Claim name is required.");
+        if (maxValues < 1) throw new IllegalArgumentException("A claim scope must allow at least one value.");
+        String semanticMember = AuthorizationMemberNames.semantic(PropertyReflection.resolve(member).name());
+        FoundgineAuthorizationModel.scopeMemberType(entityType, semanticMember, claimName.trim());
+        var scope = new ClaimScopeDefinition(entityType, claimName.trim(), semanticMember, maxValues);
+        if (definition.claimScopes.stream().anyMatch(x ->
+                x.entityType() == scope.entityType() && x.claimName().equals(scope.claimName())))
+            throw new IllegalStateException("Claim scope '" + scope.claimName() + "' is already declared on '" + entityType.getSimpleName() + "'.");
+        definition.claimScopes.add(scope);
+        return this;
+    }
+
+    /** Denies every write while the identity carries this claim value (compared ignoring case). */
+    public FoundgineAuthorizationBuilder<TActor> readOnlyWhen(String claimName, String value) {
+        if (claimName == null || claimName.isBlank()) throw new IllegalArgumentException("Claim name is required.");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Claim value is required.");
+        definition.readOnlyClaims.add(new ReadOnlyDefinition(claimName.trim(), value));
+        return this;
+    }
+
     /** Starts or extends the declaration for one role. */
     public FoundgineRoleAuthorizationBuilder<TActor> role(String role) {
         if (role == null || role.isBlank()) throw new IllegalArgumentException("Role is required.");
@@ -49,6 +83,18 @@ final class AuthorizationMemberNames {
         return semanticMember == null || semanticMember.isEmpty() ? semanticMember
                 : Character.toLowerCase(semanticMember.charAt(0)) + semanticMember.substring(1);
     }
+    /** The declared type of the property (field or accessor) whose semantic name is {@code semanticMember}, or null. */
+    static Class<?> typeOf(Class<?> type, String semanticMember) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass())
+            for (var field : c.getDeclaredFields())
+                if (!field.isSynthetic() && semantic(field.getName()).equals(semanticMember)) return field.getType();
+        for (var method : type.getMethods()) {
+            if (method.getDeclaringClass() == Object.class || method.getParameterCount() != 0 ||
+                    method.getReturnType() == void.class || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
+            if (semantic(PropertyReflection.propertyName(method.getName())).equals(semanticMember)) return method.getReturnType();
+        }
+        return null;
+    }
     /** Whether the type has a property (accessor or field) whose semantic name is {@code semanticMember}. */
     static boolean existsOn(Class<?> type, String semanticMember) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
@@ -65,6 +111,8 @@ final class AuthorizationMemberNames {
 }
 
 record ClaimBinding(String member, String claimName, Class<?> type) {}
+record ClaimScopeDefinition(Class<?> entityType, String claimName, String member, int maxValues) {}
+record ReadOnlyDefinition(String claimName, String value) {}
 record AuthorizationRule(Class<?> entityType, boolean nested, AuthorizationPredicate predicate,
         List<AuthorizationDeclarationIr.Operation> operations,
         List<AuthorizationDeclarationIr.MemberGrant> fields,
@@ -105,6 +153,8 @@ final class AuthorizationDefinition {
     final Class<?> actorType;
     final Map<String, ClaimBinding> claims = new LinkedHashMap<>();
     final Map<String, List<AuthorizationRule>> roles = new LinkedHashMap<>();
+    final List<ClaimScopeDefinition> claimScopes = new ArrayList<>();
+    final List<ReadOnlyDefinition> readOnlyClaims = new ArrayList<>();
     AuthorizationDefinition(Class<?> actorType) { this.actorType = actorType; }
 }
 

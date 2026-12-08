@@ -18,7 +18,11 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Vectors: src/conformance/delegation-scenarios.json. Override the directory with -Dfoundgine.conformance.dir=... */
+/**
+ * Cross-language conformance for delegation: attenuation and chain validation must accept and reject exactly the same
+ * scenarios, with the same exception message, as the C# test of the same name. Vectors:
+ * src/conformance/delegation-scenarios.json. Override the directory with -Dfoundgine.conformance.dir=...
+ */
 class WarrantDelegationConformanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

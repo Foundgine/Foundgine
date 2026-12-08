@@ -16,4 +16,10 @@ public interface IMetadataCatalog : IMetadataProvider
     /// structural metadata and are applied by <c>FromMetadata()</c>. Empty for catalogs that carry none.
     /// </summary>
     IReadOnlyList<SemanticModel> SemanticOverlays => [];
+
+    /// <summary>Field constraints and capabilities from the semantic configuration, applied by <c>FromMetadata()</c>.</summary>
+    IReadOnlyList<SemanticFieldRefinement> FieldRefinements => [];
+
+    /// <summary>Configured logical traversals, applied by <c>FromMetadata()</c> after everything else.</summary>
+    IReadOnlyList<SemanticTraversalDeclaration> Traversals => [];
 }

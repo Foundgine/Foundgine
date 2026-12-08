@@ -71,7 +71,7 @@ node_modules
 <file path="src/wasm/Cargo.toml">
 [package]
 name = "foundgine-wasm"
-version = "3.4.6"
+version = "3.4.5"
 edition = "2021"
 rust-version = "1.75"
 description = "Thin WebAssembly client core for Foundgine MCP and workflow endpoints. API aligned with @foundgine/typescript and foundgine (Python)."
@@ -1095,7 +1095,7 @@ export class WorkflowWatch {
 <file path="src/wasm/package.json">
 {
   "name": "@foundgine/wasm",
-  "version": "3.4.6",
+  "version": "3.4.5",
   "description": "WebAssembly build of the Foundgine MCP and workflow client (Rust core, ES-module wrapper aligned with @foundgine/typescript).",
   "license": "Apache-2.0",
   "homepage": "https://foundgine.io/",
@@ -2182,7 +2182,7 @@ use serde_json::{json, Map, Value};
 pub const DEFAULT_PROTOCOL_VERSION: &str = "2025-06-18";
 pub const SESSION_HEADER: &str = "Mcp-Session-Id";
 pub const PROTOCOL_HEADER: &str = "MCP-Protocol-Version";
-pub const DEFAULT_USER_AGENT: &str = "foundgine-wasm/3.4.6";
+pub const DEFAULT_USER_AGENT: &str = "foundgine-wasm/3.4.5";
 pub const DEFAULT_RECONNECT_DELAY_MS: u64 = 1000;
 const ACCEPT_BOTH: &str = "application/json, text/event-stream";
 const ACCEPT_STREAM: &str = "text/event-stream";
@@ -2301,7 +2301,7 @@ impl McpProtocol {
             "params": {
                 "protocolVersion": self.requested_version,
                 "capabilities": {},
-                "clientInfo": { "name": "foundgine-wasm", "version": "3.4.6" }
+                "clientInfo": { "name": "foundgine-wasm", "version": "3.4.5" }
             }
         });
         let request = HttpRequest { method: "POST", url: self.url.clone(), headers: self.headers(None, true, ACCEPT_BOTH, token), body: Some(payload.to_string()) };

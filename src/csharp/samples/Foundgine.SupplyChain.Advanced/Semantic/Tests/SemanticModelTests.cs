@@ -35,7 +35,7 @@ public sealed class SemanticModelTests
     {
         var model = SupplyChainSemanticModel.Build();
         var product = model.Get(SupplyChainSemanticModel.Product);
-        var component = model.Get(SupplyChainSemanticModel.Component);
+        var component = model.Get(SupplyChainSemanticModel.ProductComponent);
 
         Assert.Equal(17, model.Entities.Count);
         Assert.Contains(product.EffectiveAliases, a => a.Name == "Item");
@@ -69,10 +69,10 @@ public sealed class FluentSampleAuthorizationDeclarationTests
     {
         var authorization = new SupplyChainModel().BuildAuthorization();
 
-        Assert.Contains("Customer", authorization.Roles);
-        Assert.Contains("Analyst", authorization.Roles);
-        Assert.Contains("WarehouseOperator", authorization.Roles);
-        Assert.Contains("SupplyChainManager", authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.Customer), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.Analyst), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.WarehouseOperator), authorization.Roles);
+        Assert.Contains(nameof(SupplyChainRole.SupplyChainManager), authorization.Roles);
         Assert.Contains(authorization.Claims, claim => claim.Member == "TenantId" && claim.ClaimName == "tenant_id");
     }
 }
@@ -133,11 +133,11 @@ public sealed class MetadataBackedAuthoringTests
     {
         Assert.Equal("RiskScore", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Fields
-            .Single(x => x.Id == SupplyChainAuthorization.FieldIds.SupplierRiskScore).Name);
+            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierRiskScore).Name);
 
         Assert.Equal("incidents", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Relationships
-            .Single(x => x.Id == SupplyChainAuthorization.RelationshipIds.SupplierIncidents).Name);
+            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierIncidents).Name);
     }
 }
 
@@ -154,15 +154,14 @@ public sealed class FluentAuthorizationRuntimeParityTests
     }
 
     [Theory]
-    [InlineData(SupplyChainRole.Customer, "Customer")]
-    [InlineData(SupplyChainRole.Analyst, "Analyst")]
-    [InlineData(SupplyChainRole.WarehouseOperator, "WarehouseOperator")]
-    [InlineData(SupplyChainRole.SupplyChainManager, "SupplyChainManager")]
-    public void Runtime_adapter_preserves_fluent_entity_field_and_relationship_grants(
-        SupplyChainRole role, string declaredRole)
+    [InlineData(SupplyChainRole.Customer)]
+    [InlineData(SupplyChainRole.Analyst)]
+    [InlineData(SupplyChainRole.WarehouseOperator)]
+    [InlineData(SupplyChainRole.SupplyChainManager)]
+    public void Runtime_adapter_preserves_fluent_entity_field_and_relationship_grants(SupplyChainRole role)
     {
         var authorization = new SupplyChainModel().BuildAuthorization();
-        Assert.Contains(declaredRole, authorization.Roles);
+        Assert.Contains(role.ToString(), authorization.Roles);
         var fluent = authorization.CreatePolicy(() => Principal(role));
         var adapted = SupplyChainAuthorization.Create("tenant-a", role);
         var model = SupplyChainSemanticModel.Model;

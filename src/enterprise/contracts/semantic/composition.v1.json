@@ -1,0 +1,47 @@
+{
+  "schema": "foundgine.semantic-composition.v1",
+  "note": "Orchestration-owned. References only: no entity, field or value is defined here. scripts/semantic-vocabulary.py fails when any reference is missing from the generated CRM/ERP vocabularies.",
+  "domains": [
+    { "name": "crm", "taskQueue": "crm", "vocabulary": "crm.vocabulary.v1.json" },
+    { "name": "erp", "taskQueue": "erp", "vocabulary": "erp.vocabulary.v1.json" }
+  ],
+  "links": [
+    { "name": "crm-customer-to-erp-customer",
+      "from": { "domain": "crm", "entity": "Customer", "field": "Id" },
+      "to": { "domain": "erp", "entity": "Customer", "field": "CrmCustomerId" } },
+    { "name": "erp-customer-to-order",
+      "from": { "domain": "erp", "entity": "Customer", "field": "ErpCustomerId" },
+      "to": { "domain": "erp", "entity": "SalesOrder", "field": "ErpCustomerId" } },
+    { "name": "order-to-shipment",
+      "from": { "domain": "erp", "entity": "SalesOrder", "field": "ErpOrderId" },
+      "to": { "domain": "erp", "entity": "Shipment", "field": "ErpOrderId" } },
+    { "name": "order-to-invoice",
+      "from": { "domain": "erp", "entity": "SalesOrder", "field": "ErpOrderId" },
+      "to": { "domain": "erp", "entity": "Invoice", "field": "ErpOrderId" } }
+  ],
+  "concepts": [
+    {
+      "name": "customer-order-fulfilment",
+      "note": "Returns at most 50 open orders. Invoice rows are issued invoice facts; outstanding balances and overdue state are not calculated.",
+      "subject": { "domain": "crm", "entity": "Customer", "field": "Name", "selectedBy": "Id" },
+      "anchors": [
+        { "domain": "erp", "entity": "SalesOrder" },
+        { "domain": "erp", "entity": "Shipment", "orFields": ["TrackingNumber"] }
+      ],
+      "fragments": [
+        { "id": "crm-customer", "domain": "crm", "entity": "Customer", "select": ["Id", "Name"], "take": 2 },
+        { "id": "erp-customer", "domain": "erp", "entity": "Customer", "select": ["ErpCustomerId", "CrmCustomerId", "Name"],
+          "after": ["crm-customer"], "link": "crm-customer-to-erp-customer", "bind": "single", "take": 1 },
+        { "id": "erp-orders", "domain": "erp", "entity": "SalesOrder", "select": ["ErpOrderId", "Status", "Total"],
+          "after": ["erp-customer"], "link": "erp-customer-to-order", "bind": "first",
+          "filters": { "Status": "Open" }, "take": 50 },
+        { "id": "erp-shipments", "domain": "erp", "entity": "Shipment",
+          "select": ["ErpShipmentId", "ErpOrderId", "Status", "Carrier", "TrackingNumber"],
+          "after": ["erp-orders"], "link": "order-to-shipment", "bind": "map", "take": 100 },
+        { "id": "erp-invoices", "domain": "erp", "entity": "Invoice",
+          "select": ["ErpInvoiceId", "ErpOrderId", "InvoiceNumber", "Total", "Status", "DueAt"],
+          "after": ["erp-orders"], "link": "order-to-invoice", "bind": "map", "take": 100 }
+      ]
+    }
+  ]
+}

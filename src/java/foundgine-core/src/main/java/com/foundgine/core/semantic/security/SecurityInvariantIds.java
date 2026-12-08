@@ -1,5 +1,9 @@
 package com.foundgine.core.semantic.security;
 
+/**
+ * Port of {@code Foundgine.Core.Semantic.Security.SecurityInvariantIds}: canonical identifiers for
+ * Foundgine security invariants.
+ */
 public final class SecurityInvariantIds {
 
     public static final String AUTHORIZATION_REQUIRED = "authorization.required";

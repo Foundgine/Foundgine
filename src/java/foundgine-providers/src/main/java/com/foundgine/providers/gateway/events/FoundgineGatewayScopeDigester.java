@@ -11,6 +11,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Produces scope digests. Without a key the owner digest is the legacy unkeyed SHA-256 (compatible with events
  * already stored); with a key it is HMAC-SHA-256 so persisted digests cannot be guessed from known tenant/subject
  * values. Owner and tenant digests use different hash functions/keys, so one can never equal the other.
+ * Output is upper-case hex, identical to the .NET implementation.
  */
 public final class FoundgineGatewayScopeDigester {
     private static final HexFormat HEX = HexFormat.of().withUpperCase();

@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Library only: the runnable host is Api/Mcp (Foundgine.SupplyChain.Advanced.Mcp.Api), the real MCP server. -->
-    <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
@@ -20,6 +18,7 @@
     <None Remove="Benchmarks/**/*.cs" />
     <!-- Intent/SupplyChainIntentService builds one real Foundgine engine per caller from a ServiceCollection. -->
     <ProjectReference Include="../../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers/Foundgine.Providers.csproj" />
     <ProjectReference
             Include="../../../Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"

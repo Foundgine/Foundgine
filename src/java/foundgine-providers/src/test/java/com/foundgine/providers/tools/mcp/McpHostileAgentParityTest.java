@@ -10,6 +10,7 @@ import com.foundgine.core.serialization.JsonReadIntentAdapter;
 import com.foundgine.core.serialization.JsonReadIntentAdapterOptions;
 import org.junit.jupiter.api.Test;
 
+/** Port of the C# McpMaliciousIntentSecurityTests / McpSecurityExecutionContextProviderTests hostile-agent corpus. */
 class McpHostileAgentParityTest {
     private static final String[] FORBIDDEN = {
         "tenantId", "subject", "audience", "warrant", "authorization", "capabilityId", "provider", "connectionString", "sql"

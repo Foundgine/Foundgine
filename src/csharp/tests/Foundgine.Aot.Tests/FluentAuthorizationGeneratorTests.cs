@@ -96,6 +96,48 @@ public sealed class FluentFieldAuthorizationModel : FoundgineModel
     }
 }
 
+/// <summary>A claim scope on an entity that no role grants anything on: nothing is readable there, so the scope has no rows to narrow.</summary>
+public sealed class ScopedWithoutGrantAuthorizationModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model)
+    {
+        model.Semantic<Customer>(_ => { });
+        model.Semantic<Product>(_ => { });
+        model.Authorization<ShopActor>(auth =>
+        {
+            auth.ClaimScope<Customer>("region", x => x.Id);
+            auth.Role("reader").Read<Product>();
+        });
+    }
+}
+
+/// <summary>Claim formats declared inline: a scope with a value limit and an evidence requirement with a pattern and length range.</summary>
+public sealed class ClaimFormatAuthorizationModel : FoundgineModel
+{
+    public override void Configure(FoundgineModelBuilder model)
+    {
+        model.Semantic<Customer>(_ => { });
+        model.Authorization<ShopActor>(auth =>
+        {
+            auth.ClaimScope<Customer>("region", x => x.Id, 3);
+            auth.ReadOnlyWhen("scope", "read-only");
+            auth.Role("auditor").Read<Customer>()
+                .Capability<Customer>("Customer.Audit", c => c.RequiresEvidenceFormat("audit_ref", @"^R-\d+$", 3, 12));
+        });
+    }
+}
+
+// Generated authorization declarations are partial: consumers can add their own discoverable constants/helpers.
+public static partial class GeneratedShopAuthorizationDeclaration
+{
+    public static string ExtensionMarker => "extended";
+
+    public static partial class Roles
+    {
+        public const string CustomExtension = "custom";
+    }
+}
+
 public sealed class FluentAuthorizationGeneratorTests
 {
     [Fact]
@@ -104,6 +146,8 @@ public sealed class FluentAuthorizationGeneratorTests
         Assert.Equal(new[] { "customer", "manager" }, GeneratedShopAuthorizationDeclaration.Roles.All.ToArray());
         Assert.Equal("customer", GeneratedShopAuthorizationDeclaration.Roles.Customer);
         Assert.Equal("customer_id", GeneratedShopAuthorizationDeclaration.Claims.CustomerId);
+        Assert.Equal("extended", GeneratedShopAuthorizationDeclaration.ExtensionMarker);
+        Assert.Equal("custom", GeneratedShopAuthorizationDeclaration.Roles.CustomExtension);
         var model = GeneratedShopAuthorizationDeclaration.CreateAuthorizationModel();
         Assert.Equal(GeneratedShopAuthorizationDeclaration.Roles.All.ToArray(), model.Roles.ToArray());
     }
@@ -403,5 +447,45 @@ public sealed class FluentAuthorizationPerEntityTests
 
         Assert.Equal("buyer", buyer.Name);
         Assert.Equal(2, buyer.Grants.Count);
+    }
+
+    [Fact]
+    public void A_claim_scope_on_an_entity_no_role_grants_does_not_fail_the_factory()
+    {
+        var model = GeneratedScopedWithoutGrantAuthorizationDeclaration.CreateAuthorizationModel();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, "reader") }, "test", ClaimTypes.Name, ClaimTypes.Role));
+        var policy = model.CreatePolicy(() => principal);
+
+        Assert.True(policy.CanAccessEntity(EntityId.Create("Product")));
+        Assert.False(policy.CanAccessEntity(EntityId.Create("Customer")));
+        Assert.Null(policy.GetPredicate(EntityId.Create("Product"), AuthorizationOperation.Read));
+
+        // The scope's claim name stays a valid allow-list name even though it narrows nothing.
+        var scoped = model.CreatePolicy("reader", new Dictionary<string, string> { ["tenant_id"] = "t" },
+            allowLists: new Dictionary<string, IReadOnlyCollection<string>> { ["region"] = ["1"] });
+        Assert.True(scoped.CanAccessEntity(EntityId.Create("Product")));
+    }
+
+    [Fact]
+    public void Claim_formats_reach_the_declaration_and_the_generated_model()
+    {
+        Assert.Equal("region", GeneratedClaimFormatAuthorizationDeclaration.Claims.Region);
+        Assert.Equal("scope", GeneratedClaimFormatAuthorizationDeclaration.Claims.Scope);
+        Assert.Equal("audit_ref", GeneratedClaimFormatAuthorizationDeclaration.Claims.AuditRef);
+
+        var evidence = GeneratedClaimFormatAuthorizationDeclaration.CreateDeclaration().Roles.Single().Grants
+            .SelectMany(grant => grant.CapabilityConditions ?? []).Single().Evidence.Single();
+        Assert.Equal("audit_ref", evidence.ClaimName);
+        Assert.Equal(@"^R-\d+$", evidence.Pattern);
+        Assert.Equal(3, evidence.MinLength);
+        Assert.Equal(12, evidence.MaxLength);
+
+        var model = GeneratedClaimFormatAuthorizationDeclaration.CreateAuthorizationModel();
+        Assert.True(model.ValidateClaim("audit_ref", "R-123")!.IsValid);
+        Assert.False(model.ValidateClaim("audit_ref", "X-123")!.IsValid);
+        Assert.False(model.ValidateClaim("audit_ref", "R-1234567890123")!.IsValid);
+        Assert.Equal(new[] { 1, 2, 3 }, Assert.IsType<int[]>(model.ValidateClaim("region", "1,2,3")!.Value));
+        Assert.False(model.ValidateClaim("region", "1,2,3,4")!.IsValid);
+        Assert.False(model.ValidateClaim("region", "abc")!.IsValid);
     }
 }

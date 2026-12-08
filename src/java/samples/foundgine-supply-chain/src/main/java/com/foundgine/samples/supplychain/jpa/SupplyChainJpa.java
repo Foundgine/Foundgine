@@ -15,6 +15,8 @@ import java.util.List;
  * JPA + PostgreSQL execution for the starter, on the fluent {@link FoundgineOrm} configuration
  * ({@link SupplyChainOrm}). Foundgine, not JPA, owns planning and authorization: every read is
  * authorize -> plan -> ExecutionIR -> JPA Criteria, and the generated models mean no reflective entity access.
+ *
+ * <p>UNVERIFIED: not compiled or run against Hibernate/PostgreSQL (no jars or network where it was written).
  */
 public final class SupplyChainJpa implements AutoCloseable {
     private final EntityManagerFactory emf;

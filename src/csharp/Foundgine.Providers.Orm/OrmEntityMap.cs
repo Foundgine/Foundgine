@@ -1047,6 +1047,7 @@ public abstract class OrmEntityMap<[DynamicallyAccessedMembers(OrmEntityMembers.
             // During validation (no context) only the shape is checked.
             var value = context is null ? null : ResolveValue(valueNode, context);
             if (context is null) { ValidateValueNode(valueNode); return ExpressionComposer.Constant<TEntity>(false); }
+            value = CoerceAuthorizationValue(value, binding.ClrType);
             return negate ? binding.NotEqual(value) : binding.Equal(value);
         }
 
@@ -1059,6 +1060,18 @@ public abstract class OrmEntityMap<[DynamicallyAccessedMembers(OrmEntityMembers.
 
         var equal = Equals(ResolveValue(left, context), ResolveValue(right, context));
         return ExpressionComposer.Constant<TEntity>(negate ? !equal : equal);
+    }
+
+    private static object? CoerceAuthorizationValue(object? value, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicConstructors)] Type targetType)
+    {
+        if (value is null || targetType.IsInstanceOfType(value)) return value;
+        var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        var property = underlying.GetProperty("Value");
+        var field = underlying.GetField("Value");
+        var scalarType = property?.PropertyType ?? field?.FieldType;
+        if (scalarType is null || !scalarType.IsInstanceOfType(value)) return value;
+        var constructor = underlying.GetConstructor([scalarType]);
+        return constructor is null ? value : constructor.Invoke([value]);
     }
 
     private static void ValidateValueNode(AuthorizationPredicate node)

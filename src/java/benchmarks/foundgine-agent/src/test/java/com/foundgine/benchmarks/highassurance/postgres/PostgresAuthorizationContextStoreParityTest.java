@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.sql.*;
 import java.util.UUID;
 
+/** PostgreSQL parity for the C# authorization-context lifecycle/provenance boundary. */
 class PostgresAuthorizationContextStoreParityTest {
     private String url() {
         var value = System.getenv("FOUNDGINE_POSTGRES_CONNECTION_STRING");

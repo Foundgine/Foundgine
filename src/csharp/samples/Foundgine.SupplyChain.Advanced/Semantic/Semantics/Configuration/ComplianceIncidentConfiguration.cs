@@ -4,7 +4,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
 /// <summary>Foundgine configuration of <see cref="ComplianceIncident"/>: semantic relationships, persistence and the model-to-storage map.</summary>
-internal static class ComplianceIncidentConfiguration
+public static partial class ComplianceIncidentConfiguration
 {
     public static FoundgineModelBuilder ConfigureComplianceIncident(this FoundgineModelBuilder model) => model
         .Semantic<ComplianceIncident>(s => s.IsEvent(x => x.OccurredOn))

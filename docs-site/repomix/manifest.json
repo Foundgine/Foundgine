@@ -14,9 +14,9 @@
         "src/csharp/samples",
         "src/csharp/Foundgine.Providers/Samples"
       ],
-      "files": 261,
-      "characters": 1017245,
-      "approxTokens": 254311,
+      "files": 263,
+      "characters": 996237,
+      "approxTokens": 249059,
       "site": "https://foundgine.io/repomix/samples-csharp.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
     },
@@ -28,9 +28,9 @@
         "src/java/samples",
         "src/java/foundgine-providers/samples"
       ],
-      "files": 197,
-      "characters": 924088,
-      "approxTokens": 231022,
+      "files": 182,
+      "characters": 926322,
+      "approxTokens": 231580,
       "site": "https://foundgine.io/repomix/samples-java.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
     },
@@ -54,9 +54,9 @@
       "sourcePaths": [
         "src/typescript"
       ],
-      "files": 14,
-      "characters": 71913,
-      "approxTokens": 17978,
+      "files": 13,
+      "characters": 66205,
+      "approxTokens": 16551,
       "site": "https://foundgine.io/repomix/sdk-typescript.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-typescript.xml"
     },

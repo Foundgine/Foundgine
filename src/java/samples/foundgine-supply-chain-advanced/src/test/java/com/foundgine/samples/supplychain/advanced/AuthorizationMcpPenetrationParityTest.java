@@ -1,5 +1,7 @@
 package com.foundgine.samples.supplychain.advanced;
 
+import com.foundgine.runtime.authorization.ClientClaimsValidator;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,8 +19,10 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * These intentionally behave like Run 5: the caller is treated as untrusted and attempts to use a valid MCP tool in
- * a way that should cross a semantic authorization boundary.
+ * Java parity for the C# advanced sample's {@code
+ * Semantic/Tests/Mcp/AuthorizationMcpPenetrationTests.cs} — MCP-boundary adversarial cases. These
+ * intentionally behave like Run 5: the caller is treated as untrusted and attempts to use a valid
+ * MCP tool in a way that should cross a semantic authorization boundary.
  */
 class AuthorizationMcpPenetrationParityTest {
 

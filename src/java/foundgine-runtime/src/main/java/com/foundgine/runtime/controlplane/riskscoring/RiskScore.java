@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Port of {@code Foundgine.Runtime.ControlPlane.RiskScoring.RiskScore}, together with the {@code
+ * RiskTier} enum and {@code RiskSignal} record declared in the same C# file.
+ *
  * <p>Never constructed with a bare number — {@link #aggregate} is the only path that assembles one
  * from signals, so a score can't exist without its explanation.
  */

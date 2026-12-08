@@ -17,9 +17,9 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
 
 /**
- * Nothing executes without an approval bound to the exact authorized plan, execution re-authorizes against the
- * host's context, and the caller can never supply identity or tenant: the host context replaces whatever a request
- * carried.
+ * Mutation tools on the Foundgine mutation boundary (port of {@code FoundgineMcpMutationTools}): dry-run, approve and
+ * execute-approved. Nothing executes without an approval bound to the exact authorized plan, execution re-authorizes against the
+ * host's context, and the caller can never supply identity or tenant: the host context replaces whatever a request carried.
  *
  * <p><b>Approval token.</b> {@link #approve} returns a versioned, RSA-SHA256 signed {@code fgmcp1} token. Both signing and
  * verification services are supplied by the host. Execution verifies the signature before parsing claims, binds the current

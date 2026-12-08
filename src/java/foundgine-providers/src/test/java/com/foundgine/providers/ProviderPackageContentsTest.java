@@ -11,8 +11,9 @@ import javax.annotation.processing.Processor;
 import org.junit.jupiter.api.Test;
 
 /**
- * It checks the module's classpath, not the built jar; confirm the jar with {@code jar tf} in the release
- * checklist.
+ * Guards what the {@code foundgine-providers} artifact must contain, mirroring the C# Foundgine.Providers package
+ * (EF Core provider + shared ORM core + build-time generator in one package). It checks the module's classpath, not
+ * the built jar; confirm the jar with {@code jar tf} in the release checklist.
  */
 class ProviderPackageContentsTest {
     private static final String PROCESSOR_SERVICE = "META-INF/services/javax.annotation.processing.Processor";

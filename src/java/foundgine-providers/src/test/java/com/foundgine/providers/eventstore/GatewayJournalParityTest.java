@@ -50,7 +50,7 @@ class GatewayJournalParityTest {
         return FoundgineGatewayEvent.create(FoundgineGatewayEventType.CUSTOM, subject, corr, "p1", Map.of("k", "v \"q\"\n"));
     }
 
-    @Test void eventJsonMatchesWireShapeAndRoundTrips() {
+    @Test void eventJsonMatchesDotNetShapeAndRoundTrips() {
         var id = UUID.fromString("11111111-2222-3333-4444-555555555555");
         var e = new FoundgineGatewayEvent(id, 7, Instant.parse("2026-11-08T10:15:30Z"),
                 FoundgineGatewayEventType.PROVIDER_HEALTH_CHANGED, "provider.health", null, "pg", Map.of("a", "b"));
@@ -61,16 +61,16 @@ class GatewayJournalParityTest {
         assertEquals(e, FoundgineGatewayEventJson.fromJson(json));
     }
 
-    @Test void eventJsonAcceptsOffsetTimestampsAndRejectsUnmappedMembers() {
-        String wireJson = "{\"sequence\":3,\"occurredAt\":\"2026-11-08T10:15:30.1234567+00:00\",\"type\":\"Custom\","
+    @Test void eventJsonAcceptsDotNetOffsetTimestampsAndRejectsUnmappedMembers() {
+        String dotnet = "{\"sequence\":3,\"occurredAt\":\"2026-11-08T10:15:30.1234567+00:00\",\"type\":\"Custom\","
                 + "\"subject\":\"s\",\"correlationId\":\"c\",\"providerId\":null,\"attributes\":{},"
                 + "\"eventId\":\"11111111-2222-3333-4444-555555555555\"}";
-        var e = FoundgineGatewayEventJson.fromJson(wireJson);
+        var e = FoundgineGatewayEventJson.fromJson(dotnet);
         assertEquals(3L, e.sequence());
         assertEquals(FoundgineGatewayEventType.CUSTOM, e.type());
         assertEquals("c", e.correlationId());
-        assertThrows(IllegalArgumentException.class, () -> FoundgineGatewayEventJson.fromJson(wireJson.replace("\"subject\"", "\"extra\":1,\"subject\"")));
-        assertThrows(IllegalArgumentException.class, () -> FoundgineGatewayEventJson.fromJson(wireJson.replace("Custom", "Nope")));
+        assertThrows(IllegalArgumentException.class, () -> FoundgineGatewayEventJson.fromJson(dotnet.replace("\"subject\"", "\"extra\":1,\"subject\"")));
+        assertThrows(IllegalArgumentException.class, () -> FoundgineGatewayEventJson.fromJson(dotnet.replace("Custom", "Nope")));
     }
 
     @Test void everyEventTypeRoundTripsThroughItsWireName() {

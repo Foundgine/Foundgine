@@ -6,6 +6,8 @@ import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import com.foundgine.runtime.authorization.AuthorizationIdentity;
 import com.foundgine.runtime.authorization.FoundgineAuthorizationModel;
 import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineModel;
+import com.foundgine.runtime.authorization.ClientClaimsValidator;
+import com.foundgine.samples.supplychain.advanced.authorization.claims.SupplyChainClaimConfiguration;
 import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel;
 
 import java.util.*;
@@ -19,6 +21,10 @@ public final class SupplyChainAuthorization {
     private static final String TENANT_CLAIM = "tenant_id";
     private static final FoundgineAuthorizationModel FLUENT_MODEL =
             FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
+    private static final ClientClaimsValidator.Schema CLIENT_CLAIMS_SCHEMA = SupplyChainClaimConfiguration.build(FLUENT_MODEL);
+
+    /** Claim schema compiled from the same fluent declarations used to generate authorization. */
+    public static ClientClaimsValidator.Schema clientClaimsSchema() { return CLIENT_CLAIMS_SCHEMA; }
     private static final FoundgineAuthorizationModel COMMAND_MODEL =
             FoundgineAuthorization.buildAuthorization(new CommandAuthorizationModel());
 
@@ -57,6 +63,9 @@ public final class SupplyChainAuthorization {
         claims.put(TENANT_CLAIM, caller.tenantId());
         Set<Integer> scope = new LinkedHashSet<>(caller.allowedWarehouses());
         if (claims.containsKey("warehouse")) scope.retainAll(parseWarehouseScope(claims.get("warehouse")));
+        // InventoryLot's warehouse restriction is already compiled from the fluent claimScope declaration.
+        // Project the trusted host allow-list into that claim rather than applying a second predicate in the adapter.
+        claims.put("warehouse", scope.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         boolean readOnly = caller.readOnly() || "read-only".equalsIgnoreCase(claims.get("scope"));
         return createPolicy(Role.valueOf(caller.role().name()), claims, scope, readOnly);
     }
@@ -69,6 +78,7 @@ public final class SupplyChainAuthorization {
         claims.put(TENANT_CLAIM, caller.tenantId());
         Set<Integer> scope = new LinkedHashSet<>(caller.allowedWarehouses());
         if (claims.containsKey("warehouse")) scope.retainAll(parseWarehouseScope(claims.get("warehouse")));
+        claims.put("warehouse", scope.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         return createPolicy(Role.valueOf(caller.role().name()), claims, scope, true);
     }
 
@@ -156,7 +166,7 @@ public final class SupplyChainAuthorization {
         public AuthorizationPredicate getPredicate(EntityId id, AuthorizationOperation operation) {
             AuthorizationPredicate base = inner.getPredicate(id, operation);
             if (operation != AuthorizationOperation.READ || warehouseScope == null ||
-                    !(id.equals(SupplyChainSemanticModel.WAREHOUSE) || id.equals(SupplyChainSemanticModel.INVENTORY_LOT)))
+                    !id.equals(SupplyChainSemanticModel.WAREHOUSE))
                 return base;
             if (warehouseScope.isEmpty()) {
                 AuthorizationPredicate deny = AuthorizationPredicate.constant("false");

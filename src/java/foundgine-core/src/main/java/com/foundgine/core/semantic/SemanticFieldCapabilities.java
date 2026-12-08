@@ -1,5 +1,6 @@
 package com.foundgine.core.semantic;
 
+/** Bit flags matching the C# SemanticFieldCapabilities enum. */
 public final class SemanticFieldCapabilities {
     private SemanticFieldCapabilities() {}
 

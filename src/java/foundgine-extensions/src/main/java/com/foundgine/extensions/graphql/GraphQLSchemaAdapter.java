@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Builds the GraphQL schema vocabulary from Foundgine's semantic model. Introspection itself remains a
- * responsibility of the GraphQL host; this adapter supplies the schema that the host exposes and therefore keeps
- * {@code __schema} / {@code __type} outside Foundgine core.
+ * Builds the GraphQL schema vocabulary from Foundgine's semantic model. Introspection itself remains a responsibility of
+ * the GraphQL host; this adapter supplies the schema that the host exposes and therefore keeps {@code __schema} /
+ * {@code __type} outside Foundgine core. Port of {@code GraphQLSchemaAdapter}.
  */
 public final class GraphQLSchemaAdapter {
     private static final Comparator<SemanticEntity> BY_NAME =

@@ -4,7 +4,11 @@ import org.flywaydb.core.Flyway;
 
 import java.util.Map;
 
-/** Connection settings and schema migrations. */
+/**
+ * Connection settings and schema migrations. The schema is owned by {@code db/migration/V*.sql} (Flyway), the
+ * Java counterpart of the C# sample's EF migrations; demo rows live in the repeatable {@code db/demo} location
+ * and are applied only when asked for.
+ */
 public final class AdvancedDatabase {
     private AdvancedDatabase() {}
 

@@ -11,6 +11,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 
+/**
+ * Unit tests for the ported {@link ExecutionContext} (no direct C# unit-test file for this type —
+ * it's covered indirectly by larger E2E tests not yet portable).
+ */
 class ExecutionContextTest {
 
     @Test

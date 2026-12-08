@@ -8,6 +8,10 @@ import com.foundgine.core.abstractions.FieldId;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Port of {@code Foundgine.Core.Semantic.Tests.SemanticVersioningTests} (declared alongside {@code
+ * SemanticCapabilityContractTests} in the C# source file).
+ */
 class SemanticVersionSetParityTest {
 
     @Test

@@ -1,6 +1,8 @@
+using Foundgine.Runtime.Execution;
 using System.Security.Claims;
 using System.Text.Json;
 using Foundgine.Runtime;
+using Foundgine.SupplyChain.Advanced.Authorization;
 using Foundgine.SupplyChain.Advanced.Intent;
 using Foundgine.SupplyChain.Advanced.Mutation;
 using Xunit;
@@ -16,7 +18,7 @@ public sealed class MutationTransportAdapterTests
 
     private static ClaimsPrincipal Caller() => new(new ClaimsIdentity([
         new Claim("sub", "alice"), new Claim(IntentCaller.TenantClaim, "tenant-a"),
-        new Claim(ClaimTypes.Role, "Customer")
+        new Claim(ClaimTypes.Role, nameof(SupplyChainRole.Customer))
     ], "adapter-test"));
 
     [Fact]
