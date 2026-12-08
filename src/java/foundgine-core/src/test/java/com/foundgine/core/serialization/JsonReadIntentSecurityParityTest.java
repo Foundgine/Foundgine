@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors the C# malicious JSON intent boundary tests. */
 class JsonReadIntentSecurityParityTest {
     @Test
     void agentCannotManufactureSecurityOrProviderAuthority() {

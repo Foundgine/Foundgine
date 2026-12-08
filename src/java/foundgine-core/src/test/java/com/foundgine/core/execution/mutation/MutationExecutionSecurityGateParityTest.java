@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Mirrors the C# mutation execution certificate trust-boundary tests. */
 class MutationExecutionSecurityGateParityTest {
     @Test
     void certificateIsBoundToExactMutationIrAndProviderInstance() {

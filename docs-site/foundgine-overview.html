@@ -1175,83 +1175,59 @@
 
         <h3>Fluent configuration in C# and Java</h3>
         <p>
-          Both samples use the same per-entity shape: one configuration file per entity that chains the semantic
-          overlay, the persistence declaration and the identity map inline, and one model class that lists the entities.
-          Semantic meaning and storage stay separate concerns inside the chain. The excerpts are from the Advanced
-          Supply Chain sample.
+          The following excerpts use the Advanced Supply Chain sample's actual configuration style. Semantic
+          configuration describes domain meaning and relationships; persistence configuration is separate. The full
+          sample contains additional entities, mappings, policies, and registrations. See the <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/fluent-configuration.md">fluent configuration and parity guide</a> for the capability matrix.
         </p>
         <div class="code-wrap">
-          <div class="code-head"><span>C# — SupplierConfiguration.cs</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-          <pre><code>internal static class SupplierConfiguration
+          <div class="code-head"><span>C# — semantic model configuration</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>public sealed class SupplierModelConfiguration
+    : FoundgineModelConfiguration&lt;Supplier&gt;
 {
-    public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) =&gt; model
-        .Semantic&lt;Supplier&gt;(s =&gt;
-        {
-            s.HasAlias("Vendor", 95);
-            s.HasAlias("Seller", 90);
-            s.HasMinimumWeight(80);
-            s.HasDimension(x =&gt; x.Country).As("country");
-            s.HasDimension(x =&gt; x.TenantId).As("tenant");
-            s.Property(x =&gt; x.Country).HasAlias("State", 85);
-            s.HasRelationship(x =&gt; x.Certifications).To&lt;SupplierCertification&gt;().Named("certifications");
-            s.HasRelationship(x =&gt; x.Incidents).To&lt;ComplianceIncident&gt;().Named("incidents");
-        })
-        .Persistence&lt;Supplier&gt;(p =&gt;
-        {
-            p.ToTable("suppliers");
-            p.Property(x =&gt; x.Name).HasMaxLength(200).IsRequired();
-            p.HasIndex(x =&gt; x.Country);
-        })
-        .IdentityMap&lt;Supplier&gt;();   // model type is also the storage type: members map by name
+    public override void Configure(FoundgineModelBuilder&lt;Supplier&gt; model)
+    {
+        model.ToEntity("Supplier");
+        model.HasAlias("Vendor", 95);
+        model.HasAlias("Seller", 90);
+        model.HasMinimumWeight(80);
+        model.HasDimension(x =&gt; x.Country).As("country");
+        model.HasDimension(x =&gt; x.TenantId).As("tenant");
+        model.Property(x =&gt; x.Country).HasAlias("State", 85);
+        model.HasRelationship(x =&gt; x.Certifications)
+            .To&lt;SupplierCertification&gt;().Named("certifications");
+        model.HasRelationship(x =&gt; x.Incidents)
+            .To&lt;ComplianceIncident&gt;().Named("incidents");
+    }
 }</code></pre>
         </div>
         <div class="code-wrap">
-          <div class="code-head"><span>Java — SupplierConfiguration.java</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-          <pre><code>final class SupplierConfiguration {
-    static FoundgineModelRegistrar configureSupplier(FoundgineModelRegistrar model) {
-        return model
-                .semantic(Supplier.class, s -&gt; {
-                    s.hasAlias("Vendor", 95);
-                    s.hasAlias("Seller", 90);
-                    s.hasMinimumWeight(80);
-                    s.hasDimension(Supplier::country).as("country");
-                    s.hasDimension(Supplier::tenantId).as("tenant");
-                    s.property(Supplier::country).hasAlias("State", 85);
-                    s.hasMany("certifications", SupplierCertification.class);
-                    s.hasMany("incidents", ComplianceIncident.class);
-                })
-                .persistence(Supplier.class, p -&gt; {
-                    p.toTable("suppliers");
-                    p.property(Supplier::name).hasMaxLength(200).isRequired();
-                    p.hasIndex(Supplier::country);
-                })
-                .identityMap(Supplier.class);   // domain type is also the storage type
+          <div class="code-head"><span>Java — semantic model configuration</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><code>static final class SupplierSemantics
+        extends FoundgineModelConfiguration&lt;Supplier&gt; {
+    @Override
+    public void configure(FoundgineModelBuilder&lt;Supplier&gt; model) {
+        model.toEntity("Supplier");
+        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+        model.hasAlias("Vendor", 95);
+        model.hasAlias("Seller", 90);
+        model.hasMinimumWeight(80);
+        model.hasDimension(Supplier::country).as("country");
+        model.hasDimension(Supplier::tenantId).as("tenant");
+        model.property(Supplier::country).hasAlias("State", 85);
+        model.hasMany("certifications", SupplierCertification.class);
+        model.hasMany("incidents", ComplianceIncident.class);
     }
-}
-
-// SupplyChainFoundgineModel.configure(model): one registration point
-model.hasFieldNaming(FieldNaming.PASCAL_CASE);   // model-wide default, no per-entity repetition
-SupplierConfiguration.configureSupplier(model);</code></pre>
+}</code></pre>
         </div>
         <p>
-          Java has no extension methods, so the chain hangs off <code>FoundgineModelRegistrar</code>
-          (<code>semantic</code>, <code>persistence</code>, <code>identityMap</code>, <code>connection</code>) where C# chains
-          off <code>FoundgineModelBuilder</code>. Java also gained a model-wide <code>hasFieldNaming(...)</code> because its
-          members are lowerCamelCase while the semantic vocabulary is PascalCase. See the
-          <a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplierConfiguration.cs">C# configuration source</a>
+          Both examples configure the same kinds of semantic facts while retaining idiomatic language APIs. The
+          Java sample registers these configurations through <code>FoundgineModel</code> and
+          <code>FoundgineModelRegistrar</code>; the C# sample registers configuration classes through its model
+          builder. See the
+          <a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainModelConfigurations.cs">C# configuration source</a>
           and
-          <a href="https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplierConfiguration.java">Java configuration source</a>.
+          <a href="https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SemanticConfigurations.java">Java configuration source</a>.
         </p>
-        <h4>Newest configuration features</h4>
-        <ul>
-          <li><strong>Inline per-entity chains</strong> — <code>Semantic</code>/<code>semantic</code>, <code>Persistence</code>/<code>persistence</code> and <code>IdentityMap</code>/<code>identityMap</code> in one expression; no configuration class per concern. The class-per-concern form still works and can be mixed.</li>
-          <li><strong>Convention maps</strong> — <code>Convention(...)</code> maps every value member that has a same-named, same-typed storage member and fails with one list of problems otherwise.</li>
-          <li><strong>Strict mode (C#)</strong> — <code>Strict(...)</code> rejects what lenient mode fills in silently: implicit configuration, convention keys, unmapped models and unused persistence configuration.</li>
-          <li><strong>Semantic overlay inline</strong> — aliases, constraints, capability flags and typed relationships declared next to the entity (<code>IdentityMap&lt;T&gt;(e =&gt; ...)</code> in C#, <code>identityMap(T.class, e -&gt; ...)</code> in Java) and applied by <code>FromMetadata</code>/<code>fromMetadata</code>.</li>
-          <li><strong>Fluent authorization</strong> — roles, row predicates, trusted claims and field selection declared on the same model (<code>model.Authorization&lt;TActor&gt;</code> / <code>FoundgineAuthorization.authorization</code>).</li>
-          <li><strong>Model-wide field naming (Java)</strong> — <code>model.hasFieldNaming(FieldNaming.PASCAL_CASE)</code> sets the default for every semantic model; a per-entity call still wins.</li>
-          <li><strong>Inline foreign keys</strong> — <code>model.connection(c -&gt; ...)</code> (Java) and <code>model.Connection(...)</code> (C#) replace a connection class.</li>
-        </ul>
 
         <h3>Security is part of the execution contract</h3>
         <ul>
@@ -1741,9 +1717,9 @@ SupplierConfiguration.configureSupplier(model);</code></pre>
             </p>
           </div>
           <div class="card">
-            <h3>How is cross-language parity between .NET 10 and Java 27 guaranteed?</h3>
+            <h3>How is cross-language parity between .NET 10 and Java 27 checked?</h3>
             <p>
-              Both runtimes share the five-concern fluent model, identical structural <code>SecurityResourceLimits</code>, and shared JSON conformance suites (<code>src/conformance/</code>) validated in CI on every change.
+              Both runtimes implement the same five-concern fluent model contract and structural <code>SecurityResourceLimits</code>. Shared JSON conformance suites (<code>src/conformance/</code>) are exercised by the C# and Java CI workflows. API shapes remain idiomatic to each language; provider and adapter parity is tracked separately.
             </p>
           </div>
         </div>
@@ -1834,7 +1810,7 @@ SupplierConfiguration.configureSupplier(model);</code></pre>
 
       <section id="modeling">
         <h2>Fluent Configuration, Mapping &amp; Queries (.NET 10 &amp; Java 27)</h2>
-        <p class="ov-sketch"><strong>Illustrative code.</strong> Some names in this section are not in the 3.4.4 source: <code>FoundgineEntityConfigurationBuilder</code>. Treat these snippets as design sketches and check the <a href="https://github.com/Foundgine/Foundgine/tree/main/src">source</a> before copying.</p>
+        <p class="ov-sketch">The examples below follow the current fluent configuration APIs and the Foundgine Shop comparison sample. C# and Java use idiomatic registration syntax over the same model-configuration responsibilities.</p>
         <p>
           Foundgine's primary authoring surface is a five-concern fluent configuration model (<code>FoundgineModel</code>) that keeps domain classes free of persistence attributes and compiles to the exact same <code>MetadataRegistry</code> as build-time AOT generators. Calling <code>Build()</code> / <code>build()</code> validates the entire model in one pass and reports every missing key, unmapped relationship, or type mismatch in a single exception.
         </p>
@@ -1893,144 +1869,76 @@ SupplierConfiguration.configureSupplier(model);</code></pre>
 
         <div id="mod-cs" class="tab-panel active" data-tab-group="modeling-tabs">
           <div class="code-wrap">
-            <div class="code-head"><span>C# (.NET 10) — Fluent Model, Legacy Table Mapping, Relationships &amp; Logical Traversals</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <div class="code-head"><span>C# (.NET 10) — Fluent model composition and per-entity configuration</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
             <pre><code>using Foundgine.Core.Semantic.Configuration;
-using Foundgine.Core.Semantic.Metadata;
+using Foundgine.Shop.Domain;
+using Foundgine.Shop.Domain.Configuration;
 
-public sealed class SupplyChainModel : FoundgineModel
+public sealed class ShopModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        model.Configure&lt;CustomerSemantics&gt;();
-        model.Configure&lt;OrderSemantics&gt;();
-        model.Configure&lt;OrderLineSemantics&gt;();
-        model.Configure&lt;CustomerTable&gt;();
-        model.Configure&lt;OrderTable&gt;();
-        model.Configure&lt;FoundgineIdentityEntityMap&lt;Customer&gt;&gt;();
-        model.Configure&lt;FoundgineIdentityEntityMap&lt;SalesOrder&gt;&gt;();
-        model.Configure&lt;SupplyChainConnections&gt;();
+        model.Configure&lt;OrderSemanticConfiguration&gt;()
+            .Configure&lt;OrderLineSemanticConfiguration&gt;()
+            .Configure&lt;CustomerPersistenceConfiguration&gt;()
+            .Configure&lt;ProductPersistenceConfiguration&gt;()
+            .Configure&lt;OrderPersistenceConfiguration&gt;()
+            .Configure&lt;OrderLinePersistenceConfiguration&gt;()
+            .IdentityMap&lt;Customer&gt;()
+            .IdentityMap&lt;Product&gt;()
+            .IdentityMap&lt;Order&gt;()
+            .IdentityMap&lt;OrderLine&gt;();
     }
 }
 
-internal sealed class CustomerSemantics : FoundgineModelConfiguration&lt;Customer&gt;
+public sealed class OrderSemanticConfiguration : FoundgineModelConfiguration&lt;Order&gt;
 {
-    public override void Configure(FoundgineEntityConfigurationBuilder&lt;Customer&gt; e)
+    public override void Configure(FoundgineModelBuilder&lt;Order&gt; model)
     {
-        e.Alias("Client", weight: 90);
-        e.Property(x =&gt; x.Name).Alias("CustomerName", weight: 85);
+        model.HasRelationship(x =&gt; x.Customer).To&lt;Customer&gt;().WithMany(x =&gt; x.Orders);
+        model.HasRelationship(x =&gt; x.Lines).To&lt;OrderLine&gt;();
     }
 }
 
-internal sealed class OrderTable : FoundginePersistenceConfiguration&lt;SalesOrder&gt;
-{
-    public override void Configure(FoundginePersistenceBuilder&lt;SalesOrder&gt; m)
-    {
-        m.ToTable("tbl_order").HasKey(x =&gt; x.Id);
-        m.Property(x =&gt; x.Id).HasColumnName("ord_id");
-        m.Property(x =&gt; x.CustomerId).HasColumnName("cust_id");
-        m.Property(x =&gt; x.Total).HasColumnName("ord_total");
-    }
-}
-
-internal sealed class SupplyChainConnections : FoundgineConnectionConfiguration
-{
-    public override void Configure(FoundgineConnectionBuilder connections)
-    {
-        connections.HasRelationship&lt;Customer, SalesOrder&gt;()
-            .Using&lt;Customer, SalesOrder&gt;()
-            .HasForeignKey(o =&gt; o.CustomerId)
-            .References(c =&gt; c.Id);
-    }
-}
-
-MetadataRegistry registry = new SupplyChainModel().Build();</code></pre>
+MetadataRegistry registry = new ShopModel().Build();</code></pre>
           </div>
         </div>
 
         <div id="mod-java" class="tab-panel" data-tab-group="modeling-tabs">
           <div class="code-wrap">
-            <div class="code-head"><span>Java 27 — Fluent Model, Persistence Mapping &amp; Operand Authorization Builder</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-            <pre><code>import com.foundgine.core.semantic.configuration.*;
-import com.foundgine.core.semantic.metadata.MetadataRegistry;
+            <div class="code-head"><span>Java 27 — Fluent model composition and per-entity configuration</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><code>package com.foundgine.samples.comparison.shop;
 
-public final class ErpModel extends FoundgineModel {
+import com.foundgine.core.semantic.configuration.*;
+import com.foundgine.samples.comparison.shop.Domain.*;
+
+public final class ShopModel extends FoundgineModel {
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        model.semantic(Customer.class, s -&gt; s.hasMany("orders", Order.class).withOne("customer"))
-             .persistence(Customer.class, p -&gt; {
-                 p.toTable("tbl_customer");
-                 p.hasKey(Customer::id);
-                 p.property(Customer::id).hasColumnName("cust_id");
-             })
-             .identityMap(Customer.class)
-             .configure(CustomerOrderConnections.class);
+        model.configure(CustomerSemantics.class);
+        model.configure(OrderSemantics.class);
+        model.configure(OrderLineSemantics.class);
+        model.configure(ProductSemantics.class);
+        model.configure(CustomerTable.class);
+        model.configure(ProductTable.class);
+        model.configure(OrderTable.class);
+        model.configure(OrderLineTable.class);
+        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
+        model.configure(Connections.class);
     }
-}
 
-public final class CustomerOrderConnections extends FoundgineModelConnectionConfiguration&lt;Customer&gt; {
-    @Override
-    public void configure(FoundgineModelConnectionBuilder&lt;Customer&gt; connections) {
-        connections.hasConnection(CustomerErp.class, Customer::customer)
-            .maps(Customer::customerId, CustomerErp::id)
-            .authorize(UserContext.class, "SameTenant", a -&gt;
-                a.context(UserContext::tenantId)
-                 .eq(a.resource(CustomerErp::tenantId)));
+    static final class OrderSemantics extends FoundgineModelConfiguration&lt;Order&gt; {
+        @Override public void configure(FoundgineModelBuilder&lt;Order&gt; model) {
+            model.toEntity("Order");
+            model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+            model.hasMany("lines", OrderLine.class);
+        }
     }
-}
 
-MetadataRegistry registry = new ErpModel().build();</code></pre>
-          </div>
-        </div>
-
-        <div id="mod-query" class="tab-panel" data-tab-group="modeling-tabs">
-          <div class="grid-2">
-            <div class="code-wrap">
-              <div class="code-head"><span>C# (.NET 10) — Typed, Dynamic &amp; SemanticQuery</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-              <pre><code>// 1. Typed Query (compile-time checked)
-var typedResult = await foundgine
-    .Query&lt;Customer&gt;()
-    .Select(c =&gt; new { c.Id, c.Name })
-    .Where(c =&gt; c.TenantId == tenantId)
-    .Take(50)
-    .ExecuteAsync(ct);
-
-// 2. Dynamic Query (runtime string names)
-var dynamicResult = await foundgine
-    .Query("Customer")
-    .Select("Id", "Name")
-    .WhereRelated("transactions",
-        SemanticRelationshipQuantifier.Some,
-        tx =&gt; tx.Where("Amount", SemanticFilterOperator.Gt, 100))
-    .ExecuteAsync(ct);
-
-// 3. Parity-Verified SemanticQuery Builder
-var op = SemanticQuery.From(metadata, "Warehouse")
-    .Select("Id", "Name")
-    .WhereEq("Region", "NZ")
-    .Include(warehouseLots, lots =&gt; lots
-        .Select("Sku", "OnHand")
-        .WhereNeq("OnHand", 0)
-        .OrderBy("Sku", SemanticSortDirection.Asc)
-        .Take(50))
-    .Build();</code></pre>
-            </div>
-            <div class="code-wrap">
-              <div class="code-head"><span>Java 27 — SemanticQuery Builder (Parity-Verified)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
-              <pre><code>// Held to shared vectors in src/conformance/semantic-query-vectors.json
-var op = SemanticQuery.from(metadata, "Warehouse")
-    .select("Id", "Name")
-    .whereEq("Region", "NZ")
-    .include(warehouseLots, lots -&gt; lots
-        .select("Sku", "OnHand")
-        .whereNeq("OnHand", 0)
-        .orderBy("Sku", SemanticSortDirection.ASC)
-        .take(50))
-    .build();
-
-// Execute via IFoundgineExecutor
-ExecutionResult result = executor.executeAsync(request, securityContext).join();</code></pre>
-            </div>
+    public static void main(String[] args) {
+        MetadataRegistry registry = new ShopModel().build();
+    }
+}</code></pre>
           </div>
         </div>
 

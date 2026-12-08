@@ -72,64 +72,61 @@ method while generating metadata.
 
 ## Fluent configuration
 
-Attributes (or Java annotations) are not the only way to describe the model.
-The fluent configuration API produces the same `MetadataRegistry` from plain
-classes, so domain and storage types carry no Foundgine dependency. It is
-independent of EF Core and similar in spirit to EF's fluent API. Both styles can
-be used side by side.
+Attributes (or Java annotations) are not the only way to describe the model. The fluent API builds the same provider-independent `MetadataRegistry` from plain classes. Use a small `FoundgineModel` composition root and focused configuration classes; do not put all entity declarations into one growing model class.
 
-Each configuration class owns one concern:
+| Concern | C# | Java |
+|---|---|---|
+| Model root | `FoundgineModel` / `FoundgineModelBuilder` | `FoundgineModel` / `FoundgineModelRegistrar` |
+| Semantic entity, aliases, dimensions, relationships | `FoundgineModelConfiguration<TEntity>` | `FoundgineModelConfiguration<TEntity>` |
+| Table, columns, key, indexes | `FoundginePersistenceConfiguration<TEntity>` | `FoundginePersistenceConfiguration<TEntity>` |
+| Model-to-storage mapping | `FoundgineEntityMap<TModel, TEntity>`; `IdentityMap<TEntity>()` | `FoundgineEntityMap<TModel, TEntity>`; `identityMap(s)` |
+| Physical relationship / foreign key | `FoundgineConnectionConfiguration` | `FoundgineConnectionConfiguration` |
+| Model connection | `FoundgineModelConnectionConfiguration<TModel>` | `FoundgineModelConnectionConfiguration<TModel>` |
 
-| Concern                                              | .NET base class                                  | Java base class                                  |
-| ---------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
-| Semantic entity, aliases, dimensions, relationships  | `FoundgineModelConfiguration<TModel>`            | `FoundgineModelConfiguration<TModel>`            |
-| Table, columns, key, indexes                         | `FoundginePersistenceConfiguration<TEntity>`     | `FoundginePersistenceConfiguration<TEntity>`     |
-| Model member to storage member                       | `FoundgineEntityMap<TModel, TEntity>`            | `FoundgineEntityMap<TModel, TEntity>`            |
-| Relationship to physical foreign key                 | `FoundgineConnectionConfiguration`               | `FoundgineConnectionConfiguration`               |
-| Model member to storage entity, conversions, authorization | `FoundgineModelConnectionConfiguration<TModel>` | `FoundgineModelConnectionConfiguration<TModel>` |
-
-`FoundgineModel` is the single registration point. Configuration order does not
-matter.
+C# registers generic configuration types and supports fluent composition:
 
 ```csharp
-public sealed class ErpModel : FoundgineModel
+public sealed class ShopModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        model.Configure<CustomerModelConfiguration>();
-        model.Configure<ErpCustomerConfiguration>();
-        model.Configure<CustomerEntityMap>();
-        model.Configure<CustomerOrderConnection>();
+        model.Configure<OrderSemanticConfiguration>()
+            .Configure<OrderLineSemanticConfiguration>()
+            .Configure<CustomerPersistenceConfiguration>()
+            .Configure<ProductPersistenceConfiguration>()
+            .Configure<OrderPersistenceConfiguration>()
+            .Configure<OrderLinePersistenceConfiguration>()
+            .IdentityMap<Customer>()
+            .IdentityMap<Product>()
+            .IdentityMap<Order>()
+            .IdentityMap<OrderLine>();
     }
 }
-
-MetadataRegistry registry = new ErpModel().Build();
 ```
 
+Java uses the registrar and class literals:
+
 ```java
-public final class ErpModel extends FoundgineModel {
+public final class ShopModel extends FoundgineModel {
     @Override
     public void configure(FoundgineModelRegistrar model) {
         model.configure(CustomerSemantics.class);
-        model.configure(CustomerStorage.class);
-        model.configure(CustomerMap.class);
-        model.configure(CustomerOrderConnections.class);
+        model.configure(OrderSemantics.class);
+        model.configure(OrderLineSemantics.class);
+        model.configure(ProductSemantics.class);
+        model.configure(CustomerTable.class);
+        model.configure(ProductTable.class);
+        model.configure(OrderTable.class);
+        model.configure(OrderLineTable.class);
+        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
+        model.configure(Connections.class);
     }
 }
-
-MetadataRegistry registry = new ErpModel().build();
 ```
 
-An entity map whose model and storage members share names and types does not have to be written out. In .NET, `model.IdentityMap<T>()` (shorthand for `FoundgineIdentityEntityMap<T>`) maps a type onto itself, and `map.Convention()` inside a `FoundgineEntityMap<TModel, TEntity>` maps every remaining value-typed or `string` member by name, failing on any member it cannot match unless it is listed as ignored. See `src/csharp/Foundgine.Core/Semantic/Configuration/README.md`. Java has the same two: `model.identityMap(Customer.class)` (and `identityMaps(A.class, B.class)`), and `map.convention(Customer::getNotes)` with the ignored members as arguments. Java reads the properties of both types by reflection, and maps primitives and their boxes, `String`, enums, `BigDecimal`, `BigInteger`, `UUID`, `java.time` types and `java.util.Date`; navigations and collections are never mapped.
+These are language-idiomatic surfaces over the same configuration responsibilities, not textually identical APIs. The canonical examples are the C# and Java Foundgine Shop comparison samples. The [fluent configuration wiki](wiki/fluent-configuration.md) records the parity boundary and links the Advanced Supply Chain reference implementation.
 
-Configuration that needs no class can be registered inline: `Semantic`, `Persistence` and `Connection` in .NET, `semantic(Type.class, ...)`, `persistence(Type.class, ...)` and `connection(...)` in Java (`FoundgineModelRegistrar`).
-
-`Build()` / `build()` validates the whole set and throws one exception listing
-every problem (missing key, unmapped relationship, ambiguous connection,
-mismatched types). To combine with attribute- or annotation-generated metadata,
-use `BuildInto(registry)` / `buildInto(registry)`; it throws if an entity, model
-or relationship id already exists, so neither source silently overwrites the
-other.
+`Build()` / `build()` validates the composed set and returns a `MetadataRegistry`. Identity maps avoid a handwritten member map when model and storage types are the same. Use explicit entity maps and connection configuration when names, types or physical foreign keys differ. Configuration order does not replace relationship validation.
 
 ### Relationships and foreign keys
 
@@ -256,3 +253,4 @@ predicate belongs to the planning/provider layer.
 ---
 
 Next: [Open Intent API](OPEN-INTENT-API.md)
+

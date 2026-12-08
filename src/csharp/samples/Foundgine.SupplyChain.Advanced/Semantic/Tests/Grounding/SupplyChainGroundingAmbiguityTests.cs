@@ -51,7 +51,7 @@ public sealed class SupplyChainGroundingAmbiguityTests
                 Value: "Open"),
             new SemanticLexicalCandidate(
                 "active", SemanticLexicalCandidateKind.Value, "SupplierCertification.ValidTo >= today", .895,
-                EntityId: SupplyChainSemanticModel.Certification,
+                EntityId: SupplyChainSemanticModel.SupplierCertification,
                 FieldId: SupplyChainSemanticModel.Field("SupplierCertification", "ValidTo"),
                 Value: "current"));
 

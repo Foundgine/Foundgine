@@ -5,9 +5,18 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.AuditLog.InMemoryAuditLog}, declared alongside
+ * {@code IAuditLog} in the same C# file.
+ *
  * <p>Process-local, append-only audit log. Entries are never mutated or removed once recorded. A
  * deployment that needs durable or tamper-evident audit history should back {@link IAuditLog} with
  * external storage — the append-only contract is what callers can rely on either way.
+ *
+ * <p><b>Java implementation note:</b> as with {@code InMemoryApprovalStore}, the C# {@code
+ * System.Threading.Lock} is represented as a plain {@code Object} monitor guarded with {@code
+ * synchronized}. The C# {@code Where(...).ToArray()} filter chain is represented as an explicit loop
+ * over a defensive copy, avoiding a stream pipeline for a simple two-predicate filter while keeping
+ * the snapshot-under-lock semantics identical.
  */
 public final class InMemoryAuditLog implements IAuditLog {
     private final List<AuditEvent> events = new ArrayList<>();

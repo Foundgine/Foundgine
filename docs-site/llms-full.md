@@ -31,6 +31,16 @@ Retrieval is candidate discovery, not authorization.
 7. **Runtime and provider execution** — runtime orchestration invokes a conforming provider; providers execute the authorized artifact rather than reinterpret caller authority.
 8. **Results and observability** — results, execution evidence, receipts and diagnostics are returned without leaking secrets or elevating provider output into authority.
 
+## YAML-driven integration configuration and stitching (3.4.6)
+
+YAML is a declarative authoring format for versioned integration domains, explicit model versions, DB/API sources, operations, host binding requirements, mappings and relationships. It complements fluent configuration rather than replacing it. The C# and Java Runtime compilers parse one document, reject duplicate keys and invalid references, normalize defaults, canonicalize object keys while preserving array order, and calculate a SHA-256 fingerprint. Selected versions materialize into the ordinary frozen semantic model; integration descriptors and mappings are registered through the existing Core `IntegrationMetadata` and `MetadataRegistry` contracts. No parallel semantic engine or registry is introduced.
+
+Host applications continue to own credentials, secret resolution, DI/service construction, identity, tenant context, policy, security warrants and authorization adapters. YAML claim declarations are metadata, not grants. Authorized operation dispatch checks the host authorization adapter before resolving a handler or allowing side effects. The API source described by this implementation is read-only GET; writes belong to the controlled mutation/operation lifecycle.
+
+The 3.4.6 stitching foundation runs parent and child segments through separate `IFoundgineExecutor` instances and attaches child rows through a declared semantic relationship. Join keys are converted to declared semantic types, distinct keys are bounded by a configurable positive limit (default 10,000), over-limit requests fail closed before child execution, and the child request factory receives an immutable key snapshot. Both requests require host-owned security contexts and distinct warrant identities. An empty parent key set skips child execution; ambiguous target model versions fail closed.
+
+The compiler, metadata projection, host-binding preflight, authorized dispatch seam, mappings, read-only HTTP source and stitching foundation have C# and Java implementations. The complete stitched path has not yet been proven against a real `FoundgineEngine`; the current stitched executor tests use fake per-segment executors. Golden fingerprints for the stitching sample and concrete CRM/ERP host adapters/evidence parity remain outstanding. See [the YAML v1 contract](https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1.md), [implementation phases](https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1-implementation.md), and [capability wiki](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md).
+
 ## Core vocabulary
 
 - **Semantic model** — application-defined meaning: entities, fields, identities, relationships, aliases and capabilities.
@@ -70,7 +80,7 @@ Optional adapters that put Foundgine behind agent frameworks or host it in Sprin
 | Spring Boot | Java | `foundgine-providers` (`src/java/foundgine-providers/.../spring/`) | Auto-configuration for MCP hosting/controller and JPA integration; host configuration and authentication required |
 
 - **Package layout:** the .NET MAF adapter is a separate non-packable source project whose assembly is bundled by the `Foundgine.Providers` packaging project. The Java provider module contains Spring and LangChain4j integration source and declares their dependencies. Separate `foundgine-spring` and `foundgine-langchain4j` directories exist but are not included in the parent Maven reactor; do not infer their standalone publication from source presence.
-- **Verification:** this archive has not been built in the current audit environment. Source and test files are present; build, runtime and publication status must be verified independently.
+- **Build and test gates:** the authoritative .NET and Java build/test workflows are [`csharp-build.yml`](https://github.com/Foundgine/Foundgine/actions/workflows/csharp-build.yml) and [`java-build.yml`](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml). Their run results apply to the commit and jobs shown in GitHub Actions.
 - **Docs:** `docs/wiki/agent-framework-integrations.md`, plus each module's `README.md`.
 
 ## Client SDKs (TypeScript, Python, WebAssembly)
@@ -86,7 +96,7 @@ Three thin **transport clients** for a running Foundgine server live in this rep
 - **Protocols:** MCP over Streamable HTTP (default path `/mcp`, default protocol version `2025-06-18`) and the Temporal workflow HTTP routes under `/foundgine/workflows` (`processes`, `describe`, `start`, `status`, `decide`, `cancel`, plus `waitForCompletion`, `watch`, `startAndWatch`).
 - **Main calls:** `listCapabilities()` / `list_capabilities()`, `execute(toolName, args)`, `notifications()`, `close()`, and the `workflows` client.
 - **Server MCP tools they call:** `foundgine_capabilities`, `foundgine_query` (open intent), `foundgine_query_semantic` (structured JSON intent), `foundgine_mutation_dry_run`, `foundgine_mutation_approve`, `foundgine_mutation_execute_approved`. Query tools take one `intentJson` string (`rootEntity`, `selections`, optional `filter`/`order`/`limit`/`offset`/`after`). Discovery via `foundgine_capabilities` is advisory and is not authorization.
-- **Status:** all three are published at version 3.4.4 (`@foundgine/typescript` and `@foundgine/wasm` on npm, `foundgine` on PyPI).
+- **Status:** all three are published at version 3.4.4 (`@foundgine/typescript` and `@foundgine/wasm` on npm, `foundgine` on PyPI). SDK unit/build gates are defined in their workflows; server integration and browser-runtime coverage are separate from server C# / Java parity.
 - **Docs:** `src/README.md` (layout), `src/typescript/README.md`, `src/python/README.md`, `src/wasm/README.md`, and `docs/wiki/client-sdks.md` (comparison, quick start, verification status).
 - **Do not describe the SDKs as:** a semantic runtime, a Foundgine server, an authorization layer, or an ORM/database client.
 
@@ -102,7 +112,7 @@ Identity, tenant, audience, secrets and other authority remain host-owned.
 
 The `Foundgine.SupplyChain` sample and AgentEndToEnd benchmark demonstrate an agent-facing business workload through MCP, semantic execution, authorization, ExecutionIR and PostgreSQL, in .NET. The associated PenTest suite contains 14 deterministic cases: 7 MCP and 7 GraphQL. Benchmark pages separate measured performance from modeled efficiency estimates.
 
-The Java source tree (`src/java/samples/foundgine-supply-chain-advanced`) contains the MCP → semantic model → authorization → mutation engine → PostgreSQL path with claims-based authorization, high-assurance `place_order`/`cancel_order`, and adversarial invariants (recursive supplier-risk/BOM traversal, tenant isolation). The Java core implements `SemanticLexicalResolver.ground(...)`, alias-weight evidence and the `REQUIRES_CLARIFICATION` outcome. The Advanced sample also has a direct PostgreSQL candidate-search MCP tool named `find_top_supplier_overdue_orders`, but that tool is not wired through the core resolver. The AgentEndToEnd/PenTest benchmark harness is not available in Java.
+The Java source tree (`src/java/samples/foundgine-supply-chain-advanced`) contains the MCP → semantic model → authorization → mutation engine → PostgreSQL path with claims-based authorization, high-assurance `place_order`/`cancel_order`, and adversarial invariants (recursive supplier-risk/BOM traversal, tenant isolation). The Java core implements `SemanticLexicalResolver.ground(...)`, alias-weight evidence and the `REQUIRES_CLARIFICATION` outcome. The Advanced sample also has a direct PostgreSQL candidate-search MCP tool named `find_top_supplier_overdue_orders`, but that tool is not wired through the core resolver. The AgentEndToEnd/PenTest benchmark harness has not yet been ported to Java.
 
 ## Packages and modules
 
@@ -137,7 +147,7 @@ The source reactor also contains `foundgine-migrations` and `foundgine-aot-gener
 
 The fluent configuration API was introduced in 2.3.0 and remains part of the current model API (`FoundgineModel`, with semantic, persistence, entity-map, connection and model-connection configuration classes) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator; see `docs/MAPPING.md`.
 
-For implementation truth, use the active source tree, tests, and package READMEs under `src/csharp/`, `src/java/`, `src/typescript/`, `src/python/` and `src/wasm/`. **This documentation snapshot has not been built or test-run as part of the documentation audit; source presence is not verification of build, runtime or publication status.**
+For implementation truth, use the active source tree, tests, and package READMEs under `src/csharp/`, `src/java/`, `src/typescript/`, `src/python/` and `src/wasm/`. Build and test status is determined by the current GitHub Actions runs for the relevant commit. See the [C# workflow](https://github.com/Foundgine/Foundgine/actions/workflows/csharp-build.yml) and [Java workflow](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml).
 
 ## Website navigation
 
@@ -212,3 +222,8 @@ The [complete technical overview](https://foundgine.io/foundgine-overview) is th
 - [Testing](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/TESTING.md)
 - [Feature wiki](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/wiki/index.md)
 - [Repository map](https://raw.githubusercontent.com/Foundgine/Foundgine/main/REPO-MAP.md)
+
+
+## Fluent model configuration and C# / Java parity
+
+The current API uses a small `FoundgineModel` composition root and focused semantic, persistence, mapping, connection and authorization configuration classes. C# composes generic configuration types through `FoundgineModelBuilder`; Java registers configuration classes through `FoundgineModelRegistrar`. These are idiomatic language surfaces over shared model-configuration responsibilities. State parity at the capability level only where shared conformance tests and the corresponding language workflows support it; provider and framework-adapter coverage is tracked separately. See [`docs/wiki/fluent-configuration.md`](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/fluent-configuration.md).

@@ -4,19 +4,19 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL</title>
+    <title>Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java</title>
     <meta content="#0a1020" name="theme-color" />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       name="description"
     />
     <link href="https://foundgine.io/" rel="canonical" />
     <meta
-      content="Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL"
+      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
       property="og:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -30,11 +30,11 @@
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
     <meta
-      content="Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL"
+      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
       name="twitter:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       name="twitter:description"
     />
     <meta
@@ -53,8 +53,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Foundgine: Authorization Layer for AI Agents, MCP & GraphQL",
-  "description": "Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows.",
+  "headline": "Foundgine: YAML-Driven Semantic Execution for .NET & Java",
+  "description": "Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows.",
   "url": "https://foundgine.io/",
   "author": {
     "@type": "Organization",
@@ -216,6 +216,28 @@
               <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine" rel="noopener">View on GitHub</a>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="fx-section alt fx-yaml-feature" id="yaml-architecture" aria-labelledby="yaml-architecture-title">
+        <div class="fx-wrap">
+          <p class="fx-yaml-kicker">A major capability in Foundgine 3.4.6</p>
+          <h2 id="yaml-architecture-title">Describe the integration. Keep execution under your control.</h2>
+          <p class="fx-intro">Foundgine now includes a YAML-driven architecture for declaring versioned integration domains, model sources, operations, mappings and relationships. The YAML is compiled and normalized into Foundgine&rsquo;s existing semantic model and metadata registry&mdash;it does not create a second runtime or bypass authorization.</p>
+          <div class="fx-yaml-flow" aria-label="YAML configuration compilation flow">
+            <div><strong>01</strong><b>Declare</b><span>Versioned YAML contract</span></div>
+            <div><strong>02</strong><b>Validate</b><span>Schema, references and canonical fingerprint</span></div>
+            <div><strong>03</strong><b>Materialize</b><span>Semantic model and integration metadata</span></div>
+            <div><strong>04</strong><b>Execute safely</b><span>Host identity, warrants and existing providers</span></div>
+          </div>
+          <div class="fx-docs fx-story fx-yaml-capabilities">
+            <section><h3>One contract across C# and Java.</h3><p>A shared YAML v1 schema and conformance fixtures keep the declarative contract aligned while each language retains an idiomatic runtime API.</p></section>
+            <section><h3>Connect APIs and databases.</h3><p>Compile DB/API source declarations, explicit model versions, operations, host bindings and semantic mappings into the existing metadata registry.</p></section>
+            <section><h3>Stitch related data across sources.</h3><p>Retrieve parent and child segments separately, convert and bound join keys, then attach results through a declared semantic relationship.</p></section>
+            <section><h3>Security stays with the host.</h3><p>Credentials, implementation types, identity and authorization remain host-owned. Separate security contexts and warrant identities are required for stitched segments; limits fail closed.</p></section>
+          </div>
+          <p class="fx-yaml-proof"><strong>Why this matters:</strong> integration structure becomes declarative and reviewable without turning configuration into authority. YAML complements fluent configuration; it does not replace it.</p>
+          <p class="fx-links"><a class="fx-btn primary" href="/architecture/#yaml-driven-configuration">Explore the YAML architecture</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md" rel="noopener">Read the capability wiki</a></p>
         </div>
       </section>
 
@@ -462,48 +484,54 @@ spec:
       <section class="fx-section" id="start-small" aria-labelledby="start-small-title">
         <div class="fx-wrap">
           <h2 id="start-small-title">Start with the smallest sample.</h2>
-          <p class="fx-intro">One short configuration class, the ORM you already use, and one security rule that every protocol obeys. The smallest shop API is about 285 lines of C# or 544 lines of Java. Pick a language; every snippet below follows.</p>
-          <div class="code-group"><h4>1. Configuration: one class</h4><div class="code-tabs"><div class="code-tabs-bar" role="tablist" aria-label="1. Configuration: one class language"><button role="tab" id="t1-csharp" aria-controls="p1-csharp" aria-selected="true" data-lang="csharp">C#</button><button role="tab" id="t1-java" aria-controls="p1-java" aria-selected="false" tabindex="-1" data-lang="java">Java</button></div><div class="code-panel" role="tabpanel" id="p1-csharp" aria-labelledby="t1-csharp" data-lang="csharp"><span class="code-label">ShopModel.cs (abbreviated)</span><pre><code>public sealed class ShopModel : FoundgineModel
+          <p class="fx-intro">A small model root composed from per-entity configuration classes, the ORM you already use, and one security rule that every protocol obeys. The C# and Java samples use language-idiomatic fluent configuration APIs. Pick a language; the examples below follow the current sample implementations.</p>
+          <div class="code-group"><h4>1. Configuration: model root and entity configuration classes</h4><div class="code-tabs"><div class="code-tabs-bar" role="tablist" aria-label="1. Configuration: model root and entity configuration classes language"><button role="tab" id="t1-csharp" aria-controls="p1-csharp" aria-selected="true" data-lang="csharp">C#</button><button role="tab" id="t1-java" aria-controls="p1-java" aria-selected="false" tabindex="-1" data-lang="java">Java</button></div><div class="code-panel" role="tabpanel" id="p1-csharp" aria-labelledby="t1-csharp" data-lang="csharp"><span class="code-label">ShopModel.cs (abbreviated)</span><pre><code>public sealed class ShopModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Semantics: relationships. WithMany also declares Customer.Orders.
-        model.Semantic&lt;Order&gt;(s =&gt;
-        {
-            s.HasRelationship(x =&gt; x.Customer).To&lt;Customer&gt;().WithMany(x =&gt; x.Orders);
-            s.HasRelationship(x =&gt; x.Lines).To&lt;OrderLine&gt;();
-        });
+        model.Configure&lt;OrderSemanticConfiguration&gt;()
+            .Configure&lt;OrderLineSemanticConfiguration&gt;()
+            .Configure&lt;CustomerPersistenceConfiguration&gt;()
+            .Configure&lt;ProductPersistenceConfiguration&gt;()
+            .Configure&lt;OrderPersistenceConfiguration&gt;()
+            .Configure&lt;OrderLinePersistenceConfiguration&gt;()
+            .IdentityMap&lt;Customer&gt;()
+            .IdentityMap&lt;Product&gt;()
+            .IdentityMap&lt;Order&gt;()
+            .IdentityMap&lt;OrderLine&gt;();
+    }
+}
 
-        // Persistence: the legacy names.
-        model.Persistence&lt;Customer&gt;(p =&gt;
-        {
-            p.ToTable(&quot;tbl_customer&quot;);
-            p.Property(x =&gt; x.Id).HasColumnName(&quot;cust_id&quot;);
-            p.Property(x =&gt; x.Email).HasColumnName(&quot;email_addr&quot;);
-        });
-
-        // Mapping: model == storage type.
-        model.Configure&lt;IdentityEntityMap&lt;Customer&gt;&gt;();
+public sealed class OrderSemanticConfiguration : FoundgineModelConfiguration&lt;Order&gt;
+{
+    public override void Configure(FoundgineModelBuilder&lt;Order&gt; model)
+    {
+        model.HasRelationship(x =&gt; x.Customer).To&lt;Customer&gt;().WithMany(x =&gt; x.Orders);
+        model.HasRelationship(x =&gt; x.Lines).To&lt;OrderLine&gt;();
     }
 }</code></pre></div><div class="code-panel" role="tabpanel" id="p1-java" aria-labelledby="t1-java" data-lang="java"><span class="code-label">ShopModel.java (abbreviated)</span><pre><code>public final class ShopModel extends FoundgineModel {
-    @Override public void configure(FoundgineModelRegistrar model) {
-        model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        model
-            // Semantics: relationships. Customer.orders also defines Order.customer.
-            .semantic(Customer.class, s -&gt; s.hasMany(&quot;orders&quot;, Order.class).withOne(&quot;customer&quot;))
-            // Persistence: the legacy names.
-            .persistence(Customer.class, p -&gt; {
-                p.toTable(&quot;tbl_customer&quot;);
-                p.hasKey(Customer::id);
-                p.property(Customer::id).hasColumnName(&quot;cust_id&quot;);
-            })
-            .identityMap(Customer.class)
-            // Relationship -&gt; foreign key, one connection for both directions.
-            .connection(c -&gt; c.hasRelationship(Customer.class, Order.class)
-                    .using(Customer.class, Order.class)
-                    .hasForeignKey(Order::customerId).references(Customer::id));
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
+        model.configure(CustomerSemantics.class);
+        model.configure(OrderSemantics.class);
+        model.configure(OrderLineSemantics.class);
+        model.configure(ProductSemantics.class);
+        model.configure(CustomerTable.class);
+        model.configure(ProductTable.class);
+        model.configure(OrderTable.class);
+        model.configure(OrderLineTable.class);
+        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
+        model.configure(Connections.class);
     }
-}</code></pre></div></div><p class="code-note">Semantics, legacy names and mapping in one place, validated at startup.</p></div><div class="code-group"><h4>2. Plug into EF Core and JPA</h4><div class="code-tabs"><div class="code-tabs-bar" role="tablist" aria-label="2. Plug into EF Core and JPA language"><button role="tab" id="t2-csharp" aria-controls="p2-csharp" aria-selected="true" data-lang="csharp">C#</button><button role="tab" id="t2-java" aria-controls="p2-java" aria-selected="false" tabindex="-1" data-lang="java">Java</button></div><div class="code-panel" role="tabpanel" id="p2-csharp" aria-labelledby="t2-csharp" data-lang="csharp"><span class="code-label">Program.cs</span><pre><code>// Your DbContext options stay yours; Foundgine plans, authorizes and hands EF Core the query.
+
+    static final class OrderSemantics extends FoundgineModelConfiguration&lt;Order&gt; {
+        @Override public void configure(FoundgineModelBuilder&lt;Order&gt; model) {
+            model.toEntity("Order");
+            model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+            model.hasMany("lines", OrderLine.class);
+        }
+    }
+}</code></pre></div></div><p class="code-note">The model root composes per-entity semantic and persistence configuration classes; model construction validates the complete declaration.</p></div><div class="code-group"><h4>2. Plug into EF Core and JPA</h4><div class="code-tabs"><div class="code-tabs-bar" role="tablist" aria-label="2. Plug into EF Core and JPA language"><button role="tab" id="t2-csharp" aria-controls="p2-csharp" aria-selected="true" data-lang="csharp">C#</button><button role="tab" id="t2-java" aria-controls="p2-java" aria-selected="false" tabindex="-1" data-lang="java">Java</button></div><div class="code-panel" role="tabpanel" id="p2-csharp" aria-labelledby="t2-csharp" data-lang="csharp"><span class="code-label">Program.cs</span><pre><code>// Your DbContext options stay yours; Foundgine plans, authorizes and hands EF Core the query.
 builder.Services.AddFoundgineEf(
     metadata,
     (_, o) =&gt; o.UseNpgsql(cs),

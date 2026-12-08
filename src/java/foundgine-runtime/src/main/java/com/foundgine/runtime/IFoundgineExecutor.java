@@ -8,7 +8,15 @@ import com.foundgine.core.semantic.intent.ReadIntent;
 
 import java.util.concurrent.CompletionStage;
 
-/** <p>Stable application-facing entry point for semantic execution. */
+/**
+ * Java implementation corresponding to {@code Foundgine.Runtime.IFoundgineExecutor}.
+ *
+ * <p>Stable application-facing entry point for semantic execution.
+ *
+ * <p>C#'s {@code ExecutionContext? context = null, CancellationToken cancellationToken = default}
+ * optional parameters are represented as a four-overload pair per method, matching this implementation's
+ * established convention for optional-parameter C# methods.
+ */
 public interface IFoundgineExecutor {
 
     CompletionStage<ExecutionResult> executeAsync(

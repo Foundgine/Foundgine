@@ -4,6 +4,7 @@
 registry, compares it with a committed JSON snapshot, and writes versioned Flyway migrations,
 rollback SQL and migration history.
 
+
 ## CLI
 
 The CLI is `com.foundgine.migrations.MigrationsCli`. Configure a public no-argument

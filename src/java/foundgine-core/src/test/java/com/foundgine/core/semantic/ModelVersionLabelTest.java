@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Mirrors ModelVersionLabelTests.cs: both SDKs apply one ASCII rule to model version labels. */
 class ModelVersionLabelTest {
     @Test
     void validLabelsAreAcceptedAndSurroundingSpacesAreRemoved() {

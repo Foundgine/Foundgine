@@ -1,6 +1,6 @@
 package com.foundgine.samples.supplychain.advanced.authorization;
 
-import com.foundgine.samples.supplychain.advanced.authorization.claims.Claims;
+import com.foundgine.runtime.authorization.ClientClaimsValidator;
 
 import java.util.*;
 
@@ -32,13 +32,17 @@ public final class Authorization {
         return c.allowedWarehouses().contains(id);
     }
 
-    public static Context applyClaims(Context identity, Claims.ValidationResult claims) {
+    public static Context applyClaims(Context identity, ClientClaimsValidator.ValidationResult claims) {
         if (claims.isSpoofingAttempt())
             throw new SecurityException("Client identity spoofing attempt rejected");
         Set<Integer> warehouses = new HashSet<>(identity.allowedWarehouses());
         Object w = claims.typedAccepted().get("warehouse");
         if (w instanceof Integer i) warehouses.retainAll(Set.of(i));
-        else if (w instanceof Collection<?> values) {
+        else if (w instanceof int[] values) {
+            Set<Integer> allowed = new HashSet<>();
+            for (int value : values) allowed.add(value);
+            warehouses.retainAll(allowed);
+        } else if (w instanceof Collection<?> values) {
             Set<Integer> allowed = new HashSet<>();
             for (Object value : values) if (value instanceof Integer id) allowed.add(id);
             warehouses.retainAll(allowed);

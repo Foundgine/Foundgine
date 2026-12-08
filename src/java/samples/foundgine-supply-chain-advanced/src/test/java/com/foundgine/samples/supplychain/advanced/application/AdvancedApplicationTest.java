@@ -17,7 +17,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-/** Database-free checks for the method-reference reader and the CRUD write gate. */
+/** Database-free checks for the method-reference reader and the CRUD write gate. Not executed where written. */
 class AdvancedApplicationTest {
     @Test
     void methodReferencesBecomeSemanticFieldNames() {

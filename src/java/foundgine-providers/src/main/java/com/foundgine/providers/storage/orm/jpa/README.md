@@ -35,8 +35,9 @@ callers can deliberately compose provider-specific query operations.
 
 `FoundgineQuery.typedQuery(...)` and `TypedQuery<T>` are provider-neutral semantic
 query builders. They execute through the configured `IFoundgine` engine; JPA is
-selected by the engine's `orm-jpa` provider registration. Java's typed query uses semantic field and
-relationship names rather than expression trees. The semantic model validates them during planning.
+selected by the engine's `orm-jpa` provider registration. Java lambdas do not
+expose C#-style expression trees, so Java's typed query uses semantic field and
+relationship names. The semantic model validates them during planning.
 
 `FoundgineAotProcessor` can emit `JpaEntityModel` direct-access models for
 `@FoundgineOrmEntity` types. `OrmRegistry.create(...)` binds semantic metadata to

@@ -199,7 +199,7 @@ public sealed class CanonicalIntentEndpointTests
         Assert.Equal("tenant-a", defaults.TenantId);
         Assert.Equal(IntentCaller.DefaultRole, defaults.Role);
         Assert.Equal(SupplyChainRole.WarehouseOperator, Caller("tenant-a", "warehouse-operator").Role);
-        Assert.Equal("WAREHOUSE_OPERATOR", Caller("tenant-a", "WarehouseOperator").RoleName);
+        Assert.Equal("WAREHOUSE_OPERATOR", Caller("tenant-a", nameof(SupplyChainRole.WarehouseOperator)).RoleName);
     }
 
     [Fact]

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
+/** Java implementation corresponding to {@code ExecutionAlgebraInvariantTests} (Foundgine.Planning.Tests). */
 class ExecutionAlgebraInvariantParityTest {
 
     @Test

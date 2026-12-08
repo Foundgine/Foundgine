@@ -27,8 +27,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Step 78: the warrant/tenant gate must run before the request is resolved against the semantic model, so denials
- * never carry schema detail.
+ * Mirrors C# TenantFirstGateTests. Step 78: the warrant/tenant gate must run before the request
+ * is resolved against the semantic model, so denials never carry schema detail.
  */
 class TenantFirstGateParityTest {
     private static final String GATE_MESSAGE =

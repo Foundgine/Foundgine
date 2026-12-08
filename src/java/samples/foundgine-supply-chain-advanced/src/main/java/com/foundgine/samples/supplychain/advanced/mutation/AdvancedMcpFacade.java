@@ -8,6 +8,7 @@ import com.foundgine.runtime.MutationExecutionResult;
 import com.foundgine.runtime.MutationPlanApproval;
 import com.foundgine.runtime.FoundgineMutationIntentRequest;
 import com.foundgine.runtime.FoundgineIntentResult;
+import com.foundgine.runtime.execution.MutationApprovalHandleStore;
 import com.foundgine.runtime.IFoundgineIntentHandler;
 import com.foundgine.runtime.controlplane.auditlog.AuditEvent;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
@@ -24,10 +25,7 @@ import com.foundgine.samples.supplychain.advanced.intent.SupplyChainIntentServic
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.time.Instant;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
@@ -47,9 +45,7 @@ public final class AdvancedMcpFacade {
     private final SupplyChainData data;
     private final Authorization.Context authorizationTemplate;
     private final IAuditLog auditLog = new HashChainedAuditLog(new InMemoryAuditLog());
-    private final ConcurrentMap<String, ApprovalEnvelope> approvals = new ConcurrentHashMap<>();
-    private static final int MAX_PENDING_APPROVALS = 512;
-    private static final java.time.Duration APPROVAL_LIFETIME = java.time.Duration.ofMinutes(10);
+    private final MutationApprovalHandleStore<MutationPlanApproval> approvals = new MutationApprovalHandleStore<>();
 
     public AdvancedMcpFacade(SupplyChainData data, Authorization.Context auth) {
         this(data, auth, 1);
@@ -118,28 +114,22 @@ public final class AdvancedMcpFacade {
             if ("execute_approved".equals(mode)) {
                 rejectUnknownProperties(request, java.util.Set.of("mode", "approvalId"));
                 String handle = requiredText(request, "approvalId");
-                ApprovalEnvelope envelope = approvals.get(handle);
-                if (envelope == null || envelope.expiresAt().isBefore(Instant.now())) {
-                    if (envelope != null) approvals.remove(handle, envelope);
-                    recordBoundaryDenied(caller, correlationId, handle, "approval-invalid");
-                    return CompletableFuture.completedFuture(FoundgineIntentResult.failure(
-                            com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
-                            "approval_invalid", "The approval is missing, expired or already used."));
-                }
-                if (!envelope.tenantId().equals(caller.tenantId()) || envelope.role() != caller.role()) {
+                MutationPlanApproval approval;
+                try {
+                    approval = approvals.take(handle, caller.tenantId(), caller.role().name());
+                } catch (MutationApprovalHandleStore.ApprovalCallerMismatchException mismatch) {
                     recordBoundaryDenied(caller, correlationId, handle, "approval-caller-mismatch");
                     return CompletableFuture.completedFuture(FoundgineIntentResult.failure(
                             com.foundgine.runtime.FoundgineIntentOutcome.FORBIDDEN,
-                            "approval_caller_mismatch", "The approval belongs to a different caller context."));
-                }
-                if (!approvals.remove(handle, envelope)) {
-                    recordBoundaryDenied(caller, correlationId, handle, "approval-replay");
+                            "approval_caller_mismatch", mismatch.getMessage()));
+                } catch (MutationApprovalHandleStore.InvalidApprovalHandleException invalid) {
+                    recordBoundaryDenied(caller, correlationId, handle, "approval-invalid");
                     return CompletableFuture.completedFuture(FoundgineIntentResult.failure(
                             com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
-                            "approval_invalid", "The approval is missing, expired or already used."));
+                            "approval_invalid", invalid.getMessage()));
                 }
                 return intentHandler.handleMutationAsync(
-                        FoundgineMutationIntentRequest.executeApproved(envelope.approval()).withCorrelationId(correlationId), caller)
+                        FoundgineMutationIntentRequest.executeApproved(approval).withCorrelationId(correlationId), caller)
                         .thenApply(this::transportResult);
             }
 
@@ -175,25 +165,21 @@ public final class AdvancedMcpFacade {
                     return transportResult(result);
                 }
                 MutationPlanApproval approval = (MutationPlanApproval) result.data();
-                synchronized (approvals) {
-                    Instant now = Instant.now();
-                    approvals.entrySet().removeIf(entry -> entry.getValue().expiresAt().isBefore(now));
-                    if (approvals.size() >= MAX_PENDING_APPROVALS) {
-                        recordBoundaryDenied(caller, correlationId, approval.approvalId(), "approval-capacity");
-                        return FoundgineIntentResult.failure(
-                                com.foundgine.runtime.FoundgineIntentOutcome.FAILED,
-                                "approval_capacity", "The pending approval store is full; retry later.");
-                    }
-                    // The engine approval id is a 128-bit random value; using it as the handle keeps the id the
-                    // client holds identical to the one in the execution receipt and audit trail.
-                    String handle = approval.approvalId();
-                    Instant expiresAt = now.plus(APPROVAL_LIFETIME);
-                    approvals.put(handle, new ApprovalEnvelope(approval, caller.tenantId(), caller.role(), expiresAt));
+                // The engine approval id is a 128-bit random value; using it as the handle keeps the id the
+                // client holds identical to the one in the execution receipt and audit trail.
+                String handle = approval.approvalId();
+                try {
+                    var expiresAt = approvals.put(handle, approval, caller.tenantId(), caller.role().name());
                     return FoundgineIntentResult.success(Map.of(
                             "approvalId", handle,
                             "planFingerprint", approval.planFingerprint(),
                             "approvedBy", approval.approvedBy(),
                             "expiresAt", expiresAt.toString()));
+                } catch (MutationApprovalHandleStore.StoreFullException full) {
+                    recordBoundaryDenied(caller, correlationId, approval.approvalId(), "approval-capacity");
+                    return FoundgineIntentResult.failure(
+                            com.foundgine.runtime.FoundgineIntentOutcome.FAILED,
+                            "approval_capacity", "The pending approval store is full; retry later.");
                 }
             });
         } catch (Exception e) {
@@ -223,10 +209,6 @@ public final class AdvancedMcpFacade {
                 ExecutionEvidenceFactory.hash(String.valueOf(subject)),
                 "Mutation boundary denied request: " + reason, trace));
     }
-
-    private record ApprovalEnvelope(
-            MutationPlanApproval approval, String tenantId,
-            SupplyChainAuthorization.Role role, Instant expiresAt) {}
 
     /** MCP convenience wrapper preserving the existing tool response shape. */
     public CompletionStage<Object> mutate(String json, IntentCaller caller) {

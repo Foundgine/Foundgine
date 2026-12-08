@@ -23,8 +23,15 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.DynamicQuery}.
+ *
  * <p>Open, fluent, string-keyed query authoring surface for entities not known at compile time.
  * Compiles to the same {@link ReadIntent} as {@link TypedQuery}.
+ *
+ * <p><b>Java implementation note:</b> C#'s {@code Action<DynamicQuery> configure} callback parameters
+ * ({@code Include}, {@code WhereRelated}) are represented as {@link Consumer}, and {@code params
+ * string[] relationshipPath} is represented as a Java varargs {@code String...} parameter, both direct
+ * equivalents.
  */
 public final class DynamicQuery {
 

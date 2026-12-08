@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** Java implementation corresponding to the directive semantics of the C# GraphQLDirectiveTests at the evaluator boundary. */
 class GraphQLDirectiveEvaluatorTest {
     private static Directive d(String name, Value<?> ifValue) {
         var b = Directive.newDirective().name(name);

@@ -9,11 +9,19 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * <p> Java has no compile-time source-generator equivalent here — {@link FoundgineMetadataGenerator} is a
- * documented "runtime reflection fallback" (see its class javadoc) that computes the same identities from annotated
- * {@code Class<?>} objects at runtime instead of from parsed source text. The properties under test — that identity
- * depends on declared semantic names, not on declaration order or on what else is in the module — are still
- * meaningful and portable, so this file exercises them against the reflection path.
+ * Parity coverage for {@code Foundgine.Providers.Aot.Tests.IdentityDeterminismTests}.
+ *
+ * <p>The C# suite drives a real Roslyn {@code CSharpGeneratorDriver} against hand-written source
+ * text and inspects the emitted {@code GeneratedMetadata} class. Java has no compile-time
+ * source-generator equivalent here — {@link FoundgineMetadataGenerator} is a documented "runtime
+ * reflection fallback" (see its class javadoc) that computes the same identities from annotated
+ * {@code Class<?>} objects at runtime instead of from parsed source text. The properties under test
+ * — that identity depends on declared semantic names, not on declaration order or on what else is
+ * in the module — are still meaningful and portable, so this file exercises them against the
+ * reflection path.
+ *
+ * <p>Two C# cases are intentionally not included in this module here, because they don't have a behavior to assert
+ * on the Java side — see the notes at the bottom of this file rather than silently dropping them.
  */
 class IdentityDeterminismParityTest {
 
@@ -123,15 +131,27 @@ class IdentityDeterminismParityTest {
     }
 
     /*
-     * Known gaps, deliberately not covered by tests here:
+     * not included in this module — Generated_ids_are_identical_across_independent_compilations:
+     * this asserts that two separate Roslyn compilations (different assembly
+     * names) of the same source produce the same generated ids. There is no
+     * Java analog to "separate compilation" for a runtime reflection call —
+     * calling FoundgineMetadataGenerator.fields() twice on the same Class<?>
+     * is not a comparable scenario, so there's nothing distinct to assert
+     * here that generatedEntityAndFieldIdsAreIndependentOfDeclarationOrder
+     * doesn't already cover.
      *
-     * Explicit zero ids and duplicate explicit entity ids are not rejected by the generator.
-     * FoundgineEntity.id() and FoundgineField.id() both default to 0, so FoundgineMetadataGenerator cannot
-     * distinguish "id explicitly set to 0" from "id not set" (the ternary in fields() is
-     * `entity.id() != 0 ? validateExplicitId(...) : hash(...)`), and it performs no cross-type duplicate-id check
-     * when given multiple classes. GeneratorSemanticIdentity.validateExplicitId(0, ...) does throw in isolation
-     * (see GeneratorSemanticIdentityParityTest), but nothing in the generator's entity/field id resolution can
-     * reach that call with an explicit 0, and nothing rejects two types sharing an id. A test that pretended
-     * otherwise would be misleading; this is a product gap, not a test gap.
+     * not included in this module — Explicit_zero_ids_are_rejected_by_the_generator and
+     * Duplicate_explicit_entity_ids_are_rejected: these are real gaps, not
+     * test gaps. FoundgineEntity.id() and FoundgineField.id() both default to
+     * 0, so FoundgineMetadataGenerator currently cannot distinguish "id
+     * explicitly set to 0" from "id not set" (the ternary in fields() is
+     * `entity.id() != 0 ? validateExplicitId(...) : hash(...)`), and it
+     * performs no cross-type duplicate-id check at all when given multiple
+     * classes. GeneratorSemanticIdentity.validateExplicitId(0, ...) does
+     * throw in isolation (see GeneratorSemanticIdentityParityTest), but nothing
+     * in FoundgineMetadataGenerator's actual entity/field id resolution can
+     * reach that call with an explicit 0, and nothing rejects two types
+     * sharing an id. Writing a test that pretends otherwise would be
+     * misleading — this should go back as a product gap, not a test gap.
      */
 }

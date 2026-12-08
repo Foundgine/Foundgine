@@ -40,8 +40,11 @@ import java.util.stream.Stream;
  *   <li>A fixed canary read is unchanged after the whole corpus has run.
  * </ol>
  *
- * <p> The in-memory provider used by this sample cannot show SQL text, so these tests prove the boundary properties
- * (values stay data, names are resolved, tenancy comes from policy).
+ * <p>The in-memory provider used by this sample cannot show SQL text, so these tests prove the
+ * boundary properties (values stay data, names are resolved, tenancy comes from policy). The SQL
+ * provider conformance lives in {@code Foundgine.E2E.Tests/Security/SqlSecurityConformanceTests}.
+ *
+ * <p>Keep {@link #VALUE_PAYLOADS} identical to the C# {@code IntentInjectionCorpusTests}.
  */
 class IntentInjectionCorpusTest {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -52,7 +55,7 @@ class IntentInjectionCorpusTest {
             Set.of("Kiwi Components", "Pacific Semiconductors");
     private static final String TENANT_B_SUPPLIER = "Global Metals";
 
-    /** Hostile text. */
+    /** Hostile text. Identical in the C# suite; no entry may equal a real entity, field or tenant. */
     static final List<String> VALUE_PAYLOADS =
             List.of(
                     "' OR '1'='1",

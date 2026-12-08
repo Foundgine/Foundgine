@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** C# SemanticQueryOptions behavioral parity tests. */
 class SemanticQueryOptionsParityTest {
     @Test
     void filterOrderLimitAndOffsetRemainProtocolNeutral() {

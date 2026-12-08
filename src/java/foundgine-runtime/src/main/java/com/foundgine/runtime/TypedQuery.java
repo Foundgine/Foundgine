@@ -20,14 +20,27 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Consumer;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.TypedQuery&lt;T&gt;}.
+ *
  * <p>Open, fluent query authoring surface. Typed and dynamic queries compile to the same {@link
  * ReadIntent}.
  *
- * <p> {@code Select(x => x.Name)}). The type parameter {@code T} is kept purely as call-site documentation of which
- * entity the query targets; it plays no role in validating the field names, which — same as in {@link DynamicQuery}
- * — are validated against the semantic model at plan time, not at query-authoring time. Callers who want
- * compile-time-checked field names should generate per-entity constant classes from the semantic model rather than
- * relying on this builder to do so.
+ * <p><b>Java implementation note:</b> C#'s {@code Select}, {@code Include}, {@code Where} and {@code
+ * OrderBy} take {@code Expression<Func<T, ...>>} lambdas and pull field names out of the expression
+ * tree at compile-inspection time (e.g. {@code Select(x => x.Name)}). Java has no expression-tree
+ * equivalent — a Java lambda is opaque bytecode by the time this class could inspect it — so every
+ * one of those members is implemented to take the semantic field or relationship name directly as a
+ * {@code String} (or {@code String...}) instead of a lambda. The type parameter {@code T} is kept
+ * purely as call-site documentation of which entity the query targets (as it is largely by C#,
+ * since {@code TProjection}/{@code TChild} are never otherwise witnessed at runtime here either);
+ * it plays no role in validating the field names, which — same as in {@link DynamicQuery} — are
+ * validated against the semantic model at plan time, not at query-authoring time. Callers who want
+ * compile-time-checked field names should generate per-entity constant classes from the semantic
+ * model rather than relying on this builder to do so.
+ *
+ * <p>{@code Include}'s two C# overloads (one for {@code IEnumerable<TChild>} relationships, one for
+ * single {@code TChild} relationships) collapse to a single Java overload, since both take only a
+ * relationship name here.
  */
 public final class TypedQuery<T> {
 

@@ -1,0 +1,373 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Foundgine.Providers.Aot.Generator;
+
+#pragma warning disable RS2008
+
+/// <summary>
+/// For a model marked <c>[FoundgineGeneratedFacade]</c>, emits from its configuration:
+/// <c>XSemanticModel</c> (metadata, semantic model, entity ids), <c>XEntities</c> (typed fields and relationships,
+/// also reachable as <c>FoundgineAuthorizationModel.Entity</c>) and <c>XAuthorization</c> (the policy factory).
+/// </summary>
+[Generator(LanguageNames.CSharp)]
+public sealed class FoundgineFacadeGenerator : IIncrementalGenerator
+{
+    private static readonly DiagnosticDescriptor Unsupported = new(
+        "FGAOT005", "Cannot generate Foundgine facade",
+        "Cannot generate the facade for '{0}': {1}", "Foundgine.Aot", DiagnosticSeverity.Error, true);
+
+    private sealed record Result(string Model, string? Source, string? Error);
+
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        var models = context.SyntaxProvider.CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax c && c.AttributeLists
+                    .SelectMany(l => l.Attributes)
+                    .Any(a => a.Name.ToString().Split('.').Last() is "FoundgineGeneratedFacade" or "FoundgineGeneratedFacadeAttribute"),
+                static (ctx, _) => (ClassDeclarationSyntax)ctx.Node)
+            .Collect();
+
+        // Configuration is spread across files, so extraction needs the compilation. The result is plain strings,
+        // so unchanged output is not re-emitted.
+        var results = models.Combine(context.CompilationProvider)
+            .SelectMany(static (input, token) => Extract(input.Left, input.Right, token));
+
+        context.RegisterSourceOutput(results, static (spc, result) =>
+        {
+            if (result.Error is not null)
+                spc.ReportDiagnostic(Diagnostic.Create(Unsupported, Location.None, result.Model, result.Error));
+            else
+                spc.AddSource(result.Model + ".Facade.g.cs", result.Source!);
+        });
+    }
+
+    private static IEnumerable<Result> Extract(ImmutableArray<ClassDeclarationSyntax> classes, Compilation compilation, CancellationToken token)
+    {
+        var results = new List<Result>();
+        foreach (var declaration in classes.GroupBy(c => c.Identifier.ValueText).Select(g => g.First()))
+        {
+            token.ThrowIfCancellationRequested();
+            var name = declaration.Identifier.ValueText;
+            try
+            {
+                if (compilation.GetSemanticModel(declaration.SyntaxTree).GetDeclaredSymbol(declaration, token) is not { } symbol) continue;
+                if (symbol.ContainingType is not null || symbol.IsGenericType)
+                    throw new NotSupportedException("the model must be a non-generic, top-level class.");
+                results.Add(new Result(name, new Facade(compilation, symbol).Emit(declaration), null));
+            }
+            catch (NotSupportedException ex)
+            {
+                results.Add(new Result(name, null, ex.Message));
+            }
+        }
+        return results;
+    }
+
+    private sealed class Facade(Compilation compilation, INamedTypeSymbol model)
+    {
+        private const string Runtime = "global::Foundgine.Runtime.Authorization.";
+        private const string Abstractions = "global::Foundgine.Core.Abstractions.";
+
+        private readonly SortedDictionary<string, INamedTypeSymbol> _entities = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, SortedDictionary<string, string>> _relationships = new(StringComparer.Ordinal);
+        private readonly List<(string Parameter, string Claim)> _identity = new();
+        private readonly SortedSet<string> _scopes = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _roleTypes = new(StringComparer.Ordinal);
+        private bool _hasAuthorization;
+
+        public string Emit(ClassDeclarationSyntax declaration)
+        {
+            var configure = declaration.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.ValueText == "Configure")
+                            ?? throw new NotSupportedException("no Configure method was found.");
+            Visit(configure, new HashSet<SyntaxNode>());
+            if (_entities.Count == 0) throw new NotSupportedException("no IdentityMap<T>() or Semantic<T>(...) registration was found.");
+
+            var prefix = model.Name.EndsWith("Model", StringComparison.Ordinal) ? model.Name.Substring(0, model.Name.Length - 5) : model.Name;
+            var source = new StringBuilder("// <auto-generated/>\n#nullable enable\n");
+            if (!model.ContainingNamespace.IsGlobalNamespace)
+                source.Append("namespace ").Append(model.ContainingNamespace.ToDisplayString()).AppendLine(";").AppendLine();
+            EmitSemanticModel(source, prefix);
+            EmitEntities(source, prefix);
+            if (_hasAuthorization) EmitAuthorization(source, prefix);
+            return source.ToString();
+        }
+
+        private void Visit(MethodDeclarationSyntax method, HashSet<SyntaxNode> visited)
+        {
+            if (!visited.Add(method)) return;
+            var semantics = compilation.GetSemanticModel(method.SyntaxTree);
+            foreach (var invocation in method.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                Read(invocation, semantics);
+                if (semantics.GetSymbolInfo(invocation).Symbol is not IMethodSymbol symbol) continue;
+                var original = symbol.ReducedFrom ?? symbol;
+                if (original.ReturnType.Name != "FoundgineModelBuilder" &&
+                    !original.Parameters.Any(p => p.Type.Name == "FoundgineModelBuilder"))
+                    continue;
+                foreach (var reference in original.DeclaringSyntaxReferences)
+                    if (reference.GetSyntax() is MethodDeclarationSyntax helper)
+                        Visit(helper, visited);
+            }
+        }
+
+        private void Read(InvocationExpressionSyntax invocation, SemanticModel semantics)
+        {
+            if (invocation.Expression is not MemberAccessExpressionSyntax access) return;
+            var method = access.Name.Identifier.ValueText;
+            var type = access.Name is GenericNameSyntax generic && generic.TypeArgumentList.Arguments.Count > 0
+                ? semantics.GetTypeInfo(generic.TypeArgumentList.Arguments[0]).Type as INamedTypeSymbol
+                : null;
+            var args = invocation.ArgumentList.Arguments;
+
+            if (method is "IdentityMap" or "Semantic" && type is not null)
+            {
+                Register(type);
+                if (method == "Semantic") ReadSemantic(type, invocation, semantics);
+            }
+            else if (method == "Authorization")
+            {
+                _hasAuthorization = true;
+            }
+            else if (method == "Claim" && args.Count == 2 && args[0].Expression is SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax member })
+            {
+                var parameter = Camel(member.Name.Identifier.ValueText);
+                var claim = Constant(semantics, args[1].Expression, "Claim");
+                if (!_identity.Contains((parameter, claim))) _identity.Add((parameter, claim));
+            }
+            else if (method == "ClaimScope" && args.Count >= 2)
+            {
+                _scopes.Add(Constant(semantics, args[0].Expression, "ClaimScope"));
+            }
+            else if (method == "Role" && args.Count == 1)
+            {
+                // nameof(SomeEnum.Member) lets the factory take the enum instead of a string.
+                var enumType = args[0].Expression is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } } nameOf &&
+                               semantics.GetSymbolInfo(nameOf.ArgumentList.Arguments[0].Expression).Symbol is IFieldSymbol { ContainingType.TypeKind: TypeKind.Enum } field
+                    ? field.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                    : "string";
+                _roleTypes.Add(enumType);
+            }
+        }
+
+        private void ReadSemantic(INamedTypeSymbol type, InvocationExpressionSyntax invocation, SemanticModel semantics)
+        {
+            foreach (var call in invocation.ArgumentList.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                if (call.Expression is not MemberAccessExpressionSyntax access) continue;
+                if (access.Name.Identifier.ValueText == "ToEntity" && call.ArgumentList.Arguments.Count == 1)
+                    _names[type.Name] = Constant(semantics, call.ArgumentList.Arguments[0].Expression, "ToEntity");
+                if (access.Name.Identifier.ValueText != "HasRelationship") continue;
+
+                var member = LambdaMember(call) ?? throw new NotSupportedException("HasRelationship requires a direct member lambda.");
+                var semanticName = member;
+                INamedTypeSymbol? target = null;
+                string? inverse = null;
+                for (SyntaxNode node = call; node.Parent is MemberAccessExpressionSyntax next && next.Parent is InvocationExpressionSyntax outer; node = outer)
+                {
+                    var step = next.Name.Identifier.ValueText;
+                    if (step == "Named") semanticName = Constant(semantics, outer.ArgumentList.Arguments[0].Expression, "Named");
+                    if (step == "To" && next.Name is GenericNameSyntax to)
+                        target = semantics.GetTypeInfo(to.TypeArgumentList.Arguments[0]).Type as INamedTypeSymbol;
+                    if (step is "WithMany" or "WithOne") inverse = LambdaMember(outer);
+                }
+                Relationships(type)[member] = semanticName;
+                if (target is not null && inverse is not null && !Relationships(target).ContainsKey(inverse))
+                    Relationships(target)[inverse] = inverse;
+            }
+        }
+
+        private static string? LambdaMember(InvocationExpressionSyntax call) =>
+            call.ArgumentList.Arguments.Count == 1 &&
+            call.ArgumentList.Arguments[0].Expression is SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax member }
+                ? member.Name.Identifier.ValueText
+                : null;
+
+        private SortedDictionary<string, string> Relationships(INamedTypeSymbol type)
+        {
+            if (!_relationships.TryGetValue(type.Name, out var map))
+                _relationships[type.Name] = map = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            return map;
+        }
+
+        private void Register(INamedTypeSymbol type)
+        {
+            if (_entities.TryGetValue(type.Name, out var existing) && !SymbolEqualityComparer.Default.Equals(existing, type))
+                throw new NotSupportedException("two entity types are named '" + type.Name + "'.");
+            _entities[type.Name] = type;
+        }
+
+        private string EntityName(string typeName) => _names.TryGetValue(typeName, out var name) ? name : typeName;
+
+        private static string Constant(SemanticModel semantics, ExpressionSyntax expression, string method) =>
+            semantics.GetConstantValue(expression) is { HasValue: true, Value: string value }
+                ? value
+                : throw new NotSupportedException(method + " requires a constant string.");
+
+        private void EmitSemanticModel(StringBuilder source, string prefix)
+        {
+            var modelType = model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var versioned = model.InstanceConstructors.Any(c => c.Parameters.Length == 1 &&
+                c.Parameters[0] is { Name: "version", Type.SpecialType: SpecialType.System_Int32, HasExplicitDefaultValue: true });
+            const string Semantic = "global::Foundgine.Core.Semantic.";
+            source.Append("/// <summary>Generated from <see cref=\"").Append(model.Name).AppendLine("\"/>.</summary>");
+            source.Append("public static partial class ").Append(prefix).AppendLine("SemanticModel\n{");
+            source.Append("    public static ").Append(Semantic).Append("Metadata.IMetadataCatalog Metadata { get; } = new ").Append(modelType).AppendLine("().Build();");
+            source.Append("    public static ").Append(Semantic).AppendLine("SemanticModel Model { get; } = Build();").AppendLine();
+            foreach (var type in _entities.Keys)
+            {
+                var name = EntityName(type);
+                if (name is "Metadata" or "Model" or "Build" or "Field" or "Relationship") continue;
+                source.Append("    public static ").Append(Abstractions).Append("EntityId ").Append(name)
+                    .Append(" => ").Append(Abstractions).Append("EntityId.Create(").Append(Lit(name)).AppendLine(");");
+            }
+            source.AppendLine();
+            source.Append("    public static ").Append(Semantic).AppendLine("SemanticModel Build() =>");
+            source.Append("        ").Append(Semantic).AppendLine("Metadata.SemanticModelDiscovery.FromMetadata(Metadata).Build();");
+            if (versioned)
+            {
+                var current = (int)model.InstanceConstructors.First(c => c.Parameters.Length == 1 && c.Parameters[0].Name == "version")
+                    .Parameters[0].ExplicitDefaultValue!;
+                source.AppendLine();
+                source.Append("    public static ").Append(Semantic).AppendLine("SemanticModel Build(int version) =>");
+                source.Append("        ").Append(Semantic).Append("Metadata.SemanticModelDiscovery.FromMetadata(version == ").Append(current)
+                    .Append(" ? Metadata : new ").Append(modelType).AppendLine("(version).Build()).Build();");
+            }
+            source.AppendLine();
+            source.Append("    public static ").Append(Abstractions).AppendLine("FieldId Field(string entityName, string fieldName) =>");
+            source.AppendLine("        global::System.Linq.Enumerable.Single(Entity(entityName).Fields,");
+            source.AppendLine("            x => string.Equals(x.Name, fieldName, global::System.StringComparison.OrdinalIgnoreCase)).Id;");
+            source.AppendLine();
+            source.Append("    public static ").Append(Abstractions).AppendLine("RelationshipId Relationship(string entityName, string relationshipName) =>");
+            source.AppendLine("        global::System.Linq.Enumerable.Single(Entity(entityName).Relationships,");
+            source.AppendLine("            x => string.Equals(x.Name, relationshipName, global::System.StringComparison.OrdinalIgnoreCase)).Id;");
+            source.AppendLine();
+            source.Append("    private static ").Append(Semantic).AppendLine("SemanticEntity Entity(string entityName) =>");
+            source.AppendLine("        global::System.Linq.Enumerable.Single(Model.Entities,");
+            source.AppendLine("            x => string.Equals(x.Name, entityName, global::System.StringComparison.OrdinalIgnoreCase));");
+            source.AppendLine("}").AppendLine();
+        }
+
+        private void EmitEntities(StringBuilder source, string prefix)
+        {
+            foreach (var pair in _entities)
+            {
+                var name = EntityName(pair.Key);
+                var type = pair.Value.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                var relationships = Relationships(pair.Value);
+                source.Append("public sealed class ").Append(name).Append("Reference : ").Append(Runtime)
+                    .Append("FoundgineEntityReference<").Append(type).AppendLine(">\n{");
+                source.Append("    internal ").Append(name).Append("Reference() : base(").Append(Lit(name))
+                    .Append(", new global::System.Collections.Generic.Dictionary<string, string> { ")
+                    .Append(string.Join(", ", relationships.Select(r => "[" + Lit(r.Key) + "] = " + Lit(r.Value)))).AppendLine(" }) { }");
+                foreach (var relationship in relationships)
+                    source.Append("    public ").Append(Abstractions).Append("RelationshipId ").Append(name).Append(relationship.Key)
+                        .Append(" => ").Append(Abstractions).Append("RelationshipId.Create(").Append(Lit(name)).Append(", ")
+                        .Append(Lit(relationship.Value)).AppendLine(");");
+                foreach (var property in Properties(pair.Value))
+                {
+                    if (relationships.ContainsKey(property.Name) || IsEntity(property.Type)) continue;
+                    source.Append("    public ").Append(Abstractions).Append("FieldId ").Append(name).Append(property.Name)
+                        .Append(" => ").Append(Abstractions).Append("FieldId.Create(").Append(Lit(name)).Append(", ")
+                        .Append(Lit(property.Name)).AppendLine(");");
+                }
+                source.AppendLine("}").AppendLine();
+            }
+
+            source.Append("/// <summary>Typed entities of <see cref=\"").Append(model.Name).AppendLine("\"/>.</summary>");
+            source.Append("public static partial class ").Append(prefix).AppendLine("Entities\n{");
+            foreach (var type in _entities.Keys)
+            {
+                var name = EntityName(type);
+                source.Append("    public static ").Append(name).Append("Reference ").Append(name).AppendLine(" { get; } = new();");
+            }
+            source.AppendLine("}").AppendLine();
+
+            // C# 14 static extension members give FoundgineAuthorizationModel.Supplier.SupplierIncidents.
+            if (compilation is not CSharpCompilation { LanguageVersion: var version } || (int)version < 1400) return;
+            source.Append("public static partial class ").Append(prefix).AppendLine("AuthorizationNavigation\n{");
+            source.Append("    extension(").Append(Runtime).AppendLine("FoundgineAuthorizationModel)\n    {");
+            foreach (var type in _entities.Keys)
+            {
+                var name = EntityName(type);
+                if (name is "Roles" or "Claims" or "Entities") continue;
+                source.Append("        public static ").Append(name).Append("Reference ").Append(name)
+                    .Append(" => ").Append(prefix).Append("Entities.").Append(name).AppendLine(";");
+            }
+            source.AppendLine("    }\n}").AppendLine();
+        }
+
+        private static IEnumerable<IPropertySymbol> Properties(INamedTypeSymbol type)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (var current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
+                foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
+                    if (property is { DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false } && seen.Add(property.Name))
+                        yield return property;
+        }
+
+        private bool IsEntity(ITypeSymbol type)
+        {
+            if (type is INamedTypeSymbol named && _entities.TryGetValue(named.Name, out var entity) &&
+                SymbolEqualityComparer.Default.Equals(entity, named.WithNullableAnnotation(NullableAnnotation.None)))
+                return true;
+            return type is INamedTypeSymbol { TypeArguments.Length: 1 } collection && type.SpecialType != SpecialType.System_String &&
+                   IsEntity(collection.TypeArguments[0]);
+        }
+
+        private void EmitAuthorization(StringBuilder source, string prefix)
+        {
+            var modelType = model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            var role = _roleTypes.Count == 1 ? _roleTypes.First() : "string";
+            var identity = _identity.OrderBy(i => i.Parameter, StringComparer.Ordinal).ToArray();
+            var identityParameters = string.Concat(identity.Select(i => "string " + i.Parameter + ", "));
+            var identityArguments = "new global::System.Collections.Generic.Dictionary<string, string> { " +
+                                    string.Join(", ", identity.Select(i => "[" + Lit(i.Claim) + "] = " + i.Parameter)) + " }";
+            var scopes = _scopes.Select(claim => (Claim: claim, Parameter: Camel(claim) + "Ids")).ToArray();
+            const string Strings = "global::System.Collections.Generic.IReadOnlyDictionary<string, string>";
+            const string Policy = "global::Foundgine.Core.Semantic.Authorization.ISemanticAuthorizationPolicy";
+
+            source.Append("/// <summary>Policy factory generated from the authorization configuration of <see cref=\"").Append(model.Name).AppendLine("\"/>.</summary>");
+            source.Append("public static partial class ").Append(prefix).AppendLine("Authorization\n{");
+            source.Append("    public static ").Append(Runtime).AppendLine("FoundgineAuthorizationModel Model { get; } =");
+            source.Append("        ").Append(Runtime).Append("FoundgineAuthorizationModelExtensions.BuildAuthorization(new ").Append(modelType).AppendLine("());");
+            source.AppendLine();
+            source.AppendLine("    /// <summary>Identity must come from the server; claims and allow-lists must already be validated.</summary>");
+            source.Append("    public static ").Append(Policy).Append(" Create(").Append(identityParameters).Append(role).Append(" role, ")
+                .Append(Strings).Append("? claims = null");
+            foreach (var scope in scopes)
+                source.Append(", global::System.Collections.Generic.IReadOnlyCollection<string>? ").Append(scope.Parameter).Append(" = null");
+            source.AppendLine(", bool readOnly = false)");
+            source.AppendLine("    {");
+            source.AppendLine("        var allowLists = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyCollection<string>>();");
+            foreach (var scope in scopes)
+                source.Append("        if (").Append(scope.Parameter).Append(" is not null) allowLists[").Append(Lit(scope.Claim)).Append("] = ").Append(scope.Parameter).AppendLine(";");
+            source.Append("        return Model.CreatePolicy(role.ToString()!, ").Append(identityArguments).AppendLine(", claims, allowLists, readOnly);");
+            source.AppendLine("    }").AppendLine();
+            source.AppendLine("    /// <summary>What the role may read, write and invoke, per entity, field, relationship and named operation.</summary>");
+            source.Append("    public static ").Append(Runtime).Append("RolePermissions Permissions(").Append(role).AppendLine(" role) =>");
+            source.AppendLine("        Model.DescribeRole(role.ToString()!);").AppendLine();
+            source.AppendLine("    /// <summary>A policy that denies every write.</summary>");
+            source.Append("    public static ").Append(Policy).Append(" CreateReadPolicy(").Append(identityParameters).Append(role).AppendLine(" role) =>");
+            source.Append("        Model.CreatePolicy(role.ToString()!, ").Append(identityArguments).AppendLine(", readOnly: true);");
+            source.AppendLine("}");
+        }
+
+        private static string Camel(string value)
+        {
+            var parts = value.Split(new[] { '_', '-', '.', ':', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) throw new NotSupportedException("'" + value + "' cannot be used as a parameter name.");
+            return string.Concat(parts.Select((p, i) => (i == 0 ? char.ToLowerInvariant(p[0]) : char.ToUpperInvariant(p[0])) + p.Substring(1)));
+        }
+
+        private static string Lit(string value) => SymbolDisplay.FormatLiteral(value, true);
+    }
+}

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Content-level parity with the C# GraphSecurityBoundaryTests. */
 class GraphSecurityBoundaryParityTest {
     @Test
     void deep_bom_traversal_is_rejected_at_the_configured_graph_depth() {

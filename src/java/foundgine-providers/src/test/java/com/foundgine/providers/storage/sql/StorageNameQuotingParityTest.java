@@ -25,6 +25,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/**
+ * Parity coverage for {@code Foundgine.E2E.Tests.StorageNameQuotingTests}: schema-qualified storage names
+ * ("Banking.Customer") must be rendered as two separately quoted identifiers ({@code
+ * "Banking"."Customer"}), not one identifier containing a literal dot.
+ */
 class StorageNameQuotingParityTest {
 
     private static final EntityId CUSTOMER = EntityId.create("Customer");

@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.Approvals.ApprovalRequest} (and {@code
+ * ApprovalStatus}, {@code ApprovalGrant} from the same C# file).
+ *
  * <p>A pending human sign-off for a tool call that policy flagged with {@code
  * PolicyOutcome.RequireApproval}. This is intentionally distinct from {@code
  * Foundgine.Runtime.PlanApproval}: that type binds an execution to an exact plan fingerprint at the

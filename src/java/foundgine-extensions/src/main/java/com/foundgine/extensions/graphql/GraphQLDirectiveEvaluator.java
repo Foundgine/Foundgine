@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Evaluates the standard GraphQL {@code @include} and {@code @skip} directives at the adapter boundary. No
- * directive concepts are exposed to Foundgine core.
+ * Evaluates the standard GraphQL {@code @include} and {@code @skip} directives at the adapter boundary. No directive
+ * concepts are exposed to Foundgine core. Java implementation corresponding to {@code GraphQLDirectiveEvaluator}.
  */
 public final class GraphQLDirectiveEvaluator {
     private GraphQLDirectiveEvaluator() { }

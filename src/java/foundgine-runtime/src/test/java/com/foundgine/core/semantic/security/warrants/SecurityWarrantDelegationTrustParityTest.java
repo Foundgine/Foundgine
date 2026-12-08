@@ -10,6 +10,10 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Java implementation corresponding to {@code
+ * Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantDelegationTrustSecurityTests}.
+ */
 class SecurityWarrantDelegationTrustParityTest {
 
     private static ISecurityWarrantDelegationTrustResolver resolver(

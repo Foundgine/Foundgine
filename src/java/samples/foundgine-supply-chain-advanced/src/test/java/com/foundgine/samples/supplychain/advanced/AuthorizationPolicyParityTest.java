@@ -7,13 +7,14 @@ import com.foundgine.core.abstractions.AuthorizationOperation;
 import com.foundgine.core.abstractions.AuthorizationOperationName;
 import com.foundgine.core.abstractions.AuthorizationPredicateKind;
 import com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization;
-import com.foundgine.samples.supplychain.advanced.authorization.claims.Claims;
+import com.foundgine.runtime.authorization.ClientClaimsValidator;
 
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.Map;
 
+/** Content-level parity with the C# AuthorizationPolicyTests. */
 class AuthorizationPolicyParityTest {
     private static final Instant NOW = Instant.parse("2026-08-28T00:00:00Z");
 
@@ -73,7 +74,8 @@ class AuthorizationPolicyParityTest {
     void identityClaimsAreNeverAcceptedAndFailClosed() {
         for (String key :
                 new String[] {"role", "tenant", "tenantId", "actor", "isAdmin", "permissions"}) {
-            var result = Claims.validate(Map.of(key, "SupplyChainManager"), NOW);
+            var result = ClientClaimsValidator.validate(Map.of(key, "SupplyChainManager"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
             assertTrue(result.isSpoofingAttempt(), key);
             assertTrue(result.accepted().isEmpty(), key);
             assertTrue(
@@ -83,13 +85,15 @@ class AuthorizationPolicyParityTest {
 
     @Test
     void identityClaimIsRejectedEvenWhenValueMatches() {
-        var result = Claims.validate(Map.of("tenant", "tenant-a"), NOW);
+        var result = ClientClaimsValidator.validate(Map.of("tenant", "tenant-a"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertTrue(result.isSpoofingAttempt());
     }
 
     @Test
     void unrecognizedClaimsAreDroppedIndividually() {
-        var result = Claims.validate(Map.of("favorite_color", "blue", "scope", "read-only"), NOW);
+        var result = ClientClaimsValidator.validate(Map.of("favorite_color", "blue", "scope", "read-only"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertFalse(result.isSpoofingAttempt());
         assertEquals("read-only", result.accepted().get("scope"));
         assertTrue(result.rejected().stream().anyMatch(x -> x.key().equals("favorite_color")));
@@ -106,7 +110,8 @@ class AuthorizationPolicyParityTest {
                                 "change_ticket", "TICKET-1",
                                 "not_after", "not-a-date")
                         .entrySet()) {
-            var result = Claims.validate(Map.of(entry.getKey(), entry.getValue()), NOW);
+            var result = ClientClaimsValidator.validate(Map.of(entry.getKey(), entry.getValue()), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
             assertFalse(result.isSpoofingAttempt(), entry.getKey());
             assertFalse(result.accepted().containsKey(entry.getKey()), entry.getKey());
             assertTrue(
@@ -120,7 +125,8 @@ class AuthorizationPolicyParityTest {
                                 "max_rows",
                                 "999999999999999999999999")
                         .entrySet()) {
-            var result = Claims.validate(Map.of(entry.getKey(), entry.getValue()), NOW);
+            var result = ClientClaimsValidator.validate(Map.of(entry.getKey(), entry.getValue()), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
             assertFalse(result.isSpoofingAttempt(), entry.getKey());
             assertFalse(result.accepted().containsKey(entry.getKey()), entry.getKey());
             assertTrue(
@@ -132,12 +138,13 @@ class AuthorizationPolicyParityTest {
     @Test
     void expiredEvidenceIsRetracted() {
         var result =
-                Claims.validate(
+                ClientClaimsValidator.validate(
                         Map.of(
                                 "reason", "Quarterly cycle count discrepancy",
                                 "change_ticket", "CHG-4821",
                                 "not_after", "2020-01-01T00:00:00Z"),
-                        NOW);
+                        NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertFalse(result.isSpoofingAttempt());
         assertFalse(result.accepted().containsKey("reason"));
         assertFalse(result.accepted().containsKey("change_ticket"));
@@ -147,11 +154,12 @@ class AuthorizationPolicyParityTest {
     @Test
     void wellFormedEvidenceWithoutExpiryIsAccepted() {
         var result =
-                Claims.validate(
+                ClientClaimsValidator.validate(
                         Map.of(
                                 "reason", "Quarterly cycle count discrepancy",
                                 "change_ticket", "CHG-4821"),
-                        NOW);
+                        NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertFalse(result.isSpoofingAttempt());
         assertEquals("CHG-4821", result.accepted().get("change_ticket"));
         assertTrue(result.rejected().isEmpty());
@@ -159,7 +167,8 @@ class AuthorizationPolicyParityTest {
 
     @Test
     void readOnlyClaimNarrowsManagerWriteAccess() {
-        var validated = Claims.validate(Map.of("scope", "read-only"), NOW);
+        var validated = ClientClaimsValidator.validate(Map.of("scope", "read-only"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         var manager =
                 SupplyChainAuthorization.create(
                         "tenant-a",
@@ -180,7 +189,8 @@ class AuthorizationPolicyParityTest {
 
     @Test
     void warehouseScopeIsAndedWithTenantPredicateOnWarehouse() {
-        var validated = Claims.validate(Map.of("warehouse", "12"), NOW);
+        var validated = ClientClaimsValidator.validate(Map.of("warehouse", "12"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         var policy =
                 SupplyChainAuthorization.create(
                         "tenant-a", SupplyChainAuthorization.Role.ANALYST, validated.accepted());
@@ -237,9 +247,10 @@ class AuthorizationPolicyParityTest {
 
     @Test
     void multiWarehouseClaimIsValidatedAndCompiledAsAnOrAllowList() {
-        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        var validated = ClientClaimsValidator.validate(Map.of("warehouse", "12,13"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertFalse(validated.isSpoofingAttempt());
-        assertEquals(java.util.List.of(12, 13), validated.typedAccepted().get("warehouse"));
+        assertArrayEquals(new int[] {12, 13}, (int[]) validated.typedAccepted().get("warehouse"));
         var policy = SupplyChainAuthorization.create(
                 "tenant-a", SupplyChainAuthorization.Role.ANALYST, validated.accepted());
         var predicate = policy.getPredicate(
@@ -249,7 +260,8 @@ class AuthorizationPolicyParityTest {
         assertEquals(AuthorizationPredicateKind.AND, predicate.kind());
         assertEquals(AuthorizationPredicateKind.OR, predicate.right().kind());
 
-        var malformed = Claims.validate(Map.of("warehouse", "12,not-an-id"), NOW);
+        var malformed = ClientClaimsValidator.validate(Map.of("warehouse", "12,not-an-id"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         assertFalse(malformed.isSpoofingAttempt());
         assertFalse(malformed.accepted().containsKey("warehouse"));
     }
@@ -259,7 +271,8 @@ class AuthorizationPolicyParityTest {
         var identity = new com.foundgine.samples.supplychain.advanced.authorization.Authorization.Context(
                 "tenant-a", java.util.Set.of(10, 12, 13),
                 com.foundgine.samples.supplychain.advanced.authorization.Authorization.Role.ANALYST, false);
-        var validated = Claims.validate(Map.of("warehouse", "12,13"), NOW);
+        var validated = ClientClaimsValidator.validate(Map.of("warehouse", "12,13"), NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         var scoped = com.foundgine.samples.supplychain.advanced.authorization.Authorization.applyClaims(identity, validated);
         assertEquals(java.util.Set.of(12, 13), scoped.allowedWarehouses());
     }
@@ -293,13 +306,14 @@ class AuthorizationPolicyParityTest {
                         .isAllowed());
 
         var evidence =
-                Claims.validate(
+                ClientClaimsValidator.validate(
                         Map.of(
                                 "reason",
                                 "Quarterly cycle count discrepancy",
                                 "change_ticket",
                                 "CHG-4821"),
-                        NOW);
+                        NOW,
+                        SupplyChainAuthorization.clientClaimsSchema());
         var manager =
                 SupplyChainAuthorization.create(
                         "tenant-a",

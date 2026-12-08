@@ -1,0 +1,48 @@
+schemaVersion: 1
+domain: { name: CustomerDomain, namespace: Example.Customer, version: v1 }
+models:
+  - name: Customer
+    classification: api
+    version: v1
+    contractVersion: v1
+    properties:
+      - { name: Id, type: uuid }
+      - { name: LegacyCode, type: string, nullable: true }
+    integration:
+      api:
+        domainRef: crm-legacy
+        endpointRefs: [get-customer-v1]
+  - name: Customer
+    classification: api
+    version: v2
+    contractVersion: v2
+    properties:
+      - { name: Id, type: uuid }
+      - { name: ExternalId, type: string }
+    integration:
+      api:
+        domainRef: crm-next
+        endpointRefs: [get-customer-v2]
+  - name: Customer
+    classification: db
+    version: v3
+    contractVersion: v3
+    properties:
+      - { name: Id, type: uuid }
+      - { name: Name, type: string }
+    integration:
+      db:
+        connectionRef: customer-materialized-db
+        table: customer
+        key: [id]
+extensions:
+  foundgine.http:
+    domains:
+      - id: crm-legacy
+        baseUrlRef: config:crm-legacy.base-url
+        endpoints:
+          - { id: get-customer-v1, method: GET, path: "/v1/customers/{id}" }
+      - id: crm-next
+        baseUrlRef: config:crm-next.base-url
+        endpoints:
+          - { id: get-customer-v2, method: GET, path: "/v2/customers/{id}" }

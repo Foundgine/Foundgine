@@ -48,10 +48,11 @@ import org.postgresql.ds.PGSimpleDataSource;
 /**
  * Real-PostgreSQL integration tests for {@link PostgresFoundgineGatewayApprovalStore}.
  *
- * <p> Opt-in with the same convention as {@code PostgresInfrastructureIntegrationTest}: set {@code
- * FOUNDGINE_TEST_PG_URL} (a {@code jdbc:postgresql://...} URL or the semicolon connection-string form); {@code
- * FOUNDGINE_POSTGRES_CONNECTION_STRING} is accepted as a fallback. Without either, every test is skipped. The suite
- * creates its own schema and drops it afterwards.
+ * <p>Opt-in with the same convention as {@code PostgresInfrastructureIntegrationTest}: set
+ * {@code FOUNDGINE_TEST_PG_URL} (a {@code jdbc:postgresql://...} URL or the semicolon connection-string form);
+ * {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} is accepted as a fallback. Without either, every test is skipped.
+ * The suite creates its own schema and drops it afterwards. Scenario names mirror the .NET suite
+ * {@code PostgresGatewayApprovalStoreIntegrationTests}; a conformance test enforces that parity.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresFoundgineGatewayApprovalStoreIntegrationTest {

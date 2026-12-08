@@ -12,8 +12,14 @@ import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import java.util.concurrent.CompletionStage;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.IFoundgine}.
+ *
  * <p>Full application-facing Foundgine surface. Most application code can depend on {@link
  * IFoundgineExecutor} and use only {@code executeAsync}.
+ *
+ * <p>C#'s {@code ExecutionContext? context = null, CancellationToken cancellationToken = default}
+ * optional parameters on {@code ExecuteApprovedAsync} are represented as the same overload pair used
+ * elsewhere in this implementation.
  */
 public interface IFoundgine extends IFoundgineExecutor {
 

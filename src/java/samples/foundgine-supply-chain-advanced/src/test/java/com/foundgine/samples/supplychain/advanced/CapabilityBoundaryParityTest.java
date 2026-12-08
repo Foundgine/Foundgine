@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+/** Content-level Java implementation corresponding to the C# Supply Chain CapabilityBoundaryTests. */
 class CapabilityBoundaryParityTest {
     private static final EntityId SUPPLIER = new EntityId(9001);
     private static final FieldId SUPPLIER_ID = new FieldId(1);

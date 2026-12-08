@@ -1,3 +1,6 @@
+using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+using Foundgine.Runtime.Authorization.Claims;
+using Foundgine.Runtime.Authorization;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Authorization;
 using Foundgine.SupplyChain.Advanced.Authorization;
@@ -13,20 +16,21 @@ public sealed class AuthorizationPolicyTests
     {
         var analyst = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst);
         var operatorPolicy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
+        var product = FoundgineAuthorizationModel.Product;
+        var incident = FoundgineAuthorizationModel.ComplianceIncident;
+        var lot = FoundgineAuthorizationModel.InventoryLot;
+        var supplier = FoundgineAuthorizationModel.Supplier;
+        var warehouse = FoundgineAuthorizationModel.Warehouse;
 
-        Assert.True(analyst.CanAccessEntity(SupplyChainSemanticModel.Product));
-        Assert.True(analyst.CanAccessEntity(SupplyChainSemanticModel.ComplianceIncident));
-        Assert.False(analyst.CanAccessField(SupplyChainSemanticModel.InventoryLot,
-            SupplyChainAuthorization.FieldIds.InventoryQuarantined));
-        Assert.False(operatorPolicy.CanAccessRelationship(SupplyChainSemanticModel.Supplier,
-            SupplyChainAuthorization.RelationshipIds.SupplierIncidents));
-        Assert.NotNull(analyst.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read));
-        Assert.False(analyst.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write)
-            .IsAllowed);
-        Assert.False(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write,
+        Assert.True(analyst.CanAccessEntity(product));
+        Assert.True(analyst.CanAccessEntity(incident));
+        Assert.False(analyst.CanAccessField(lot, lot.InventoryLotQuarantined));
+        Assert.False(operatorPolicy.CanAccessRelationship(supplier, supplier.SupplierIncidents));
+        Assert.NotNull(analyst.GetPredicate(warehouse, AuthorizationOperation.Read));
+        Assert.False(analyst.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
+        Assert.False(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write,
             new AuthorizationOperationName("inventory.reconcile")).IsAllowed);
-        Assert.True(operatorPolicy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot, AuthorizationOperation.Write)
-            .IsAllowed);
+        Assert.True(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
     }
 }
 
@@ -53,9 +57,9 @@ public sealed class ClientClaimsValidatorTests
     [InlineData("permissions")]
     public void Identity_claims_are_never_accepted_and_fail_the_whole_request_closed(string identityKey)
     {
-        var raw = new Dictionary<string, string> { [identityKey] = "SupplyChainManager" };
+        var raw = new Dictionary<string, string> { [identityKey] = nameof(SupplyChainRole.SupplyChainManager) };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.True(result.IsSpoofingAttempt);
         Assert.Empty(result.Accepted);
@@ -70,7 +74,7 @@ public sealed class ClientClaimsValidatorTests
         // have been correct anyway.
         var raw = new Dictionary<string, string> { ["tenant"] = "tenant-a" };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.True(result.IsSpoofingAttempt);
     }
@@ -80,7 +84,7 @@ public sealed class ClientClaimsValidatorTests
     {
         var raw = new Dictionary<string, string> { ["favorite_color"] = "blue", ["scope"] = "read-only" };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.True(result.Accepted.ContainsKey("scope"));
@@ -99,7 +103,7 @@ public sealed class ClientClaimsValidatorTests
     {
         var raw = new Dictionary<string, string> { [key] = value };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.DoesNotContain(key, result.Accepted.Keys);
@@ -116,7 +120,7 @@ public sealed class ClientClaimsValidatorTests
             ["not_after"] = "2020-01-01T00:00:00Z"
         };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.DoesNotContain("reason", result.Accepted.Keys);
@@ -133,7 +137,7 @@ public sealed class ClientClaimsValidatorTests
             ["change_ticket"] = "CHG-4821"
         };
 
-        var result = ClientClaimsValidator.Validate(raw, Now);
+        var result = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
 
         Assert.False(result.IsSpoofingAttempt);
         Assert.Equal("CHG-4821", result.Accepted["change_ticket"]);
@@ -144,7 +148,7 @@ public sealed class ClientClaimsValidatorTests
     public void Self_imposed_read_only_scope_claim_narrows_a_managers_write_access()
     {
         var raw = new Dictionary<string, string> { ["scope"] = "read-only" };
-        var claims = ClientClaimsValidator.Validate(raw, Now);
+        var claims = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager, claims.Accepted);
         var managerWithoutClaim = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
 
@@ -156,7 +160,7 @@ public sealed class ClientClaimsValidatorTests
     public void Warehouse_scope_claim_is_anded_onto_the_existing_tenant_predicate_not_ored()
     {
         var raw = new Dictionary<string, string> { ["warehouse"] = "12" };
-        var claims = ClientClaimsValidator.Validate(raw, Now);
+        var claims = ClientClaimsValidator.Validate(raw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var policy = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.Analyst, claims.Accepted);
 
         var predicate = policy.GetPredicate(SupplyChainSemanticModel.Warehouse, AuthorizationOperation.Read);
@@ -169,7 +173,7 @@ public sealed class ClientClaimsValidatorTests
     public void Multi_warehouse_claim_is_validated_and_compiled_as_an_or_allow_list()
     {
         var validated = ClientClaimsValidator.Validate(
-            new Dictionary<string, string> { ["warehouse"] = "12,13" }, Now);
+            new Dictionary<string, string> { ["warehouse"] = "12,13" }, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         Assert.False(validated.IsSpoofingAttempt);
         Assert.Equal(new[] { 12, 13 }, Assert.IsType<int[]>(validated.TypedAccepted!["warehouse"]));
 
@@ -180,7 +184,7 @@ public sealed class ClientClaimsValidatorTests
         Assert.Equal(AuthorizationPredicateKind.Or, predicate.Right!.Kind);
 
         var malformed = ClientClaimsValidator.Validate(
-            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" }, Now);
+            new Dictionary<string, string> { ["warehouse"] = "12,not-an-id" }, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         Assert.DoesNotContain("warehouse", malformed.Accepted.Keys);
     }
 
@@ -190,9 +194,9 @@ public sealed class ClientClaimsValidatorTests
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
         var warehouseOperator = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
         Assert.True(manager.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
         Assert.False(warehouseOperator.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, SupplyChainAuthorization.RelationshipIds.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
     }
 
     [Fact]
@@ -209,7 +213,7 @@ public sealed class ClientClaimsValidatorTests
             ["reason"] = "Quarterly cycle count discrepancy",
             ["change_ticket"] = "CHG-4821"
         };
-        var validatedEvidence = ClientClaimsValidator.Validate(evidenceRaw, Now);
+        var validatedEvidence = ClientClaimsValidator.Validate(evidenceRaw, Now, SupplyChainAuthorizationConfiguration.ClientClaims);
         var withEvidence = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager,
             validatedEvidence.Accepted);
         Assert.True(withEvidence

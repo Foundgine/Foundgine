@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Parity coverage for SemanticLexiconProjectionTests. */
 class SemanticLexiconProjectionParityTest {
 
     @Test

@@ -38,6 +38,8 @@ public sealed class FoundgineConfigurationContext
     /// Deferred so the semantic entity name can honour a <c>ToEntity(...)</c> declared anywhere in the model.</summary>
     internal List<Action<SemanticModelBuilder, FoundgineConfigurationContext>> SemanticOverlays { get; } = [];
 
+    internal List<SemanticTraversalDeclaration> Traversals { get; } = [];
+
     /// <summary>Set by <see cref="FoundgineModelBuilder.Strict"/>; makes <c>Build()</c> reject implicit configuration.</summary>
     internal bool IsStrict { get; set; }
     internal FoundgineStrictRules StrictRules { get; set; }
@@ -137,6 +139,22 @@ public sealed class FoundgineModelBuilder
     {
         ArgumentNullException.ThrowIfNull(mappings);
         _context.Mappings.Add(mappings);
+        return this;
+    }
+
+    /// <summary>
+    /// Declares a logical traversal over relationships of this model, addressed by semantic name, for example
+    /// <c>Traversal("Product", "shipments", "purchaseOrderLines", "purchaseOrder", "shipments")</c>.
+    /// Applied by <c>FromMetadata()</c> after discovery, in declaration order.
+    /// </summary>
+    public FoundgineModelBuilder Traversal(string sourceEntityName, string name, params string[] relationshipPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceEntityName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(relationshipPath);
+        if (relationshipPath.Length == 0)
+            throw new ArgumentException("A semantic traversal must contain at least one relationship.", nameof(relationshipPath));
+        _context.Traversals.Add(new SemanticTraversalDeclaration(sourceEntityName, name, relationshipPath.ToArray()));
         return this;
     }
 
@@ -303,7 +321,21 @@ public abstract class FoundgineModel
         FoundgineModelCompiler.Compile(context, registry);
         Foundgine.Core.Mapping.MappingIntegration.Apply(context.Mappings, registry);
         RegisterSemanticOverlay(context, registry);
+        RegisterRefinements(context, registry);
         return registry;
+    }
+
+    private static void RegisterRefinements(FoundgineConfigurationContext context, MetadataRegistry registry)
+    {
+        foreach (var (type, model) in context.Models)
+        foreach (var member in model.FieldConstraints.Keys.Union(model.FieldCapabilities.Keys).Union(model.RequiredFields).Order(StringComparer.Ordinal))
+            registry.RegisterFieldRefinement(new SemanticFieldRefinement(
+                model.EntityName ?? type.Name,
+                member,
+                model.FieldCapabilities.TryGetValue(member, out var capabilities) ? capabilities : null,
+                model.FieldConstraints.TryGetValue(member, out var constraints) ? constraints.ToArray() : [],
+                model.RequiredFields.Contains(member)));
+        foreach (var traversal in context.Traversals) registry.RegisterTraversal(traversal);
     }
 
     /// <summary>
@@ -350,6 +382,8 @@ public abstract class FoundgineModel
         foreach (var connection in built.Connections) registry.Register(connection);
         foreach (var authorization in built.Authorizations) registry.Register(authorization);
         foreach (var overlay in built.SemanticOverlays) registry.RegisterSemanticOverlay(overlay);
+        foreach (var refinement in built.FieldRefinements) registry.RegisterFieldRefinement(refinement);
+        foreach (var traversal in built.Traversals) registry.RegisterTraversal(traversal);
     }
 
     private static void RegisterSemanticOverlay(FoundgineConfigurationContext context, MetadataRegistry registry)

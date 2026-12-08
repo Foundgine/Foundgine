@@ -21,9 +21,10 @@ public sealed interface SemanticType
     }
 
     /**
-     * An enumeration and its member names. The members are part of the semantic contract (they are the values a
-     * filter or mutation may use), so they take part in the contract fingerprint. They are kept distinct and sorted
-     * by UTF-16 code unit order, so the declaration order of the members does not change the fingerprint.
+     * An enumeration and its member names. The members are part of the semantic contract (they are the
+     * values a filter or mutation may use), so they take part in the contract fingerprint. They are kept
+     * distinct and sorted by UTF-16 code unit order (the same canonical order the .NET SDK uses), so the
+     * declaration order of the members does not change the fingerprint.
      */
     record EnumType(String name, List<String> members) implements SemanticType {
         public EnumType {

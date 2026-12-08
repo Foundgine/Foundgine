@@ -1,0 +1,5 @@
+{
+  "requestId": "selection-001",
+  "workflowRef": "GroundedIntent:tenant-a:corr-123",
+  "customerId": 205
+}

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to {@code SemanticEquivalenceProofTests} (Foundgine.Planning.Tests). */
 class SemanticEquivalenceProofParityTest {
 
     @Test

@@ -6,6 +6,7 @@ import com.foundgine.core.abstractions.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors the contract-fingerprint portion of SemanticModelFingerprintTests.cs. */
 class SemanticModelFingerprintParityTest {
     @Test
     void fingerprintIsStableWhenDeclarationsAreReordered() {
@@ -118,7 +119,7 @@ class SemanticModelFingerprintParityTest {
         assertEquals(java.util.List.of("CLOSED", "OPEN"), ((SemanticType.EnumType) SemanticType.fromClass(V1.Status.class)).members());
     }
 
-    /** Numerically equal constraint bounds must not depend on BigDecimal scale. */
+    /** Numerically equal constraint bounds must not depend on BigDecimal scale (the C# encoder prints the same text). */
     @Test
     void fingerprintIgnoresDecimalScaleInConstraints() {
         assertEquals(
@@ -129,7 +130,9 @@ class SemanticModelFingerprintParityTest {
                 rangeModel(new java.math.BigDecimal("1.5"), new java.math.BigDecimal("10")).contractFingerprint());
     }
 
-    /** The enum name {@code Status} is part of the fingerprint, so do not rename it. */
+    /** Cross-SDK golden value: the C# test {@code Cross_sdk_golden_fingerprint_is_pinned} builds the same model and pins the same hash.
+     * Java treats every non-primitive as nullable, which is why the C# side uses {@code T?} for its nullable scalars; only
+     * {@code Quantity} (int) is non-null. The enum name {@code Status} is part of the fingerprint, so do not rename it. */
     @Test
     void crossSdkGoldenFingerprint() {
         var price = FieldId.create("Product", "Price");
@@ -165,6 +168,7 @@ class SemanticModelFingerprintParityTest {
         assertEquals("6016e2b8aa95a00cc9c875b2ee5addd5440bd8bf66a5cae36eb2b7165c93bf32", model.contractFingerprint());
     }
 
+    /** Member names are deliberately C#-cased: the enum members are part of the contract. */
     enum Status { Open, Closed }
 
     private static SemanticModel rangeModel(java.math.BigDecimal min, java.math.BigDecimal max) {
@@ -180,10 +184,9 @@ class SemanticModelFingerprintParityTest {
                 .build();
     }
 
-    /**
-     * Pins the canonical encoding of an enum field so it cannot change by accident. The expected value was derived
-     * independently of this code from the encoding described in docs/SEMANTIC-MODEL-VERSIONING.md.
-     */
+    /** Pins the canonical encoding of an enum field so it cannot change by accident.
+     * The expected value was derived independently of this code from the encoding described in
+     * docs/SEMANTIC-MODEL-VERSIONING.md (unsigned ids, C# casing for booleans and scalar kinds). */
     @Test
     void enumFingerprintEncodingIsPinned() {
         assertEquals(

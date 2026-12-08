@@ -12,10 +12,14 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.FieldId} (a C# {@code readonly record struct}).
+ *
  * <p>Stable identity of a semantic field.
  *
- * <p> The nested (de)serializers cover both the value position and use as a {@code Map} key (equivalent to {@code
- * ReadAsPropertyName}/{@code WriteAsPropertyName}).
+ * <p>{@code value} is the identity, interpreted as an <b>unsigned</b> 64-bit integer (see {@link
+ * UnsignedLongJson}), matching the wrapped C# {@code ulong}. The nested (de)serializers cover both
+ * the value position (equivalent to {@code Read}/{@code Write} in the C# converter) and use as a
+ * {@code Map} key (equivalent to {@code ReadAsPropertyName}/{@code WriteAsPropertyName}).
  */
 @JsonSerialize(using = FieldId.Serializer.class, keyUsing = FieldId.KeySerializer.class)
 @JsonDeserialize(using = FieldId.Deserializer.class, keyUsing = FieldId.KeyDeserializer.class)

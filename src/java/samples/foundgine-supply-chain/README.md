@@ -1,23 +1,30 @@
 # Foundgine Supply Chain (Java) — Starter Sample
 
-The starter Supply Chain sample, on the same fluent pattern as the e2e CRM reference. Everything is configured through the fluent API; there are no
+The Java sample for [`Foundgine.SupplyChain`](../../../csharp/samples/Foundgine.SupplyChain/README.md), on the same
+fluent pattern as the e2e CRM reference. Everything is configured through the fluent API; there are no
 `@FoundgineEntity` annotations.
 
 **Caller → application → fluent semantic model → authorization → Foundgine planning/execution → JPA → PostgreSQL**
+
+> **Verification note.** The migration generator and starter migration tests have been exercised
+> against PostgreSQL 16. The Flyway Java integration and Hibernate/JPA path still need a local
+> `mvn verify`.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
 | `domain/Domain.java` | Annotation-free records: `Supplier`, `Warehouse`, `Product`. |
-| `model/SupplyChainFoundgineModel.java` | The application registration point (`FoundgineModel`) for semantics, persistence and the identity maps (`model.identityMaps(...)`: every member maps to the member of the same name). |
+| `model/SupplyChainFoundgineModel.java` | The application registration point (`FoundgineModel`); composes semantic, persistence, identity-map and authorization configuration. |
 | `model/SimplePhysicalSchemaModel.java` | Physical-schema projection used by migration generation; registers only the three persisted tables. |
-| `model/<Entity>Configuration.java` | One chain per entity: `semantic(...)` (names, aliases `Vendor`/`Seller`, dimensions), `persistence(...)` (authoritative tables, columns, keys, indexes; exposed as `storage`) and `identityMap(...)`. |
+| `model/SemanticConfigurations.java` | `FoundgineModelConfiguration<T>`: names, aliases (`Vendor`, `Seller`), dimensions. |
+| `model/PersistenceConfigurations.java` | `FoundginePersistenceConfiguration<T>`: authoritative tables, columns, keys and indexes. |
+| `model/SupplyChainAuthorizationConfiguration.java` | Fluent trusted-tenant claim and role grants, kept separate from model composition. |
 | `jpa/*Entity.java` | JPA persistence classes (`@FoundgineOrmEntity` generates the ORM maps and direct-access models). |
 | `jpa/SupplyChainOrm.java` | `FoundgineOrm` configuration: fluent metadata + generated maps/models + mandatory authorization. |
 | `jpa/SupplyChainPolicy.java` | Tenant predicate, `riskScore` field rule, customer entity limits; writes and relationships denied. |
 | `jpa/SupplyChainDatabase.java` | Connection settings and Flyway migrations. |
-| `application/SupplyChainReader.java` | Semantic reads with method references (method-reference reader). |
+| `application/SupplyChainReader.java` | Semantic reads with method references (the Java twin of the C# lambda reader). |
 | `application/SupplyChainCrud.java` | Create/read/update/delete for the three entities, authorization-gated. |
 | `src/main/resources/db/migration/V20261114161434__InitialCreate.sql` | Generated Flyway schema migration. |
 | `src/main/foundgine/migrations/model-snapshot.json` | Snapshot of the fluent persistence model used for drift detection. |
@@ -52,7 +59,7 @@ JPA, so the caller's tenant predicate and field rules apply whatever the filter 
 ## Migrations (EF-style model-derived migrations)
 
 The starter is the reference sample for `foundgine-migrations`. The fluent persistence model in
-The `storage` methods of the `model/<Entity>Configuration.java` files are the schema source of truth. As in the Advanced sample,
+`model/PersistenceConfigurations.java` is the schema source of truth. As in the Advanced sample,
 `SimplePhysicalSchemaModel` projects only physical persistence declarations (not semantic
 configurations or entity maps). The standard migrations CLI uses that projection via
 `foundgine-migrations.properties`, diffs it against the committed model snapshot, and writes a

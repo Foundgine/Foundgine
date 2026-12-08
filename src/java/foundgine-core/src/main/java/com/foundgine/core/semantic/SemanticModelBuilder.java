@@ -48,7 +48,7 @@ public final class SemanticModelBuilder {
                     && oe.modelType() != null
                     && !existing.modelType().equals(oe.modelType()))
                 throw new IllegalStateException(
-                        "Incompatible model types for '" + existing.name() + "'.");
+                        "Incompatible CLR model types for '" + existing.name() + "'.");
             var fs = new ArrayList<>(existing.fields());
             for (var of : oe.fields()) {
                 var idx = -1;
@@ -64,7 +64,7 @@ public final class SemanticModelBuilder {
                 var f = fs.get(idx);
                 if (!f.clrType().equals(of.clrType()))
                     throw new IllegalStateException(
-                            "Incompatible field types for field '"
+                            "Incompatible CLR types for field '"
                                     + existing.name()
                                     + "."
                                     + f.name()
@@ -82,7 +82,8 @@ public final class SemanticModelBuilder {
                                         f.effectiveConstraints(), of.effectiveConstraints()),
                                 of.nullableOverride() != null
                                         ? of.nullableOverride()
-                                        : f.nullableOverride()));
+                                        : f.nullableOverride(),
+                                of.classification() != null ? of.classification() : f.classification()));
             }
             var rs = new ArrayList<>(existing.relationships());
             for (var or : oe.relationships()) {

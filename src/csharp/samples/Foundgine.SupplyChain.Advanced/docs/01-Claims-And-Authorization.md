@@ -1,7 +1,7 @@
 # Claims and Authorization
 
-Files: `Authorization/SupplyChainAuthorization.cs`, `Authorization/ClientClaims.cs`,
-`Authorization/Claims/*.cs`.
+Files: `Semantic/Semantics/SupplyChainModel.cs`, `Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.cs`,
+`Foundgine.Runtime/Authorization/Claims/*.cs`.
 
 ## The concept: identity vs. claims
 
@@ -42,7 +42,7 @@ treats every claim as hostile until proven otherwise, in this order:
      relax the fail-closed behavior.
 2. **Per-key format validation.** Every _recognized_, non-identity key
    (`scope`, `warehouse`, `max_rows`, `reason`, `change_ticket`, `not_after`)
-   has its own `IClaimValidator` registered on `SupplyChainClaimSchema.Default`
+   has its own `IClaimValidator` registered by `SupplyChainAuthorizationConfiguration.ClientClaims`
    — e.g. `warehouse` must be a comma-separated list of positive integer IDs, `change_ticket` must
    match `^CHG-\d{4,}$`. A malformed value is rejected _individually_; it
    doesn't fail the whole request, but any privilege that depended on it is
@@ -55,36 +55,55 @@ treats every claim as hostile until proven otherwise, in this order:
    that evidence-bearing claims (`reason`, `change_ticket`) are only honored
    alongside a `not_after` expiry that (a) hasn't already passed and (b)
    doesn't exceed `ClaimSchema.MaxExpiryHorizon` (7 days, in
-   `SupplyChainClaimSchema`). The horizon ceiling matters specifically
+   `SupplyChainAuthorizationConfiguration`). The horizon ceiling matters specifically
    because without it, a caller could hand-write an expiry decades out and
    have the evidence trusted as if it never expired.
+
+## Runtime helpers versus sample configuration
+
+`ClientClaimsValidator`, `ClaimSchema`, `ClaimSchemaBuilder`, `IClaimValidator`,
+`IdentitySpoofingValidator`, `CrossFieldClaimValidator`, and
+`ModelClaimValidator` are reusable runtime infrastructure. They live in
+`Foundgine.Runtime.Authorization.Claims`, not in this sample. Other projects
+should reference the runtime package rather than copy these implementations.
+
+The sample owns its vertical-specific claim declarations in the same fluent
+configuration class as its authorization rules:
+`SupplyChainAuthorizationConfiguration` declares the reserved identity names,
+read-only marker format, transport-only formats (`max_rows`, `not_after`), and
+seven-day evidence expiry policy. `ValidateModelClaims(model)` supplies the
+scope/evidence validators directly from the fluent authorization declaration,
+so those formats are not restated in a separate schema class.
 
 ## Why a `ClaimSchema` object instead of static fields
 
 `ClaimSchema` bundles the reserved-key set, the hostile subset, the per-key
 validators, and the expiry rules into one instance
-(`SupplyChainClaimSchema.Default`) rather than hard-coding them as static
+(`SupplyChainAuthorizationConfiguration.ClientClaims`) rather than hard-coding them as static
 fields on the validator itself. The stated reason (`ClaimSchema`'s own doc
 comment): a different vertical, tenant, or schema version can build its own
 instance and reuse `IdentitySpoofingValidator` / `CrossFieldClaimValidator` /
-`ClientClaimsValidator` completely unchanged — those three are generic over
-_any_ `ClaimSchema`, and this file is the only place SupplyChain-specific
-claim rules live.
+`ClientClaimsValidator` from the runtime package unchanged — those three are generic over
+_any_ `ClaimSchema`, and `SupplyChainAuthorizationConfiguration` is the place for all SupplyChain-specific
+claim rules, alongside the fluent authorization declarations.
 
 ## The authorization policy itself: one fluent declaration
 
-The authoritative role contract is declared in
-`Semantic/Semantics/SupplyChainModel.cs` with `model.Authorization<SupplyChainActor>(...)`.
-That declaration owns entity grants, row predicates, field selection, relationship
+The authoritative role and claim contract is declared in
+`Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.cs` with
+`model.Authorization<SupplyChainActor>(...)` and its client-claim schema builder.
+That declaration owns actor claim binding, the read-only marker, entity grants,
+row predicates, field selection, relationship
 permissions, write operations, and the evidence-conditioned
 `inventory.reconcile` capability. It is compiled by `BuildAuthorization()` and
 consumed by `SupplyChainAuthorization.Create(...)`; the sample no longer rebuilds
 those static rules through `SemanticAuthorizationConfiguration` callbacks.
 
-`SupplyChainAuthorization` is now a narrow runtime adapter. It projects the
-server-authenticated tenant and role into a `ClaimsPrincipal`, compiles the
-fluent model policy, and applies only request-specific restrictions that the
-current typed declaration does not express:
+`SupplyChainAuthorization` is generated from that configuration. It passes the
+server-authenticated tenant and role, plus validated claims, to the runtime
+policy. Request-specific restrictions are declared too: `ReadOnlyWhen(...)` in
+`SupplyChainModel`, and `ClaimScope<T>(...)` in the `Warehouse` and
+`InventoryLot` configurations. They can only remove access.
 
 - An optional `warehouse` claim is a comma-separated allow-list of 1–64 positive
   integer IDs. Each value is validated before use. Multiple values become an
@@ -97,62 +116,32 @@ current typed declaration does not express:
   `change_ticket` and remains manager-only.
 
 The role/entity/field/relationship/capability matrix is therefore authored once
-in the fluent model. The adapter can narrow a decision but cannot introduce a
+in the fluent model. Claim scopes and read-only rules cannot introduce a
 new role grant. `AuthorizationPolicyTests.cs`,
 `SensitiveFieldAuthorizationTests.cs`, and `SemanticModelTests.cs` cover those
 contracts and the runtime narrowing behavior.
+
+A warehouse scope narrows `GetPredicate(..., Read)`. It does not narrow the
+decision returned for a named capability such as `inventory.reconcile`.
 
 ## Why claims narrow predicates instead of replacing them
 
 The fluent model always supplies the tenant predicate for `Supplier` and
 `Warehouse` reads. If a validated `warehouse` allow-list is present, the runtime
-adapter adds a second predicate and ANDs it with the tenant predicate. A claim
+policy adds a second predicate and ANDs it with the tenant predicate. A claim
 cannot replace the tenant predicate or create an OR exception around it. For
 `InventoryLot`, which has no tenant predicate in this sample's fluent contract,
 the warehouse allow-list is still applied directly to `WarehouseId`.
 
-## A note on how relationship/field ids are resolved here — and why
+## Navigating ids
 
-`SupplyChainAuthorization.FieldIds`/`RelationshipIds` resolve ids by
-**string name** at static-initialization time, e.g.:
+Ids are generated from the configuration, so nothing is spelled by hand:
 
 ```csharp
-public static RelationshipId SupplierCertifications =>
-    SupplyChainSemanticModel.Relationship("Supplier", "certifications");
+var supplier = FoundgineAuthorizationModel.Supplier;   // using Foundgine.Runtime.Authorization;
+policy.CanAccessRelationship(supplier, supplier.SupplierIncidents);
+policy.CanAccessRelationship(supplier, supplier.Relationship(x => x.Incidents));
 ```
 
-If you read the walkthrough for the simpler `Foundgine.SupplyChain` starter,
-you'll recognize this as the exact pattern that starter's semantic-model
-wrapper _used to_ have — and which we replaced there with typed handles
-(`SupplyChainSemantics.<Model>.Relationships.<Name>`) that are verified
-against the compiled registry the first time they are used.
-
-**We deliberately did not make that same change here**, for a reason this
-sample's own `Infrastructure/README.md` states explicitly: _"there is
-deliberately no hand-maintained structural model... replacing the AOT
-producer with an EF/database/other metadata producer should not require
-changes to semantic configuration."_ `SupplyChainSemanticModel.Build()` also
-layers in **logical traversals** that don't exist in generated metadata at
-all (`Product.shipments`, `Product.supplierIncidents` — see
-`SupplyChainSemanticModel.cs`'s `Build()` method) alongside the structural
-relationships. Any single lookup mechanism used everywhere in this file has
-to handle both kinds uniformly, and only the runtime, name-based
-`Model.Get(...).Relationships.Single(...)` lookup can — a
-typed handle over the structural registry only exists for the structural
-relationships, not the synthesized traversals.
-
-The typo-safety typed handles would have bought you is instead
-covered here by the test suite: `SemanticModelTests.cs` and
-`MetadataProducerBoundaryTests.cs` resolve every id this file uses, so a
-renamed or misspelled relationship fails a fast, deterministic unit test —
-not a `Single()` throw discovered in production. If you're extending this
-project and specifically want compile-time-checked ids for a _structural_
-(non-traversal) relationship, add typed handles in the style of the starter's
-`SupplyChainSemantics` (each one checked against the registry built by
-`new SupplyChainModel().Build()`) — just know that using them here is a
-deliberate trade against the "swap metadata producers freely" design goal,
-not a strict improvement.
-
----
-
-Next: [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md)
+Logical traversals (`Product.shipments`) have no generated member; resolve them with
+`SupplyChainSemanticModel.Model`.

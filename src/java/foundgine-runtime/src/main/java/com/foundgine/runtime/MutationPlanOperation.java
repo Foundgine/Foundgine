@@ -2,6 +2,9 @@ package com.foundgine.runtime;
 
 import java.util.List;
 
+/**
+ * Java implementation corresponding to the {@code MutationPlanOperation} record declared alongside {@code IFoundgineMutations}.
+ */
 public record MutationPlanOperation(
         int index, String entity, String kind, List<String> fields, List<String> returnFields) {
 

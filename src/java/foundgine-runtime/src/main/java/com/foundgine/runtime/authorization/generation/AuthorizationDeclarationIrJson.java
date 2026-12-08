@@ -77,7 +77,9 @@ public final class AuthorizationDeclarationIrJson {
         values.forEach(x -> {
             List<AuthorizationDeclarationIr.Evidence> evidence = new ArrayList<>();
             x.path("evidence").forEach(e -> evidence.add(new AuthorizationDeclarationIr.Evidence(text(e, "claim"),
-                    e.has("value") && !e.get("value").isNull() ? text(e, "value") : null)));
+                    e.has("value") && !e.get("value").isNull() ? text(e, "value") : null,
+                    e.has("pattern") && !e.get("pattern").isNull() ? text(e, "pattern") : null,
+                    optionalLength(e, "minLength"), optionalLength(e, "maxLength"))));
             JsonNode age = x.get("maxAgeSeconds");
             if (age != null && !age.isNull() && !age.isIntegralNumber()) throw new IllegalArgumentException("maxAgeSeconds must be an integer.");
             JsonNode claim = x.get("authTimeClaim");
@@ -112,6 +114,15 @@ public final class AuthorizationDeclarationIrJson {
             case "not" -> new AuthorizationDeclarationIr.Not(predicate(node.path("operand")));
             default -> throw new IllegalArgumentException("Unsupported authorization predicate kind: " + text(node, "kind"));
         };
+    }
+
+    /** Reads an optional whole-number length without coercing decimals or out-of-range values. */
+    private static Integer optionalLength(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) return null;
+        if (!value.isIntegralNumber() || !value.canConvertToInt())
+            throw new IllegalArgumentException(field + " must be an integer.");
+        return value.intValue();
     }
 
     private static String text(JsonNode node, String field) {

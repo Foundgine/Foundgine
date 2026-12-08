@@ -2,7 +2,7 @@
 
 Spring Boot auto-configuration for Foundgine (Java). It wires the Foundgine MCP server, an optional MCP HTTP controller and the JPA ORM provider into a Spring Boot application, **secure by default**: nothing is registered until you opt in and supply the host-owned pieces.
 
-Pins in `pom.xml`: Spring Boot `4.0.7`, Spring Framework `7.0.9`.
+The module targets Spring Boot `4.0.0` and Spring Framework `7.0.0`, with dependency versions declared in `pom.xml`.
 
 ## What is in the module
 

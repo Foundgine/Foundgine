@@ -24,12 +24,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Performs GraphQL variable input coercion at the adapter boundary. Foundgine core receives ordinary Java values
- * and never sees GraphQL variable/type syntax.
+ * Performs GraphQL variable input coercion at the adapter boundary. Foundgine core receives ordinary Java values and
+ * never sees GraphQL variable/type syntax. Java implementation corresponding to {@code GraphQLVariableCoercer}.
  *
- * <p> Runtime variable values are plain Java values (as produced by {@code FoundgineJson.parse} or Jackson binding
- * to {@code Map}): {@code Map}, {@code List}/arrays, {@code String}, {@code Number}, {@code Boolean}, {@code null}.
- * Objects become case-insensitive maps and lists become {@code List<Object>}.
+ * <p>Runtime variable values are plain Java values (as produced by {@code FoundgineJson.parse} or Jackson binding to
+ * {@code Map}): {@code Map}, {@code List}/arrays, {@code String}, {@code Number}, {@code Boolean}, {@code null}. Objects
+ * become case-insensitive maps and lists become {@code List<Object>} (the C# adapter yields {@code object[]}).
  */
 public final class GraphQLVariableCoercer {
     private GraphQLVariableCoercer() { }
@@ -138,7 +138,7 @@ public final class GraphQLVariableCoercer {
         if (node instanceof StringValue s) return s.getValue();
         if (node instanceof IntValue i) {
             var big = i.getValue();
-            return big.bitLength() < 64 ? (Object) big.longValue() : big.toString();
+            return big.bitLength() < 64 ? (Object) big.longValue() : big.toString(); // beyond long: raw text, as C#
         }
         if (node instanceof FloatValue f) return f.getValue().doubleValue();
         if (node instanceof BooleanValue b) return b.isValue();

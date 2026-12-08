@@ -39,7 +39,10 @@ public static class AuthorizationDeclarationIrJson
                 x.TryGetProperty("authTimeClaim", out var claim) ? claim.GetString() : null,
                 x.TryGetProperty("evidence", out var evidence)
                     ? evidence.EnumerateArray().Select(e => new AuthorizationEvidenceIr(
-                        e.GetProperty("claim").GetString()!, e.TryGetProperty("value", out var v) ? v.GetString() : null)).ToArray()
+                        e.GetProperty("claim").GetString()!, e.TryGetProperty("value", out var v) ? v.GetString() : null,
+                        e.TryGetProperty("pattern", out var pattern) ? pattern.GetString() : null,
+                        e.TryGetProperty("minLength", out var min) ? min.GetInt32() : null,
+                        e.TryGetProperty("maxLength", out var max) ? max.GetInt32() : null)).ToArray()
                     : [])).ToArray()
             : null;
 

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to Foundgine.Semantics.Tests.SemanticResolutionBoundaryTests. */
 class SemanticResolutionBoundaryParityTest {
     private SemanticContractSnapshot customerContract() {
         return new SemanticContractSnapshot(

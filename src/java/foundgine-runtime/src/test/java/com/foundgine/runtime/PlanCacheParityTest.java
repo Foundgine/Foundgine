@@ -21,6 +21,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Parity coverage for {@code Foundgine.E2E.Tests.PlanCacheTests}: proves that provider compilation may be
+ * cached without bypassing semantic authorization or removing runtime authorization predicates.
+ */
 class PlanCacheParityTest {
 
     private static final EntityId CUSTOMER = EntityId.create("Customer");

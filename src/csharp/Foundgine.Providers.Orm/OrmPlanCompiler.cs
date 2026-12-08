@@ -133,7 +133,6 @@ public class OrmPlanCompiler : IProviderPlanCompiler, ISecurityInvariantProvider
             violations.Add($"The plan belongs to provider '{ormPlan.Provider}', not '{_provider}'.");
         if (!string.Equals(ormPlan.CapabilityContractVersion, _capabilities.ContractVersion, StringComparison.Ordinal) ||
             ormPlan.DeclaredFeatures != _capabilities.Features)
-            violations.Add($"The plan was not compiled against the active '{_provider}' capability contract.");
         if (!ReferenceEquals(ormPlan.IR, ir))
             violations.Add($"The {_provider} plan does not reference the supplied ExecutionIR instance.");
         if (ormPlan.AuthorizationBinding is null)

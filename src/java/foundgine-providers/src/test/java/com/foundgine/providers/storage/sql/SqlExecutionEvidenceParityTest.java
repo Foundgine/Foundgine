@@ -15,11 +15,19 @@ import java.sql.*;
 import java.util.*;
 
 /**
- * <p>This test builds a hand-written {@link MetadataRegistry} for a tenant-scoped "contracts" entity
- * and runs against the same opt-in real-PostgreSQL pattern already used by {@code SqlExecutionPostgresE2ETest} /
- * {@code UpsertParityTest} (set {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} to run these). The behavior under test
- * &mdash; that SQL execution returns provider-neutral, non-raw-text evidence, and that structurally equivalent
- * plans fingerprint identically &mdash; is preserved exactly; only the metadata source and database backend differ.
+ * Parity coverage for {@code
+ * Foundgine.E2E.Tests.EvidenceTests.Sql_execution_returns_provider_neutral_evidence} and {@code
+ * Equivalent_sql_plans_produce_the_same_plan_fingerprint}.
+ *
+ * <p>The C# original resolves its plan through {@code
+ * Foundgine.Generated.GeneratedMetadata.Registry} (a source-generator artifact this implementation has no
+ * equivalent for) and executes against an in-memory SQLite database. this implementation builds an equivalent
+ * hand-written {@link MetadataRegistry} for a tenant-scoped "contracts" entity and runs against the
+ * same opt-in real-PostgreSQL pattern already used by {@code SqlExecutionPostgresE2ETest} / {@code
+ * UpsertParityTest} (set {@code FOUNDGINE_POSTGRES_CONNECTION_STRING} to run these). The behavior
+ * under test &mdash; that SQL execution returns provider-neutral, non-raw-text evidence, and that
+ * structurally equivalent plans fingerprint identically &mdash; is preserved exactly; only the
+ * metadata source and database backend differ.
  */
 class SqlExecutionEvidenceParityTest {
     private static final EntityId CONTRACT = new EntityId(301);

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** Java implementation corresponding to the C# {@code MutationOperationSelectionTests}. */
 class GraphQLMutationOperationSelectionTest {
     private static MutationKind kindOf(com.foundgine.core.semantic.planning.mutation.NestedMutationIntent intent) {
         return assertInstanceOf(MutationIntent.class, intent.mutation()).kind();

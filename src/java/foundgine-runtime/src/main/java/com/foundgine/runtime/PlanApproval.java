@@ -5,8 +5,13 @@ import com.foundgine.core.semantic.SemanticRequest;
 import java.time.Instant;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.PlanApproval}.
+ *
  * <p>Approval bound to the exact authorized semantic plan represented by the fingerprint. It is not
  * an authorization grant and cannot be reused for a different plan.
+ *
+ * <p>C#'s {@code DateTimeOffset} is represented as {@link Instant}, matching this implementation's established
+ * convention.
  */
 public record PlanApproval(
         SemanticRequest request,

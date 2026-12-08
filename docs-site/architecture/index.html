@@ -4,14 +4,14 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Semantic Execution Architecture | Foundgine</title>
+    <title>Semantic Execution Architecture and YAML Configuration | Foundgine</title>
     <meta content="#0a1020" name="theme-color" />
     <meta
       content="Foundgine architecture: how a semantic model, authorization, planning and providers separate caller intent from database execution in .NET and Java."
       name="description"
     />
     <link href="https://foundgine.io/architecture/" rel="canonical" />
-    <meta content="Semantic Execution Architecture | Foundgine" property="og:title" />
+    <meta content="Semantic Execution Architecture and YAML Configuration | Foundgine" property="og:title" />
     <meta
       content="Foundgine architecture: how a semantic model, authorization, planning and providers separate caller intent from database execution in .NET and Java."
       property="og:description"
@@ -26,7 +26,7 @@
     <meta content="1200" property="og:image:width" />
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="Semantic Execution Architecture | Foundgine" name="twitter:title" />
+    <meta content="Semantic Execution Architecture and YAML Configuration | Foundgine" name="twitter:title" />
     <meta
       content="Foundgine architecture: how a semantic model, authorization, planning and providers separate caller intent from database execution in .NET and Java."
       name="twitter:description"
@@ -201,6 +201,24 @@
             sections rather than defining alternate pipelines.
           </p>
         </section>
+        <section id="yaml-driven-configuration">
+          <h2>YAML-driven configuration and cross-source stitching</h2>
+          <p>Foundgine 3.4.6 adds a declarative YAML v1 contract for versioned integration domains, model sources, operations, host bindings, mappings and relationships. YAML is an authoring format: C# and Java compilers validate and normalize it, calculate a canonical SHA-256 fingerprint, and project the selected configuration into the existing semantic model and <code>MetadataRegistry</code>. Runtime execution consumes normalized metadata; this is not a second semantic engine or an arbitrary YAML interpreter.</p>
+          <pre>YAML → parse and validate → normalize + fingerprint
+     → select model versions → materialize semantic model
+     → integration metadata → host authorization → providers</pre>
+          <p>The same contract and shared fixtures are used by both language implementations. Fluent configuration remains the code-first path; YAML is an additional declarative option for integration topology and mappings.</p>
+          <h3>Cross-source stitching</h3>
+          <p>The stitching foundation executes parent and child segments through separate executor instances, converts and bounds join keys, and attaches child rows through a declared semantic relationship. The API source is read-only GET; writes remain in the controlled operation and mutation lifecycle.</p>
+          <ul>
+            <li>Parent and child requests each require host-owned security contexts and distinct warrant identities.</li>
+            <li>Distinct join keys have a configurable positive limit (default 10,000); over-limit requests fail closed before child execution.</li>
+            <li>The child request receives an immutable join-key snapshot; an empty parent result does not trigger child execution.</li>
+            <li>Credentials, service construction, identity and authorization remain host-owned; YAML claims do not grant authority.</li>
+          </ul>
+          <p><strong>Implementation boundary:</strong> the 3.4.6 compiler, metadata, host-binding and stitching foundation is implemented in C# and Java. Full stitched execution against a real <code>FoundgineEngine</code>, generated golden fingerprints for the stitching sample, and concrete host adapters remain separate verification/integration work.</p>
+          <p><a href="https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1.md">YAML v1 contract</a> · <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1-implementation.md">Implementation phases</a> · <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md">Capability wiki</a></p>
+        </section>
         <section>
           <h2 id="semantic-model">Semantic model</h2>
           <p>
@@ -279,9 +297,10 @@
             module supply SQL/JDBC, InMemory and retrieval providers. ORM adapters are EF Core for
             .NET and JPA/Hibernate for Java; their capability status is tracked separately. The
             extension surfaces include Hot Chocolate GraphQL for .NET and GraphQL Java for Java.
-            Optional Spring Boot and LangChain4j modules are available. Java's separate
-            <code>foundgine-migrations</code> source module generates PostgreSQL/Flyway schema
-            migrations from metadata; it is developer tooling, not a runtime provider.
+            Optional Spring Boot and LangChain4j modules are built and tested through the Java workflow. Java's separate
+            <code>foundgine-migrations</code> module generates PostgreSQL/Flyway schema
+            migrations from metadata; it is developer tooling, not a runtime provider. The current
+            workflow results for the commit are the source of truth for build and test status.
           </p>
           <p>
             Provider code owns physical concerns. It does not redefine the application's semantic
@@ -294,7 +313,7 @@
             GraphQL, JSON and MCP integrations are callers/adapters around the same boundary. .NET
             includes Microsoft.Extensions.AI and Microsoft Agent Framework adapters in
             <code>Foundgine.Providers</code>; Java includes LangChain4j in <code>foundgine-providers</code>.
-            Adapters translate their
+            The current C# and Java build/test workflow results are the source of truth for this snapshot. Adapters translate their
             native request shape into Foundgine intent and receive the resulting application-controlled execution.
           </p>
         </section>
@@ -327,6 +346,7 @@ Execution</pre>
         <div class="toc-label">On this page</div>
         <ol>
           <li class=""><a href="#canonical-lifecycle">Canonical lifecycle</a></li>
+          <li class=""><a href="#yaml-driven-configuration">YAML-driven configuration and stitching</a></li>
           <li class=""><a href="#semantic-model">Semantic model</a></li>
           <li class=""><a href="#metadata">Metadata</a></li>
           <li class=""><a href="#retrieval-and-resolution">Retrieval and resolution</a></li>
@@ -380,7 +400,7 @@ Execution</pre>
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.3 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.6 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>

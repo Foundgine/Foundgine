@@ -1,0 +1,15 @@
+schemaVersion: 1
+domain: { name: Invalid, namespace: Example.Invalid, version: v1 }
+mappings:
+  - id: normalize-customer
+    kind: transformation
+    source: Customer.Name
+    target: Customer.DisplayName
+    transformRef: missing-transform
+models:
+  - name: Customer
+    classification: db
+    version: v1
+    properties: [{ name: Id, type: uuid }]
+    integration:
+      db: { connectionRef: customer-db, table: customer, key: [id] }

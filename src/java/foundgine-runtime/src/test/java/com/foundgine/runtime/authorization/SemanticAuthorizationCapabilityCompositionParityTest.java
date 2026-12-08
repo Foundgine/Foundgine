@@ -18,6 +18,10 @@ import com.foundgine.core.abstractions.RelationshipId;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.SemanticAuthorizationCapabilityCompositionTests} and
+ * the accompanying {@code AuthorizationOperationNamePolicyTests}.
+ */
 class SemanticAuthorizationCapabilityCompositionParityTest {
 
     @Test

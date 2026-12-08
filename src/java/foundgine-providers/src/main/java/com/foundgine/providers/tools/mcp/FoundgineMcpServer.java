@@ -18,12 +18,13 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Transport-neutral MCP server core for the Foundgine tools: JSON-RPC 2.0 over a single request/response channel
- * ({@code initialize}, {@code ping}, {@code tools/list}, {@code tools/call}; notifications get no reply). The host
+ * ({@code initialize}, {@code ping}, {@code tools/list}, {@code tools/call}; notifications get no reply). The C# adapter relies on
+ * the ModelContextProtocol SDK for this layer; this class plays that role for Java hosts without adding a dependency. The host
  * owns the HTTP/stdio transport and, above all, authentication: the {@link
- * com.foundgine.core.semantic.security.execution.ISecurityExecutionContextProvider} given to the tools must read
- * the trusted identity of the <em>current request</em>. Tools capture it synchronously when called, so thread-bound
- * hosts (servlet filters) work. Tool errors become {@code isError} results; only security, validation and
- * not-configured messages reach the agent, anything else is reported generically.
+ * com.foundgine.core.semantic.security.execution.ISecurityExecutionContextProvider} given to the tools must read the trusted
+ * identity of the <em>current request</em>. Tools capture it synchronously when called, so thread-bound hosts (servlet
+ * filters) work. Tool errors become {@code isError} results; only security, validation and not-configured messages reach the
+ * agent, anything else is reported generically.
  */
 public final class FoundgineMcpServer {
     public static final String LATEST_PROTOCOL_VERSION = "2025-06-18";

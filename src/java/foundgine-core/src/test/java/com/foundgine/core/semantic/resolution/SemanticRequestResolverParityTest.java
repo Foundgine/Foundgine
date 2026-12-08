@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to Foundgine.Semantics.Tests.SemanticRequestResolverTests. */
 class SemanticRequestResolverParityTest {
     @Test
     void requestResolvesToCustomerAccountTransactionGraph() {
@@ -108,6 +109,13 @@ class SemanticRequestResolverParityTest {
         assertTrue(ex.getMessage().contains("does not declare relationship"));
     }
 
+    /**
+     * Parity coverage for {@code Foundgine.E2E.Tests.CollectionOrderingTests
+     * .Min_requires_a_collection_path_and_target_field}. The C# original only asserts {@code
+     * Assert.NotNull(resolved)} (i.e. that resolution accepts a well-formed MIN order term); no
+     * Java test previously exercised {@code SemanticOrderAggregate.MIN} through the resolver at
+     * all.
+     */
     @Test
     void requestResolvesWithAMinCollectionOrderTerm() {
         var customer = new EntityId(1);

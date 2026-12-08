@@ -27,8 +27,7 @@ final class ConfigurationDefinitions {
         Integer minimumWeight;
         boolean event;
         String occurredAtMember;
-        /** Null until {@code hasFieldNaming} is called; the model-wide default then applies. */
-        FieldNaming fieldNaming;
+        FieldNaming fieldNaming = FieldNaming.AS_DECLARED;
         final List<AliasDeclaration> aliases = new ArrayList<>();
         /** Model member name to dimension name. */
         final Map<String, String> dimensions = new LinkedHashMap<>();

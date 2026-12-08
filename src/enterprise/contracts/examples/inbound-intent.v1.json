@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "tenantId": "acme",
+  "correlationId": "corr-1",
+  "intents": [
+    { "id": "shipments", "domain": "erp", "entity": "Shipment", "select": ["Status", "TrackingNumber"] },
+    { "id": "customer", "domain": "crm", "entity": "Customer", "select": ["Name"], "where": { "Id": 205 } },
+    { "id": "orders", "domain": "erp", "entity": "SalesOrder", "select": ["Status", "Total"], "where": { "Status": "Open" } },
+    { "id": "account", "domain": "erp", "entity": "Customer", "select": ["Name"] }
+  ]
+}

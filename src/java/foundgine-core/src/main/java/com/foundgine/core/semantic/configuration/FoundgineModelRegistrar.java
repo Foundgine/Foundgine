@@ -3,7 +3,12 @@ package com.foundgine.core.semantic.configuration;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** Registers configurations on a {@link FoundgineModel}. */
+/**
+ * Registers configurations on a {@link FoundgineModel}. This is the central-registration
+ * counterpart of C#'s non-generic {@code FoundgineModelBuilder}; Java cannot declare a generic
+ * and a non-generic class with the same name, and {@link FoundgineModelBuilder} is the
+ * per-entity builder.
+ */
 public final class FoundgineModelRegistrar {
     private final FoundgineConfigurationContext context;
 
@@ -14,16 +19,6 @@ public final class FoundgineModelRegistrar {
     /** The configuration state this registrar writes to; used by layers above Core such as Runtime authorization. */
     public FoundgineConfigurationContext context() {
         return context;
-    }
-
-    /**
-     * Sets the field naming of every semantic model that does not call {@code hasFieldNaming(...)} itself, so
-     * lowerCamelCase Java members can use a PascalCase vocabulary without repeating it per entity. A model-level
-     * {@code hasFieldNaming(...)} still wins. Call order does not matter.
-     */
-    public FoundgineModelRegistrar hasFieldNaming(FieldNaming naming) {
-        context.defaultFieldNaming = Objects.requireNonNull(naming, "naming");
-        return this;
     }
 
     /** Applies a configuration class that has a no-argument constructor. */
@@ -124,7 +119,7 @@ public final class FoundgineModelRegistrar {
                                     : model != null && model.entityName != null
                                             ? model.entityName
                                             : modelType.getSimpleName();
-                    FieldNaming naming = ctx.fieldNamingOf(model);
+                    FieldNaming naming = model != null ? model.fieldNaming : FieldNaming.AS_DECLARED;
                     try {
                         overlay.entity(
                                 com.foundgine.core.abstractions.EntityId.create(name),

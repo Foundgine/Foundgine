@@ -2,14 +2,14 @@ package com.foundgine.extensions.graphql;
 
 import java.util.Locale;
 
-/** Converts adapter failures into stable GraphQL-facing error categories. */
+/** Converts adapter failures into stable GraphQL-facing error categories. Java implementation corresponding to {@code GraphQLAdapterErrors}. */
 public final class GraphQLAdapterErrors {
     private GraphQLAdapterErrors() { }
 
     public static GraphQLAdapterError fromException(Exception exception) {
-        // A missing/invalid security context is a distinct failure class from a malformed GraphQL request: it is
-        // never the caller's request that is wrong, so it must not be reported as BAD_USER_INPUT or a validation
-        // failure, both of which default to category BAD_REQUEST.
+        // A missing/invalid security context is a distinct failure class from a malformed GraphQL request: it is never
+        // the caller's request that is wrong, so it must not be reported as BAD_USER_INPUT or a validation failure,
+        // both of which default to category BAD_REQUEST. (C# UnauthorizedAccessException == Java SecurityException.)
         if (exception instanceof SecurityException)
             return new GraphQLAdapterError(GraphQLAdapterErrorCode.UNAUTHENTICATED, exception.getMessage(), null,
                     GraphQLAdapterErrorCode.UNAUTHENTICATED);

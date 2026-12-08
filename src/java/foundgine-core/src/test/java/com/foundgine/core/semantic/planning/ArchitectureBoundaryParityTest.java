@@ -20,11 +20,28 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Planning.Tests.ArchitectureBoundaryTests}.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
  * <ul>
- * <li> Maven/Surefire runs tests with the module directory (e.g. {@code src/java/foundgine-core}) as the working
- * directory, so {@link #findRepositoryRoot()} walks up from there instead.
- * <li> This file is itself excluded from the scan below, since discussing the boundary check necessarily requires
- * naming what it forbids.
+ *   <li>The C# test locates the repo root by walking up from the test assembly's {@code
+ *       AppContext.BaseDirectory} looking for a repo-root marker file. Maven/Surefire runs tests
+ *       with the module directory (e.g. {@code src/java/foundgine-core}) as the working directory,
+ *       so {@link #findRepositoryRoot()} walks up from there instead. Both ports use {@code
+ *       Directory.Build.props} as the marker rather than {@code Foundgine.sln}, since the solution
+ *       file lives inside {@code src/csharp/} and is therefore not an ancestor of either the Java
+ *       or C# module directories, while {@code Directory.Build.props} sits at the true repo root
+ *       shared by both trees.
+ *   <li>C# {@code .csproj}'s {@code ProjectReference}/{@code PackageReference} elements become
+ *       Maven's {@code <dependency>} elements (both intra-repo module dependencies and external
+ *       packages are declared the same way in Maven, unlike the C# split).
+ *   <li>The C# scan for the historical engine's former project name walks the whole {@code src/}
+ *       tree (both language ports). This scans only {@code src/java} for {@code *.java} and {@code
+ *       pom.xml} files, since the C# parity test already covers the {@code src/csharp} tree and
+ *       duplicating that scan here would just re-check the same files twice. This file is itself
+ *       excluded from the scan below, since discussing the boundary check necessarily requires
+ *       naming what it forbids.
  * </ul>
  */
 class ArchitectureBoundaryParityTest {

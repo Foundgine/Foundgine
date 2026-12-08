@@ -34,6 +34,14 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
+/**
+ * Java implementation corresponding to {@code Foundgine.Runtime.FoundgineMutationEngine}.
+ *
+ * <p>Mutations use the same fail-closed sequence as the C# implementation: resource validation ->
+ * warrant verification -> semantic planning -> authorization -> invariant derivation ->
+ * semantic-to-execution lowering -> concrete provider certification -> replay consumption ->
+ * provider execution.
+ */
 public final class FoundgineMutationEngine implements IFoundgineMutations {
     private static final ObjectMapper CANONICAL = new ObjectMapper()
             .enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);

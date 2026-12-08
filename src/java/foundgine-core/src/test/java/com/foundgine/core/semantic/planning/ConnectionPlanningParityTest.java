@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to {@code ConnectionPlanningTests} (Foundgine.Planning.Tests). */
 class ConnectionPlanningParityTest {
 
     @Test

@@ -131,6 +131,7 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
             try {
                 String json = fluentAuthorizationJson(model, calls);
                 if (json == null) continue;
+                String narrowing = fluentNarrowingCalls(calls);
                 AuthorizationDeclarationIr declaration = AuthorizationDeclarationIrJson.deserialize(json).normalize();
                 String packageName = elementUtils().getPackageOf(model).getQualifiedName().toString();
                 String simple = model.getSimpleName().toString();
@@ -148,7 +149,12 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
                     writer.write("        return " + authorizationIrExpression(declaration) + ";\n");
                     writer.write("    }\n");
                     writer.write("    public static com.foundgine.runtime.authorization.FoundgineAuthorizationModel createAuthorizationModel(java.util.Map<String, Class<?>> entityTypes) {\n");
-                    writer.write("        return com.foundgine.runtime.authorization.FoundgineAuthorizationModel.fromGeneratedDeclaration(createDeclaration(), entityTypes);\n");
+                    writer.write("        return com.foundgine.runtime.authorization.FoundgineAuthorizationModel.fromGeneratedDeclaration(createDeclaration(), entityTypes)" + narrowing + ";\n");
+                    writer.write("    }\n");
+                    writer.write("    private static Class<?> entityType(java.util.Map<String, Class<?>> entityTypes, String name) {\n");
+                    writer.write("        Class<?> type = entityTypes.get(name);\n");
+                    writer.write("        if (type == null) throw new IllegalStateException(\"Generated claim scope requires application type '\" + name + \"'.\");\n");
+                    writer.write("        return type;\n");
                     writer.write("    }\n}\n");
                 }
             } catch (IOException | IllegalArgumentException ex) {
@@ -192,7 +198,11 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
                 + (condition.maxAgeSeconds() == null ? "null" : "Long.valueOf(" + condition.maxAgeSeconds() + "L)") + ", "
                 + (condition.authTimeClaim() == null ? "null" : javaStringLiteral(condition.authTimeClaim())) + ", java.util.List.of("
                 + condition.evidence().stream().map(e -> "new " + prefix + ".Evidence(" + javaStringLiteral(e.claimName()) + ", "
-                        + (e.value() == null ? "null" : javaStringLiteral(e.value())) + ")").collect(java.util.stream.Collectors.joining(", ")) + "))";
+                        + (e.value() == null ? "null" : javaStringLiteral(e.value())) + ", "
+                        + (e.pattern() == null ? "null" : javaStringLiteral(e.pattern())) + ", "
+                        + (e.minLength() == null ? "null" : "Integer.valueOf(" + e.minLength() + ")") + ", "
+                        + (e.maxLength() == null ? "null" : "Integer.valueOf(" + e.maxLength() + ")") + ")")
+                        .collect(java.util.stream.Collectors.joining(", ")) + "))";
     }
 
     private static String fieldSelectionExpression(AuthorizationDeclarationIr.FieldSelection selection, String prefix) {
@@ -456,6 +466,57 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
     private static String literalString(ExpressionTree expression) {
         return expression instanceof LiteralTree literal && literal.getValue() instanceof String value ? value : null;
     }
+
+    private static int intLiteral(String capability, ExpressionTree expression, String name) {
+        if (expression instanceof LiteralTree literal && literal.getValue() instanceof Integer value) return value;
+        throw new IllegalArgumentException("Capability '" + capability + "': requiresEvidenceFormat " + name + " must be an integer literal.");
+    }
+
+    private static String semanticMember(String reference) {
+        String name = reference;
+        if (name.length() > 3 && name.startsWith("get") && Character.isUpperCase(name.charAt(3))) name = name.substring(3);
+        else if (name.length() > 2 && name.startsWith("is") && Character.isUpperCase(name.charAt(2))) name = name.substring(2);
+        return pascal(name);
+    }
+
+    /**
+     * ClaimScope and ReadOnlyWhen only remove access. They are emitted as model overlays rather than IR grants;
+     * anything that cannot be mirrored exactly is rejected, because dropping it would widen access.
+     */
+    private static String fluentNarrowingCalls(List<MethodInvocationTree> calls) {
+        StringBuilder out = new StringBuilder();
+        for (MethodInvocationTree call : calls) {
+            String method = invocationName(call);
+            List<? extends ExpressionTree> args = call.getArguments();
+            if (method.equals("readOnlyWhen")) {
+                String claim = args.size() == 2 ? literalString(args.get(0)) : null;
+                String value = args.size() == 2 ? literalString(args.get(1)) : null;
+                if (claim == null || claim.isBlank() || value == null || value.isBlank())
+                    throw new IllegalArgumentException("readOnlyWhen requires a constant claim name and a constant value.");
+                out.append("\n                .withReadOnlyWhen(").append(javaStringLiteral(claim.trim())).append(", ")
+                        .append(javaStringLiteral(value)).append(")");
+            } else if (method.equals("claimScope")) {
+                String entityArg = args.size() >= 3 ? args.get(0).toString() : "";
+                String claim = args.size() >= 3 ? literalString(args.get(1)) : null;
+                String member = args.size() >= 3 ? methodReferenceName(args.get(2)) : null;
+                if (args.size() < 3 || args.size() > 4 || !entityArg.endsWith(".class")
+                        || claim == null || claim.isBlank() || member == null)
+                    throw new IllegalArgumentException("claimScope requires an entity class, a constant claim name, a direct property reference and an optional constant maximum value count.");
+                int maxValues = 64;
+                if (args.size() == 4) {
+                    if (args.get(3) instanceof LiteralTree literal && literal.getValue() instanceof Integer value && value > 0)
+                        maxValues = value;
+                    else throw new IllegalArgumentException("claimScope maximum value count must be a positive integer literal.");
+                }
+                String entity = entityArg.substring(0, entityArg.length() - ".class".length());
+                entity = entity.substring(entity.lastIndexOf('.') + 1);
+                out.append("\n                .withClaimScope(entityType(entityTypes, ").append(javaStringLiteral(entity)).append("), ")
+                        .append(javaStringLiteral(claim.trim())).append(", ").append(javaStringLiteral(semanticMember(member))).append(", ")
+                        .append(maxValues).append(")");
+            }
+        }
+        return out.toString();
+    }
     /**
      * Extracts the conditions of a capability from the plain chain
      * {@code c -> c.whenEquals(Actor::x, Entity::y).validFor(Duration.ofX(<int literal>)[, "claim"]).requiresEvidence("claim"[, "value"])}.
@@ -507,7 +568,34 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
                         throw new IllegalArgumentException("Capability '" + capability + "': requiresEvidence takes constant string claim and optional value arguments.");
                     evidence.add("{\"claim\":" + json(claim.trim()) + (value == null ? "" : ",\"value\":" + json(value)) + "}");
                 }
-                default -> throw new IllegalArgumentException("Capability '" + capability + "': unsupported condition '" + method + "'; the AOT processor supports whenEquals, validFor and requiresEvidence.");
+                case "requiresEvidenceFormat" -> {
+                    if (args.isEmpty() || args.size() > 4)
+                        throw new IllegalArgumentException("Capability '" + capability + "': requiresEvidenceFormat takes a claim name, a pattern, a minimum and a maximum length.");
+                    String claim = literalString(args.get(0));
+                    if (claim == null || claim.isBlank())
+                        throw new IllegalArgumentException("Capability '" + capability + "': requiresEvidenceFormat needs a constant claim name.");
+                    String pattern = null;
+                    if (args.size() > 1) {
+                        pattern = literalString(args.get(1));
+                        if (pattern == null && !(args.get(1) instanceof LiteralTree nil && nil.getValue() == null))
+                            throw new IllegalArgumentException("Capability '" + capability + "': requiresEvidenceFormat pattern must be a string literal or null.");
+                    }
+                    int min = args.size() > 2 ? intLiteral(capability, args.get(2), "minLength") : 1;
+                    int max = args.size() > 3 ? intLiteral(capability, args.get(3), "maxLength") : 1024;
+                    if (min < 0 || max < min)
+                        throw new IllegalArgumentException("Capability '" + capability + "': the length range must satisfy 0 <= minLength <= maxLength.");
+                    if (pattern != null) {
+                        try { java.util.regex.Pattern.compile(pattern); }
+                        catch (java.util.regex.PatternSyntaxException invalid) {
+                            throw new IllegalArgumentException("Capability '" + capability + "': invalid evidence pattern: " + invalid.getDescription());
+                        }
+                    }
+                    String item = "{" + json("claim") + ":" + json(claim.trim());
+                    if (pattern != null) item += "," + json("pattern") + ":" + json(pattern);
+                    item += "," + json("minLength") + ":" + min + "," + json("maxLength") + ":" + max + "}";
+                    evidence.add(item);
+                }
+                default -> throw new IllegalArgumentException("Capability '" + capability + "': unsupported condition '" + method + "'; the AOT processor supports whenEquals, validFor, requiresEvidence and requiresEvidenceFormat.");
             }
         }
         if (predicate == null && maxAgeSeconds == null && evidence.isEmpty()) return null;
@@ -532,7 +620,20 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
         throw new IllegalArgumentException("Capability '" + capability + "': validFor needs Duration.ofSeconds/ofMinutes/ofHours/ofDays with a positive integer literal.");
     }
     private static String pascal(String value) { return value.isEmpty() ? value : Character.toUpperCase(value.charAt(0)) + value.substring(1); }
-    private static String json(String value) { return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
+    private static String json(String value) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> { if (c < 0x20) out.append(String.format("\\u%04x", (int) c)); else out.append(c); }
+            }
+        }
+        return out.append('"').toString();
+    }
 
     private void generateAuthorizationDeclarations(RoundEnvironment roundEnv) {
         for (Element element : roundEnv.getElementsAnnotatedWith(FoundgineAuthorizationDeclaration.class)) {
@@ -1214,8 +1315,13 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
     /**
      * Determines whether a relationship is to-many (MANY) or to-one (ONE).
      *
-     * <p> Otherwise the relationship is ONE. This mirrors standard FK semantics: the "one" side of a one-to-many
-     * relationship is keyed by its own primary key, while the "many" side merely holds a foreign key.
+     * <p>Java has no equivalent of the C# generator's ability to inspect whether the declared
+     * property type is a collection expression, so an equivalent structural signal is used instead:
+     * a relationship is MANY if and only if its principal-key column (the source-side column the
+     * relationship is declared on) is the source entity's own primary key. Otherwise the
+     * relationship is ONE. This mirrors standard FK semantics: the "one" side of a one-to-many
+     * relationship is keyed by its own primary key, while the "many" side merely holds a foreign
+     * key.
      */
     private boolean isEntityOwnPrimaryKey(TypeElement entity, String principalKeyFieldName) {
 
@@ -1477,7 +1583,11 @@ public final class FoundgineAotProcessor extends AbstractProcessor {
     }
 
     /*
-     * ManualSupplyChainSemanticModel) already assume via FieldId.create(entity, "PascalCaseName"). Java record
+     * The semantic field name exposed on FieldMetadata (and used to derive
+     * the field's stable identity hash) must match the PascalCase convention
+     * that C#'s reflection-based property names produce by default, and that
+     * hand-authored overlays (e.g. ManualSupplyChainSemanticModel) already
+     * assume via FieldId.create(entity, "PascalCaseName"). Java record
      * component names are idiomatically camelCase, so - unless an explicit
      * @FoundgineField(name=...) override is given - capitalize the first
      * letter here. This is intentionally distinct from fieldName(), which

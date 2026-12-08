@@ -6,6 +6,7 @@ import com.foundgine.core.abstractions.SemanticIdentity;
 
 import org.junit.jupiter.api.Test;
 
+/** C# SemanticIdentity behavioral parity tests. */
 class SemanticIdentityParityTest {
     @Test
     void identityNamespacesAreDeterministicAndDistinct() {

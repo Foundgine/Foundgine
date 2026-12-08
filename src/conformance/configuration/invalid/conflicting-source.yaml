@@ -1,0 +1,10 @@
+schemaVersion: 1
+domain: { name: Invalid, namespace: Example.Invalid, version: v1 }
+models:
+  - name: Customer
+    classification: api
+    version: v1
+    properties: [{ name: Id, type: uuid }]
+    integration:
+      db: { connectionRef: db, table: customer, key: [id] }
+      api: { domainRef: crm, endpointRefs: [get-customer] }

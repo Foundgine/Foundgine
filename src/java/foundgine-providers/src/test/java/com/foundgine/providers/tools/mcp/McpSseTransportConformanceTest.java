@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** Runs the shared {@code mcp-sse-transport-scenarios.json} (spec mcp-sse-transport-v1); the C# runner runs the same file. */
 class McpSseTransportConformanceTest {
     @Test void sharedScenariosBehaveIdenticallyInJava() throws Exception {
         JsonNode root = new ObjectMapper().readTree(Files.readString(Path.of("../../conformance/mcp-sse-transport-scenarios.json")));

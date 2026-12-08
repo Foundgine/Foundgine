@@ -1,0 +1,26 @@
+schemaVersion: 1
+domain: { name: ServiceContracts, namespace: Example.Services, version: v1 }
+services:
+  - id: customer-validation
+    kind: custom-operation
+    contract: CustomerValidation
+    contractVersion: v1
+    inputContract: CustomerValidationRequest
+    outputContract: CustomerValidationResult
+models:
+  - name: Customer
+    classification: api
+    version: v1
+    properties:
+      - { name: Id, type: uuid }
+    integration:
+      api:
+        domainRef: crm
+        endpointRefs: [get-customer]
+extensions:
+  foundgine.http:
+    domains:
+      - id: crm
+        baseUrlRef: config:crm.base-url
+        endpoints:
+          - { id: get-customer, method: GET, path: "/customers/{id}" }

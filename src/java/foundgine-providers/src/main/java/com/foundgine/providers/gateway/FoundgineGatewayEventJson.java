@@ -8,6 +8,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Wire format of a {@link FoundgineGatewayEvent}, compatible with the .NET {@code FoundgineGatewayJsonContext}
+ * (camelCase properties in declaration order, PascalCase enum names, ISO-8601 timestamps, unmapped members rejected)
+ * so a journal written by one runtime can be replayed by the other.
+ */
 public final class FoundgineGatewayEventJson {
     private FoundgineGatewayEventJson() { }
 

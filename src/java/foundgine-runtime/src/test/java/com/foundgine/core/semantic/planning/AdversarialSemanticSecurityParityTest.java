@@ -22,6 +22,8 @@ import com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Planning.Tests.AdversarialSemanticSecurityTests}.
+ *
  * <p>Provider-independent adversarial checks for the semantic security boundary: these lock the
  * invariants that must hold before SQL/GraphQL/MCP execution is allowed to occur.
  */

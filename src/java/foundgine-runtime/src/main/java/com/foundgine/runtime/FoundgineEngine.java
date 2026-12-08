@@ -92,13 +92,33 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.BiFunction;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Runtime.FoundgineEngine}.
+ *
  * <p>Application-facing facade over the Foundgine semantic execution pipeline. Applications
  * normally obtain this through {@link FoundgineOptions} / {@code FoundgineBuilder} rather than
  * constructing it directly.
  *
+ * <p><b>Java implementation notes:</b>
+ *
  * <ul>
- * <li> A caller whose authority source is genuinely remote/async should resolve it before calling {@code
- * executeAsync} and supply it via a resolver that reads a pre-fetched value.
+ *   <li>The C# {@code Func<SemanticAuthorizationEvidence, CancellationToken,
+ *       ValueTask<ExecutionAuthorizationAuthorityState?>>} authority resolver is represented as a
+ *       synchronous {@link BiFunction} returning a nullable {@link
+ *       ExecutionAuthorizationAuthorityState}, matching this implementation's existing decision (see {@link
+ *       IExecutionAuthorizationRevalidator}) to make execution-time authority revalidation a
+ *       synchronous, fail-closed check rather than an awaited call. A caller whose authority source
+ *       is genuinely remote/async should resolve it before calling {@code executeAsync} and supply
+ *       it via a resolver that reads a pre-fetched value.
+ *   <li>The C# {@code async}/{@code await} pipeline is represented as ordinary synchronous Java methods
+ *       (resolution, compilation, authorization, planning and caching are all CPU-bound here) that
+ *       only return a {@link CompletionStage} at the single true asynchronous boundary: the call to
+ *       {@link IExecutionProvider#executeAsync}. Evidence/receipt enrichment, which in C# happens
+ *       after the {@code await}, is represented as a {@code thenApply} continuation on that stage.
+ *   <li>C#'s {@code JsonSerializer.Serialize(request)} (System.Text.Json) is implemented using the
+ *       Jackson {@link ObjectMapper} already used elsewhere in this implementation (see {@code
+ *       JsonReadIntentAdapter}); the exact JSON text differs from the C# serializer; it is only
+ *       ever hashed for a same-process intent fingerprint, and hashing does not need to be stable
+ *       across languages.
  * </ul>
  */
 public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandles {

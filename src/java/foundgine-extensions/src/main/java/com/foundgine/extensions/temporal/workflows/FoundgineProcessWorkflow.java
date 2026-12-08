@@ -15,9 +15,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Generic saga-style process: ordered steps, optional human-approval gates, reverse-order compensation on failure
- * or cancellation. ERP/CRM processes (order, onboarding, invoicing, ...) are process definitions. Signals and
- * queries may arrive on other threads, so state is guarded.
+ * Generic saga-style process: ordered steps, optional human-approval gates, reverse-order compensation on failure or
+ * cancellation. ERP/CRM processes (order, onboarding, invoicing, ...) are process definitions. Java implementation corresponding to
+ * {@code FoundgineProcessWorkflow}; the code is deterministic and talks only to its
+ * {@link IFoundgineProcessWorkflowContext}. Signals and queries may arrive on other threads, so state is guarded.
  */
 public final class FoundgineProcessWorkflow {
     private final Map<String, FoundgineApprovalDecision> decisions = new HashMap<>();

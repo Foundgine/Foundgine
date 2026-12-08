@@ -1,5 +1,6 @@
 using Foundgine.Runtime.Authorization;
 using Foundgine.SupplyChain.Domain;
+using Foundgine.SupplyChain.Domain.Configuration;
 using Foundgine.SupplyChain.Domain.Models;
 
 namespace Foundgine.SupplyChain.BenchmarkApi;

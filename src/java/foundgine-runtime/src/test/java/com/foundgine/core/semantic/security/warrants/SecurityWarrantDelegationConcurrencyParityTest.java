@@ -10,6 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Java implementation corresponding to {@code
+ * Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantDelegationConcurrencySecurityTests}.
+ */
 class SecurityWarrantDelegationConcurrencyParityTest {
 
     private static SecurityWarrant create(Instant now) {

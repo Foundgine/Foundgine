@@ -6,6 +6,7 @@ import com.foundgine.core.abstractions.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors SemanticRelationshipIdentityConsistencyTests.cs. */
 class SemanticRelationshipIdentityConsistencyParityTest {
     @Test
     void sameRelationshipIdentityMustAgreeOnTarget() {

@@ -2,7 +2,7 @@ package com.foundgine.extensions.graphql;
 
 import java.util.List;
 
-/** Data-or-errors result of the non-throwing {@code tryAdapt} APIs. */
+/** Data-or-errors result of the non-throwing {@code tryAdapt} APIs. Java implementation corresponding to {@code GraphQLAdapterResult<T>}. */
 public record GraphQLAdapterResult<T>(T data, List<GraphQLAdapterError> errors) {
     public GraphQLAdapterResult {
         errors = List.copyOf(errors);

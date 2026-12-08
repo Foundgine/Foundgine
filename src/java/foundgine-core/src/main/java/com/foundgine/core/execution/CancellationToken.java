@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class CancellationToken {
 
+    /** Equivalent to C#'s {@code default(CancellationToken)}: never cancelled. */
     public static final CancellationToken NONE = new CancellationToken(new AtomicBoolean(false));
 
     private final AtomicBoolean cancelled;

@@ -5,7 +5,7 @@
 The Advanced sample's `V1__supply_chain_advanced.sql` remains the reviewed physical baseline until
 JDK 27 Maven tests and PostgreSQL 16 comparison pass. The sample includes
 `AdvancedPhysicalSchemaModel`, a physical-schema projection that registers exactly the eleven V1
-persistence declarations (the `storage` methods and `TransactionalTablesConfiguration`) used by
+persistence configurations from the same `PersistenceConfigurations` used by
 `SupplyChainFoundgineModel`. It prevents the seventeen semantic/planning persistence placeholders
 from becoming accidental PostgreSQL tables. The projection reuses the fluent declarations; it does
 not duplicate table or column definitions.
@@ -154,6 +154,8 @@ Those clauses remain owned by the unchanged V1 migration. No generated migration
 created, and no Flyway SQL was modified. The two ambiguity-resolution tables (`suppliers` and
 `purchase_orders`) remain to be reconciled.
 
+The project targets JDK 27 and Maven; its test source and POM define the integration-test setup.
+
 
 ## Supplier and purchase-order reconciliation
 
@@ -172,7 +174,6 @@ not yet encode identity generation, foreign keys, CHECK constraints, or defaults
 repeatable demo-data SQL remain unchanged and authoritative for those behaviors.
 
 No generated migration or snapshot was created. The Advanced sample is not yet safe to switch to
-model-generated migrations.
 
 
 ## Fluent physical-schema integration
@@ -195,7 +196,6 @@ The full semantic registry intentionally still contains additional semantic/plan
 metadata. It is not itself a physical-schema projection and must not be passed directly to the
 migration baseline generator for Advanced.
 
-V1 remains unchanged.
 
 
 ## Complete V1 declaration coverage
@@ -212,7 +212,9 @@ both idempotency relationships, cancellation idempotency, and the purchase-order
 CHECK/default/index. The test class documentation now describes the full eleven-table contract rather
 than the earlier three-entity scope.
 
-The handwritten V1 migration has not been changed.
+This is a source-level parity improvement only. JUnit execution and PostgreSQL 16 validation remain
+pending in an environment with JDK 27, Maven, and a PostgreSQL 16 server. The handwritten V1 migration
+has not been changed.
 
 ## PostgreSQL 16 catalog integration test
 
@@ -279,4 +281,4 @@ placement does not contaminate the schema comparison. Equivalent constraint defi
 compared independently of PostgreSQL-generated constraint names; unique constraints are compared
 through their unique indexes because the fluent model exposes the existing unique-index API.
 
-The test requires JDK 27, Maven and a PostgreSQL 16 server. The V1 migration remains unchanged.
+This test harness exercises the parity boundary against JDK 27, Maven and PostgreSQL 16. The V1 migration remains unchanged.

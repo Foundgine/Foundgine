@@ -204,7 +204,7 @@
           <ul>
             <li><strong>What:</strong> you declare your data once: what the models mean, how they relate, where they are stored and who may see which rows. Foundgine runs every request through that declaration.</li>
             <li><strong>Why:</strong> the same rules apply on every protocol. A GraphQL call and an MCP call for an AI assistant cannot drift apart, because there is only one set of rules to maintain.</li>
-            <li><strong>How:</strong> a short configuration class, a provider for the ORM you already have (EF Core or JPA), one authorization policy and a token bridge. About 285 lines of C# or 544 lines of Java, tests excluded.</li>
+            <li><strong>How:</strong> a small model root composes per-entity semantic and persistence configuration classes, a provider for the ORM you already have (EF Core or JPA), and authorization policy configuration.</li>
           </ul>
           <p>
             Read the sources: <a href="https://github.com/Foundgine/Foundgine/tree/main/src/csharp/samples/Foundgine.Comparison/Foundgine.Shop">C# Foundgine.Shop</a> and
@@ -216,8 +216,7 @@
         <section>
           <h2 id="configuration">How configuration works, and why it matters</h2>
           <p>
-            All of Foundgine&rsquo;s configuration lives in one class, <code>ShopModel</code>. It states
-            three things and nothing else:
+            The model root, <code>ShopModel</code>, composes focused configuration classes. Entity semantics and persistence mappings live beside their entity configuration; the root registers them and declares identity maps.
           </p>
           <ul>
             <li><strong>Semantics:</strong> which models relate to which. <code>WithMany</code> also declares the inverse, so <code>Customer.Orders</code> and <code>Order.Customer</code> come from one line.</li>
@@ -235,53 +234,46 @@
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Semantics: relationships. WithMany also declares Customer.Orders.
-        model.Semantic&lt;Order&gt;(s =&gt;
-        {
-            s.HasRelationship(x =&gt; x.Customer).To&lt;Customer&gt;().WithMany(x =&gt; x.Orders);
-            s.HasRelationship(x =&gt; x.Lines).To&lt;OrderLine&gt;();
-        });
+        model.Configure&lt;OrderSemanticConfiguration&gt;()
+            .Configure&lt;OrderLineSemanticConfiguration&gt;()
+            .Configure&lt;CustomerPersistenceConfiguration&gt;()
+            .Configure&lt;ProductPersistenceConfiguration&gt;()
+            .Configure&lt;OrderPersistenceConfiguration&gt;()
+            .Configure&lt;OrderLinePersistenceConfiguration&gt;()
+            .IdentityMap&lt;Customer&gt;()
+            .IdentityMap&lt;Product&gt;()
+            .IdentityMap&lt;Order&gt;()
+            .IdentityMap&lt;OrderLine&gt;();
+    }
+}
 
-        // Persistence: the legacy names.
-        model.Persistence&lt;Customer&gt;(p =&gt;
-        {
-            p.ToTable(&quot;tbl_customer&quot;);
-            p.Property(x =&gt; x.Id).HasColumnName(&quot;cust_id&quot;);
-            p.Property(x =&gt; x.Email).HasColumnName(&quot;email_addr&quot;);
-        });
-
-        // Mapping: model == storage type.
-        model.Configure&lt;IdentityEntityMap&lt;Customer&gt;&gt;();
+public sealed class OrderSemanticConfiguration : FoundgineModelConfiguration&lt;Order&gt;
+{
+    public override void Configure(FoundgineModelBuilder&lt;Order&gt; model)
+    {
+        model.HasRelationship(x =&gt; x.Customer).To&lt;Customer&gt;().WithMany(x =&gt; x.Orders);
+        model.HasRelationship(x =&gt; x.Lines).To&lt;OrderLine&gt;();
     }
 }</code></pre></div><div class="code-panel" role="tabpanel" id="p20-java" aria-labelledby="t20-java" data-lang="java"><span class="code-label">ShopModel.java (abbreviated)</span><pre><code>public final class ShopModel extends FoundgineModel {
-    @Override public void configure(FoundgineModelRegistrar model) {
+    @Override
+    public void configure(FoundgineModelRegistrar model) {
         model.configure(CustomerSemantics.class);
+        model.configure(OrderSemantics.class);
+        model.configure(OrderLineSemantics.class);
+        model.configure(ProductSemantics.class);
         model.configure(CustomerTable.class);
-        model.configure(Maps.CustomerMap.class);
+        model.configure(ProductTable.class);
+        model.configure(OrderTable.class);
+        model.configure(OrderLineTable.class);
+        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
         model.configure(Connections.class);
     }
 
-    // Semantics: relationships. Customer.orders also defines Order.customer.
-    static final class CustomerSemantics extends FoundgineModelConfiguration&lt;Customer&gt; {
-        @Override public void configure(FoundgineModelBuilder&lt;Customer&gt; m) {
-            m.toEntity(&quot;Customer&quot;);
-            m.hasMany(&quot;orders&quot;, Order.class).withOne(&quot;customer&quot;);
-        }
-    }
-
-    // Persistence: the legacy names.
-    static final class CustomerTable extends FoundginePersistenceConfiguration&lt;Customer&gt; {
-        @Override public void configure(FoundginePersistenceBuilder&lt;Customer&gt; m) {
-            m.toTable(&quot;tbl_customer&quot;); m.hasKey(Customer::id);
-            m.property(Customer::id).hasColumnName(&quot;cust_id&quot;);
-        }
-    }
-
-    // Relationship -&gt; foreign key, one connection for both directions.
-    static final class Connections extends FoundgineConnectionConfiguration {
-        @Override public void configure(FoundgineConnectionBuilder c) {
-            c.hasRelationship(Customer.class, Order.class).using(Customer.class, Order.class)
-                    .hasForeignKey(Order::customerId).references(Customer::id);
+    static final class OrderSemantics extends FoundgineModelConfiguration&lt;Order&gt; {
+        @Override public void configure(FoundgineModelBuilder&lt;Order&gt; model) {
+            model.toEntity("Order");
+            model.hasFieldNaming(FieldNaming.PASCAL_CASE);
+            model.hasMany("lines", OrderLine.class);
         }
     }
 }</code></pre></div></div><p class="code-note">Sources: <a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.Comparison/Foundgine.Shop/Domain/ShopModel.cs">C#</a> · <a href="https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopModel.java">Java</a></p></div>

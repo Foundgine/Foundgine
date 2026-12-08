@@ -6,6 +6,7 @@ import com.foundgine.core.abstractions.*;
 
 import org.junit.jupiter.api.Test;
 
+/** Java implementation corresponding to Foundgine.Semantics.Tests.MetadataToSemanticsConfigurationTests. */
 class MetadataToSemanticsConfigurationParityTest {
     @Test
     void discoveredMetadataCanBeEnrichedWithoutGeneratedIdentityReferences() {

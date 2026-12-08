@@ -10,8 +10,25 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-/** A claim the authenticated identity must carry for a capability, optionally with a specific value. */
-record CapabilityEvidence(String claimName, String value) {}
+/**
+ * A claim the authenticated identity must carry for a capability, optionally with a specific value and a format.
+ * A null format component places no constraint.
+ */
+record CapabilityEvidence(String claimName, String value, String pattern, Integer minLength, Integer maxLength) {
+    CapabilityEvidence(String claimName, String value) { this(claimName, value, null, null, null); }
+
+    /** Null when candidate satisfies the declared format, otherwise the validation reason. */
+    String formatError(String candidate) {
+        int lowest = minLength == null ? 0 : minLength;
+        int highest = maxLength == null ? Integer.MAX_VALUE : maxLength;
+        if (candidate.length() < lowest || candidate.length() > highest)
+            return maxLength == null ? "Must be at least " + lowest + " characters."
+                    : "Must be between " + lowest + " and " + highest + " characters.";
+        if (pattern != null && !ClaimFormats.matches(pattern, candidate))
+            return "Does not match the required format.";
+        return null;
+    }
+}
 
 /** Conditions attached to one named capability of one role grant. */
 record CapabilityCondition(String name, AuthorizationPredicate predicate, Duration maxAge, String authTimeClaim,
@@ -77,9 +94,35 @@ public final class FoundgineCapabilityBuilder<TActor, TEntity> {
         return this;
     }
 
+    /**
+     * Requires a claim whose value matches {@code pattern} and has between 1 and 1024 characters.
+     * The regular expression is searched in the value; anchor it when a whole-value match is required.
+     */
+    public FoundgineCapabilityBuilder<TActor, TEntity> requiresEvidenceFormat(String claimName, String pattern) {
+        return requiresEvidenceFormat(claimName, pattern, 1, 1024);
+    }
+
+    /**
+     * Requires a claim value to match a regular expression and inclusive length range. A null pattern means no
+     * regular-expression constraint. Arguments must be constants so the AOT processor can mirror them exactly.
+     */
+    public FoundgineCapabilityBuilder<TActor, TEntity> requiresEvidenceFormat(
+            String claimName, String pattern, int minLength, int maxLength) {
+        if (claimName == null || claimName.isBlank())
+            throw new IllegalArgumentException("The evidence claim name is required.");
+        if (minLength < 0 || maxLength < minLength)
+            throw new IllegalArgumentException("The length range must satisfy 0 <= minLength <= maxLength.");
+        if (pattern != null) java.util.regex.Pattern.compile(pattern);
+        var requirement = new CapabilityEvidence(claimName.trim(), null, pattern, minLength, maxLength);
+        if (!evidence.contains(requirement)) evidence.add(requirement);
+        return this;
+    }
+
     CapabilityCondition build(String name) {
         var sorted = new ArrayList<>(evidence);
-        sorted.sort(Comparator.comparing(CapabilityEvidence::claimName).thenComparing(e -> e.value() == null ? "" : e.value()));
+        sorted.sort(Comparator.comparing(CapabilityEvidence::claimName)
+                .thenComparing(e -> e.value() == null ? "" : e.value())
+                .thenComparing(e -> e.pattern() == null ? "" : e.pattern()));
         return new CapabilityCondition(name, predicate, maxAge, authTimeClaim, sorted);
     }
 }

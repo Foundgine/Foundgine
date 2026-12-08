@@ -1,6 +1,6 @@
 # Cross-language implementation map
 
-This page maps capabilities to the repository's current module layout. It is an orientation guide, not a guarantee that every framework adapter or provider has identical feature coverage in C# and Java.
+This page maps capabilities to the repository's current module layout. Core semantic configuration has a shared C# / Java contract; provider and framework-adapter coverage is tracked independently and must not be inferred from matching module names. See [Fluent configuration parity](fluent-configuration.md).
 
 | Capability | C# location | Java location |
 |---|---|---|
@@ -11,7 +11,7 @@ This page maps capabilities to the repository's current module layout. It is an 
 | Runtime orchestration and APIs | `src/csharp/Foundgine.Runtime` | `src/java/foundgine-runtime` |
 | ORM providers (EF Core / JPA) | `src/csharp/Foundgine.Providers.Orm`, `Foundgine.Providers.EntityFrameworkCore`, `Foundgine.Providers.Orm.Generator` | `foundgine-providers/.../storage/orm` and `.../orm/jpa` |
 | SQL, in-memory and retrieval providers | `src/csharp/Foundgine.Providers/Storage` | `src/java/foundgine-providers` |
-| Schema migrations | EF Core migration tooling; no matching Foundgine migration module | `src/java/foundgine-migrations` (PostgreSQL schema diff and Flyway SQL) |
+| Schema migrations | EF Core migration tooling; no matching Foundgine migration module | `src/java/foundgine-migrations` (PostgreSQL schema diff and Flyway SQL; build/test status is reported by the Java workflow) |
 | Gateway, event and outbox | `Foundgine.Providers/Gateway`, `EventStore`, `Outbox` | `foundgine-providers` gateway/event/outbox packages |
 | MCP and agent tooling | `Foundgine.Providers/Tools/MCP`, runtime control plane | `foundgine-providers` tool/MCP packages and `foundgine-runtime` governance |
 | AI model and agent adapters | `Foundgine.Providers.Models` (Microsoft.Extensions.AI) and Microsoft Agent Framework, both in `Foundgine.Providers` | `foundgine-providers` (LangChain4j adapter included) |
@@ -42,7 +42,7 @@ Implements physical execution and infrastructure adapters, including the SQL, **
 
 ### Extensions
 
-See [Extensions](extensions.md) for the single catalogue. Adapts third-party frameworks and services. Extensions should translate to/from Foundgine contracts and delegate the actual semantic and security decisions to the appropriate core/runtime services. Spring Boot and LangChain4j adapter source is included in the Java `foundgine-providers` module; separate module directories exist but are not included in the parent Maven reactor. The C# Microsoft Agent Framework source project and test project are included in `Foundgine.sln`. This audit did not build either integration; source presence is not verification.
+See [Extensions](extensions.md) for the single catalogue. Adapts third-party frameworks and services. Extensions should translate to/from Foundgine contracts and delegate the actual semantic and security decisions to the appropriate core/runtime services. Spring Boot and LangChain4j adapter source is included in the Java `foundgine-providers` module; separate module directories exist but are not included in the parent Maven reactor. The C# Microsoft Agent Framework source project and test project are included in `Foundgine.sln`. Build and test results are reported by the C# and Java GitHub Actions workflows; adapter capability parity remains separately scoped.
 
 ### Framework integrations
 
@@ -54,7 +54,6 @@ Microsoft Agent Framework (C#), LangChain4j and Spring Boot (Java) are optional 
 
 ### Migrations
 
-Java's `foundgine-migrations` module is developer tooling, not a runtime provider. It derives a PostgreSQL schema from Foundgine metadata, diffs it against a committed JSON snapshot and generates Flyway SQL plus rollback/history files. It does not infer renames, partial/expression indexes, triggers, views, generated columns or data backfills. Review generated SQL before applying it; see the [module README](https://github.com/Foundgine/Foundgine/blob/main/src/java/foundgine-migrations/README.md). .NET applications continue to use EF Core's migration tooling.
 
 ## How to verify a component
 

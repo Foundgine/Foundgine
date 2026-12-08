@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to {@code SemanticPlanAuthorizationBindingProofTests} (Foundgine.Planning.Tests). */
 class SemanticPlanAuthorizationBindingProofParityTest {
 
     @Test

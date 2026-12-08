@@ -3,6 +3,8 @@ package com.foundgine.core.abstractions;
 import java.util.Objects;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.AuthorizationDecision}.
+ *
  * <p>Provider-independent authorization result. Conditional access carries a predicate that must
  * remain part of execution semantics and be evaluated at the provider boundary with the current
  * execution context.

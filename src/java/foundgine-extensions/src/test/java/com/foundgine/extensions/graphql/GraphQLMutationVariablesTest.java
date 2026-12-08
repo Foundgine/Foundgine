@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+/** Java implementation corresponding to the C# {@code MutationVariablesTests}. */
 class GraphQLMutationVariablesTest {
     private static Map<String, Object> map(Object... keyValues) {
         var map = new LinkedHashMap<String, Object>();

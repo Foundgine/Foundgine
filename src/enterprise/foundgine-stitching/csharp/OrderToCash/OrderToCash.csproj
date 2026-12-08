@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The order-to-cash stitching declaration (CRM + ERP) written against Foundgine.Stitching, plus the check that turns it
+    into contracts/semantic/composition.v1.json. The same project is the Native AOT smoke application: it runs
+    its checks, and prints the contract with the argument "print", once with dotnet run and once as the published
+    native binary (see foundgine-stitching/README.md).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Foundgine.Stitching/Foundgine.Stitching.csproj" />
+  </ItemGroup>
+</Project>

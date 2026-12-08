@@ -20,10 +20,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.ExecutionBoundaryTests}.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
  * <ul>
- * <li> {@code Execution_assembly_does_not_reference_metadata_directly} checks, via {@code
- * Assembly.GetReferencedAssemblies}, that the assembly containing {@code ExecutionResult} does not reference an
- * assembly named {@code Foundgine.Core.Semantic.Metadata}.
+ *   <li>{@code Execution_assembly_does_not_reference_metadata_directly} checks, via {@code
+ *       Assembly.GetReferencedAssemblies}, that the assembly containing {@code ExecutionResult}
+ *       does not reference an assembly named {@code Foundgine.Core.Semantic.Metadata}. That name is
+ *       a C# namespace inside the very same {@code Foundgine.Core} assembly as {@code
+ *       ExecutionResult} (there is no separate {@code Foundgine.Core.Semantic.Metadata} project),
+ *       so {@code GetReferencedAssemblies} — which only ever lists external assemblies — can never
+ *       contain it; the assertion is vacuously true regardless of any real dependency and encodes
+ *       no portable behavior. Java's module layout mirrors the C# one (metadata support lives in
+ *       the same {@code foundgine-core} module as execution), so the equivalent check would be
+ *       equally vacuous here and is not included in this module.
  *   <li>{@code Result_materialization_uses_semantic_topology_not_storage_metadata} is a real
  *       functional case: a scan-only (no relationships) plan node's materialized root must expose
  *       every scanned field — identity and non-identity alike — through {@code values()}, not just

@@ -26,6 +26,10 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
+ * Parity coverage for {@code Foundgine.Core.Semantic.Planning.Tests.AggregateExistenceCollapseRuleTests}.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
  * <ul>
  *   <li>The only existing Java coverage touching this class, {@code
  *       AggregateExistenceSqlRenderingParityTest}, tests the SQL-rendering effect of the rule
@@ -33,6 +37,10 @@ import java.util.stream.Stream;
  *       AggregateExistenceCollapseRule} directly at the planning-node level (rejecting providers
  *       without quantifier support, rejecting comparisons that aren't provably existence/emptiness
  *       tests, or the security-invariant preservation contract). This file closes that gap.
+ *   <li>C#'s {@code Assert.Same(plan, rule.Apply(plan))} (reference equality) is represented as Java
+ *       reference equality via {@code assertSame}, which the Java rule supports directly: {@code
+ *       apply} returns the original {@code SemanticPlan} instance, unchanged, when {@code canApply}
+ *       is false or no rewrite occurred.
  * </ul>
  */
 class AggregateExistenceCollapseRuleParityTest {

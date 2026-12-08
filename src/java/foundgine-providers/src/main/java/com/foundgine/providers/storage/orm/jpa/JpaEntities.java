@@ -21,15 +21,16 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Name-addressed, fully generic access to every mapped entity: the same CRUD and semantic read for any entity, with
- * no per-entity code. Mechanical like the mutation source: it holds no authorization for writes, so authorize the
- * capability before calling. Reads are different: they only run through the {@link ReadGate}, which must return an
- * authorized provider plan.
+ * Name-addressed, fully generic access to every mapped entity: the same CRUD and semantic read for any entity,
+ * with no per-entity code (the Java implementation for the .NET {@code FoundgineEntities}). Mechanical like the
+ * mutation source: it holds no authorization for writes, so authorize the capability before calling. Reads are
+ * different: they only run through the {@link ReadGate}, which must return an authorized provider plan.
  *
  * <p>One instance wraps one {@link EntityManager} and is not thread-safe. Writes join an already active
  * transaction or own one (see {@link JpaOrmMutationSource}). The compatibility constructor uses reflective
  * access; the generated-model constructor uses direct factories/accessors only. Composite keys are not supported
  * by the by-key operations.
+ *
  */
 public final class JpaEntities {
     /** An authorized, provider-lowered read and the execution context it must run with. */

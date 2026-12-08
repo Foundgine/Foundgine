@@ -98,6 +98,12 @@ public static class SemanticModelDiscovery
         foreach (var overlay in metadata.SemanticOverlays)
             builder.Overlay(overlay);
 
+        foreach (var refinement in metadata.FieldRefinements)
+            builder.Refine(refinement);
+
+        foreach (var traversal in metadata.Traversals)
+            builder.Traversal(traversal.Source, traversal.Name, traversal.Path.ToArray());
+
         return builder;
     }
 }

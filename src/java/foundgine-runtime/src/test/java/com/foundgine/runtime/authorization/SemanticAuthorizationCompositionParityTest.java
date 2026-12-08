@@ -8,6 +8,7 @@ import com.foundgine.core.abstractions.AuthorizationDecision;
 
 import org.junit.jupiter.api.Test;
 
+/** Mirrors the C# authorization-composition invariants. */
 class SemanticAuthorizationCompositionParityTest {
     @Test
     void compositionIsMonotonicAndCannotBroadenAccess() {

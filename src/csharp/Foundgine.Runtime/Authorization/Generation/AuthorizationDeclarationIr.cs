@@ -29,7 +29,7 @@ public sealed record AuthorizationDeclarationIr(
                 Relationships = grant.Relationships.OrderBy(x => x.Member, StringComparer.Ordinal).Select(x => x with { Operations = x.Operations.Distinct().Order().ToArray() }).ToArray(),
                 Capabilities = grant.Capabilities.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
                 CapabilityConditions = grant.CapabilityConditions?.OrderBy(x => x.Capability, StringComparer.Ordinal)
-                    .Select(x => x with { Evidence = x.Evidence.Distinct().OrderBy(e => e.ClaimName, StringComparer.Ordinal).ThenBy(e => e.Value, StringComparer.Ordinal).ToArray() }).ToArray(),
+                    .Select(x => x with { Evidence = x.Evidence.Distinct().OrderBy(e => e.ClaimName, StringComparer.Ordinal).ThenBy(e => e.Value, StringComparer.Ordinal).ThenBy(e => e.Pattern, StringComparer.Ordinal).ToArray() }).ToArray(),
                 FieldSelection = grant.FieldSelection is null ? null
                     : grant.FieldSelection with { Except = grant.FieldSelection.Except.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() }
             }).ToArray()
@@ -72,6 +72,16 @@ public sealed record AuthorizationDeclarationIr(
                         errors.Add($"Role '{role.Name}' / '{grant.EntityId}': capability '{condition.Capability}' lifetime needs an authentication time claim.");
                     if (condition.Evidence.Any(e => string.IsNullOrWhiteSpace(e.ClaimName)))
                         errors.Add($"Role '{role.Name}' / '{grant.EntityId}': capability '{condition.Capability}' has evidence without a claim name.");
+                    foreach (var evidence in condition.Evidence)
+                    {
+                        if (evidence.MinLength is < 0 || (evidence.MinLength is { } lo && evidence.MaxLength is { } hi && hi < lo))
+                            errors.Add($"Role '{role.Name}' / '{grant.EntityId}': capability '{condition.Capability}' evidence '{evidence.ClaimName}' has an invalid length range.");
+                        if (evidence.Pattern is not null)
+                        {
+                            try { _ = new System.Text.RegularExpressions.Regex(evidence.Pattern); }
+                            catch (ArgumentException) { errors.Add($"Role '{role.Name}' / '{grant.EntityId}': capability '{condition.Capability}' evidence '{evidence.ClaimName}' has an invalid pattern."); }
+                        }
+                    }
                 }
                 CheckUnique(grant.Fields.Select(x => x.Member), $"field grant in role '{role.Name}' / '{grant.EntityId}'", errors);
                 CheckUnique(grant.Relationships.Select(x => x.Member), $"relationship grant in role '{role.Name}' / '{grant.EntityId}'", errors);
@@ -236,7 +246,7 @@ public sealed record AuthorizationCapabilityConditionIr(
     string? AuthTimeClaim,
     IReadOnlyList<AuthorizationEvidenceIr> Evidence);
 
-public sealed record AuthorizationEvidenceIr(string ClaimName, string? Value);
+public sealed record AuthorizationEvidenceIr(string ClaimName, string? Value, string? Pattern = null, int? MinLength = null, int? MaxLength = null);
 
 public enum AuthorizationFieldMode { IncludeAll, ExcludeAll }
 

@@ -17,6 +17,18 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
+/**
+ * Parity coverage for {@code Foundgine.E2E.Tests.EvidenceTests
+ * .Public_engine_enriches_provider_evidence_with_intent_and_authorization_fingerprints}.
+ *
+ * <p>The SQL-execution-based cases in the C# original ({@code
+ * Sql_execution_returns_provider_neutral_evidence}, {@code
+ * Equivalent_sql_plans_produce_the_same_plan_fingerprint}) are covered separately in {@code
+ * com.foundgine.providers.storage.sql.SqlExecutionEvidenceParityTest}, following the same opt-in
+ * real-PostgreSQL pattern already used by {@code SqlExecutionPostgresE2ETest} / {@code
+ * UpsertParityTest} (Java has no embedded-database test dependency), since this test only needs the
+ * facade/DI enrichment path and no live database.
+ */
 class EvidenceParityTest {
 
     @Test

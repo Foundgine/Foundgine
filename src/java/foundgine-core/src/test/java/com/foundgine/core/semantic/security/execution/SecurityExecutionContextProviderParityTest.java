@@ -20,6 +20,21 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Java implementation corresponding to the remaining coverage from {@code
+ * Foundgine.Core.Semantic.Tests.Security.Execution.SecurityExecutionContextProviderTests} and
+ * {@code DelegateSecurityExecutionContextProviderTests} not already exercised by {@link
+ * SecurityExecutionContextTest}.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
+ * <ul>
+ *   <li>C#'s {@code ArgumentNullException} for a null provider becomes a {@link
+ *       NullPointerException} via {@code Objects.requireNonNull}.
+ *   <li>C#'s {@code ArgumentException} for a blank {@code transportName}/ {@code
+ *       operationDescription} becomes {@link IllegalArgumentException}.
+ * </ul>
+ */
 class SecurityExecutionContextProviderParityTest {
 
     private static SecurityWarrant warrant() {

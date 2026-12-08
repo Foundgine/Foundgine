@@ -8,8 +8,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Execution-time binding between authorization evidence and the exact mutation being executed. The binding is
- * deliberately not part of semantic plan identity.
+ * Execution-time binding between authorization evidence and the exact mutation being executed. The
+ * binding is deliberately not part of semantic plan identity. Java implementation corresponding to the C# HighAssurance.Postgres
+ * AuthorizationExecutionBinding.
  */
 public record AuthorizationExecutionBinding(
         UUID actorId,
@@ -90,6 +91,8 @@ public record AuthorizationExecutionBinding(
 
     private static String canonicalAmount(BigDecimal amount) {
         Objects.requireNonNull(amount, "amount");
+        // BigDecimal.toString preserves the C# G29 intent for ordinary monetary values
+        // while remaining deterministic and avoiding locale-sensitive formatting.
         return amount.stripTrailingZeros().toPlainString();
     }
 }

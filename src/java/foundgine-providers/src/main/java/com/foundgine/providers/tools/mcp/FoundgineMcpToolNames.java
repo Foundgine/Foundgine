@@ -1,5 +1,6 @@
 package com.foundgine.providers.tools.mcp;
 
+/** Canonical MCP tool names, identical to the C# adapter ({@code McpServerTool(Name = ...)}). */
 public final class FoundgineMcpToolNames {
     private FoundgineMcpToolNames() {}
 

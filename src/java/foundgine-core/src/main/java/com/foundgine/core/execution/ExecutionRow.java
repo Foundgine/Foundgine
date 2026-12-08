@@ -3,6 +3,8 @@ package com.foundgine.core.execution;
 import java.util.Map;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionRow}.
+ *
  * <p>One row returned by a provider. {@code values} retain their provider-facing names for
  * diagnostics/backwards compatibility, while {@code cells} provide stable provider-neutral
  * identities for result materialization.

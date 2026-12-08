@@ -1,11 +1,12 @@
 # Foundgine Supply Chain — Advanced Sample (Java)
 
-The Advanced sample for the fluent-configured semantic model →
+The Java Advanced sample for the fluent-configured semantic model →
 tenant/role authorization → Foundgine's mutation engine → shared HTTP, GraphQL and MCP intent
 transports → a PostgreSQL-backed high-assurance `place_order` / `cancel_order` boundary.
 
-> **New here?** This README covers _how to run it_. For the file-by-file "why", see
+> **New here?** This README covers _how to run it_. For the architecture and implementation walkthrough, see
 > [`SupplyChain-Advanced-Tutorial.md`](./SupplyChain-Advanced-Tutorial.md).
+
 
 ## Flow
 
@@ -31,29 +32,29 @@ HTTP / GraphQL / MCP caller
   PostgresSupplyChainStore (real transactions, row locks, idempotency)
 ```
 
-`Main` starts the real HTTP, GraphQL and MCP server (`AdvancedMcpServer`). `InMemoryDemo` is the in-memory walkthrough over the `SupplyChainData` fixture: it exercises a
+`Main` is the in-memory smoke-test entry point over the `SupplyChainData` fixture: it exercises a
 claims-based scope reduction, recursive supplier-risk / fulfillment scenarios, order placement and
-cancellation with idempotency-key replay. Run it to execute that path.
+cancellation with idempotency-key replay. Run it to exercise that path.
 
 ## What this demonstrates, package by package
 
-| Package         | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`         | `SupplyChainFoundgineModel` registers the semantic, persistence, entity-map and connection configurations that produce the metadata registry. `SupplyChainModelConnections` adds a model-to-entity connection (`PurchaseOrder` to `Supplier`) with a field map and a same-tenant authorization predicate; a type conversion is a third argument to `maps(...)`, e.g. `.maps(Contract::code, ContractRow::codeNumber, PARSE)`. |
-| `domain`        | The application model as annotation-free `record`s. |
-| `semantics`     | `SupplyChainSemanticModel` builds the Foundgine `SemanticModel` from the domain, including weighted alias evidence (`Vendor`/`Seller` for `Supplier`, `PO`/`POs`/`Buy`/`Buys` for `PurchaseOrder`) and the `PlaceOrderCommand`/`CancelOrderCommand` mutation entities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `authorization` | `SupplyChainFoundgineModel` is the authoritative fluent role/entity/field/relationship/capability declaration. `SupplyChainAuthorization` compiles that declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `Claims` validates untrusted client claims and rejects reserved/hostile keys outright. |
-| `mutation`      | `AdvancedMutationPipeline` drives Foundgine's `FoundgineMutationEngine` end to end (intent → plan → authorization → ExecutionIR → provider). `PlaceOrderService`/`CancelOrderService` are the in-memory high-assurance domain services; `AdvancedMcpFacade` builds typed semantic commands and dispatches them through the shared runtime handler for HTTP, GraphQL and MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `postgres`      | `PostgresSupplyChainStore` owns the physical transaction, advisory locks, server-side pricing, and exact inventory-lot allocation for `place_order`/`cancel_order` against real PostgreSQL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `mcp`           | `AdvancedMcpServer` exposes JSON-RPC-over-HTTP MCP (`/mcp`) with `foundgine_query`, `foundgine_mutation` and `foundgine_intent`. The MCP transport uses JDK `HttpServer` and Jackson; the combined sample server also mounts the GraphQL intent adapter using `graphql-java`. `AdvancedMcpClientDemo` is a raw-HTTP MCP client; no MCP SDK is required. |
-| `graphql`      | Focused GraphQL intent endpoint (`POST /graphql`) exposing `foundgineIntent` and `foundgineMutation`; both delegate to the same runtime handler as HTTP and MCP. Distinct from the schema-derived GraphQL adapter in `foundgine-extensions`, demonstrated by `foundgine-shop`. |
-| `intent`        | `SupplyChainRuntimeIntentHandler` implements `IFoundgineIntentHandler<IntentCaller>` for reads and semantic writes. HTTP (`/intent`, `/intent/mutation`), GraphQL (`foundgineIntent`, `foundgineMutation`) and MCP (`foundgine_intent`, `foundgine_mutation`) share the same handler. `IntentCaller` is host-supplied and never part of the intent. |
-| `candidate-search demo` | `TopSupplierOverdueOrdersService` is a direct PostgreSQL candidate-search demo: it ranks exact, `pg_trgm`, full-text and optional `pg_search` matches and returns `resolved` / `clarification_needed` / `not_found`. It is hand-registered as a fourth MCP tool and queries PostgreSQL directly; it is **not** wired through the Java core `SemanticLexicalResolver` or its `GroundingDecision` pipeline. Its `plan` field is a stable hash of the fixed Supplier read shape, not a full `ExecutionIRCompiler`-derived fingerprint — see the class Javadoc. |
-| `scenarios`     | `Scenarios`/`ScenariosAdversarialInvariants` — recursive BOM/supplier-risk traversal with cycle detection, and fulfillment-shortage calculation, run against the live semantic model and authorization context rather than a disconnected fixture.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Package         | Architecture area                                                   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`         | fluent configuration                                            | `SupplyChainFoundgineModel` registers the semantic, persistence, entity-map and connection configurations that produce the metadata registry. `SupplyChainModelConnections` adds a model-to-entity connection (`PurchaseOrder` to `Supplier`) with a field map and a same-tenant authorization predicate; a type conversion is a third argument to `maps(...)`, e.g. `.maps(Contract::code, ContractRow::codeNumber, PARSE)`. |
+| `domain`        | `Semantic/Domain`                                               | The application model as annotation-free `record`s. |
+| `semantics`     | `Semantic/Semantics`                                            | `SupplyChainSemanticModel` builds the Foundgine `SemanticModel` from fluent metadata, including weighted alias evidence (`Vendor`/`Seller` for `Supplier`, `PO`/`POs`/`Buy`/`Buys` for `PurchaseOrder`). Mutation command entities are kept in the mutation boundary model.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `authorization` | `Semantic/Authorization`                                        | `SupplyChainFoundgineModel` is the authoritative fluent role/entity/field/relationship/capability declaration. `SupplyChainAuthorization` compiles that declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `SupplyChainClaimConfiguration` declares the vertical-specific claim formats and expiry rules alongside the fluent authorization model; the reusable `ClientClaimsValidator` lives in Foundgine.Runtime and rejects reserved/hostile keys outright. |
+| `mutation`      | `Semantic/Application` + `mcp/AdvancedMcpServer.java`                        | `AdvancedMutationPipeline` drives Foundgine's `FoundgineMutationEngine` end to end (intent → plan → authorization → ExecutionIR → provider). `PlaceOrderService`/`CancelOrderService` are the in-memory high-assurance domain services; `AdvancedMcpFacade` builds typed semantic commands and dispatches them through the shared runtime handler for HTTP, GraphQL and MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `postgres`      | `mcp/AdvancedMcpServer.java` (SQL boundary)                                  | `PostgresSupplyChainStore` owns the physical transaction, advisory locks, server-side pricing, and exact inventory-lot allocation for `place_order`/`cancel_order` against real PostgreSQL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `mcp`           | `mcp/AdvancedMcpServer.java` + `Semantic/McpClient` | `AdvancedMcpServer` hosts the HTTP service and delegates `/mcp` to `AdvancedMcpEndpoint`, which owns JSON-RPC dispatch and responses for `foundgine_query`, `foundgine_mutation` and `foundgine_intent`. The MCP transport uses JDK `HttpServer` and Jackson; the combined sample server also mounts the GraphQL intent adapter using `graphql-java`. `AdvancedMcpClientDemo` is a raw-HTTP MCP client; no MCP SDK is required. |
+| `graphql`      | `graphql/AdvancedGraphQLIntentEndpoint.java` | Focused GraphQL intent endpoint (`POST /graphql`) exposing `foundgineIntent` and `foundgineMutation`; both delegate to the same runtime handler as HTTP and MCP. Distinct from the schema-derived GraphQL adapter in `foundgine-extensions`, demonstrated by `foundgine-shop`. |
+| `intent`        | `intent/` + runtime contract | `SupplyChainRuntimeIntentHandler` implements `IFoundgineIntentHandler<IntentCaller>` for reads and semantic writes. HTTP (`/intent`, `/intent/mutation`), GraphQL (`foundgineIntent`, `foundgineMutation`) and MCP (`foundgine_intent`, `foundgine_mutation`) share the same handler. `IntentCaller` is host-supplied and never part of the intent. |
+| `candidate-search demo` | ``mcp/AdvancedMcpServer.java`` (`find_top_supplier_overdue_orders`) | `TopSupplierOverdueOrdersService` is a direct PostgreSQL candidate-search demo: it ranks exact, `pg_trgm`, full-text and optional `pg_search` matches and returns `resolved` / `clarification_needed` / `not_found`. It is hand-registered as a fourth MCP tool and queries PostgreSQL directly; it is **not** wired through the Java core `SemanticLexicalResolver` or its `GroundingDecision` pipeline. Its `plan` field is a stable hash of the fixed Supplier read shape, not a full `ExecutionIRCompiler`-derived fingerprint — see the class Javadoc. |
+| `scenarios`     | `Semantic/Tests` (adversarial cases)                            | `Scenarios`/`ScenariosAdversarialInvariants` — recursive BOM/supplier-risk traversal with cycle detection, and fulfillment-shortage calculation, run against the live semantic model and authorization context rather than a disconnected fixture.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## Fluent configuration reference
 
-The complete Java builder inventory, from convention/defaults through semantic metadata, persistence DDL metadata, entity maps, physical relationships and authorized model connections, is in [CONFIGURATION-COOKBOOK.md](./CONFIGURATION-COOKBOOK.md). It also records the protocol coverage boundary.
+The complete Java builder inventory, from convention/defaults through semantic metadata, persistence DDL metadata, entity maps, physical relationships and authorized model connections, is in [CONFIGURATION-COOKBOOK.md](./CONFIGURATION-COOKBOOK.md). It also records the current Java/C# API differences and the protocol coverage boundary.
 
 ## Run
 
@@ -64,7 +65,7 @@ cd src/java/samples/foundgine-supply-chain-advanced
 docker compose up -d postgres
 ```
 
-Run the sample (`Main`, which starts the MCP server on port 4783 unless a port argument is given):
+Compile and run the in-memory smoke test (`Main`):
 
 ```bash
 cd src/java
@@ -72,11 +73,11 @@ mvn -pl samples/foundgine-supply-chain-advanced -am compile exec:java \
   -Dexec.mainClass=com.foundgine.samples.supplychain.advanced.Main
 ```
 
-Run the in-memory walkthrough instead:
+Run the MCP server:
 
 ```bash
 mvn -pl samples/foundgine-supply-chain-advanced -am compile exec:java \
-  -Dexec.mainClass=com.foundgine.samples.supplychain.advanced.InMemoryDemo
+  -Dexec.mainClass=com.foundgine.samples.supplychain.advanced.mcp.AdvancedMcpServer
 ```
 
 The server listens on `http://localhost:4783/mcp` (health check at `/health`). In a second
@@ -90,7 +91,8 @@ mvn -pl samples/foundgine-supply-chain-advanced -am compile exec:java \
 ## Actors and authorization
 
 Authorization is tenant- and role-scoped (`CUSTOMER`, `ANALYST`, `WAREHOUSE_OPERATOR`,
-`SUPPLY_CHAIN_MANAGER`) and it enforces these principles: entity/field/relationship/predicate rules run before planning,
+`SUPPLY_CHAIN_MANAGER`) using the declared Java role model rather than hard-coded actor identities,
+but it enforces the same principles: entity/field/relationship/predicate rules run before planning,
 `Supplier.RiskScore` and `InventoryLot.Quarantined` are restricted to roles that need them, and
 client-supplied claims are validated and can only ever _narrow_ an identity's access
 (`Authorization.applyClaims` and the fluent-policy runtime adapter), never expand it — a claim trying to smuggle in `role` or `isAdmin` is
@@ -98,14 +100,13 @@ rejected as a spoofing attempt before it reaches the policy at all.
 
 ## High-assurance mutation
 
-`place_order` and `cancel_order` provide these guarantees:
+`place_order` and `cancel_order` enforce actor, tenant and ownership checks, inventory constraints, server-side pricing, transactional updates and idempotency-key replay protection:
 actor/tenant/ownership checks, positive-quantity validation, inventory availability across
 authorized warehouses, server-side price calculation, atomic order + line + inventory-lot updates,
 and idempotency-key replay protection — implemented in both the in-memory
-(`PlaceOrderService`/`CancelOrderService`, used by `InMemoryDemo` and the MCP server) and PostgreSQL
+(`PlaceOrderService`/`CancelOrderService`, used by `Main` and the MCP server) and PostgreSQL
 (`PostgresSupplyChainStore`) paths. The PostgreSQL store additionally takes a
 `pg_advisory_xact_lock` on the idempotency key so concurrent replays of the same key serialize
-instead of racing.
 
 ## Canonical intent endpoint and mutation boundary
 
@@ -217,12 +218,13 @@ through the mutation tools are not visible to intents. Tests: `CanonicalIntentEn
   scratch, in order.
 - [`../foundgine-supply-chain`](../foundgine-supply-chain/README.md) — the smaller starter this
   sample builds on conceptually.
-- Weighted entity, field and relationship aliases and the `AliasWeightEvidenceGate` are covered by
-  `SupplyChainAliasWeightParityTest`. The `find_top_supplier_overdue_orders` demonstration uses a
-  direct PostgreSQL candidate-search service rather than the core `SemanticLexicalResolver` /
-  `GroundingDecision` pipeline.
+- [C# `Foundgine.SupplyChain.Advanced`](../../../csharp/samples/Foundgine.SupplyChain.Advanced/README.md)
+  — the cross-language reference. Java already carries weighted entity, field and relationship
+  aliases and the `AliasWeightEvidenceGate` (see `SupplyChainAliasWeightParityTest`). It also has
+  the `find_top_supplier_overdue_orders` demonstration, but that Java capability currently uses a
+  direct PostgreSQL candidate-search service; it is not yet integrated with the core
+  `SemanticLexicalResolver` / `GroundingDecision` pipeline used by the C# implementation.
 
-## Fluent ORM path (Step 72)
 
 The advanced JPA path runs on `FoundgineOrm` (`jpa/AdvancedJpaOrm`). The semantic metadata comes from the fluent
 `SupplyChainFoundgineModel`; the annotation processor (configured in this module's `pom.xml`) generates
@@ -253,7 +255,7 @@ lot reads.
 The Advanced sample still uses the handwritten Flyway baseline
 (`src/main/resources/db/migration/V1__supply_chain_advanced.sql`) and repeatable demo data
 (`src/main/resources/db/demo/R__demo_data.sql`). The new `foundgine-migrations` generator is
-available in this reactor, but the Advanced fluent model is **not yet a safe schema source**:
+available in this reactor; the Advanced fluent model is **not the authoritative schema source**:
 its configured persistence tables and semantic entities do not describe the physical PostgreSQL
 schema consistently. Generating a migration from it now would create a second, incorrect schema.
 

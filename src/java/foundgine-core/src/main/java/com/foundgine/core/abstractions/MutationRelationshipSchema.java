@@ -1,5 +1,6 @@
 package com.foundgine.core.abstractions;
 
+/** Java implementation corresponding to {@code Foundgine.Core.Abstractions.MutationRelationshipSchema}. */
 public record MutationRelationshipSchema(
         RelationshipId id,
         EntityId source,

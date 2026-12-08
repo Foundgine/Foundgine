@@ -26,7 +26,6 @@ import java.util.Map;
  *       listed without naming its warehouse (a root read of lots has no tenant predicate).
  *   <li><b>Product:</b> shared catalogue data with no tenant; any writer may change it.
  * </ul>
- * The caller owns the {@link EntityManager}.
  */
 public final class AdvancedCrud {
     private final JpaEntities entities;

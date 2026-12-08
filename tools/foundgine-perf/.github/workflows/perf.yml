@@ -54,7 +54,7 @@ jobs:
     defaults: { run: { working-directory: tools/foundgine-perf } }
     steps:
       - uses: actions/checkout@v4
-      - name: Build and start the e2e example
+      - name: Build and start the e2e example (never built before; a red build here is a finding, not a perf result)
         run: bash ../../Foundgine-e2e-example/scripts/demo.sh
       - run: python3 -m fpbench journeys configs/e2e-journeys.json --out results/e2e --sessions "${{ inputs.sessions || 5 }}"
       - run: python3 -m fpbench journey-report results/e2e --slo-p99-s 30

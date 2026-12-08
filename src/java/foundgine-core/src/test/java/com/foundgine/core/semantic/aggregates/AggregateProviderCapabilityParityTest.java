@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
+/** Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.AggregateProviderCapabilityTests}. */
 class AggregateProviderCapabilityParityTest {
 
     @ParameterizedTest

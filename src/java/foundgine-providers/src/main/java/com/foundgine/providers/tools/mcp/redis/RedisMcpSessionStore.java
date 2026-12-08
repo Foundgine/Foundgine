@@ -14,12 +14,13 @@ import java.util.Objects;
  * <p><b>Atomicity.</b> Each {@link Store} operation is one Lua script, so concurrent replicas never interleave a
  * read-modify-write. {@code touch} keeps the idle deadline monotonic exactly like the in-memory store.
  *
- * <p> <b>Layout.</b> One hash per session at {@code prefix + "s:" + digest} (the id itself is never stored; the key
- * is the same SHA-256 digest the manager uses) and one sorted set {@code prefix + "index"} scored by the earlier
- * deadline, which drives {@code removeExpired} and {@code count}. Each hash also carries a server-side expiry of
- * the absolute deadline plus one minute, so an abandoned session cannot outlive its maximum lifetime even if nobody
- * calls {@code purgeExpired}. The default prefix contains a hash tag ({@code {foundgine:mcp}}) so all keys share
- * one Redis Cluster slot, which the multi-key scripts need; keep a tag in any custom prefix.
+ * <p><b>Layout.</b> One hash per session at {@code prefix + "s:" + digest} (the id itself is never stored; the key is the same
+ * SHA-256 digest the manager uses) and one sorted set {@code prefix + "index"} scored by the earlier deadline, which drives
+ * {@code removeExpired} and {@code count}. Each hash also carries a server-side expiry of the absolute deadline plus one
+ * minute, so an abandoned session cannot outlive its maximum lifetime even if nobody calls {@code purgeExpired}. The default
+ * prefix contains a hash tag ({@code {foundgine:mcp}}) so all keys share one Redis Cluster slot, which the multi-key scripts
+ * need; keep a tag in any custom prefix. The C# {@code RedisFoundgineMcpSessionStore} uses the same layout, so a mixed fleet
+ * can share one server and prefix.
  *
  * <p><b>Failure behaviour.</b> If the server is unreachable or answers with an error, the operation throws
  * {@link IllegalStateException}; the request fails and is never treated as a valid session.

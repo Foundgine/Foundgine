@@ -22,11 +22,13 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Converts the GraphQL adapter's nested intent representation into the canonical semantic mutation graph.
- * Security-sensitive GraphQL execution must use this boundary so the mutation engine can apply warrant validation,
- * policy authorization and the final execution security gate to the exact operation graph that came from GraphQL.
+ * Parity coverage for {@code GraphQLMutationSemanticConverter}. Converts the GraphQL adapter's nested intent representation into
+ * the canonical semantic mutation graph. Security-sensitive GraphQL execution must use this boundary so the mutation
+ * engine can apply warrant validation, policy authorization and the final execution security gate to the exact
+ * operation graph that came from GraphQL.
  *
- * <p> That behaviour is reproduced exactly via {@link #fieldFor}.
+ * <p>Parity note: C# resolves a column's field with {@code FirstOrDefault(...).Key}, which yields {@code default(FieldId)}
+ * (value 0) when no field maps to the column. That behaviour is reproduced exactly via {@link #fieldFor}.
  */
 public final class GraphQLMutationSemanticConverter {
     private static final FieldId DEFAULT_FIELD = new FieldId(0);
@@ -186,6 +188,7 @@ public final class GraphQLMutationSemanticConverter {
         return DEFAULT_FIELD;
     }
 
+    /** C# identities are unsigned 64-bit; print them the same way. */
     private static String id(long value) {
         return Long.toUnsignedString(value);
     }

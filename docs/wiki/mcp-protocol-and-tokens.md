@@ -29,3 +29,4 @@ The MCP approve/execute tools use one signed-token format shared by C# and Java.
 - Expiry and replay are enforced by `FoundgineMcpApprovalTokenPolicy`. The host owns the replay store and private-key custody.
 - Key rotation: `FoundgineMcpApprovalKeyRing` signs with one active key and keeps older public keys verifiable for the retention window. Key ids are never reused; `Revoke` is immediate.
 - The golden interoperability vector is `src/conformance/mcp-approval-token-golden.json`; do not regenerate its key or token casually.
+

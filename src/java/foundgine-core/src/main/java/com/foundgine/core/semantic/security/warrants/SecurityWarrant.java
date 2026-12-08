@@ -27,6 +27,7 @@ public record SecurityWarrant(
         signature = signature == null ? new byte[0] : signature.clone();
     }
 
+    /** Truncates to 100 ns, the resolution of the canonical form and of .NET ticks, so every comparison agrees. */
     private static Instant tick(Instant value) {
         return value == null ? null : Instant.ofEpochSecond(value.getEpochSecond(), value.getNano() / 100 * 100);
     }

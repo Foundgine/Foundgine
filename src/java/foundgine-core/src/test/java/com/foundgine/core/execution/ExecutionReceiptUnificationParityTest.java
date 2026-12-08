@@ -8,13 +8,23 @@ import java.time.Instant;
 import java.util.List;
 
 /**
+ * Parity coverage for {@code Foundgine.Providers.Tools.MCP.Tests.ExecutionReceiptUnificationTests}.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
  * <ul>
  *   <li>{@code ExecutionReceiptFactory} and {@code ExecutionReceipt} already exist in {@code
  *       foundgine-core} with no test coverage at all - this closes that gap rather than duplicating
  *       an existing port.
- * <li> The Java factory has no overload that omits the approval parameters, so the read-path case below passes
- * {@code null} explicitly for {@code approvalId}, {@code approvedBy}, and {@code approvedAt} instead of relying on
- * a shorter overload.
+ *   <li>The Java factory has no overload that omits the approval parameters (unlike the C#
+ *       original's optional trailing parameters), so the read-path case below passes {@code null}
+ *       explicitly for {@code approvalId}, {@code approvedBy}, and {@code approvedAt} instead of
+ *       relying on a shorter overload.
+ *   <li>The C# original asserts {@code AffectedNodeIds} preserves the input order {@code [8123,
+ *       55]} verbatim; the Java factory always distinct-and-sorts {@code affectedNodeIds} (see
+ *       {@code ExecutionReceiptFactory.distinctSorted}), so the equivalent assertion here expects
+ *       the sorted order {@code [55, 8123]} - this is a genuine, deliberate behavioral difference
+ *       from the C# implementation, not a mistake in this test.
  * </ul>
  */
 class ExecutionReceiptUnificationParityTest {
@@ -103,6 +113,7 @@ class ExecutionReceiptUnificationParityTest {
         assertEquals("approval-1", receipt.approvalId());
         assertEquals("operator", receipt.approvedBy());
         assertTrue(receipt.effects().contains("Payment.refund"));
+        // Distinct-sorted, unlike the C# implementation which preserves input order - see class javadoc.
         assertEquals(List.of(55, 8123), receipt.affectedNodeIds());
     }
 

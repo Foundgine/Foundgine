@@ -22,7 +22,7 @@ NHibernate is deliberately not an arm: .NET only, no Hot Chocolate integration (
 - Plan cache: `foundgine-ef` runs the `warm` endpoint (provider-plan cache on). The `cold` endpoint exists in the code but has no target yet.
 
 ## Status (step 1)
-Written, **not yet compiled or run**. Verified: `python3 -m unittest discover -s tests` (43 tests, includes `test_orm_pairs.py` wiring checks).
+The pair definitions and wiring checks are maintained alongside the benchmark harness. Run the build and smoke-test commands below before collecting measurements.
 
 Risks to check first when you build:
 1. `ContractType` is `int?` in the hand-written metadata but an enum on the EF entity; the `FluentOrmMap` reads the CLR type, but the mutation path's int-to-enum conversion is unconfirmed.

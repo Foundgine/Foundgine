@@ -5,6 +5,10 @@ import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 
 import java.util.Objects;
 
+/**
+ * Java implementation corresponding to the {@code SemanticMutationRequest} record declared alongside {@code
+ * IFoundgineMutations}.
+ */
 public record SemanticMutationRequest(
         SemanticMutationOperationGraph graph, SecurityExecutionContext security) {
 

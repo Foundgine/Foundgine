@@ -4,6 +4,7 @@ import com.foundgine.core.semantic.capabilities.SemanticCapability;
 
 import java.util.List;
 
+/** Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityCapabilityCompositionResult}. */
 public record SecurityCapabilityCompositionResult(
         boolean isSatisfied,
         List<SemanticCapability> components,

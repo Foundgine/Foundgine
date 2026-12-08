@@ -127,7 +127,7 @@ MetadataRegistry metadata = new SupplyChainModel().Build();   // a FoundgineMode
 services.AddFoundgine(options => options.UseMetadata(metadata));
 ```
 
-The .NET starter uses `SupplyChainModel.Build()`. The Java starter uses its own fluent `FoundgineModelConfiguration<T>` API. See [`MAPPING.md`](MAPPING.md) and the linked language-specific sample READMEs.
+Both starters build a `MetadataRegistry` from a fluent `FoundgineModel` root. C# composes configuration types with `FoundgineModelBuilder`; Java registers configuration classes with `FoundgineModelRegistrar`. Entity semantics, persistence, relationships and authorization are declared in focused configuration classes. See [`MAPPING.md`](MAPPING.md), the [fluent configuration wiki](wiki/fluent-configuration.md), and the language-specific sample READMEs.
 
 ## AOT (.NET)
 

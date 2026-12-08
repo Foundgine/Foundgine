@@ -159,7 +159,7 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
 
     /**
      * Command capabilities are semantic entities, but they are not part of the generated
-     * supply-chain/domain topology or the manual semantic overlay.
+     * supply-chain/domain topology. Keep their command-only contract local to the mutation boundary.
      *
      * <p>Keep this model local to the mutation boundary so the command contract cannot contaminate
      * the application semantic model.

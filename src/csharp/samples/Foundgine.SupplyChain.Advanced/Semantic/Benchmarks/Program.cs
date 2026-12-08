@@ -461,7 +461,7 @@ internal sealed record EfficiencyEstimate(IReadOnlyList<ReadScenarioEstimate> Sc
 
 internal static class SampleRoles
 {
-    // The full role set the sample ships (Authorization/SupplyChainAuthorization.cs),
+    // The full role set the sample ships (Authorization/SupplyChainRole.cs),
     // walked on every capability-discovery/full-pipeline pass so the benchmark
     // measures the same authorization surface area a real deployment would.
     public static readonly SupplyChainRole[] All =

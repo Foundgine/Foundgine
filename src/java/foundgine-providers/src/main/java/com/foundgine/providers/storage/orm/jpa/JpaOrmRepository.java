@@ -117,7 +117,7 @@ public class JpaOrmRepository<T> {
         return merged;
     }
 
-    /** Sets one attribute of the row with this key. */
+    /** Sets one attribute of the row with this key (C# {@code UpdateAsync(id, x => x.Status, value)}). */
     public int update(Object id, String attribute, Object value) {
         Objects.requireNonNull(attribute, "attribute");
         // singletonMap, unlike Map.of, accepts a null value: it sets the column to null.

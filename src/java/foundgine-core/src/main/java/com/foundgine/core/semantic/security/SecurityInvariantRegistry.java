@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityInvariantRegistry}.
+ *
  * <p>Canonical registry. The registry is deliberately provider-neutral so every adapter, planner
  * and provider can reason about the same invariant vocabulary.
  */

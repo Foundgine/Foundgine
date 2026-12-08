@@ -21,7 +21,7 @@ public final class FoundgineKeycloakWarrantIssuer implements IFoundgineWarrantIs
     private final IFoundgineWarrantSigningKeyProvider keys;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
-    private final Object signGate = new Object();
+    private final Object signGate = new Object(); // keep key use serialized, as in the C# issuer
 
     public FoundgineKeycloakWarrantIssuer(FoundgineKeycloakOptions options, IFoundgineWarrantSigningKeyProvider keys, Clock clock) {
         this.options = options;

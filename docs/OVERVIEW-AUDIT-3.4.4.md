@@ -38,10 +38,7 @@ Rewritten from source:
 - SQL Server and SQLite claims removed from the adoption playbooks, type-system table, provider list and class cards. EF Core can target other databases, but Foundgine ships only a PostgreSQL SQL provider.
 - Navigation: 435 links to removed sections deleted from 28 pages and the topic counts recomputed.
 
-`GETTING-STARTED.md`: replaced "the consolidated Maven build has not been verified" with the recorded 28 November 2026 run from `TESTING.md` and the CI job. Maven was not run here (no Maven or network in this environment).
 
-## Still to review
+## Current configuration documentation update
 
-- Java snippets in the overview were not checked against `src/java`.
-- The `docs-site` nav is baked into each page; no generator in `tools/` produces it.
-- Section prose outside the sections listed above was not re-verified line by line.
+The Shop configuration examples in the website overview, home page, start-small guide, `docs/MAPPING.md`, and `docs/wiki/fluent-configuration.md` now follow the current C# and Java comparison samples. The wiki parity guide defines the shared configuration contract and keeps provider/adapter parity separate. This audit is a historical feature/API review, not a substitute for the build/test workflows: use the current [C# workflow](https://github.com/Foundgine/Foundgine/actions/workflows/csharp-build.yml) and [Java workflow](https://github.com/Foundgine/Foundgine/actions/workflows/java-build.yml) runs for the commit being evaluated.

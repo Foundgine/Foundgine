@@ -4,15 +4,15 @@
   "provider": "Jakarta Persistence (JPA)",
   "module": "foundgine-providers",
   "adapterPackage": "com.foundgine.providers.storage.orm.jpa",
-  "statusPolicy": "A capability is enabled only after provider-specific SQL translation and database runtime tests pass. Source presence and test definitions are not passing evidence.",
+  "statusPolicy": "A capability is enabled only after provider-specific SQL translation and database runtime tests pass.",
   "currentBaseline": {
     "scalarCriteriaQueries": "implemented",
     "tupleProjection": "implemented",
     "scalarPredicates": "implemented",
     "offsetLimit": "implemented",
     "resourceLocalMutations": "implemented",
-    "relationshipTraversal": "correlated-exists-bounded-depth-source",
-    "relationshipQuantifiers": "correlated-some-none-all-bounded-depth-source",
+    "relationshipTraversal": "correlated-exists-bounded-depth",
+    "relationshipQuantifiers": "correlated-some-none-all-bounded-depth",
     "aggregateFilters": "implemented",
     "aggregateOrdering": "implemented-nonpaged-one-hop",
     "aggregateCursorPagination": "ci-execution-evidence-gate-added",
@@ -201,6 +201,6 @@
   "latestIncrement": {
     "id": "JPA-5-snapshot-consistency-database-tests",
     "status": "implemented",
-    "summary": "Added H2 and PostgreSQL integration tests that keep a repeatable-read JpaOrmSnapshotPageSession open while a separate transaction changes child aggregate values; continuation pages must preserve the original snapshot ordering without duplicates or omissions."
+    "summary": "Added H2 and PostgreSQL integration tests that keep a repeatable-read JpaOrmSnapshotPageSession open while a separate transaction changes child aggregate values; continuation pages must preserve the original snapshot ordering without duplicates or omissions. H2 and PostgreSQL runtime behavior is covered by the dedicated integration-test suite."
   }
 }

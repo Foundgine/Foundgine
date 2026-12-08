@@ -1,13 +1,13 @@
 # Java Advanced sample — fluent configuration cookbook
 
-The Java Advanced sample uses the fluent configuration API, not metadata annotations, as its application model source. Java method references (`Supplier::country`, `Warehouse::id`) select members. `SupplyChainFoundgineModel` is the single registration point; the semantic, persistence, entity-map, physical-relationship and model-connection configurations remain separate.
+The Java Advanced sample uses the fluent configuration API, not metadata annotations, as its application model source. Java method references (`Supplier::country`, `Warehouse::id`) replace C# expression trees. `SupplyChainFoundgineModel` is the single registration point; the semantic, persistence, entity-map, physical-relationship and model-connection configurations remain separate.
 
 ## From simple to complex
 
 1. **Convention/defaults.** Omit `toEntity` when the Java type name is the semantic name. Omit `toTable` when the storage type name is the table name. Declare a key explicitly with `hasKey` when it is not the default key convention.
 2. **Inline semantic setup.** Use `model.semantic(Type.class, s -> ...)` / per-type configuration classes for aliases, dimensions, event markers and relationships.
 3. **Reusable configuration classes.** Extend `FoundgineModelConfiguration<T>`, `FoundginePersistenceConfiguration<T>`, `FoundgineEntityMap<TModel,TEntity>`, `FoundgineConnectionConfiguration` or `FoundgineModelConnectionConfiguration<TModel>`.
-4. **Model and storage types.** When one type is both, call `model.identityMaps(A.class, B.class)` (one line, as this sample does). When they differ, list the exceptions with `FoundgineEntityMapBuilder.property(Model::member).to(Storage::member)` and then call `convention(ignore...)` to map the rest by name and type; it fails with a list of mismatches and reads the properties of both types by reflection.
+4. **Model and storage types.** When one type is both, call `model.identityMaps(A.class, B.class)` (one line, as this sample does). When they differ, list the exceptions with `FoundgineEntityMapBuilder.property(Model::member).to(Storage::member)` and then call `convention(ignore...)` to map the rest by name and type; it fails with a list of mismatches and reads the properties of both types by reflection. Strict mode (`Strict(FoundgineStrictRules...)`) exists in the C# API only.
 5. **Non-inferable physical relationships.** Declare the navigation, source/target row types and foreign-key/reference members explicitly with `FoundgineConnectionBuilder`.
 6. **Cross-model connections.** Add `hasConnection`, `maps` (same-type or converted), and `authorize` for field correspondence and caller/resource constraints.
 
@@ -78,11 +78,11 @@ Protocol coverage must be read at two levels: adapter availability in the Java l
 | PostgreSQL | JDBC-backed Advanced store and ambiguity-search integration | Runnable when the documented PostgreSQL environment is configured |
 | JPA / Hibernate | `FoundgineOrm` provider integration | Demonstrated by the Advanced JPA path |
 
-The Advanced sample mounts focused read and mutation intent operations over HTTP, GraphQL and MCP. This is not a replacement for the full schema-driven GraphQL adapter: use `foundgine-extensions` and the comparison shop sample for schema-derived entity queries and mutations. All three Advanced transports delegate to one `IFoundgineIntentHandler<IntentCaller>` implementation. Identity and authorization context stay host-owned rather than being accepted from the intent payload.
+The Advanced sample mounts focused read and mutation intent operations over HTTP, GraphQL and MCP. This is not a replacement for the full schema-driven GraphQL adapter: use `foundgine-extensions` and the comparison shop sample for schema-derived entity queries and mutations. All three Advanced transports delegate to one `IFoundgineIntentHandler<IntentCaller>` implementation. Both Java and C# keep identity and authorization context host-owned rather than accepting it from the intent payload.
 
 ## Cross-language parity notes
 
-The fluent configuration API covers persistence schema declarations (SQL types, precision, defaults, identity, named/unique indexes, CHECKs, foreign keys, access methods and extensions) and explicit field naming modes. Keep supported options visible in documentation and tests.
+The fluent configuration model is conceptually aligned, but the APIs are not yet feature-identical. Java currently has richer persistence schema declarations (SQL types, precision, defaults, identity, named/unique indexes, CHECKs, foreign keys, access methods and extensions). C# currently has the strict reflection-based entity-map `Convention(ignore...)` helper, which Java lacks. Java has explicit field naming modes; C# currently derives field names from its configuration path. Keep these differences visible in documentation and tests; do not imply one language supports an option merely because the other does.
 
 ## Runtime intent boundary: one handler for every protocol
 
@@ -137,7 +137,7 @@ principal type and derive tenant and role claims from verified identity evidence
 ## Warrant-backed mutation trust and revocation
 
 For warrant-backed mutations, configure the key resolver, trusted issuer, replay store and revocation
-store. The runtime applies a fail-closed revocation boundary: it checks
+store. The Java runtime now applies the same fail-closed revocation boundary as C#: it checks
 revocation before planning, revalidates trust and revocation immediately before dispatch, consumes
 the single-use replay key only after those checks, and verifies that the revocation sequence did not
 change during execution. Missing revocation storage is a configuration failure for warrant-backed

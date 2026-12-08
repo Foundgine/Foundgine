@@ -47,7 +47,9 @@ import java.util.Set;
  * Translates GraphQL query syntax into provider-neutral {@link SemanticRequest} objects. GraphQL aliases, fragments,
  * directives and variables are consumed here and never leak into Foundgine core.
  *
- * <p> Runtime variables are plain Java values (see {@link GraphQLVariableCoercer}).
+ * <p>Java implementation corresponding to the C# {@code HotChocolateSemanticAdapter}. The C# adapter parses with {@code HotChocolate.Language}; this
+ * one parses with graphql-java ({@code graphql.parser.Parser}, {@code graphql.language.*}), the de-facto GraphQL engine
+ * on the JVM. Runtime variables are plain Java values (see {@link GraphQLVariableCoercer}).
  */
 public final class GraphQLSemanticAdapter {
     private final SemanticModel model;

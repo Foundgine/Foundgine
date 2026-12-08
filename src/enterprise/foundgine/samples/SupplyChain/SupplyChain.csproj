@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain.cs, Authorization/ and Semantics/ are byte-for-byte copies of Foundgine.SupplyChain.Advanced. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- SupplyChainModel.cs uses [FoundgineGeneratedFacade] without a using directive. -->
+    <Using Include="Foundgine.Runtime.Authorization" />
+    <ProjectReference Include="../../../../csharp/Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../../csharp/Foundgine.Runtime/Foundgine.Runtime.csproj" />
+    <ProjectReference Include="../../../../csharp/Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

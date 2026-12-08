@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Mirrors the C# mutation resource-limit security tests. */
 class MutationSecurityResourceLimitParityTest {
     private static final EntityId ENTITY = new EntityId(1);
 

@@ -12,8 +12,9 @@ import java.util.UUID;
 /**
  * PostgreSQL-backed authorization-context lifecycle boundary.
  *
- * <p> Integrity is verified before authorization evidence is trusted; lifecycle writes require registered writer
- * provenance and a strictly increasing writer sequence.
+ * <p>This is the Java parity Java implementation corresponding to the C# high-assurance store. Integrity is verified before
+ * authorization evidence is trusted; lifecycle writes require registered writer provenance and a
+ * strictly increasing writer sequence.
  */
 public final class PostgresAuthorizationContextStore {
     public record AuthorizationContextRow(

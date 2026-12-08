@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
+/** Runs the shared {@code mcp-session-scenarios.json} (spec mcp-session-lifecycle-v1); the C# runner runs the same file. */
 class McpSessionConformanceTest {
     @Test void sharedScenariosBehaveIdenticallyInJava() throws Exception {
         JsonNode root = new ObjectMapper().readTree(Files.readString(Path.of("../../conformance/mcp-session-scenarios.json")));

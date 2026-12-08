@@ -17,6 +17,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Mirrors C# {@code Foundgine.E2E.Tests.PublicApiTests}: the application-facing facade must not
+ * require callers to manually orchestrate resolution, authorization, planning, or provider
+ * compilation.
+ *
+ * <p>Java has no {@code Microsoft.Extensions.DependencyInjection} equivalent built in, so this
+ * ports through {@link FoundgineServiceRegistry} + {@link
+ * FoundgineServiceCollectionExtensions#addFoundgine}, which is the framework-neutral Java
+ * counterpart of the C# {@code AddFoundgine} DI extension methods.
+ */
 class PublicApiParityTest {
 
     @Test

@@ -9,7 +9,6 @@
   </parent>
   <artifactId>foundgine-spring</artifactId>
   <name>Foundgine Spring</name>
-  <description>Optional Spring Boot auto-configuration for Foundgine JPA and MCP.</description>
 
   <properties>
     <spring-boot.version>4.0.7</spring-boot.version>

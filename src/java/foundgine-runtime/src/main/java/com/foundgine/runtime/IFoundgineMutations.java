@@ -8,6 +8,12 @@ import com.foundgine.runtime.recovery.MutationRecovery;
 import java.util.Optional;
 import java.util.concurrent.CompletionStage;
 
+/**
+ * Java implementation corresponding to {@code Foundgine.Runtime.IFoundgineMutations}.
+ *
+ * <p>C#'s {@code ExecutionContext? context = null, CancellationToken cancellationToken = default}
+ * optional parameters are represented as the same overload pair used throughout this implementation.
+ */
 public interface IFoundgineMutations {
 
     MutationDryRunResult dryRun(SemanticMutationRequest request);

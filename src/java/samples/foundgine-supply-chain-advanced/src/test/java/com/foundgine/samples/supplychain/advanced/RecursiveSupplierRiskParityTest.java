@@ -11,9 +11,27 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 /**
- * <p> This was a real functional gap, not just a missing test, so it has been fixed in {@code Scenarios.java} first
- * (added an {@code Authorization.Context} parameter and a {@code supplierId} field on {@code SupplierRisk}); this
- * test now closes the coverage gap against the fixed code.
+ * Parity coverage for {@code Foundgine.SupplyChain.Advanced.Tests.RecursiveSupplierRiskTests}.
+ *
+ * <p><b>Java implementation notes / prior-session context:</b> the parity audit found that Java's {@code
+ * Scenarios.recursiveSupplierRisk(SupplyChainData, int, int)} had no {@code
+ * AuthorizationContext}-equivalent parameter and performed no tenant filtering at all, unlike C#'s
+ * {@code SupplyChainScenarios.RecursiveSupplierRisk(SupplyChainData, ProductId,
+ * AuthorizationContext)}, which filters supplier exposures by {@code auth.TenantId} inside the
+ * traversal. This was a real functional gap, not just a missing test, so it has been fixed in
+ * {@code Scenarios.java} first (added an {@code Authorization.Context} parameter and a {@code
+ * supplierId} field on {@code SupplierRisk}); this test now closes the coverage gap against the
+ * fixed code.
+ * <li>C#'s {@code AuthorizationContext} has explicit {@code CanReadSupplierRisk}/ {@code
+ *     CanWritePurchasing} booleans with no Java equivalent; the existing Java {@code
+ *     Authorization.Context} instead derives capability from {@code Role}, so {@code
+ *     SUPPLY_CHAIN_MANAGER} (for which {@code Authorization.canReadSupplierRisk} is true) is used
+ *     as the closest matching context, consistent with how the rest of this sample already
+ *     constructs contexts.
+ * <li>C#'s {@code SupplyChainExecutionLimits.RecursiveBomMaxDepth} constant (5) has no direct Java
+ *     equivalent -- Java already models this as an explicit {@code maxDepth} argument rather than a
+ *     shared constant -- so {@code 5} is passed directly to match the C# test's depth-range
+ *     assertion.
  */
 class RecursiveSupplierRiskParityTest {
 

@@ -7,8 +7,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 
 /**
- * Dependency-free counters for the Temporal integration. Bridge to OpenTelemetry/Micrometer with {@link
- * #listener(BiConsumer)}. Tags are low-cardinality only: process and operation names, never tenants or ids.
+ * Dependency-free counters for the Temporal integration (the C# version exposes an ActivitySource and a Meter).
+ * Names match the C# instruments. Bridge to OpenTelemetry/Micrometer with {@link #listener(BiConsumer)}. Tags are
+ * low-cardinality only: process and operation names, never tenants or ids.
  */
 public final class FoundgineTemporalDiagnostics {
     public static final String NAME = "Foundgine.Temporal";

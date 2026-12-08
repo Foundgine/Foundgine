@@ -17,8 +17,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * A warrant signed by one implementation must verify in the other, so the canonical bytes and digest must be
- * identical. Override the vector directory with -Dfoundgine.conformance.dir=...
+ * Cross-language conformance: the same vectors (src/conformance/warrant-canonicalization.json) are asserted by the C#
+ * test of the same name. A warrant signed by one implementation must verify in the other, so the canonical bytes and
+ * digest must be identical. Override the vector directory with -Dfoundgine.conformance.dir=...
  */
 class WarrantCanonicalizationConformanceTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();

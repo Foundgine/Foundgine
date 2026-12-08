@@ -8,8 +8,7 @@ with realistic data: random, heavy-tailed relationship counts and at least 1000 
 | Checkpoint | Content | State |
 |---|---|---|
 | 1 | `db/schema.sql`, `tools/seed.py`, generated `db/seed.sql`, `docker-compose.yml` | done, loaded into PostgreSQL 16 and checked |
-| 2 | `Foundgine.Shop` (fluent model, EF Core provider; GraphQL, REST, MCP) and `HotChocolate.Shop` (EF Core fluent configs; GraphQL, REST, MCP) | done |
-| 3 | `tools/parity.py` (randomised, seeded, all three protocols); CoffeeBeanery moved to the fluent model with random seed; SupplyChain seed made random (1000+ rows per entity) | done; see the notes in each benchmark README |
+| 3 | `tools/parity.py` (randomised, seeded, all three protocols); CoffeeBeanery moved to the fluent model with random seed; SupplyChain seed made random (1000+ rows per entity) | done as far as it can be without a build; see the notes in each benchmark README |
 
 ## Seed data
 

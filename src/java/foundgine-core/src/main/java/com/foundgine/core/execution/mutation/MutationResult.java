@@ -4,6 +4,7 @@ import com.foundgine.core.abstractions.FieldId;
 
 import java.util.Map;
 
+/** Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.MutationResult}. */
 public record MutationResult(int affectedRows, Map<FieldId, Object> returnedValues) {
 
     public MutationResult(int affectedRows) {

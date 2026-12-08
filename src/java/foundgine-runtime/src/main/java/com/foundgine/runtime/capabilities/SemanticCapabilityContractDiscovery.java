@@ -24,11 +24,32 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Capabilities.SemanticCapabilityContractDiscovery}.
+ *
  * <p>Builds the canonical, machine-readable capability contract for a frozen semantic model under
  * an authorization policy. Capability discovery ({@link SemanticAuthorizationCapabilityDiscovery})
  * intentionally hides authorization predicates; this class rehydrates only the top-level entity
  * read/write decision with the exact policy predicate so planning/security consumers can carry it
  * forward, while the descriptive authorization capability surface underneath stays predicate-free.
+ *
+ * <p><b>Java implementation notes:</b>
+ *
+ * <ul>
+ *   <li>C# {@code yield return} iterator methods ({@code BuildCapabilities}, {@code
+ *       BuildMutationActions}) are represented as methods returning a fully materialized {@link List},
+ *       built in the same emission order.
+ *   <li>The C# {@code entity with { Read = ..., Write = ... }} non-destructive mutation is implemented
+ *       as constructing a new {@link SemanticAuthorizationCapability} record with the same fields
+ *       except the patched {@code read}/{@code write}.
+ *   <li>{@code SemanticCapability} object-initializer syntax (setting {@code Operation}/{@code
+ *       HasSideEffects}/{@code IsIdempotent} on top of the 9 positional constructor args) is implemented
+ *       via the private {@link #capability} helper, which fills in the same C# {@code init}
+ *       defaults for {@code version} and {@code requiredSecurityInvariants} that every call site
+ *       here relies on.
+ *   <li>The C# extension method {@code ClrTypeName} is represented as the private static method {@link
+ *       #clrTypeName}; {@code Type.FullName ?? Name} is represented as {@link Class#getTypeName()},
+ *       which the JVM never returns null for.
+ * </ul>
  */
 public final class SemanticCapabilityContractDiscovery {
     public static final int CURRENT_VERSION = 1;

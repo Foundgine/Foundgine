@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+/** Java implementation corresponding to Foundgine.Semantics.Tests.SemanticAuthorizationTests. */
 class SemanticAuthorizationParityTest {
     @Test
     void contractAwareAuthorizationAcceptsOperationFromSameContract() {

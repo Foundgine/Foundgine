@@ -113,6 +113,34 @@ public sealed class FoundgineFieldBuilder
         aliases.Add(ConfigurationAlias.Create(name, weight));
         return this;
     }
+
+    /// <summary>Adds a value constraint to the field, for example <c>SemanticConstraint.Pattern(...)</c>.</summary>
+    public FoundgineFieldBuilder HasConstraint(SemanticConstraint constraint)
+    {
+        ArgumentNullException.ThrowIfNull(constraint);
+        if (!_definition.FieldConstraints.TryGetValue(_member, out var constraints))
+            _definition.FieldConstraints[_member] = constraints = [];
+
+        constraints.Add(constraint);
+        return this;
+    }
+
+    /// <summary>
+    /// Marks the field as never null. Needed for reference types such as <c>string</c>, which are otherwise treated as
+    /// nullable by the semantic contract.
+    /// </summary>
+    public FoundgineFieldBuilder IsRequired()
+    {
+        _definition.RequiredFields.Add(_member);
+        return this;
+    }
+
+    /// <summary>Sets what a caller may do with the field. Replaces <see cref="SemanticFieldCapabilities.Default"/>.</summary>
+    public FoundgineFieldBuilder HasCapabilities(SemanticFieldCapabilities capabilities)
+    {
+        _definition.FieldCapabilities[_member] = capabilities;
+        return this;
+    }
 }
 
 public sealed class FoundgineRelationshipBuilder<TModel>

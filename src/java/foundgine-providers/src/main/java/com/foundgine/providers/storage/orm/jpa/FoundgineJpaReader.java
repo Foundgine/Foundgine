@@ -15,15 +15,21 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Every read is {@code SemanticOperation -> authorization (with evidence) -> plan -> ExecutionIR -> provider plan
- * -> JPA Criteria}. There is no path that executes a query without the caller-bound authorization policy.
+ * Authorized semantic reader for JPA: the Java implementation for the corresponding Foundgine {@code FoundgineEfReader}.
+ * Every read is {@code SemanticOperation -> authorization (with evidence) -> plan -> ExecutionIR -> provider plan ->
+ * JPA Criteria}. There is no path that executes a query without the caller-bound authorization policy.
+ *
+ * <p>Differences from C#: the caller is an explicit argument (C# binds the authorizer in DI), and results are
+ * detached JPA rows, as C# uses no-tracking EF. The C# reader's operation, field-list, {@code SemanticQuery}
+ * and lambda overloads all exist here as {@code read}/{@code readResult}.
  *
  * <p>Created through {@link FoundgineOrm#reader(EntityManager)} (caller owns the EntityManager) or
  * {@link FoundgineOrm#reader(EntityManagerFactory)} (one EntityManager per read, closed afterwards).
  * Not thread-safe when wrapping a single EntityManager.
+ *
  */
 public final class FoundgineJpaReader<C> {
-    /** Rows of a semantic read plus the fingerprint of the semantic plan that produced them. */
+    /** Rows of a semantic read plus the fingerprint of the semantic plan that produced them (C# {@code FoundgineReadResult}). */
     public record ReadResult(List<ExecutionRow> rows, String fingerprint) {
         public ReadResult {
             rows = List.copyOf(rows);
@@ -66,6 +72,7 @@ public final class FoundgineJpaReader<C> {
         return readResult(caller, query.build());
     }
 
+    /** Lambda form, the Java twin of C# {@code reader.ReadAsync(entity, q => ...)}. */
     public List<ExecutionRow> read(C caller, String entity, Consumer<SemanticQuery> configure) {
         var query = orm.from(entity);
         configure.accept(query);
@@ -78,14 +85,14 @@ public final class FoundgineJpaReader<C> {
         return readResult(caller, query);
     }
 
-    /** Id-addressed lambda form. */
+    /** Id-addressed lambda form (C# {@code ReadAsync(EntityId, Func<SemanticQuery,SemanticQuery>)}). */
     public List<ExecutionRow> read(C caller, EntityId entity, Consumer<SemanticQuery> configure) {
         var query = orm.from(entity);
         configure.accept(query);
         return read(caller, query);
     }
 
-    /** Single-entity field list. */
+    /** Single-entity field list (C# {@code ReadAsync(entity, fields, filter, order)}, equality filters ANDed). */
     public List<ExecutionRow> read(C caller, EntityId entity, List<FieldId> fields, java.util.Map<FieldId, Object> equals) {
         return read(caller, entity, q -> {
             q.select(fields.toArray(FieldId[]::new));
