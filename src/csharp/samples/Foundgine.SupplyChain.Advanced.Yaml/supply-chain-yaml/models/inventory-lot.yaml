@@ -1,0 +1,82 @@
+models:
+- name: InventoryLot
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A lot of one product held in one warehouse.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: WarehouseId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: OnHand
+    type: decimal
+  - name: Reserved
+    type: decimal
+  - name: Quarantined
+    type: decimal
+  - name: ReceivedOn
+    type: date
+  semantic:
+    description: 'A lot of one product held in one warehouse.'
+    dimensions:
+    - WarehouseId
+    - ProductId
+    measures:
+    - OnHand
+    - Reserved
+    - Quarantined
+    relationships:
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+      description: 'Warehouse holding the lot.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product stored in the lot.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory
+      key:
+      - lot_id
+      propertyMappings:
+        Id: lot_id
+        WarehouseId: warehouse_id
+        ProductId: product_id
+        OnHand: on_hand
+        Reserved: reserved
+        Quarantined: quarantined
+        ReceivedOn: received_on
+  operations:
+  - id: inventorylot.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: inventorylot.create
+    type: create
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.delete
+    type: delete
+    timeout: 10s
+    requiredClaims:
+    - tenant_id

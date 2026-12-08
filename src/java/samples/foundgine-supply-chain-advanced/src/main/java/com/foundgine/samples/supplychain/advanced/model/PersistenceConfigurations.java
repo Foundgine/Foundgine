@@ -4,8 +4,8 @@ import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
 
 /**
- * Storage side: tables, keys and indexes for each persistence type. Warehouse, InventoryLot and Product use the real
- * table names of db/migration/V1__supply_chain_advanced.sql (the entities the JPA path maps).
+ * Storage side: tables, keys and indexes for each persistence type. Physical table names match the shared
+ * Supply Chain YAML contract and the C# Advanced sample.
  */
 final class PersistenceConfigurations {
     private PersistenceConfigurations() {}
@@ -13,7 +13,7 @@ final class PersistenceConfigurations {
     static final class CompanyStorage extends FoundginePersistenceConfiguration<Company> {
         @Override
         public void configure(FoundginePersistenceBuilder<Company> model) {
-            model.toTable("Company");
+            model.toTable("companies");
             model.hasKey(Company::id);
         }
     }
@@ -21,7 +21,7 @@ final class PersistenceConfigurations {
     static final class BusinessUnitStorage extends FoundginePersistenceConfiguration<BusinessUnit> {
         @Override
         public void configure(FoundginePersistenceBuilder<BusinessUnit> model) {
-            model.toTable("BusinessUnit");
+            model.toTable("business_units");
             model.hasKey(BusinessUnit::id);
             model.hasIndex(BusinessUnit::companyId);
         }
@@ -36,30 +36,35 @@ final class PersistenceConfigurations {
             model.property(Warehouse::name).hasColumnName("warehouse_name").hasMaxLength(120).isRequired();
             model.property(Warehouse::businessUnitId).hasColumnName("business_unit_id").hasColumnType("integer").isRequired();
             model.property(Warehouse::tenantId).hasColumnName("tenant_id").hasMaxLength(80).isRequired();
+            model.hasIndex(Warehouse::businessUnitId);
         }
     }
 
     static final class SupplierStorage extends FoundginePersistenceConfiguration<Supplier> {
         @Override
         public void configure(FoundginePersistenceBuilder<Supplier> model) {
-            model.toTable("Supplier");
+            model.toTable("suppliers");
             model.hasKey(Supplier::id);
+            model.property(Supplier::name).hasMaxLength(200).isRequired();
+            model.hasIndex(Supplier::country);
         }
     }
 
     static final class SupplierSiteStorage extends FoundginePersistenceConfiguration<SupplierSite> {
         @Override
         public void configure(FoundginePersistenceBuilder<SupplierSite> model) {
-            model.toTable("SupplierSite");
+            model.toTable("supplier_sites");
             model.hasKey(SupplierSite::id);
+            model.hasIndex(SupplierSite::supplierId);
         }
     }
 
     static final class SupplierCertificationStorage extends FoundginePersistenceConfiguration<SupplierCertification> {
         @Override
         public void configure(FoundginePersistenceBuilder<SupplierCertification> model) {
-            model.toTable("SupplierCertification");
+            model.toTable("supplier_certifications");
             model.hasKey(SupplierCertification::id);
+            model.hasIndex(SupplierCertification::supplierId);
         }
     }
 
@@ -74,6 +79,7 @@ final class PersistenceConfigurations {
             model.property(Product::category).hasColumnName("category").hasMaxLength(80).isRequired();
             model.property(Product::safetyStock).hasColumnName("safety_stock").hasPrecision(18, 2).isRequired();
             model.property(Product::unitPrice).hasColumnName("unit_price").hasPrecision(18, 2).isRequired();
+            model.hasIndex(Product::category);
             model.hasUniqueIndex("products_sku_key", Product::sku);
             model.hasCheck("ck_products_unit_price", "unit_price >= 0");
         }
@@ -82,31 +88,35 @@ final class PersistenceConfigurations {
     static final class ProductComponentStorage extends FoundginePersistenceConfiguration<ProductComponent> {
         @Override
         public void configure(FoundginePersistenceBuilder<ProductComponent> model) {
-            model.toTable("ProductComponent");
+            model.toTable("product_components");
             model.hasKey(ProductComponent::parentProductId);
+            model.hasIndex(ProductComponent::componentProductId);
         }
     }
 
     static final class PurchaseOrderStorage extends FoundginePersistenceConfiguration<PurchaseOrder> {
         @Override
         public void configure(FoundginePersistenceBuilder<PurchaseOrder> model) {
-            model.toTable("PurchaseOrder");
+            model.toTable("purchase_orders");
             model.hasKey(PurchaseOrder::id);
+            model.hasIndex(PurchaseOrder::supplierId);
+            model.hasIndex(PurchaseOrder::warehouseId);
         }
     }
 
     static final class PurchaseOrderLineStorage extends FoundginePersistenceConfiguration<PurchaseOrderLine> {
         @Override
         public void configure(FoundginePersistenceBuilder<PurchaseOrderLine> model) {
-            model.toTable("PurchaseOrderLine");
+            model.toTable("purchase_order_lines");
             model.hasKey(PurchaseOrderLine::id);
+            model.hasIndex(PurchaseOrderLine::productId);
         }
     }
 
     static final class ShipmentStorage extends FoundginePersistenceConfiguration<Shipment> {
         @Override
         public void configure(FoundginePersistenceBuilder<Shipment> model) {
-            model.toTable("Shipment");
+            model.toTable("shipments");
             model.hasKey(Shipment::id);
         }
     }
@@ -114,7 +124,7 @@ final class PersistenceConfigurations {
     static final class InventoryLotStorage extends FoundginePersistenceConfiguration<InventoryLot> {
         @Override
         public void configure(FoundginePersistenceBuilder<InventoryLot> model) {
-            model.toTable("inventory_lots");
+            model.toTable("inventory");
             model.hasKey(InventoryLot::id);
             model.property(InventoryLot::id).hasColumnName("lot_id").hasColumnType("integer").isRequired();
             model.property(InventoryLot::warehouseId).hasColumnName("warehouse_id").hasColumnType("integer").isRequired();
@@ -123,19 +133,19 @@ final class PersistenceConfigurations {
             model.property(InventoryLot::reserved).hasColumnName("reserved").hasPrecision(18, 2).hasDefault("0").isRequired();
             model.property(InventoryLot::quarantined).hasColumnName("quarantined").hasPrecision(18, 2).hasDefault("0").isRequired();
             model.property(InventoryLot::receivedOn).hasColumnName("received_on").hasColumnType("date").isRequired();
-            model.hasIndex("ix_inventory_lots_product_warehouse", InventoryLot::productId, InventoryLot::warehouseId);
-            model.hasForeignKey("fk_inventory_lots_warehouse", "warehouses", "warehouse_id", "NO_ACTION", "NO_ACTION", InventoryLot::warehouseId);
-            model.hasForeignKey("fk_inventory_lots_product", "products", "product_id", "NO_ACTION", "NO_ACTION", InventoryLot::productId);
-            model.hasCheck("ck_inventory_lots_on_hand", "on_hand >= 0");
-            model.hasCheck("ck_inventory_lots_reserved", "reserved >= 0");
-            model.hasCheck("ck_inventory_lots_quarantined", "quarantined >= 0");
+            model.hasIndex("ix_inventory_product_warehouse", InventoryLot::productId, InventoryLot::warehouseId);
+            model.hasForeignKey("fk_inventory_warehouse", "warehouses", "warehouse_id", "NO_ACTION", "NO_ACTION", InventoryLot::warehouseId);
+            model.hasForeignKey("fk_inventory_product", "products", "product_id", "NO_ACTION", "NO_ACTION", InventoryLot::productId);
+            model.hasCheck("ck_inventory_on_hand", "on_hand >= 0");
+            model.hasCheck("ck_inventory_reserved", "reserved >= 0");
+            model.hasCheck("ck_inventory_quarantined", "quarantined >= 0");
         }
     }
 
     static final class CustomerOrderStorage extends FoundginePersistenceConfiguration<CustomerOrder> {
         @Override
         public void configure(FoundginePersistenceBuilder<CustomerOrder> model) {
-            model.toTable("CustomerOrder");
+            model.toTable("customer_orders");
             model.hasKey(CustomerOrder::id);
         }
     }
@@ -143,7 +153,7 @@ final class PersistenceConfigurations {
     static final class CustomerOrderLineStorage extends FoundginePersistenceConfiguration<CustomerOrderLine> {
         @Override
         public void configure(FoundginePersistenceBuilder<CustomerOrderLine> model) {
-            model.toTable("CustomerOrderLine");
+            model.toTable("customer_order_lines");
             model.hasKey(CustomerOrderLine::id);
         }
     }
@@ -151,15 +161,16 @@ final class PersistenceConfigurations {
     static final class InventoryMovementStorage extends FoundginePersistenceConfiguration<InventoryMovement> {
         @Override
         public void configure(FoundginePersistenceBuilder<InventoryMovement> model) {
-            model.toTable("InventoryMovement");
+            model.toTable("inventory_movements");
             model.hasKey(InventoryMovement::id);
+            model.hasIndex(InventoryMovement::lotId);
         }
     }
 
     static final class ProductionOutputStorage extends FoundginePersistenceConfiguration<ProductionOutput> {
         @Override
         public void configure(FoundginePersistenceBuilder<ProductionOutput> model) {
-            model.toTable("ProductionOutput");
+            model.toTable("production_outputs");
             model.hasKey(ProductionOutput::id);
         }
     }
@@ -167,8 +178,9 @@ final class PersistenceConfigurations {
     static final class ComplianceIncidentStorage extends FoundginePersistenceConfiguration<ComplianceIncident> {
         @Override
         public void configure(FoundginePersistenceBuilder<ComplianceIncident> model) {
-            model.toTable("ComplianceIncident");
+            model.toTable("compliance_incidents");
             model.hasKey(ComplianceIncident::id);
+            model.hasIndex(ComplianceIncident::supplierId);
         }
     }
 
@@ -222,7 +234,7 @@ final class PersistenceConfigurations {
             model.property(AdvancedPersistenceRows.OrderAllocationRow::lotId).hasColumnName("lot_id").hasColumnType("integer").isRequired();
             model.property(AdvancedPersistenceRows.OrderAllocationRow::quantity).hasColumnName("quantity").hasColumnType("integer").isRequired();
             model.hasForeignKey("fk_order_allocations_order_item", "order_items", "order_item_id", "CASCADE", "NO_ACTION", AdvancedPersistenceRows.OrderAllocationRow::orderItemId);
-            model.hasForeignKey("fk_order_allocations_lot", "inventory_lots", "lot_id", "NO_ACTION", "NO_ACTION", AdvancedPersistenceRows.OrderAllocationRow::lotId);
+            model.hasForeignKey("fk_order_allocations_lot", "inventory", "lot_id", "NO_ACTION", "NO_ACTION", AdvancedPersistenceRows.OrderAllocationRow::lotId);
             model.hasCheck("ck_order_allocations_quantity", "quantity > 0");
         }
     }

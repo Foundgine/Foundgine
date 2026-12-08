@@ -9,8 +9,6 @@ public static partial class SupplierConfiguration
     public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
         .Semantic<Supplier>(s =>
         {
-            s.HasAlias("Vendor", 95);
-            s.HasAlias("Seller", 90);
             s.HasMinimumWeight(80);
             s.HasDimension(x => x.Country).As("country");
             s.HasDimension(x => x.TenantId).As("tenant");

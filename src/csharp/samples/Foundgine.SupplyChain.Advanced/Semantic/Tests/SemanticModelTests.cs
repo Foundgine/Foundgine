@@ -137,7 +137,7 @@ public sealed class MetadataBackedAuthoringTests
 
         Assert.Equal("incidents", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Relationships
-            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierIncidents).Name);
+            .Single(x => x.Id == SupplyChainSemanticModel.Relationship("Supplier", "incidents")).Name);
     }
 }
 

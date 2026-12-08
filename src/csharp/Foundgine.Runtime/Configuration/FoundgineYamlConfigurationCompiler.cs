@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -34,7 +35,57 @@ public static class FoundgineYamlConfigurationCompiler
     public static FoundgineYamlCompilation Compile(string yaml)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(yaml);
-        var document = ParseYaml(yaml);
+        return CompileDocument(ParseYaml(yaml));
+    }
+
+    /// <summary>
+    /// Compiles a root file and the files named by its <c>include</c> list. <paramref name="read"/> receives a
+    /// '/'-separated path relative to the root file's folder and returns the file's text, or null when it does not exist.
+    /// </summary>
+    public static FoundgineYamlCompilation Compile(string rootPath, Func<string, string?> read) =>
+        CompileDocument(FoundgineYamlIncludeResolver.Resolve(rootPath, read));
+
+    /// <summary>Compiles a YAML file from disk. Included files must stay inside the root file's folder.</summary>
+    public static FoundgineYamlCompilation CompileFile(string rootFile)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rootFile);
+        var root = Path.GetFullPath(rootFile);
+        var folder = Path.GetDirectoryName(root)!;
+        return Compile(Path.GetFileName(root), relative =>
+        {
+            var current = folder;
+            foreach (var segment in relative.Split('/'))
+            {
+                current = Path.Combine(current, segment);
+                // Symbolic links and junctions could point outside the folder, so they are refused.
+                if ((File.Exists(current) || Directory.Exists(current))
+                    && File.GetAttributes(current).HasFlag(FileAttributes.ReparsePoint) && current != root)
+                    throw new FoundgineYamlConfigurationException([$"Included path '{relative}' must not use symbolic links."]);
+            }
+            return File.Exists(current) ? File.ReadAllText(current) : null;
+        });
+    }
+
+    /// <summary>
+    /// Compiles embedded resources named <c>resourcePrefix + relativePath</c>, for example prefix
+    /// <c>My.App.Configuration.</c> with root <c>app.yaml</c> including <c>app/models/order.yaml</c>.
+    /// </summary>
+    public static FoundgineYamlCompilation CompileEmbedded(Assembly assembly, string resourcePrefix, string rootFile)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+        ArgumentNullException.ThrowIfNull(resourcePrefix);
+        // MSBuild's %(RecursiveDir) uses '\' on Windows, so compare with '/' on both sides.
+        var names = assembly.GetManifestResourceNames().ToDictionary(x => x.Replace('\\', '/'), x => x, StringComparer.Ordinal);
+        return Compile(rootFile, relative =>
+        {
+            if (!names.TryGetValue(resourcePrefix + relative, out var name)) return null;
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            return reader.ReadToEnd();
+        });
+    }
+
+    private static FoundgineYamlCompilation CompileDocument(JsonObject document)
+    {
         var errors = Validate(document);
         if (errors.Count != 0)
             throw new FoundgineYamlConfigurationException(errors);
@@ -111,7 +162,7 @@ public static class FoundgineYamlConfigurationCompiler
             compilation.Fingerprint, selected.OrderBy(x => x.Name, StringComparer.Ordinal).ToArray(), services, authentication, endpoints, hooks);
     }
 
-    private static JsonObject ParseYaml(string yaml)
+    internal static JsonObject ParseYaml(string yaml)
     {
         var stream = new YamlStream();
         using var reader = new StringReader(yaml);
@@ -300,15 +351,20 @@ public static class FoundgineYamlConfigurationCompiler
                 {
                     var sourceProperties = (model["properties"] as JsonArray ?? []).OfType<JsonObject>().Select(p => String(p["name"])).ToHashSet(StringComparer.Ordinal);
                     var targetModels = (models?.OfType<JsonObject>() ?? []).Where(m => String(m["name"]) == target).ToArray();
-                    if (targetModels.Length > 1) errors.Add($"Relationship '{String(relationship["name"])}' target '{target}' is ambiguous across model versions.");
-                    var targetModel = targetModels.FirstOrDefault();
-                    var targetProperties = (targetModel?["properties"] as JsonArray ?? []).OfType<JsonObject>().Select(p => String(p["name"])).ToHashSet(StringComparer.Ordinal);
+                    // The target version is selected at activation, so every declared version must
+                    // satisfy the join: same target property, same type.
+                    var targetMatches = targetModels.Select(m => (m["properties"] as JsonArray ?? []).OfType<JsonObject>()
+                        .FirstOrDefault(p => String(p["name"]) == targetProperty)).ToArray();
                     if (!sourceProperties.Contains(sourceProperty)) errors.Add($"Relationship '{String(relationship["name"])}' source property '{sourceProperty}' does not exist on '{name}'.");
-                    if (!targetProperties.Contains(targetProperty)) errors.Add($"Relationship '{String(relationship["name"])}' target property '{targetProperty}' does not exist on '{target}'.");
+                    if (targetMatches.Length == 0 || targetMatches.Any(p => p is null))
+                        errors.Add($"Relationship '{String(relationship["name"])}' target property '{targetProperty}' does not exist on every version of '{target}'.");
+                    if (targetMatches.Where(p => p is not null).Select(p => String(p!["type"])).Distinct().Count() > 1)
+                        errors.Add($"Relationship '{String(relationship["name"])}' target property '{targetProperty}' has different types across versions of '{target}'.");
                 }
             }
         }
 
+        ValidateAssets(root, errors);
         ValidateMappings(root["mappings"] as JsonArray, root["services"] as JsonArray, errors);
         ValidateWorkflowServices(root["workflows"] as JsonArray, services, errors);
         ValidateCredentialReferences(root["authentication"] as JsonArray, errors);
@@ -317,6 +373,36 @@ public static class FoundgineYamlConfigurationCompiler
     }
 
 
+
+    /// <summary>
+    /// Database assets are optional. Once any is declared, every models[].integration.db.connectionRef
+    /// must name one, so a misspelt reference fails at compile time.
+    /// </summary>
+    private static void ValidateAssets(JsonObject root, List<string> errors)
+    {
+        if (!root.ContainsKey("assets")) return;
+        if (root["assets"] is not JsonArray { Count: > 0 } assets)
+        {
+            errors.Add("assets must be a non-empty list when declared.");
+            return;
+        }
+        var ids = Index(assets, "asset", errors);
+        foreach (var asset in assets.OfType<JsonObject>())
+        {
+            var id = String(asset["id"]);
+            if (String(asset["kind"]) is not ("postgres" or "sqlserver"))
+                errors.Add($"Asset '{id}' must declare kind 'postgres' or 'sqlserver'.");
+            var reference = String(asset["connectionStringRef"]);
+            if (reference is null || !System.Text.RegularExpressions.Regex.IsMatch(reference, @"\Asecrets/[A-Za-z0-9._/-]+\z"))
+                errors.Add($"Asset '{id}' connectionStringRef must be a host-owned reference such as 'secrets/name'.");
+        }
+        foreach (var model in (root["models"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var reference = String((model["integration"] as JsonObject)?["db"]?["connectionRef"]);
+            if (reference is not null && !ids.Contains(reference))
+                errors.Add($"Model '{String(model["name"])}' references unknown asset '{reference}'.");
+        }
+    }
 
     private static void ValidateRequiredStructure(JsonObject root, List<string> errors)
     {
@@ -330,6 +416,8 @@ public static class FoundgineYamlConfigurationCompiler
             else foreach (var property in properties.OfType<JsonObject>())
             {
                 RequireString(property, "name", "models[].properties[]", errors);
+                if (property.ContainsKey("semantic") && (property["semantic"] is not JsonValue semanticFlag || !semanticFlag.TryGetValue<bool>(out _)))
+                    errors.Add($"Property '{String(property["name"])}' on model '{String(obj["name"])}' semantic must be a boolean.");
                 var type = String(property["type"]);
                 if (type is null || !scalarTypes.Contains(type)) errors.Add($"Property '{String(property["name"])}' has an unsupported or missing scalar type '{type}'.");
             }
@@ -344,8 +432,34 @@ public static class FoundgineYamlConfigurationCompiler
             }
             foreach (var relationship in ((obj["semantic"] as JsonObject)?["relationships"] as JsonArray ?? []))
             {
-                if (relationship is JsonObject relation) { RequireString(relation, "name", "models[].semantic.relationships[]", errors); RequireString(relation, "target", "models[].semantic.relationships[]", errors); RequireString(relation, "cardinality", "models[].semantic.relationships[]", errors); }
+                if (relationship is not JsonObject relation) continue;
+                RequireString(relation, "name", "models[].semantic.relationships[]", errors);
+                RequireString(relation, "target", "models[].semantic.relationships[]", errors);
+                RequireString(relation, "cardinality", "models[].semantic.relationships[]", errors);
+                if (relation.ContainsKey("sourceProperty")) RequireString(relation, "sourceProperty", "models[].semantic.relationships[]", errors);
+                if (relation.ContainsKey("targetProperty")) RequireString(relation, "targetProperty", "models[].semantic.relationships[]", errors);
+                var relationshipAliases = (relation["aliases"] as JsonArray ?? []).Select(String).Where(x => x is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (relation.ContainsKey("aliasWeights") && relation["aliasWeights"] is not JsonObject)
+                    errors.Add($"Relationship '{String(obj["name"])}.{String(relation["name"])}' aliasWeights must be an object.");
+                if (relation["aliasWeights"] is JsonObject relationshipWeights)
+                    foreach (var (alias, value) in relationshipWeights)
+                    {
+                        if (relationshipAliases.Contains(alias)) errors.Add($"Relationship alias '{alias}' on '{String(obj["name"])}.{String(relation["name"])}' is declared in both aliases and aliasWeights.");
+                        if (value is not JsonValue weightNode || !weightNode.TryGetValue<int>(out var weight) || weight is < 1 or > 100)
+                            errors.Add($"Relationship alias weight for '{alias}' on '{String(obj["name"])}.{String(relation["name"])}' must be an integer from 1 to 100.");
+                    }
             }
+            var semantic = obj["semantic"] as JsonObject;
+            var plainAliases = (semantic?["aliases"] as JsonArray ?? []).Select(String).Where(x => x is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (semantic?.ContainsKey("aliasWeights") == true && semantic["aliasWeights"] is not JsonObject)
+                errors.Add($"Model '{String(obj["name"])}' semantic.aliasWeights must be an object.");
+            if (semantic?["aliasWeights"] is JsonObject aliasWeights)
+                foreach (var (alias, value) in aliasWeights)
+                {
+                    if (plainAliases.Contains(alias)) errors.Add($"Alias '{alias}' on model '{String(obj["name"])}' is declared in both aliases and aliasWeights.");
+                    if (value is not JsonValue weightNode || !weightNode.TryGetValue<int>(out var weight) || weight is < 1 or > 100)
+                        errors.Add($"Alias weight for '{alias}' on model '{String(obj["name"])}' must be an integer from 1 to 100.");
+                }
         }
         foreach (var service in root["services"] as JsonArray ?? [])
             if (service is JsonObject obj) foreach (var field in new[] { "id", "kind", "contract", "contractVersion" }) RequireString(obj, field, "services[]", errors);
@@ -409,15 +523,17 @@ public static class FoundgineYamlConfigurationCompiler
 
     private static void ValidateUnknownFields(JsonObject root, List<string> errors)
     {
-        Check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions");
+        Check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        foreach (var asset in root["assets"] as JsonArray ?? [])
+            Check(asset as JsonObject, "assets[]", errors, "id", "kind", "connectionStringRef");
         Check(root["domain"] as JsonObject, "domain", errors, "name", "namespace", "version", "description");
         foreach (var item in root["models"] as JsonArray ?? [])
         {
             Check(item as JsonObject, "models[]", errors, "name", "classification", "version", "contractVersion", "description", "properties", "semantic", "integration", "operations", "hooks", "security");
-            foreach (var property in item?["properties"] as JsonArray ?? []) Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification");
+            foreach (var property in item?["properties"] as JsonArray ?? []) Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic");
             var semantic = item?["semantic"] as JsonObject;
-            Check(semantic, "models[].semantic", errors, "description", "aliases", "relationships", "dimensions", "measures", "capabilities");
-            foreach (var relation in semantic?["relationships"] as JsonArray ?? []) Check(relation as JsonObject, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description");
+            Check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
+            foreach (var relation in semantic?["relationships"] as JsonArray ?? []) Check(relation as JsonObject, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights");
             var integration = item?["integration"] as JsonObject;
             Check(integration, "models[].integration", errors, "db", "api");
             Check(integration?["db"] as JsonObject, "models[].integration.db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");

@@ -92,13 +92,12 @@ public static class FoundgineYamlIntegrationCompiler
             Array.AsReadOnly(apiDomains.ToArray()), Array.AsReadOnly(operations.ToArray()), Array.AsReadOnly(mappings));
     }
 
-    /// <summary>Registers the normalized integration plan in the existing Core MetadataRegistry.</summary>
-    public static Foundgine.Core.Semantic.Metadata.IntegrationMetadata RegisterMetadata(
+    /// <summary>Compiles the normalized integration plan into the existing Core IntegrationMetadata contract.</summary>
+    public static Foundgine.Core.Semantic.Metadata.IntegrationMetadata CompileMetadata(
         FoundgineYamlCompilation compilation,
-        Foundgine.Core.Semantic.Metadata.MetadataRegistry registry,
         IReadOnlyDictionary<string, string>? selectedVersions = null)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(compilation);
         var plan = Compile(compilation, selectedVersions);
         var database = plan.DatabaseSources.Select(x => new Foundgine.Core.Semantic.Metadata.DatabaseSourceMetadata(
             x.ModelName, x.ModelVersion, x.ConnectionRef, x.Schema, x.Table, x.Key, x.PropertyMappings)).ToArray();
@@ -125,10 +124,20 @@ public static class FoundgineYamlIntegrationCompiler
             Authentication = BuildAuthenticationMetadata(compilation.Document)
         };
         FoundgineYamlIntegrationValidator.Validate(metadata.Models);
-        registry.Register(metadata);
         return metadata;
     }
 
+    /// <summary>Registers the compiled provider-neutral integration contract in the existing metadata registry.</summary>
+    public static Foundgine.Core.Semantic.Metadata.IntegrationMetadata RegisterMetadata(
+        FoundgineYamlCompilation compilation,
+        Foundgine.Core.Semantic.Metadata.MetadataRegistry registry,
+        IReadOnlyDictionary<string, string>? selectedVersions = null)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        var metadata = CompileMetadata(compilation, selectedVersions);
+        registry.Register(metadata);
+        return metadata;
+    }
 
     private static IReadOnlyList<Foundgine.Core.Semantic.Metadata.IntegrationModelMetadata> BuildModelMetadata(
         FoundgineYamlCompilation compilation, IReadOnlyDictionary<string, string>? selectedVersions)

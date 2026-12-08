@@ -10,3 +10,14 @@ services:
       context: ../../../../
       dockerfile: src/csharp/samples/Foundgine.SupplyChain.Advanced/Dockerfile
     ports: ["4422:8080"]
+
+  # Redis runs as its own service. The sample application does not connect to it yet.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

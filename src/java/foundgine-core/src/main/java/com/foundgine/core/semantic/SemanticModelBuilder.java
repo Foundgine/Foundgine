@@ -62,7 +62,7 @@ public final class SemanticModelBuilder {
                     continue;
                 }
                 var f = fs.get(idx);
-                if (!f.clrType().equals(of.clrType()))
+                if (!boxed(f.clrType()).equals(boxed(of.clrType())))
                     throw new IllegalStateException(
                             "Incompatible CLR types for field '"
                                     + existing.name()
@@ -336,5 +336,19 @@ public final class SemanticModelBuilder {
         var x = new ArrayList<>(a);
         for (var v : b) if (!x.contains(v)) x.add(v);
         return List.copyOf(x);
+    }
+
+    /** A primitive and its wrapper describe the same field: a record's {@code int id} and YAML's {@code int32}. */
+    private static Class<?> boxed(Class<?> type) {
+        if (type == null || !type.isPrimitive()) return type;
+        if (type == int.class) return Integer.class;
+        if (type == long.class) return Long.class;
+        if (type == boolean.class) return Boolean.class;
+        if (type == double.class) return Double.class;
+        if (type == float.class) return Float.class;
+        if (type == short.class) return Short.class;
+        if (type == byte.class) return Byte.class;
+        if (type == char.class) return Character.class;
+        return type;
     }
 }

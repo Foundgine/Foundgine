@@ -9,15 +9,23 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 /**
  * YAML v1 front-end compiler. It produces a normalized, provider-neutral configuration document;
@@ -32,6 +40,54 @@ public final class FoundgineYamlConfigurationCompiler {
     private FoundgineYamlConfigurationCompiler() {}
 
     public static FoundgineYamlCompilation compile(String yaml) {
+        return compileDocument(parse(yaml));
+    }
+
+    /**
+     * Compiles a root file and the files named by its {@code include} list.
+     * {@code source} receives a '/'-separated path relative to the root file's folder and returns
+     * the file's text, or null when it does not exist.
+     */
+    public static FoundgineYamlCompilation compile(String rootPath, Function<String, String> source) {
+        return compileDocument(FoundgineYamlIncludeResolver.resolve(rootPath, source));
+    }
+
+    /** Compiles a YAML file from disk. Included files must stay inside the root file's folder. */
+    public static FoundgineYamlCompilation compileFile(Path rootFile) {
+        Objects.requireNonNull(rootFile, "rootFile");
+        Path root = rootFile.toAbsolutePath().normalize();
+        Path folder = root.getParent();
+        return compile(root.getFileName().toString(), relative -> {
+            Path file = folder.resolve(relative).normalize();
+            if (!Files.isRegularFile(file)) return null;
+            try {
+                if (!file.toRealPath().startsWith(folder.toRealPath()))
+                    throw new FoundgineYamlConfigurationException(List.of(
+                            "Included file '" + relative + "' resolves outside the configuration folder."));
+                return Files.readString(file, StandardCharsets.UTF_8);
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        });
+    }
+
+    /** Compiles a classpath resource such as {@code /foundgine/supply-chain.yaml} and its includes. */
+    public static FoundgineYamlCompilation compileResource(Class<?> anchor, String resource) {
+        Objects.requireNonNull(anchor, "anchor");
+        if (resource == null || !resource.startsWith("/"))
+            throw new IllegalArgumentException("resource must be an absolute classpath path");
+        int slash = resource.lastIndexOf('/');
+        String folder = resource.substring(0, slash + 1);
+        return compile(resource.substring(slash + 1), relative -> {
+            try (InputStream input = anchor.getResourceAsStream(folder + relative)) {
+                return input == null ? null : new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+        });
+    }
+
+    static JsonNode parse(String yaml) {
         if (yaml == null || yaml.isBlank()) throw new IllegalArgumentException("yaml must not be blank");
         final JsonNode document;
         try (JsonParser parser = YAML.createParser(yaml)) {
@@ -45,7 +101,10 @@ public final class FoundgineYamlConfigurationCompiler {
         }
         if (document == null || !document.isObject())
             throw new FoundgineYamlConfigurationException(List.of("The YAML document root must be a mapping."));
+        return document;
+    }
 
+    private static FoundgineYamlCompilation compileDocument(JsonNode document) {
         List<String> errors = validate(document);
         if (!errors.isEmpty()) throw new FoundgineYamlConfigurationException(errors);
         JsonNode normalized = normalize(document);
@@ -293,15 +352,25 @@ public final class FoundgineYamlConfigurationCompiler {
                 else {
                     if (!containsProperty(model, sourceProperty))
                         errors.add("Relationship '" + relationshipName + "' source property '" + sourceProperty + "' does not exist on '" + name + "'.");
-                    int targetCount = countModels(models, target);
-                    if (targetCount > 1) errors.add("Relationship '" + relationshipName + "' target '" + target + "' is ambiguous across model versions.");
-                    JsonNode targetModel = findModel(models, target);
-                    if (targetModel == null || !containsProperty(targetModel, targetProperty))
-                        errors.add("Relationship '" + relationshipName + "' target property '" + targetProperty + "' does not exist on '" + target + "'.");
+                    // The target version is selected at activation, so every declared version must
+                    // satisfy the join: same target property, same type.
+                    Set<String> targetTypes = new HashSet<>();
+                    boolean missing = countModels(models, target) == 0;
+                    for (JsonNode candidate : models) {
+                        if (target == null || !target.equals(text(candidate, "name"))) continue;
+                        if (!containsProperty(candidate, targetProperty)) missing = true;
+                        else for (JsonNode property : candidate.path("properties"))
+                            if (targetProperty.equals(text(property, "name"))) targetTypes.add(String.valueOf(text(property, "type")));
+                    }
+                    if (missing)
+                        errors.add("Relationship '" + relationshipName + "' target property '" + targetProperty + "' does not exist on every version of '" + target + "'.");
+                    if (targetTypes.size() > 1)
+                        errors.add("Relationship '" + relationshipName + "' target property '" + targetProperty + "' has different types across versions of '" + target + "'.");
                 }
             }
         }
 
+        validateAssets(root, errors);
         validateMappings(root.path("mappings"), root.path("services"), errors);
         validateWorkflowServices(root.path("workflows"), services, errors);
         validateCredentialReferences(root.path("authentication"), errors);
@@ -310,6 +379,34 @@ public final class FoundgineYamlConfigurationCompiler {
     }
 
 
+
+    /**
+     * Database assets are optional. Once any is declared, every models[].integration.db.connectionRef
+     * must name one, so a misspelt reference fails at compile time.
+     */
+    private static void validateAssets(JsonNode root, List<String> errors) {
+        JsonNode assets = root.path("assets");
+        if (assets.isMissingNode()) return;
+        if (!assets.isArray() || assets.isEmpty()) {
+            errors.add("assets must be a non-empty list when declared.");
+            return;
+        }
+        Set<String> ids = index(assets, "asset", errors);
+        for (JsonNode asset : assets) {
+            String id = text(asset, "id");
+            String kind = text(asset, "kind");
+            if (!"postgres".equals(kind) && !"sqlserver".equals(kind))
+                errors.add("Asset '" + id + "' must declare kind 'postgres' or 'sqlserver'.");
+            String reference = text(asset, "connectionStringRef");
+            if (reference == null || !reference.matches("secrets/[A-Za-z0-9._/-]+"))
+                errors.add("Asset '" + id + "' connectionStringRef must be a host-owned reference such as 'secrets/name'.");
+        }
+        each(root.path("models"), model -> {
+            String reference = text(model.path("integration").path("db"), "connectionRef");
+            if (reference != null && !ids.contains(reference))
+                errors.add("Model '" + text(model, "name") + "' references unknown asset '" + reference + "'.");
+        });
+    }
 
     private static void validateRequiredStructure(JsonNode root, List<String> errors) {
         Set<String> scalarTypes = Set.of("string", "boolean", "int32", "int64", "decimal", "float32", "float64", "uuid", "date", "time", "datetime", "binary", "object", "array");
@@ -321,6 +418,8 @@ public final class FoundgineYamlConfigurationCompiler {
             if (!properties.isArray()) errors.add("Model '" + text(model, "name") + "' requires a properties array.");
             else for (JsonNode property : properties) {
                 requireString(property, "name", "models[].properties[]", errors);
+                if (property.has("semantic") && !property.path("semantic").isBoolean())
+                    errors.add("Property '" + text(property, "name") + "' on model '" + text(model, "name") + "' semantic must be a boolean.");
                 String type = text(property, "type");
                 if (type == null || !scalarTypes.contains(type)) errors.add("Property '" + text(property, "name") + "' has an unsupported or missing scalar type '" + type + "'.");
             }
@@ -337,6 +436,37 @@ public final class FoundgineYamlConfigurationCompiler {
                 requireString(relationship, "name", "models[].semantic.relationships[]", errors);
                 requireString(relationship, "target", "models[].semantic.relationships[]", errors);
                 requireString(relationship, "cardinality", "models[].semantic.relationships[]", errors);
+                if (relationship.has("sourceProperty")) requireString(relationship, "sourceProperty", "models[].semantic.relationships[]", errors);
+                if (relationship.has("targetProperty")) requireString(relationship, "targetProperty", "models[].semantic.relationships[]", errors);
+                Set<String> relationshipAliases = new HashSet<>();
+                JsonNode plainRelationshipAliases = relationship.path("aliases");
+                if (plainRelationshipAliases.isArray()) plainRelationshipAliases.forEach(alias -> {
+                    if (alias.isTextual()) relationshipAliases.add(alias.asText().toLowerCase(Locale.ROOT));
+                });
+                JsonNode relationshipAliasWeights = relationship.path("aliasWeights");
+                if (relationship.has("aliasWeights") && !relationshipAliasWeights.isObject())
+                    errors.add("Relationship '" + text(model, "name") + "." + text(relationship, "name") + "' aliasWeights must be an object.");
+                if (relationshipAliasWeights.isObject()) relationshipAliasWeights.fields().forEachRemaining(entry -> {
+                    if (relationshipAliases.contains(entry.getKey().toLowerCase(Locale.ROOT)))
+                        errors.add("Relationship alias '" + entry.getKey() + "' on '" + text(model, "name") + "." + text(relationship, "name") + "' is declared in both aliases and aliasWeights.");
+                    if (!entry.getValue().isIntegralNumber() || entry.getValue().asInt() < 1 || entry.getValue().asInt() > 100)
+                        errors.add("Relationship alias weight for '" + entry.getKey() + "' on '" + text(model, "name") + "." + text(relationship, "name") + "' must be an integer from 1 to 100.");
+                });
+            });
+            JsonNode semantic = model.path("semantic");
+            Set<String> plainAliases = new HashSet<>();
+            JsonNode aliases = semantic.path("aliases");
+            if (aliases.isArray()) aliases.forEach(alias -> {
+                if (alias.isTextual()) plainAliases.add(alias.asText().toLowerCase(Locale.ROOT));
+            });
+            JsonNode aliasWeights = semantic.path("aliasWeights");
+            if (semantic.has("aliasWeights") && !aliasWeights.isObject())
+                errors.add("Model '" + text(model, "name") + "' semantic.aliasWeights must be an object.");
+            if (aliasWeights.isObject()) aliasWeights.fields().forEachRemaining(entry -> {
+                if (plainAliases.contains(entry.getKey().toLowerCase(Locale.ROOT)))
+                    errors.add("Alias '" + entry.getKey() + "' on model '" + text(model, "name") + "' is declared in both aliases and aliasWeights.");
+                if (!entry.getValue().isIntegralNumber() || entry.getValue().asInt() < 1 || entry.getValue().asInt() > 100)
+                    errors.add("Alias weight for '" + entry.getKey() + "' on model '" + text(model, "name") + "' must be an integer from 1 to 100.");
             });
         }
         each(root.path("services"), item -> requireAll(item, List.of("id", "kind", "contract", "contractVersion"), "services[]", errors));
@@ -404,15 +534,16 @@ public final class FoundgineYamlConfigurationCompiler {
     }
 
     private static void validateUnknownFields(JsonNode root, List<String> errors) {
-        check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions");
+        check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        each(root.path("assets"), item -> check(item, "assets[]", errors, "id", "kind", "connectionStringRef"));
         check(root.path("domain"), "domain", errors, "name", "namespace", "version", "description");
         JsonNode models = root.path("models");
         if (models.isArray()) for (JsonNode model : models) {
             check(model, "models[]", errors, "name", "classification", "version", "contractVersion", "description", "properties", "semantic", "integration", "operations", "hooks", "security");
-            each(model.path("properties"), item -> check(item, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification"));
+            each(model.path("properties"), item -> check(item, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic"));
             JsonNode semantic = model.path("semantic");
-            check(semantic, "models[].semantic", errors, "description", "aliases", "relationships", "dimensions", "measures", "capabilities");
-            each(semantic.path("relationships"), item -> check(item, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description"));
+            check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
+            each(semantic.path("relationships"), item -> check(item, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights"));
             JsonNode integration = model.path("integration");
             check(integration, "models[].integration", errors, "db", "api");
             check(integration.path("db"), "models[].integration.db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
@@ -465,11 +596,6 @@ public final class FoundgineYamlConfigurationCompiler {
         if (!properties.isArray()) return false;
         for (JsonNode property : properties) if (name.equals(text(property, "name"))) return true;
         return false;
-    }
-
-    private static JsonNode findModel(JsonNode models, String name) {
-        for (JsonNode model : models) if (name.equals(text(model, "name"))) return model;
-        return null;
     }
 
     private static Set<String> index(JsonNode items, String kind, List<String> errors) {

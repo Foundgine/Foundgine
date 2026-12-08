@@ -15,7 +15,7 @@ import com.foundgine.runtime.authorization.FoundgineRoleAuthorizationBuilder;
 import java.util.List;
 
 /**
- * The whole Foundgine declaration of the ERP, inline in one place: semantic names and relationships, storage names
+ * The ERP Foundgine declaration composes YAML-owned semantic aliases and relationships with fluent entity names, dimensions, storage names
  * (mirroring the Flyway migrations, which stay the owner of the real schema), the identity maps (the JPA classes double
  * as the semantic models) and the physical connections. {@link #build()} validates the set and yields the
  * {@code MetadataRegistry} every Foundgine provider (planner, ORM, MCP, GraphQL) reads.
@@ -32,63 +32,52 @@ import java.util.List;
 public final class ErpFoundgineModel extends FoundgineModel {
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        // Semantic side: entity names, aliases, dimensions, relationships.
+        // Fluent semantic extensions: entity names, field naming and dimensions. YAML owns aliases and relationships.
         model.semantic(ErpCustomer.class, s -> {
             s.toEntity("Customer");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasAlias("Account", 90);
-            s.hasAlias("Client", 85);
             s.hasDimension(ErpCustomer::getTenantId).as("tenant");
             s.hasDimension(ErpCustomer::getStatus).as("status");
             s.hasDimension(ErpCustomer::getKind).as("kind");
-            s.hasMany("orders", SalesOrder.class);
         });
         model.semantic(SalesOrder.class, s -> {
             s.toEntity("SalesOrder");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasAlias("Order", 95);
             s.hasDimension(SalesOrder::getTenantId).as("tenant");
             s.hasDimension(SalesOrder::getStatus).as("status");
-            s.hasOne("customer", ErpCustomer.class);
-            s.hasMany("shipments", ErpShipment.class);
-            s.hasMany("invoices", ErpInvoice.class);
-            s.hasMany("payments", ErpPayment.class);
-            s.hasMany("returns", ErpReturn.class);
         });
         model.semantic(ErpReturn.class, s -> {
             s.toEntity("Return");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasAlias("RMA", 90);
             s.hasDimension(ErpReturn::getTenantId).as("tenant");
             s.hasDimension(ErpReturn::getStatus).as("status");
-            s.hasOne("order", SalesOrder.class);
         });
         model.semantic(ErpShipment.class, s -> {
             s.toEntity("Shipment");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasAlias("Delivery", 85);
             s.hasDimension(ErpShipment::getTenantId).as("tenant");
             s.hasDimension(ErpShipment::getStatus).as("status");
             s.hasDimension(ErpShipment::getCarrier).as("carrier");
-            s.hasOne("order", SalesOrder.class);
         });
         model.semantic(ErpInvoice.class, s -> {
             s.toEntity("Invoice");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasAlias("Bill", 85);
             s.hasDimension(ErpInvoice::getTenantId).as("tenant");
             s.hasDimension(ErpInvoice::getStatus).as("status");
-            s.hasOne("order", SalesOrder.class);
-            s.hasMany("payments", ErpPayment.class);
         });
         model.semantic(ErpPayment.class, s -> {
             s.toEntity("Payment");
             s.hasFieldNaming(FieldNaming.PASCAL_CASE);
             s.hasDimension(ErpPayment::getTenantId).as("tenant");
             s.hasDimension(ErpPayment::getStatus).as("status");
-            s.hasOne("order", SalesOrder.class);
-            s.hasOne("invoice", ErpInvoice.class);
         });
+
+        // YAML is the source of entity aliases and semantic relationships. This remains a
+        // metadata overlay on the same registry; it does not replace the host's JPA mappings,
+        // tenant authorization declarations or transaction-owning application services.
+        var yaml = ErpYamlConfiguration.compile();
+        model.semanticOverlay(overlay -> overlay.overlay(yaml.semanticModel()));
+        model.integrationMetadata(yaml.integrationMetadata());
 
         // Storage side: tables, columns, keys, indexes and checks.
         model.persistence(ErpCustomer.class, p -> {

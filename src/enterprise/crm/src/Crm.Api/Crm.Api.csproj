@@ -6,6 +6,9 @@
     <RootNamespace>Crm.Api</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Configuration/crm.yaml" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Single Foundgine dependency. Core and Runtime arrive transitively; the EF Core provider, ORM core and both
          source generators (analyzers) are bundled inside this package. -->
     <PackageReference Include="Foundgine.Providers" Version="$(FoundgineVersion)" />

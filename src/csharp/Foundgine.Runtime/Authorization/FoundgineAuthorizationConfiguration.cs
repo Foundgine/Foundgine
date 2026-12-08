@@ -1066,6 +1066,12 @@ public sealed class FoundgineAuthorizationModel
             entities[type] = model.EntityName ?? type.Name;
         foreach (var map in context.Maps)
             if (!entities.ContainsKey(map.ModelType)) entities[map.ModelType] = map.ModelType.Name;
+        var integrationRelationships = context.IntegrationMetadata
+            .SelectMany(metadata => metadata.Models)
+            .GroupBy(model => model.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key,
+                group => group.SelectMany(model => model.Relationships).Select(relationship => relationship.Name)
+                    .ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
 
         foreach (var binding in definition.Claims.Values)
         {
@@ -1080,14 +1086,24 @@ public sealed class FoundgineAuthorizationModel
             foreach (var rule in rules)
             {
                 ValidateRule(role, rule, definition.ActorType, entities, definition.Claims, errors);
+                var entityName = entities.TryGetValue(rule.EntityType, out var configuredName)
+                    ? configuredName
+                    : rule.EntityType.Name;
+                var declaredRelationships = new HashSet<string>(StringComparer.Ordinal);
                 if (context.Models.TryGetValue(rule.EntityType, out var semantic))
-                {
-                    foreach (var member in (rule.FieldSelection?.Except ?? []).Where(m => semantic.Relationships.Any(r => r.Member == m || r.Name == m)))
+                    foreach (var relationship in semantic.Relationships)
+                    {
+                        declaredRelationships.Add(relationship.Name ?? relationship.Member);
+                        declaredRelationships.Add(relationship.Member);
+                    }
+                if (integrationRelationships.TryGetValue(entityName, out var yamlRelationships))
+                    declaredRelationships.UnionWith(yamlRelationships);
+                foreach (var member in rule.FieldSelection?.Except ?? [])
+                    if (declaredRelationships.Contains(member))
                         errors.Add($"Role '{role}', entity '{rule.EntityType.Name}': '{member}' is a relationship; field selection applies to fields only.");
-                    foreach (var relationshipGrant in rule.Relationships ?? Array.Empty<AuthorizationMemberGrantIr>())
-                        if (!semantic.Relationships.Any(r => string.Equals(r.Name ?? r.Member, relationshipGrant.Member, StringComparison.Ordinal)))
-                            errors.Add($"Role '{role}', entity '{rule.EntityType.Name}': relationship grant '{relationshipGrant.Member}' is not declared by the semantic model.");
-                }
+                foreach (var relationshipGrant in rule.Relationships ?? Array.Empty<AuthorizationMemberGrantIr>())
+                    if (!declaredRelationships.Contains(relationshipGrant.Member))
+                        errors.Add($"Role '{role}', entity '{rule.EntityType.Name}': relationship grant '{relationshipGrant.Member}' is not declared by the semantic or YAML model.");
             }
             roles.Add(role, rules.ToArray());
         }

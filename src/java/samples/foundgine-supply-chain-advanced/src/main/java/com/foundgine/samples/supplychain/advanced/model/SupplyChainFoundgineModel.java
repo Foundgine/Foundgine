@@ -87,10 +87,17 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);
 
+        // YAML owns entity aliases and direct semantic relationships. Fluent declarations above
+        // retain dimensions/events, field constraints/capabilities, authorization and JPA mappings.
+        var yaml = SupplyChainYamlConfiguration.compile(productContractVersion);
+        model.semanticOverlay(overlay -> overlay.overlay(yaml.semanticModel()));
+        model.integrationMetadata(yaml.integrationMetadata());
+
         // Fluent authorization declaration shared with the C# sample. Relationship names are explicit
         // because these immutable record models intentionally have no persistence navigation properties.
         FoundgineAuthorization.authorization(model, AuthorizationActor.class)
                 .claim(AuthorizationActor::tenantId, "tenant_id")
+                .claimScope(Warehouse.class, "warehouse", Warehouse::id, 64)
                 .claimScope(InventoryLot.class, "warehouse", InventoryLot::warehouseId, 64)
                 .readOnlyWhen("scope", "read-only")
                 .role("CUSTOMER")

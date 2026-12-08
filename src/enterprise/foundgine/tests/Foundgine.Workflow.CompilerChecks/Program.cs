@@ -1,9 +1,10 @@
 using Foundgine.SupplyChain.Advanced.Semantics;
 using Foundgine.Workflow;
 using Foundgine.Workflow.Compilation;
+using Foundgine.Core.Semantic.Metadata;
 using SC = Foundgine.SupplyChain.Advanced.Domain;
 
-// The compiler against the unchanged Foundgine.SupplyChain.Advanced configuration.
+// The workflow compiler against the YAML-backed Foundgine Supply Chain model.
 var failed = 0;
 void Check(string name, bool ok) { Console.WriteLine((ok ? "ok    " : "FAIL  ") + name); if (!ok) failed++; }
 
@@ -13,10 +14,23 @@ DomainTopology Topology() => new DomainTopology()
     .Domain("procurement", "procurement", "TenantId", typeof(SC.Supplier), typeof(SC.SupplierSite), typeof(SC.SupplierCertification), typeof(SC.ComplianceIncident))
     .Domain("erp", "erp", "TenantId", typeof(SC.PurchaseOrder), typeof(SC.PurchaseOrderLine), typeof(SC.CustomerOrder), typeof(SC.CustomerOrderLine), typeof(SC.Shipment));
 
+var yamlRegistry = new SupplyChainModel().Build();
+Check("enterprise Supply Chain YAML integration metadata is registered",
+    yamlRegistry.TryGetIntegrationMetadata("SupplyChainAdvanced", "3.4.6", out var yamlIntegration)
+    && yamlIntegration.DatabaseSources.Count == 17);
+var yamlSemantic = SemanticModelDiscovery.FromMetadata(yamlRegistry).Build();
+Check("enterprise Supply Chain YAML aliases and relationships compose",
+    yamlSemantic.Entities.Single(entity => entity.Name == "Supplier").EffectiveAliases
+        .Any(alias => alias.Name == "Vendor" && alias.Weight == 95)
+    && yamlSemantic.Entities.Single(entity => entity.Name == "Product").Relationships
+        .Any(relationship => relationship.Name == "components"));
+
 var analyst = WorkflowMetadataCompiler.Compile(new SupplyChainModel(), Topology(), "Analyst");
 WorkflowEntity Entity(CompiledWorkflowMetadata c, string domain, string name) =>
     c.Domains.Single(d => d.Domain == domain).Entities.Single(e => e.Name == name);
 
+Check("YAML join-key properties become workflow links",
+    analyst.Links.Any(l => l.Name == "supplier" && l.FromField == "SupplierId" && l.ToField == "Id"));
 Check("cross-owner relationships become links",
     analyst.Links.Any(l => l.Name == "purchaseOrderLines" && l.FromDomain == "inventory" && l.ToDomain == "erp")
     && analyst.Links.Any(l => l.Name == "supplier" && l.FromDomain == "erp" && l.ToDomain == "procurement")

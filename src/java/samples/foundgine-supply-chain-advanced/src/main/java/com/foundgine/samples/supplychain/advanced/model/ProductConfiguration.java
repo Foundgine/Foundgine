@@ -11,7 +11,7 @@ import com.foundgine.samples.supplychain.advanced.domain.Domain.ProductComponent
 import java.math.BigDecimal;
 
 /**
- * The versioned Product contract, declared inline in the fluent model. Mirrors the C# {@code ProductConfiguration}
+ * The versioned Product field contract, declared inline in the fluent model; entity aliases and relationships are YAML-owned. Mirrors the C# {@code ProductConfiguration}
  * ({@code ConfigureProductV1()} / {@code ConfigureProductV2()}): the structure (dimensions, relationships, persistence)
  * is shared and each version differs only in the arguments of the semantic overlay.
  */
@@ -37,19 +37,18 @@ final class ProductConfiguration {
     static FoundgineModelRegistrar configureProductV1(FoundgineModelRegistrar model) {
         return model.semanticOverlay(
                 Product.class,
-                e -> overlay(e, new String[] {"Item", "Item2"}, "^[A-Z0-9-]{3,32}$", null));
+                e -> overlay(e, "^[A-Z0-9-]{3,32}$", null));
     }
 
     /** Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock. Structure is shared with v1. */
     static FoundgineModelRegistrar configureProductV2(FoundgineModelRegistrar model) {
         return model.semanticOverlay(
                 Product.class,
-                e -> overlay(e, new String[] {"Item", "Item2", "Goods"}, "^[A-Z0-9-]{3,64}$", new BigDecimal("100000")));
+                e -> overlay(e, "^[A-Z0-9-]{3,64}$", new BigDecimal("100000")));
     }
 
     /**
-     * The ProductComponent overlay is not versioned, but the Product overlay's {@code components} relationship targets
-     * it, so it is declared with every version.
+     * The ProductComponent overlay is not versioned; YAML declares its semantic relationship to Product.
      */
     static FoundgineModelRegistrar configureProductComponent(FoundgineModelRegistrar model) {
         return model.semanticOverlay(
@@ -63,26 +62,26 @@ final class ProductConfiguration {
                                         (byte) (SemanticFieldCapabilities.DEFAULT | SemanticFieldCapabilities.WRITABLE))
                                 .constraint(
                                         ProductComponent::quantityPerParent,
-                                        SemanticConstraint.range(BigDecimal.ZERO, null))
-                                .relationship("componentProduct", EntityId.create("Product"), RelationshipCardinality.ONE));
+                                        SemanticConstraint.range(BigDecimal.ZERO, null)));
     }
 
-    // The hand-authored semantic overlay: application meaning (aliases, constraints, capabilities, typed relationships)
-    // on top of the structure discovered from the model. Versions differ only in the arguments.
+    // The hand-authored field overlay: field alias, constraints and capabilities on top of YAML topology and discovered structure.
     private static void overlay(
-            FoundgineSemanticEntityBuilder<Product> e, String[] aliases, String skuPattern, BigDecimal maxSafetyStock) {
-        e.aliases(aliases)
-                .identity(Product::id)
+            FoundgineSemanticEntityBuilder<Product> e, String skuPattern, BigDecimal maxSafetyStock) {
+        e.identity(Product::id)
                 .field(Product::id)
                 .field(Product::sku)
                 .fieldAlias(Product::sku, "PartNumber")
                 .constraint(Product::sku, SemanticConstraint.pattern(skuPattern))
                 .field(Product::name)
-                .field(Product::category)
+                .field(
+                        Product::category,
+                        (byte) (SemanticFieldCapabilities.FILTERABLE
+                                | SemanticFieldCapabilities.SORTABLE
+                                | SemanticFieldCapabilities.SELECTABLE))
                 .field(
                         Product::safetyStock,
                         (byte) (SemanticFieldCapabilities.DEFAULT | SemanticFieldCapabilities.WRITABLE))
-                .constraint(Product::safetyStock, SemanticConstraint.range(BigDecimal.ZERO, maxSafetyStock))
-                .relationship("components", EntityId.create("ProductComponent"), RelationshipCardinality.MANY);
+                .constraint(Product::safetyStock, SemanticConstraint.range(BigDecimal.ZERO, maxSafetyStock));
     }
 }

@@ -9,7 +9,7 @@ INSERT INTO products(product_id,sku,product_name,category,safety_stock,unit_pric
  (6,'PACK-X','Customer Assembly','Finished Goods',25,48.50) ON CONFLICT DO NOTHING;
 INSERT INTO warehouses(warehouse_id,warehouse_name,business_unit_id,tenant_id) VALUES
  (1,'Auckland DC',1,'tenant-a'),(2,'Hamilton DC',1,'tenant-a'),(3,'Restricted Rotorua DC',2,'tenant-b') ON CONFLICT DO NOTHING;
-INSERT INTO inventory_lots(lot_id,warehouse_id,product_id,on_hand,reserved,quarantined,received_on) VALUES
+INSERT INTO inventory(lot_id,warehouse_id,product_id,on_hand,reserved,quarantined,received_on) VALUES
  (900,1,4,70,20,10,'2026-08-01'),(901,1,5,90,75,0,'2026-08-02'),
  (902,1,3,25,10,5,'2026-08-04'),(903,3,4,5000,0,0,'2026-08-01') ON CONFLICT DO NOTHING;
 

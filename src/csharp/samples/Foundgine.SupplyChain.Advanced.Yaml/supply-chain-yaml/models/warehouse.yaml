@@ -1,0 +1,67 @@
+models:
+- name: Warehouse
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A physical location that stores inventory.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+  - name: Name
+    type: string
+  - name: TenantId
+    type: string
+    classification: internal
+  semantic:
+    description: 'A physical location that stores inventory.'
+    dimensions:
+    - BusinessUnitId
+    - TenantId
+    relationships:
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+      description: 'Owning business unit.'
+    - name: inventory
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: WarehouseId
+      description: 'Inventory lots held in the warehouse.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: warehouses
+      key:
+      - warehouse_id
+      propertyMappings:
+        Id: warehouse_id
+        BusinessUnitId: business_unit_id
+        Name: warehouse_name
+        TenantId: tenant_id
+  operations:
+  - id: warehouse.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: warehouse.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

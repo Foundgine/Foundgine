@@ -1,22 +1,22 @@
 # Foundgine workflow metadata and stitching
 
-This module compiles workflow-domain metadata and stitching plans from the shared fluent domain model.
+This module compiles workflow-domain metadata and stitching plans from the shared Foundgine model. Its Supply Chain model uses the same YAML-first semantic topology as the standalone C# Advanced sample.
 
-One fluent `FoundgineModel`, two compiled outputs:
+One YAML-backed Fluent `FoundgineModel`, two compiled outputs:
 
 | | Domain API | Temporal workflow |
 |---|---|---|
 | Built by | `model.Build()` (existing) | `WorkflowMetadataCompiler` (new) |
 | Object | `MetadataRegistry` | `WorkflowDomainMetadata` + `WorkflowLink` |
-| Holds | tables, columns, CLR types | entities, readable fields, keys, relationships, claim scopes, task queue |
+| Holds | tables, columns, CLR types, YAML integration metadata and semantic overlays | entities, readable fields, keys, relationships, claim scopes, task queue |
 | Used for | query execution | planning and stitching domain responses |
 
-No semantic configuration is written twice. `samples/SupplyChain/{Domain,Authorization,Semantics}` are unchanged copies of Foundgine.SupplyChain.Advanced; the CRM model files are compiled into the tool unchanged.
+No semantic topology is authored twice. The workflow metadata generator and compiler checks reference the canonical C# Advanced sample project directly; they do not maintain an enterprise copy of the Supply Chain model or YAML. The Advanced project's single root `supply-chain.yaml` is embedded by C# and mapped into Java's Maven classpath. The workflow compiler consumes the model's semantic overlay and Core `IntegrationMetadata` to produce its separate workflow projection. Fluent configuration remains for field constraints/capabilities, authorization, identity maps and persistence details. The CRM model files, YAML loader and embedded `crm.yaml` are linked into the generator so it compiles the same YAML-backed CRM metadata used by the API host.
 
 ## Projects
 - `src/csharp/Foundgine.Workflow`: what a worker references. Metadata, `WorkflowModel.Compose`, `VocabularyContract`, planning (`From/Include/ThenInclude/Build`), `StitchSession`. No dependency on Core, Runtime, EF or Temporal.
 - `src/csharp/Foundgine.Workflow.Compilation`: build time. `WorkflowMetadataCompiler`, `DomainTopology`, `WorkflowMetadataEmitter`.
-- `tools/GenerateWorkflowMetadata`: compiles the CRM and supply-chain models into `generated/*.g.cs` (`scripts/generate-workflow-metadata.sh`, `--check` for drift).
+- `tools/GenerateWorkflowMetadata`: compiles the CRM and Supply Chain models into `foundgine/generated/*.g.cs` and `*.workflow-model.v1.json`; run it with `dotnet run --project src/enterprise/foundgine/tools/GenerateWorkflowMetadata -- src/enterprise`, adding `--check` when comparing against committed generated output.
 - `samples/OrderToCash`: CRM (generated) plus ERP (published vocabulary) joined by four links; `CustomerFulfilment` is the plan.
 - `tests/Foundgine.Workflow.Checks`: console checks with fake domains.
 

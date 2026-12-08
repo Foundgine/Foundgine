@@ -136,6 +136,48 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     }
 
     [Fact]
+    public void IntegrationOnlyPropertiesDoNotBecomeSemanticFieldOverlays()
+    {
+        var yaml = """
+            schemaVersion: 1
+            domain: { name: IntegrationOnly, namespace: Example.IntegrationOnly, version: v1 }
+            models:
+              - name: Customer
+                classification: db
+                version: v1
+                properties:
+                  - { name: Id, type: uuid, classification: identifier }
+                  - { name: ExternalId, type: uuid, semantic: false }
+                integration:
+                  db: { connectionRef: customers, table: customers }
+            """;
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(yaml);
+        var model = FoundgineYamlSemanticModelCompiler.Compile(compilation);
+
+        Assert.Equal("Id", Assert.Single(Assert.Single(model.Entities).Fields).Name);
+    }
+
+    [Fact]
+    public void RejectsWeightedAliasesOutsideTheEvidenceRange()
+    {
+        var yaml = """
+            schemaVersion: 1
+            domain: { name: AliasWeights, namespace: Example.AliasWeights, version: v1 }
+            models:
+              - name: Customer
+                classification: db
+                version: v1
+                properties: [{ name: Id, type: uuid }]
+                semantic:
+                  aliasWeights: { Client: 0 }
+                integration:
+                  db: { connectionRef: customers, table: customers }
+            """;
+
+        Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlConfigurationCompiler.Compile(yaml));
+    }
+
+    [Fact]
     public void SemanticModelCompilerMaterializesTheSelectedYamlContract()
     {
         var compilation = FoundgineYamlConfigurationCompiler.Compile(Read("valid/customer-integration.yaml"));
@@ -152,6 +194,31 @@ public sealed class FoundgineYamlConfigurationCompilerTests
             Read("valid/customer-integration.yaml").Replace("classification: personal", "classification: internal"));
         Assert.NotEqual(model.ContractFingerprint, FoundgineYamlSemanticModelCompiler.Compile(reclassified).ContractFingerprint);
     }
+
+    [Fact]
+    public void SemanticModelCompilerAcceptsHostOwnedClrIdentityTypes()
+    {
+        var yaml = """
+            schemaVersion: 1
+            domain: { name: HostTypes, namespace: Example.HostTypes, version: v1 }
+            models:
+              - name: Customer
+                classification: db
+                version: v1
+                properties:
+                  - name: Id
+                    type: uuid
+                integration:
+                  db: { connectionRef: customers, table: customers }
+            """;
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(yaml);
+        var model = FoundgineYamlSemanticModelCompiler.Compile(compilation, null,
+            new Dictionary<string, Type> { ["Customer.Id"] = typeof(CustomerKey) });
+
+        Assert.Equal(typeof(CustomerKey), model.Entities.Single().Fields.Single().ClrType);
+    }
+
+    private readonly record struct CustomerKey(Guid Value);
 
     [Fact]
     public void SemanticModelCompilerRequiresExplicitVersionForVersionedEntity()

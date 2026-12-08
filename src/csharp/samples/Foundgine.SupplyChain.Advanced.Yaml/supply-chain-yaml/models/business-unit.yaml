@@ -1,0 +1,56 @@
+models:
+- name: BusinessUnit
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An operating division of a company.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CompanyId
+    type: int32
+  - name: Name
+    type: string
+  semantic:
+    description: 'An operating division of a company.'
+    dimensions:
+    - CompanyId
+    relationships:
+    - name: company
+      target: Company
+      cardinality: one
+      sourceProperty: CompanyId
+      targetProperty: Id
+      description: 'Owning company.'
+    - name: warehouses
+      target: Warehouse
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: 'Warehouses run by the business unit.'
+    - name: customerOrders
+      target: CustomerOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: 'Customer orders placed with the business unit.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: business_units
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        CompanyId: company_id
+        Name: name
+  operations:
+  - id: businessunit.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s

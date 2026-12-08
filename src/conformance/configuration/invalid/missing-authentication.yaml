@@ -14,5 +14,6 @@ extensions:
   foundgine.http:
     domains:
       - id: crm
+        baseUrlRef: config:crm.base-url
         endpoints:
           - { id: get-customer, method: GET, path: "/customers/{id}" }

@@ -33,6 +33,7 @@ public sealed class FoundgineConfigurationContext
     internal List<ConnectionDefinition> Connections { get; } = [];
     internal List<ModelConnectionDefinition> ModelConnections { get; } = [];
     internal List<Foundgine.Core.Mapping.MappingModel> Mappings { get; } = [];
+    internal List<IntegrationMetadata> IntegrationMetadata { get; } = [];
 
     /// <summary>Hand-authored semantic declarations; applied in order to one <see cref="SemanticModelBuilder"/> by <c>Build()</c>.
     /// Deferred so the semantic entity name can honour a <c>ToEntity(...)</c> declared anywhere in the model.</summary>
@@ -267,6 +268,14 @@ public sealed class FoundgineModelBuilder
         return this;
     }
 
+    /// <summary>Registers provider-neutral integration metadata (for example compiled from YAML) with the model registry.</summary>
+    public FoundgineModelBuilder RegisterIntegrationMetadata(IntegrationMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        _context.IntegrationMetadata.Add(metadata);
+        return this;
+    }
+
     /// <summary>
     /// Applies <see cref="IdentityMap{T}()"/> to each listed type, replacing one registration line per entity.
     /// Builds the generic map at run time, so it is not trim- or AOT-safe; prefer <see cref="IdentityMap{T}()"/>
@@ -322,6 +331,7 @@ public abstract class FoundgineModel
         Foundgine.Core.Mapping.MappingIntegration.Apply(context.Mappings, registry);
         RegisterSemanticOverlay(context, registry);
         RegisterRefinements(context, registry);
+        foreach (var integration in context.IntegrationMetadata) registry.Register(integration);
         return registry;
     }
 
@@ -369,6 +379,9 @@ public abstract class FoundgineModel
         foreach (var conversion in built.Conversions)
             if (registry.FindConversion(conversion.SourceType, conversion.TargetType) is not null)
                 conflicts.Add($"conversion {conversion.SourceType.Name} -> {conversion.TargetType.Name}");
+        foreach (var integration in built.IntegrationMetadatas)
+            if (registry.TryGetIntegrationMetadata(integration.DomainName, integration.DomainVersion, out _))
+                conflicts.Add($"integration '{integration.DomainName}' version '{integration.DomainVersion}'");
 
         if (conflicts.Count > 0)
             throw new InvalidOperationException(
@@ -384,6 +397,7 @@ public abstract class FoundgineModel
         foreach (var overlay in built.SemanticOverlays) registry.RegisterSemanticOverlay(overlay);
         foreach (var refinement in built.FieldRefinements) registry.RegisterFieldRefinement(refinement);
         foreach (var traversal in built.Traversals) registry.RegisterTraversal(traversal);
+        foreach (var integration in built.IntegrationMetadatas) registry.Register(integration);
     }
 
     private static void RegisterSemanticOverlay(FoundgineConfigurationContext context, MetadataRegistry registry)

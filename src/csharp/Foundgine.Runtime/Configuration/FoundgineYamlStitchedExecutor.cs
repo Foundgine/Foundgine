@@ -38,12 +38,12 @@ public sealed class FoundgineYamlStitchedExecutor
         _maxJoinKeys = maxJoinKeys > 0 ? maxJoinKeys : throw new ArgumentOutOfRangeException(nameof(maxJoinKeys), "The join-key limit must be positive.");
     }
 
-    /// it is not called when the parent returned no join keys.
+    /// <param name="parentRequest"></param>
+    /// <param name="childRequestFactory">Builds the child segment request from the distinct, non-null parent join keys;
+    /// it is not called when the parent returned no join keys.</param>
     /// <param name="parentModel"></param>
     /// <param name="parentVersion"></param>
     /// <param name="relationshipName"></param>
-    /// <param name="parentRequest"></param>
-    /// <param name="childRequestFactory"/>Builds the child segment request from the distinct, non-null parent join keys;
     /// <param name="context"></param>
     /// <param name="cancellationToken"></param>
     public async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExecuteAsync(

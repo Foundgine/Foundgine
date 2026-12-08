@@ -16,7 +16,7 @@ import java.time.LocalDate;
  */
 @FoundgineOrmEntity
 @Entity
-@Table(name = "inventory_lots")
+@Table(name = "inventory")
 public class InventoryLotEntity {
     @Id @Column(name = "lot_id") private Integer id;
     @Column(name = "warehouse_id") private Integer warehouseId;
