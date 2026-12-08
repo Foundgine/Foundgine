@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * A runnable MCP client for the Advanced Supply Chain sample.
  *
- * <p>This is the Java counterpart of the C# {@code Semantic/McpClient} console client: it speaks
+ * <p>This is the Java implementation for the corresponding Foundgine {@code Semantic/McpClient} console client: it speaks
  * plain JSON-RPC {@code tools/call} over HTTP to {@link AdvancedMcpServer}, with no SDK dependency,
  * exactly like the C# sample's raw-HTTP client. Run {@link AdvancedMcpServer} first, then run this
  * class (optionally passing the MCP endpoint URL as the first argument).

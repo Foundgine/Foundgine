@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-/** Keycloak identity integration settings. Port of {@code FoundgineKeycloakOptions}. */
+/** Keycloak identity integration settings. Java implementation corresponding to {@code FoundgineKeycloakOptions}. */
 public final class FoundgineKeycloakOptions {
     // ---- Token validation (resource-server side) ----
 

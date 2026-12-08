@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Security.SecurityInvariantContractValidator}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityInvariantContractValidator}.
  *
  * <p>Validates the machine-readable security contract before a capability is allowed to cross into
  * provider planning. This is a structural proof gate, not an authorization decision.

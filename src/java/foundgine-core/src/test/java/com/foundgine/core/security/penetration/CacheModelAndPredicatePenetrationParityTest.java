@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/** Port of cache/model/predicate isolation penetration tests. */
+/** Java implementation corresponding to cache/model/predicate isolation penetration tests. */
 class CacheModelAndPredicatePenetrationParityTest {
     @Test
     void cacheKeyIsolationDoesNotAliasDelimiterShapedAuthorities() {

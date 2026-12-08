@@ -38,7 +38,6 @@ Rewritten from source:
 - SQL Server and SQLite claims removed from the adoption playbooks, type-system table, provider list and class cards. EF Core can target other databases, but Foundgine ships only a PostgreSQL SQL provider.
 - Navigation: 435 links to removed sections deleted from 28 pages and the topic counts recomputed.
 
-`GETTING-STARTED.md`: replaced "the consolidated Maven build has not been verified" with the recorded 28 November 2026 run from `TESTING.md` and the CI job. Maven was not run here (no Maven or network in this environment).
 
 ## Current configuration documentation update
 

@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Port of {@code
+ * Java implementation corresponding to {@code
  * Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantDelegationConcurrencySecurityTests}.
  */
 class SecurityWarrantDelegationConcurrencyParityTest {

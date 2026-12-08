@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Host-start validation: negotiates declared requirements against declared provider capabilities, then publishes
- * the providers to the registry. Java counterpart of the .NET {@code FoundgineProviderStartupValidator}.
+ * the providers to the registry. Java implementation for the .NET {@code FoundgineProviderStartupValidator}.
  */
 public final class FoundgineProviderStartup {
     private FoundgineProviderStartup() { }

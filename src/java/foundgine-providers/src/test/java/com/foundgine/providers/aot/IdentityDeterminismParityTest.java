@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Port of C# {@code Foundgine.Providers.Aot.Tests.IdentityDeterminismTests}.
+ * Parity coverage for {@code Foundgine.Providers.Aot.Tests.IdentityDeterminismTests}.
  *
  * <p>The C# suite drives a real Roslyn {@code CSharpGeneratorDriver} against hand-written source
  * text and inspects the emitted {@code GeneratedMetadata} class. Java has no compile-time
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  * in the module — are still meaningful and portable, so this file exercises them against the
  * reflection path.
  *
- * <p>Two C# cases are intentionally NOT ported here, because they don't have a behavior to assert
+ * <p>Two C# cases are intentionally not included in this module here, because they don't have a behavior to assert
  * on the Java side — see the notes at the bottom of this file rather than silently dropping them.
  */
 class IdentityDeterminismParityTest {
@@ -131,7 +131,7 @@ class IdentityDeterminismParityTest {
     }
 
     /*
-     * NOT PORTED — Generated_ids_are_identical_across_independent_compilations:
+     * not included in this module — Generated_ids_are_identical_across_independent_compilations:
      * this asserts that two separate Roslyn compilations (different assembly
      * names) of the same source produce the same generated ids. There is no
      * Java analog to "separate compilation" for a runtime reflection call —
@@ -140,7 +140,7 @@ class IdentityDeterminismParityTest {
      * here that generatedEntityAndFieldIdsAreIndependentOfDeclarationOrder
      * doesn't already cover.
      *
-     * NOT PORTED — Explicit_zero_ids_are_rejected_by_the_generator and
+     * not included in this module — Explicit_zero_ids_are_rejected_by_the_generator and
      * Duplicate_explicit_entity_ids_are_rejected: these are real gaps, not
      * test gaps. FoundgineEntity.id() and FoundgineField.id() both default to
      * 0, so FoundgineMetadataGenerator currently cannot distinguish "id

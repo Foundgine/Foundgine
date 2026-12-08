@@ -3,7 +3,7 @@ package com.foundgine.runtime.controlplane.riskscoring;
 import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.RiskScoring.IRiskRule}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.RiskScoring.IRiskRule}.
  *
  * <p>A single, independently-testable risk factor (e.g. "tool is tagged destructive", "caller has
  * no prior successful calls this session"). Unlike {@code IRoutingRule} and {@code IPolicyRule},

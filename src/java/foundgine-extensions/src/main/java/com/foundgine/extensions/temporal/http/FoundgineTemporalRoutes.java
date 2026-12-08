@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Framework-neutral port of {@code MapFoundgineTemporal}: routes for starting, inspecting, deciding and cancelling
+ * Framework-neutral Java implementation corresponding to {@code MapFoundgineTemporal}: routes for starting, inspecting, deciding and cancelling
  * processes. Tenant and subject come only from the host {@link ISecurityExecutionContextProvider}; workflow ids are built
  * from the authenticated tenant, so a caller can never address another tenant workflow.
  *

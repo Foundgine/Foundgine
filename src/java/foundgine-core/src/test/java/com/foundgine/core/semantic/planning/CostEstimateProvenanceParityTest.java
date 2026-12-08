@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.time.Instant;
 
-/** Port of {@code CostEstimateProvenanceTests} (Foundgine.Planning.Tests). */
+/** Java implementation corresponding to {@code CostEstimateProvenanceTests} (Foundgine.Planning.Tests). */
 class CostEstimateProvenanceParityTest {
 
     @Test

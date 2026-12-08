@@ -26,10 +26,10 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantTests} and {@code
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantTests} and {@code
  * SecurityWarrantDelegationTrustSecurityTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>C#'s combined {@code RSA} key (able to both sign and verify) becomes a Java {@link

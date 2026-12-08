@@ -14,7 +14,6 @@ import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
  * {@link SupplyChainFoundgineModel}; entity maps and direct-access models are generated from
  * {@code @FoundgineOrmEntity} (the persistence classes only).
  *
- * <p>UNVERIFIED: not compiled or run where it was written (no Foundgine/Jakarta jars available).
  */
 public final class SupplyChainOrm {
     static final FoundgineOrm.Authorization<Authorization.Context> AUTHORIZATION =

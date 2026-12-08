@@ -12,6 +12,7 @@ public final class MetadataRegistry implements IMetadataCatalog {
     private final Map<ConnectionId, ConnectionMetadata> connections = new LinkedHashMap<>();
     private final List<ConversionMetadata> conversions = new ArrayList<>();
     private final List<com.foundgine.core.semantic.SemanticModel> semanticOverlays = new ArrayList<>();
+    private final Map<IntegrationKey, IntegrationMetadata> integrations = new LinkedHashMap<>();
     private final Map<AuthorizationId, AuthorizationMetadata> authorizations =
             new LinkedHashMap<>();
 
@@ -86,6 +87,29 @@ public final class MetadataRegistry implements IMetadataCatalog {
             if (!kept.isEmpty()) semanticOverlays.add(new com.foundgine.core.semantic.SemanticModel(kept, traversals));
         }
     }
+
+    /** Registers provider-neutral DB/API integration metadata compiled by Runtime. */
+    public void register(IntegrationMetadata metadata) {
+        require(metadata);
+        IntegrationKey key = new IntegrationKey(metadata.domainName(), metadata.domainVersion());
+        if (integrations.putIfAbsent(key, metadata) != null)
+            throw new IllegalStateException("Integration '" + metadata.domainName() + "' version '"
+                    + metadata.domainVersion() + "' is already registered.");
+    }
+
+    public List<IntegrationMetadata> integrationMetadatas() {
+        return List.copyOf(integrations.values());
+    }
+
+    public IntegrationMetadata getIntegrationMetadata(String domainName, String domainVersion) {
+        return requireGet(integrations, new IntegrationKey(domainName, domainVersion), "Integration");
+    }
+
+    public boolean tryGetIntegrationMetadata(String domainName, String domainVersion) {
+        return integrations.containsKey(new IntegrationKey(domainName, domainVersion));
+    }
+
+    private record IntegrationKey(String domainName, String domainVersion) {}
 
     public Iterable<ModelMetadata> models() {
         return Collections.unmodifiableCollection(models.values());

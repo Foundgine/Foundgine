@@ -4,7 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Execution.SecurityInvariantAttestation}.
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.SecurityInvariantAttestation}.
  *
  * <p>Provider conformance evidence. This name deliberately distinguishes a checked contract result
  * from a mathematical proof of implementation safety.

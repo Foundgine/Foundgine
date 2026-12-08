@@ -13,6 +13,7 @@ This is a suggested reading path. Start at [Getting started](GETTING-STARTED.md)
 3. [Product positioning and commercial strategy](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md) — target buyers, differentiation, business value and evidence requirements.
 4. [What Foundgine is designed for](APPLICATION-CATEGORIES.md) — what, how, where it fits, and the categories of applications it targets.
 5. [Architecture](ARCHITECTURE.md) — the intent-to-provider pipeline.
+   - [YAML-first configuration contract v1](architecture/yaml-configuration-v1.md) — the language-neutral integration schema, versioning, security, composition and conformance rules.
 6. [Metadata → Semantics](METADATA-TO-SEMANTICS.md) — what exists versus what it means.
 7. [Mapping and connections](MAPPING.md) — how the semantic model attaches to the physical EF Core or JPA model.
 8. [Open Intent API](OPEN-INTENT-API.md) — typed, dynamic, and JSON ways to express intent.
@@ -65,3 +66,10 @@ The [Foundgine feature and capability wiki](wiki/index.md) explains Foundgine by
 - [Client SDKs](wiki/client-sdks.md): TypeScript (`@foundgine/typescript`), Python (`foundgine`) and WebAssembly (`@foundgine/wasm`) transport clients.
 - [Insights, evidence and auditing](wiki/insights-evidence-auditing.md): receipts, audit, diagnostics and live events.
 - [Glossary](wiki/glossary.md): short, friendly definitions.
+## Configuration
+
+- [YAML Configuration v1](architecture/yaml-configuration-v1.md)
+- [YAML Configuration v1 — Compiler Front End](architecture/yaml-configuration-v1-implementation.md)
+
+- [Release version policy](RELEASE-VERSION.md)
+- [Repository consistency and stitching status](REPOSITORY-CONSISTENCY.md)

@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.math.BigInteger;
 
 /**
- * Port of the shared read/write logic duplicated across every {@code *IdJsonConverter} in the C#
+ * Java implementation corresponding to the shared read/write logic duplicated across every {@code *IdJsonConverter} in the C#
  * source (EntityId, FieldId, ColumnId, ConnectionId, ModelId, RelationshipId, AuthorizationId). The
  * C# types wrap a {@code ulong}; Java has no unsigned 64-bit primitive, so the identity is stored
  * as a signed {@code long} using its full 64-bit bit pattern, and this class is responsible for

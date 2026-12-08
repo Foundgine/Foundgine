@@ -23,7 +23,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
 
 /**
- * MCP transport adapter for the Foundgine semantic application contract (port of
+ * MCP transport adapter for the Foundgine semantic application contract (Java implementation corresponding to
  * {@code Foundgine.Providers.Tools.MCP.FoundgineMcpTools}). MCP arguments are translated into Foundgine inputs; MCP never owns
  * domain semantics, authorization, planning, or provider execution.
  *

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of {@code Foundgine.Core.Semantic.Tests.Security.SecurityInvariantRegistryTests}. */
+/** Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.Security.SecurityInvariantRegistryTests}. */
 class SecurityInvariantRegistryParityTest {
 
     @Test

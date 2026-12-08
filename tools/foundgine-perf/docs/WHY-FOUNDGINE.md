@@ -18,7 +18,7 @@ Status values: **Supported** (recorded data, interval, equivalence passed), **Pa
 | 5 | Less hand-written scaffolding (convention + generation) | `footprint.py`, change-cost and time-to-first-endpoint on arm C | **Contradicted today**: benchmark Foundgine API is 379 code lines vs 202 for Hot Chocolate, with 13 manual registrations and no generator attributes | omit until arm C exists |
 | 6 | Works under Native AOT | `src/csharp/aot/validate-aot.sh`, CI matrix, warning baseline | Partly: gate exists and is fail-closed; the checked-in matrix does not claim CI has run | cite only CI artifacts for a named RID |
 | 7 | Faster startup / smaller footprint with AOT | `convention/startup_meter.py`, JIT vs AOT of arm C | Not yet measured | omit |
-| 8 | Enterprise integration (CRM + ERP + Temporal) performs under business load | journey runs (`fpbench journeys`) | Not yet measured: the e2e example was never built or run | omit |
+| 8 | Enterprise integration (CRM + ERP + Temporal) performs under business load | journey runs (`fpbench journeys`) | No benchmark evidence is published for this journey yet | omit |
 | 9 | Fewer agent tool calls | published Runs 1-3 (counts) | Supported as counts; latency impact mixed (Run 1 91% slower) | quote with the latency caveat |
 | 10 | Lower agent context cost | provider-reported token usage | Estimate only (chars/4, replay mode) | "estimated" |
 

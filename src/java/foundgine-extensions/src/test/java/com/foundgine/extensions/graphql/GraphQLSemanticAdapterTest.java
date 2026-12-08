@@ -27,7 +27,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Port of the C# query-side GraphQL tests: HotChocolateSemanticAdapterTests, QueryArgumentsTests, AggregateFilterTests,
+ * Java implementation corresponding to the C# query-side GraphQL tests: HotChocolateSemanticAdapterTests, QueryArgumentsTests, AggregateFilterTests,
  * CollectionOrderingTests, RelationshipOrderingTests, GraphQLOperationTests (query half), GraphQLErrorSemanticsTests
  * (query half) and AdapterBoundaryTests.
  */

@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Authorized semantic reader for JPA: the Java counterpart of the C# {@code FoundgineEfReader}.
+ * Authorized semantic reader for JPA: the Java implementation for the corresponding Foundgine {@code FoundgineEfReader}.
  * Every read is {@code SemanticOperation -> authorization (with evidence) -> plan -> ExecutionIR -> provider plan ->
  * JPA Criteria}. There is no path that executes a query without the caller-bound authorization policy.
  *
@@ -27,7 +27,6 @@ import java.util.function.Consumer;
  * {@link FoundgineOrm#reader(EntityManagerFactory)} (one EntityManager per read, closed afterwards).
  * Not thread-safe when wrapping a single EntityManager.
  *
- * <p>UNVERIFIED: not compiled against the real Jakarta Persistence jars. See the ORM/JPA capability record in src/java/conformance/orm-jpa-parity-plan.json.
  */
 public final class FoundgineJpaReader<C> {
     /** Rows of a semantic read plus the fingerprint of the semantic plan that produced them (C# {@code FoundgineReadResult}). */

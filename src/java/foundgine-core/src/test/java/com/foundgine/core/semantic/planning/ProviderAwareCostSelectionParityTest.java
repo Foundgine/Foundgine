@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of {@code ProviderAwareCostSelectionTests} (Foundgine.Planning.Tests). */
+/** Java implementation corresponding to {@code ProviderAwareCostSelectionTests} (Foundgine.Planning.Tests). */
 class ProviderAwareCostSelectionParityTest {
 
     @Test

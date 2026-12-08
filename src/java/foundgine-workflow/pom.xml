@@ -3,7 +3,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <!-- What a Temporal workflow worker references: metadata, composition, planning and stitching. No dependencies at all.
-       The Java counterpart of src/csharp/Foundgine.Workflow; both run conformance/workflow-stitching.v1.json. -->
+       The Java implementation for src/csharp/Foundgine.Workflow; both run conformance/workflow-stitching.v1.json. -->
   <groupId>io.foundgine</groupId>
   <artifactId>foundgine-workflow</artifactId>
   <version>0.1.0-SNAPSHOT</version>

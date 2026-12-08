@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.PolicyGateway.DefaultPolicyGateway}, declared
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.PolicyGateway.DefaultPolicyGateway}, declared
  * alongside {@code IPolicyGateway} in the same C# file.
  *
  * <p>Evaluates every registered rule and resolves conflicts with a fixed precedence: any {@link
@@ -17,10 +17,10 @@ import java.util.Objects;
  * least one rule explicitly allowed it. An empty rule set denies by default — governance with no
  * configured policy must not silently permit everything.
  *
- * <p><b>Porting decision:</b> the C# constructor accepts a nullable {@code
- * IEnumerable<IPolicyRule>?} defaulting to empty; ported as a no-arg constructor plus one taking an
+ * <p><b>Java implementation note:</b> the C# constructor accepts a nullable {@code
+ * IEnumerable<IPolicyRule>?} defaulting to empty; represented as a no-arg constructor plus one taking an
  * explicit rule list, as elsewhere in this module. {@code IPolicyRule.Evaluate} returning a
- * nullable {@code PolicyDecision?} (ported as {@code Optional<PolicyDecision>}) is unwrapped here
+ * nullable {@code PolicyDecision?} (represented as {@code Optional<PolicyDecision>}) is unwrapped here
  * via {@code Optional::isPresent} / {@code Optional::get} rather than a null filter.
  */
 public final class DefaultPolicyGateway implements IPolicyGateway {

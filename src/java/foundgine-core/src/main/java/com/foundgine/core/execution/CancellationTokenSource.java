@@ -49,7 +49,7 @@ public final class CancellationTokenSource implements AutoCloseable {
     }
 
     /**
-     * Port of {@code CancellationTokenSource.CreateLinkedTokenSource(CancellationToken)}. See class
+     * Java implementation corresponding to {@code CancellationTokenSource.CreateLinkedTokenSource(CancellationToken)}. See class
      * caveat above.
      */
     public static CancellationTokenSource createLinkedTokenSource(CancellationToken callerToken) {

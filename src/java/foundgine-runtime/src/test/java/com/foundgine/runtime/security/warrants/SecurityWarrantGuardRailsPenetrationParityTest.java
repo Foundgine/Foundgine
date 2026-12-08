@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 /**
- * Port of {@code
+ * Java implementation corresponding to {@code
  * Foundgine.Core.Semantic.Tests.Security.Warrants.SecurityWarrantGuardRailsPenetrationTests}.
  *
  * <p>Guard-rail tests for authority monotonicity, fail-closed context handling, canonicalization

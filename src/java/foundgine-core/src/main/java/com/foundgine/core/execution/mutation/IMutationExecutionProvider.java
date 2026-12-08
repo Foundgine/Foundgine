@@ -3,7 +3,7 @@ package com.foundgine.core.execution.mutation;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionContext;
 
-/** Port of {@code Foundgine.Core.Execution.Mutation.IMutationExecutionProvider}. */
+/** Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.IMutationExecutionProvider}. */
 public interface IMutationExecutionProvider {
 
     MutationResult execute(ProviderMutationPlan plan, ExecutionContext context);

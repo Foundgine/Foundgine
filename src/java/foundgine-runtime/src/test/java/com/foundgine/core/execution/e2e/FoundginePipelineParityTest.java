@@ -22,20 +22,20 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.FoundginePipelineTests}.
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.FoundginePipelineTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>The C# original resolves this against the archived {@code
  *       Foundgine.E2E.Tests.Banking.BankingSemanticModel} fixture (Customer -&gt; Account -&gt;
- *       Transaction with sequential integer ids like {@code new EntityId(1)}). No Java port of that
+ *       Transaction with sequential integer ids like {@code new EntityId(1)}). The Java SDK uses
  *       fixture exists anywhere in this repository (the same gap already noted by {@code
  *       AggregateExistenceSqlRenderingParityTest}), and none of the existing Java fixtures (e.g.
  *       {@code SqlCompilerParityTest}'s Customer/Account pair) go three entities deep. Rather than
  *       invent a shared Banking fixture this test builds its own minimal Customer -&gt; Account
  *       -&gt; Transaction model inline, using the name-derived {@code EntityId.create}/{@code
- *       FieldId.create} identities the Java port actually uses instead of the C# original's literal
+ *       FieldId.create} identities the Java SDK uses instead of relying on literal
  *       sequential ids.
  *   <li>This is a genuine gap, not a duplicate: no existing Java test drives the full {@code
  *       SemanticRequest -> SemanticRequestResolver -> SemanticAuthorizer -> Planner} pipeline with

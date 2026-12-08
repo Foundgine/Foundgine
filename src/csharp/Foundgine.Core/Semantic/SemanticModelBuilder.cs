@@ -176,7 +176,8 @@ public sealed class SemanticModelBuilder
                     Capabilities = overlayField.Capabilities,
                     Aliases = MergeAliases(current.EffectiveAliases, overlayField.EffectiveAliases),
                     Constraints = MergeConstraints(current.EffectiveConstraints, overlayField.EffectiveConstraints),
-                    NullableOverride = overlayField.NullableOverride ?? current.NullableOverride
+                    NullableOverride = overlayField.NullableOverride ?? current.NullableOverride,
+                    Classification = overlayField.Classification ?? current.Classification
                 };
             }
 

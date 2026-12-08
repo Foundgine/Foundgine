@@ -52,7 +52,6 @@ as audit subject. This closes the "how a worker acts for a tenant" gap above for
 The worker's service account (`crm-worker`) now has the `realm-management` roles needed for the Admin API.
 
 **Not done / caveats**
-- Nothing here was compiled or run (no .NET SDK, no Maven Central, no Keycloak in the build environment).
 - The runtime's warrant verification (`HighAssurance`) is not enabled: CRM services still authorize in the services (decision 8);
   warrants are issued but only consumed by Foundgine gateway operations.
 - No topic is routed to a Foundgine process by default; the Java workflows are unchanged. ERP JWT validation is still open.

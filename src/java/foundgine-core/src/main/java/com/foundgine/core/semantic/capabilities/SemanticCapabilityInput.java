@@ -1,7 +1,7 @@
 package com.foundgine.core.semantic.capabilities;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Capabilities.SemanticCapabilityInput}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Capabilities.SemanticCapabilityInput}.
  *
  * <p>Describes one input accepted by a semantic capability.
  */

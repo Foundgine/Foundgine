@@ -20,9 +20,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.ExecutionBoundaryTests}.
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.ExecutionBoundaryTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>{@code Execution_assembly_does_not_reference_metadata_directly} checks, via {@code
@@ -34,7 +34,7 @@ import java.util.Map;
  *       contain it; the assertion is vacuously true regardless of any real dependency and encodes
  *       no portable behavior. Java's module layout mirrors the C# one (metadata support lives in
  *       the same {@code foundgine-core} module as execution), so the equivalent check would be
- *       equally vacuous here and is not ported.
+ *       equally vacuous here and is not included in this module.
  *   <li>{@code Result_materialization_uses_semantic_topology_not_storage_metadata} is a real
  *       functional case: a scan-only (no relationships) plan node's materialized root must expose
  *       every scanned field — identity and non-identity alike — through {@code values()}, not just

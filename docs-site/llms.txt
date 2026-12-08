@@ -17,6 +17,16 @@ Foundgine is designed for conventional application development first. It does no
 - Designed for conventional application code and APIs; AI, MCP and agent integrations are optional.
 - Complements existing ORM, database, API and domain architectures. Incremental adoption is supported by design; validate fit for each capability.
 
+## YAML-driven integration architecture (3.4.6)
+
+Foundgine supports a declarative YAML v1 authoring contract for integration domains, explicit model versions, DB/API sources, operations, host-owned bindings, semantic mappings and relationships. C# and Java compilers parse, validate, normalize and fingerprint the configuration, then project it into the existing semantic model and MetadataRegistry. YAML complements fluent configuration; it is not a second runtime, DI container, or authorization system.
+
+The 3.4.6 stitching foundation supports separately executed parent and child segments joined through a declared relationship. It requires host-owned security contexts and distinct warrant identities, uses an immutable join-key snapshot, and enforces a configurable positive distinct-key limit (default 10,000), failing closed when exceeded. The API source is read-only GET; writes remain controlled operations. Full stitched execution against a real FoundgineEngine and concrete host adapters remain outstanding verification/integration work.
+
+- [YAML v1 contract](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/architecture/yaml-configuration-v1.md)
+- [YAML compiler implementation](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/architecture/yaml-configuration-v1-implementation.md)
+- [YAML architecture and stitching wiki](https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs/wiki/yaml-driven-architecture.md)
+
 ## Canonical concepts
 
 - **Semantic configuration:** application-defined entities, fields, relationships, aliases and capabilities.
@@ -113,7 +123,7 @@ Do not claim that Foundgine universally replaces ORMs, API frameworks, databases
 ## Complete public website and technical reference
 
 - [Website home](https://foundgine.io/): guided documentation and product overview.
-- [Complete technical overview (HTML)](https://foundgine.io/foundgine-overview): detailed v3.4.3 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
+- [Complete technical overview (HTML)](https://foundgine.io/foundgine-overview): detailed v3.4.6 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
 - [Website full-context Markdown](https://foundgine.io/llms-full.md): machine-readable technical context.
 - [Website sitemap](https://foundgine.io/sitemap.xml): indexable public documentation URLs.
 - [Website crawler policy](https://foundgine.io/robots.txt): crawler access and sitemap discovery.

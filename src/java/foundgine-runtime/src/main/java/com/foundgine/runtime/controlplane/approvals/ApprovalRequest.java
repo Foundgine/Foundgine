@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.Approvals.ApprovalRequest} (and {@code
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.Approvals.ApprovalRequest} (and {@code
  * ApprovalStatus}, {@code ApprovalGrant} from the same C# file).
  *
  * <p>A pending human sign-off for a tool call that policy flagged with {@code

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of {@code RewriteRuleComposerRegressionTests} (Foundgine.Planning.Tests). */
+/** Java implementation corresponding to {@code RewriteRuleComposerRegressionTests} (Foundgine.Planning.Tests). */
 class RewriteRuleComposerRegressionParityTest {
 
     @Test

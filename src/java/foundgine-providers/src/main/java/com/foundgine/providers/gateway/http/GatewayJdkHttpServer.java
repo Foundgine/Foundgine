@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * Hosts a {@link GatewayHttpRouter} on the JDK's built-in {@link HttpServer}: the Java counterpart of running
+ * Hosts a {@link GatewayHttpRouter} on the JDK's built-in {@link HttpServer}: the Java implementation for running
  * {@code MapFoundgineGateway} on Kestrel. The adapter only translates between {@link HttpExchange} and the
  * framework-neutral request/response types; routing, authorization, limits and the SSE protocol stay in the router and
  * handlers, so the behaviour is identical on any other host.

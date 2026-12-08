@@ -31,6 +31,8 @@ public static class SemanticModelFingerprint
                 Append(canonical, "field-type", CanonicalType(field.EffectiveSemanticType));
                 Append(canonical, "field-capabilities", (byte)field.Capabilities);
                 Append(canonical, "field-nullable", field.IsNullable);
+                if (field.Classification is not null)
+                    Append(canonical, "field-classification", field.Classification);
                 AppendAliases(canonical, field.EffectiveAliases);
 
                 foreach (var constraint in field.EffectiveConstraints

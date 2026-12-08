@@ -3,9 +3,9 @@ package com.foundgine.runtime.controlplane;
 import java.util.function.Consumer;
 
 /**
- * Port of {@code
+ * Java implementation corresponding to {@code
  * Foundgine.Runtime.ControlPlane.ToolGovernanceServiceCollectionExtensions.AddFoundgineToolGovernance},
- * the static entry point. See {@link ToolGovernanceBuilder} for the porting decision replacing DI
+ * the static entry point. See {@link ToolGovernanceBuilder} for the Java implementation note replacing DI
  * registration with direct assembly.
  */
 public final class ToolGovernance {

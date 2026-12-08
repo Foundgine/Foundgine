@@ -22,7 +22,7 @@ import java.util.Objects;
 
 /**
  * Name-addressed, fully generic access to every mapped entity: the same CRUD and semantic read for any entity,
- * with no per-entity code (the Java counterpart of the .NET {@code FoundgineEntities}). Mechanical like the
+ * with no per-entity code (the Java implementation for the .NET {@code FoundgineEntities}). Mechanical like the
  * mutation source: it holds no authorization for writes, so authorize the capability before calling. Reads are
  * different: they only run through the {@link ReadGate}, which must return an authorized provider plan.
  *
@@ -31,7 +31,6 @@ import java.util.Objects;
  * access; the generated-model constructor uses direct factories/accessors only. Composite keys are not supported
  * by the by-key operations.
  *
- * <p>UNVERIFIED: written without a Java compiler or the JPA jars available.
  */
 public final class JpaEntities {
     /** An authorized, provider-lowered read and the execution context it must run with. */

@@ -1,7 +1,7 @@
 package com.foundgine.core.execution;
 
 /**
- * Port of {@code Foundgine.Core.Execution.ExecutionContextKeys}: reserved runtime context keys used
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionContextKeys}: reserved runtime context keys used
  * by provider execution for dynamic request values.
  */
 public final class ExecutionContextKeys {

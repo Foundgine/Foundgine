@@ -35,7 +35,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Port of {@code Foundgine.Runtime.FoundgineMutationEngine}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.FoundgineMutationEngine}.
  *
  * <p>Mutations use the same fail-closed sequence as the C# implementation: resource validation ->
  * warrant verification -> semantic planning -> authorization -> invariant derivation ->

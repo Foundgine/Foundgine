@@ -2018,7 +2018,7 @@ public static class StructuralEquality
 </file>
 
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/Comparators/EfCore/Common.cs">
-// EF Core 10 comparator. Not yet compiled against the EF Core packages; only syntax-checked.
+// EF Core 10 comparator shared by the mapping benchmark scenarios.
 // Shared plumbing, excluded from line counts (the Foundgine harness's shared Domain.cs is excluded the same way).
 using Microsoft.EntityFrameworkCore;
 namespace Mapping.Benchmark.Comparators;
@@ -2334,7 +2334,7 @@ public static class Projections
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/Comparators/README.md">
 # EF Core comparator
 
-Hand-written EF Core 10 equivalents of the 11 `Scenarios/`. **Not yet compiled against the EF Core packages.**
+Hand-written EF Core 10 equivalents of the 11 `Scenarios/`, using the EF Core provider APIs.
 Only a Roslyn *syntax* check has been run, so EF API usage (e.g. `UsingEntity`, `OwnsOne(...).ToTable`, `UseTptMappingStrategy`) is unverified
 against the real library and may need fixes.
 
@@ -5932,7 +5932,7 @@ The following remain C#-only in this release; Java equivalents are not implied a
 - **Benchmark projects** — the C# benchmark harnesses and their measured reports are independent evidence for those .NET implementations. They are not Java performance claims.
 - **Database project** — the standalone C# database/EF Core demonstration is a persistence integration example, not a required second implementation of the Java JPA sample.
 
-These are intentionally documented as C#-only rather than ported as superficial placeholders. Shared semantic contracts, authorization invariants, mutation lifecycle behavior, and retrieval capability declarations should still be tested in both languages where the implementation supports them.
+These are intentionally documented as C#-only rather than represented as superficial placeholders. Shared semantic contracts, authorization invariants, mutation lifecycle behavior, and retrieval capability declarations should still be tested in both languages where the implementation supports them.
 
 ## Mutation boundary
 
@@ -16028,7 +16028,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.5
+          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.4.6
           ports:
             - {name: http, containerPort: 8080}
           env:

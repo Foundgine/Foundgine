@@ -3,10 +3,10 @@ package com.foundgine.runtime.controlplane;
 import java.util.UUID;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.AuthorizationKeyRotationProvenance}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.AuthorizationKeyRotationProvenance}.
  *
- * <p><b>Porting decision:</b> {@code Guid} is ported as {@link UUID}; C#'s {@code Guid.Empty}
- * sentinel is ported as the all-zero UUID {@code new UUID(0L, 0L)}.
+ * <p><b>Java implementation note:</b> {@code Guid} is represented as {@link UUID}; C#'s {@code Guid.Empty}
+ * sentinel is represented as the all-zero UUID {@code new UUID(0L, 0L)}.
  */
 public record AuthorizationKeyRotationProvenance(
         UUID operatorId, long rotationSequence, String credentialFingerprint) {

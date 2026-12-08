@@ -4,19 +4,19 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL</title>
+    <title>Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java</title>
     <meta content="#0a1020" name="theme-color" />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       name="description"
     />
     <link href="https://foundgine.io/" rel="canonical" />
     <meta
-      content="Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL"
+      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
       property="og:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -30,11 +30,11 @@
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
     <meta
-      content="Foundgine: Authorization Layer for AI Agents, MCP &amp; GraphQL"
+      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
       name="twitter:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
       name="twitter:description"
     />
     <meta
@@ -53,8 +53,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Foundgine: Authorization Layer for AI Agents, MCP & GraphQL",
-  "description": "Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows.",
+  "headline": "Foundgine: YAML-Driven Semantic Execution for .NET & Java",
+  "description": "Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows.",
   "url": "https://foundgine.io/",
   "author": {
     "@type": "Organization",
@@ -77,7 +77,7 @@
         "codeRepository": "https://github.com/Foundgine/Foundgine",
         "programmingLanguage": ["C#", "Java", "TypeScript", "Python", "Rust"],
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "version": "3.4.5",
+        "version": "3.4.6",
         "url": "https://foundgine.io/"
       }
     </script>
@@ -206,7 +206,7 @@
       <section class="fx-hero fx-hero-simple" aria-labelledby="hero-title">
         <div class="fx-wrap">
           <div class="fx-hero-head">
-            <p class="fx-version">v3.4.5 &middot; .NET 10 &amp; Java 27</p>
+            <p class="fx-version">v3.4.6 &middot; .NET 10 &amp; Java 27</p>
             <h1 id="hero-title">The same rules. Applied every time.</h1>
             <p class="fx-lede">Foundgine is an open-source authorization and semantic execution layer for AI agents, MCP, GraphQL and APIs. Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
             <div class="fx-cta">
@@ -216,6 +216,28 @@
               <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine" rel="noopener">View on GitHub</a>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="fx-section alt fx-yaml-feature" id="yaml-architecture" aria-labelledby="yaml-architecture-title">
+        <div class="fx-wrap">
+          <p class="fx-yaml-kicker">A major capability in Foundgine 3.4.6</p>
+          <h2 id="yaml-architecture-title">Describe the integration. Keep execution under your control.</h2>
+          <p class="fx-intro">Foundgine now includes a YAML-driven architecture for declaring versioned integration domains, model sources, operations, mappings and relationships. The YAML is compiled and normalized into Foundgine&rsquo;s existing semantic model and metadata registry&mdash;it does not create a second runtime or bypass authorization.</p>
+          <div class="fx-yaml-flow" aria-label="YAML configuration compilation flow">
+            <div><strong>01</strong><b>Declare</b><span>Versioned YAML contract</span></div>
+            <div><strong>02</strong><b>Validate</b><span>Schema, references and canonical fingerprint</span></div>
+            <div><strong>03</strong><b>Materialize</b><span>Semantic model and integration metadata</span></div>
+            <div><strong>04</strong><b>Execute safely</b><span>Host identity, warrants and existing providers</span></div>
+          </div>
+          <div class="fx-docs fx-story fx-yaml-capabilities">
+            <section><h3>One contract across C# and Java.</h3><p>A shared YAML v1 schema and conformance fixtures keep the declarative contract aligned while each language retains an idiomatic runtime API.</p></section>
+            <section><h3>Connect APIs and databases.</h3><p>Compile DB/API source declarations, explicit model versions, operations, host bindings and semantic mappings into the existing metadata registry.</p></section>
+            <section><h3>Stitch related data across sources.</h3><p>Retrieve parent and child segments separately, convert and bound join keys, then attach results through a declared semantic relationship.</p></section>
+            <section><h3>Security stays with the host.</h3><p>Credentials, implementation types, identity and authorization remain host-owned. Separate security contexts and warrant identities are required for stitched segments; limits fail closed.</p></section>
+          </div>
+          <p class="fx-yaml-proof"><strong>Why this matters:</strong> integration structure becomes declarative and reviewable without turning configuration into authority. YAML complements fluent configuration; it does not replace it.</p>
+          <p class="fx-links"><a class="fx-btn primary" href="/architecture/#yaml-driven-configuration">Explore the YAML architecture</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md" rel="noopener">Read the capability wiki</a></p>
         </div>
       </section>
 
@@ -727,7 +749,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.5 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.6 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js" defer></script>

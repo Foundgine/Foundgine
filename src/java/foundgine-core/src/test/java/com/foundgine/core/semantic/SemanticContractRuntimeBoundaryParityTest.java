@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * Parity port of Foundgine.Semantics.Tests.SemanticContractRuntimeBoundaryTests.
+ * Parity Java implementation corresponding to Foundgine.Semantics.Tests.SemanticContractRuntimeBoundaryTests.
  *
  * <p>The runtime resolver is intentionally constructed from the immutable {@link
  * SemanticContractSnapshot}; provider metadata is not part of this boundary. The Java API has no C#

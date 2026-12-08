@@ -18,10 +18,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.ToolGovernanceBuilder} and {@code
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.ToolGovernanceBuilder} and {@code
  * ToolGovernanceServiceCollectionExtensions.AddFoundgineToolGovernance}, merged into a single type.
  *
- * <p><b>Porting decision:</b> the C# source wires the governance pipeline through {@code
+ * <p><b>Java implementation note:</b> the C# source wires the governance pipeline through {@code
  * Microsoft.Extensions.DependencyInjection}'s {@code IServiceCollection} (singleton registrations,
  * with the last registration winning so a host can override any default). This has no DI container
  * dependency, so the same fluent shape is preserved but retargeted at a plain builder that

@@ -28,9 +28,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.AuthorizationCapabilityTests}.
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.AuthorizationCapabilityTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>No Java test anywhere in the repository calls {@code
@@ -41,7 +41,7 @@ import java.util.concurrent.CompletionStage;
  *       inline rather than the full Customer/Account/ Transaction chain, following the same "don't
  *       invent a shared Banking fixture" approach as the other pipeline ports this round.
  *   <li>C#'s {@code customer.Read.Access}/{@code customer.Write.Access} properties become {@code
- *       customer.read().access()}/ {@code customer.write().access()}: the Java port models a
+ *       customer.read().access()}/ {@code customer.write().access()}: the Java implementation models a
  *       read/write decision as an {@code AuthorizationDecision} record with an {@code access()}
  *       component, rather than C#'s {@code Access} property directly on the capability.
  *   <li>Test fixture classes ({@code TestProviderPlanCompiler}, {@code TestExecutionProvider},

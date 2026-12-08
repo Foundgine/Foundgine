@@ -12,7 +12,8 @@ public record SemanticField(
         byte capabilities,
         List<SemanticAlias> aliases,
         List<SemanticConstraint> constraints,
-        Boolean nullableOverride) {
+        Boolean nullableOverride,
+        String classification) {
     public SemanticField {
         Objects.requireNonNull(id);
         Objects.requireNonNull(name);
@@ -21,16 +22,14 @@ public record SemanticField(
         constraints = constraints == null ? List.of() : List.copyOf(constraints);
     }
 
+    public SemanticField(
+            FieldId id, String name, Class<?> clrType, SemanticType semanticType, byte capabilities,
+            List<SemanticAlias> aliases, List<SemanticConstraint> constraints, Boolean nullableOverride) {
+        this(id, name, clrType, semanticType, capabilities, aliases, constraints, nullableOverride, null);
+    }
+
     public SemanticField(FieldId id, String name, Class<?> clrType) {
-        this(
-                id,
-                name,
-                clrType,
-                null,
-                SemanticFieldCapabilities.DEFAULT,
-                List.of(),
-                List.of(),
-                null);
+        this(id, name, clrType, null, SemanticFieldCapabilities.DEFAULT, List.of(), List.of(), null, null);
     }
 
     public List<SemanticAlias> effectiveAliases() {

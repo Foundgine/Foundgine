@@ -17,25 +17,25 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.AuthorizationContextIntegrityKeyRing}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.AuthorizationContextIntegrityKeyRing}.
  *
  * <p>Immutable verification/signing key-ring snapshot. Makes lifecycle state explicit: exactly one
  * key is active for new evidence, verification-only keys may authenticate existing evidence, and
  * retired keys are unavailable. The key material never leaves process memory.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
- *   <li>{@code HMACSHA256.HashData(key, data)} is ported via {@code
+ *   <li>{@code HMACSHA256.HashData(key, data)} is implemented via {@code
  *       javax.crypto.Mac.getInstance("HmacSHA256")}.
- *   <li>{@code CryptographicOperations.FixedTimeEquals} is ported as {@link MessageDigest#isEqual},
+ *   <li>{@code CryptographicOperations.FixedTimeEquals} is represented as {@link MessageDigest#isEqual},
  *       which the JDK guarantees runs in time independent of where the first mismatched byte
  *       occurs.
- *   <li>{@code Convert.ToHexString}/{@code FromHexString} are ported via {@link HexFormat},
+ *   <li>{@code Convert.ToHexString}/{@code FromHexString} are implemented via {@link HexFormat},
  *       lowercasing to match C#'s {@code .ToLowerInvariant()} call.
- *   <li>{@code Guid} is ported as {@link UUID}; {@code actorId.ToString("D")} (lowercase,
+ *   <li>{@code Guid} is represented as {@link UUID}; {@code actorId.ToString("D")} (lowercase,
  *       dash-separated) matches {@link UUID#toString()} exactly, so no reformatting is needed.
- *   <li>{@code IReadOnlySet<string>} is ported as {@code Set<String>}.
+ *   <li>{@code IReadOnlySet<string>} is represented as {@code Set<String>}.
  * </ul>
  */
 public final class AuthorizationContextIntegrityKeyRing {

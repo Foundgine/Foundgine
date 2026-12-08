@@ -43,7 +43,7 @@ import java.util.Set;
  * Translates GraphQL mutation syntax into provider-neutral Foundgine mutation intents. GraphQL variables, fragments,
  * aliases, directives and output projection remain entirely at this adapter boundary.
  *
- * <p>Port of the C# {@code HotChocolateMutationAdapter}; parsing is done with graphql-java's {@link Parser} instead of
+ * <p>Java implementation corresponding to the C# {@code HotChocolateMutationAdapter}; parsing is done with graphql-java's {@link Parser} instead of
  * {@code HotChocolate.Language}. Java has no optional parameters, so {@code variables} / {@code operationName} are
  * explicit overloads; passing a bare {@code null} for both of the last two arguments of {@code adapt(String, ?, ?)} is
  * ambiguous and needs a cast.

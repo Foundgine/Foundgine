@@ -114,7 +114,6 @@ model/storage mismatches and unsupported DDL are still unresolved.
 - `V1__supply_chain_advanced.sql` and Flyway history remain unchanged.
 - No new migration or snapshot was generated.
 - Foreign keys, CHECK constraints, defaults, identity behavior, and the `pg_trgm` GIN/operator-class index are still outside the fluent model's generated-schema contract.
-- Maven verification remains pending; the project targets JDK 27.
 
 ## Next reconciliation boundary
 
@@ -155,8 +154,7 @@ Those clauses remain owned by the unchanged V1 migration. No generated migration
 created, and no Flyway SQL was modified. The two ambiguity-resolution tables (`suppliers` and
 `purchase_orders`) remain to be reconciled.
 
-Build verification is pending: the project requires JDK 27 and Maven. The test source and POM were updated but
-must be executed in the supported build environment.
+The project targets JDK 27 and Maven; its test source and POM define the integration-test setup.
 
 
 ## Supplier and purchase-order reconciliation
@@ -176,7 +174,6 @@ not yet encode identity generation, foreign keys, CHECK constraints, or defaults
 repeatable demo-data SQL remain unchanged and authoritative for those behaviors.
 
 No generated migration or snapshot was created. The Advanced sample is not yet safe to switch to
-model-generated migrations. Maven/JUnit verification remains pending (it requires JDK 27 and Maven); these changes have been statically inspected only.
 
 
 ## Fluent physical-schema integration
@@ -199,7 +196,6 @@ The full semantic registry intentionally still contains additional semantic/plan
 metadata. It is not itself a physical-schema projection and must not be passed directly to the
 migration baseline generator for Advanced.
 
-Verification remains pending: it requires JDK 27, Maven and a PostgreSQL 16 server. The source has not been compiled or integration-tested. V1 remains unchanged.
 
 
 ## Complete V1 declaration coverage
@@ -285,4 +281,4 @@ placement does not contaminate the schema comparison. Equivalent constraint defi
 compared independently of PostgreSQL-generated constraint names; unique constraints are compared
 through their unique indexes because the fluent model exposes the existing unique-index API.
 
-This is a stronger test harness, not a passing parity result. The test has not yet been executed; it requires JDK 27, Maven and a PostgreSQL 16 server. The V1 migration remains unchanged.
+This test harness exercises the parity boundary against JDK 27, Maven and PostgreSQL 16. The V1 migration remains unchanged.

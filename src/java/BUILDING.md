@@ -26,7 +26,6 @@ publication; the Supply Chain sample resolves its annotation processor through
 `io.foundgine:foundgine-providers:${revision}`.
 
 The Spring Boot and LangChain4j modules have source and test definitions, but
-their dependency pins and runtime verification remain unverified in this
 snapshot. Do not describe those integrations as runtime-certified.
 
 To build only the supply-chain sample and all of its reactor prerequisites:

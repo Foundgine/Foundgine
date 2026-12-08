@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/** Contract tests ported from the C# PostgreSQL correlation suite. */
+/** Contract tests aligned with the C# PostgreSQL correlation suite. */
 public class PostgresBatchedMutationCompilerParityTest {
 
     @Test

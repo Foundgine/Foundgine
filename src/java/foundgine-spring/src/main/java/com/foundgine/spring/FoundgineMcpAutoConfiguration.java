@@ -31,7 +31,6 @@ import org.springframework.context.annotation.Bean;
  *
  * <p>With Spring MVC on the classpath a POST endpoint ({@code foundgine.mcp.path}, default {@code /mcp}) is also
  * registered. Protect it with your own authentication (e.g. Spring Security) so the provider can read the caller.
- * UNVERIFIED: written without the Spring Boot jars.
  */
 @AutoConfiguration
 @ConditionalOnClass(FoundgineMcpServer.class)

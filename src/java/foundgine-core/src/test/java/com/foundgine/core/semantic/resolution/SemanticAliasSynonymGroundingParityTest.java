@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Tests.SemanticAliasSynonymGroundingTests}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.SemanticAliasSynonymGroundingTests}.
  *
  * <p>Case study proving that a synonym only grounds to the same interpretation as the canonical
  * word if it survives both hops of the real architecture: declared as an alias on the semantic

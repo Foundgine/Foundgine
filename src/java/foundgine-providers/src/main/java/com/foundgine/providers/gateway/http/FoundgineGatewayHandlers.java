@@ -31,9 +31,9 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 
 /**
- * The endpoint implementations, a port of {@code FoundgineGatewayEndpointRouteBuilderExtensions}. Status codes,
+ * The endpoint implementations, a Java implementation corresponding to {@code FoundgineGatewayEndpointRouteBuilderExtensions}. Status codes,
  * headers, execution-lifecycle events and the SSE protocol follow the .NET handlers. {@link SecurityException} is the
- * Java counterpart of {@code UnauthorizedAccessException} (403); {@link IllegalArgumentException} of
+ * Java implementation for {@code UnauthorizedAccessException} (403); {@link IllegalArgumentException} of
  * {@code ArgumentException} (400).
  */
 final class FoundgineGatewayHandlers {

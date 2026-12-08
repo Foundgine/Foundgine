@@ -3,7 +3,7 @@ package com.foundgine.runtime;
 import java.time.Instant;
 
 /**
- * Port of the {@code MutationPlanApproval} record declared alongside {@code IFoundgineMutations}.
+ * Java implementation corresponding to the {@code MutationPlanApproval} record declared alongside {@code IFoundgineMutations}.
  */
 public record MutationPlanApproval(
         SemanticMutationRequest request,

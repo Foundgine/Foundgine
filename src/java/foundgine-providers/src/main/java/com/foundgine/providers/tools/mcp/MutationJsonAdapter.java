@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Parses the MCP mutation JSON into a {@link SemanticMutationRequest} (port of the C# {@code MutationJsonAdapter}). Shape:
+ * Parses the MCP mutation JSON into a {@link SemanticMutationRequest} (Java implementation corresponding to the C# {@code MutationJsonAdapter}). Shape:
  * {@code {"operations":[{"entity":<id>,"kind":"create|update|delete|upsert","fields":{"<fieldId>":value},"filter":{...},
  * "returnFields":[ids],"conflictFields":[ids]}]}}; a filter is {@code {"and":[..]}}, {@code {"or":[..]}} or
  * {@code {"field":<id>,"operator":"eq|neq|in|gt|gte|lt|lte","value":..}}. Ids are unsigned 64-bit integers. The result never

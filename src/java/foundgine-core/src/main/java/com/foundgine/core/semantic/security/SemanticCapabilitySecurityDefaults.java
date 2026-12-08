@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Security.SemanticCapabilitySecurityDefaults}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SemanticCapabilitySecurityDefaults}.
  *
  * <p>Derives the minimum security contract for generic semantic capabilities.
  *

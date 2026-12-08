@@ -14,9 +14,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.ProviderBoundaryTests}.
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.ProviderBoundaryTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>{@code Provider_mutation_plan_is_opaque_to_planning_types} and {@code

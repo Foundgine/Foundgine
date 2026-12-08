@@ -7,16 +7,16 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.IR.Graph.SemanticOperationGraphSafetyValidator}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.IR.Graph.SemanticOperationGraphSafetyValidator}.
  *
  * <p>Enforces bounded graph shape after dynamic intent has been resolved into canonical semantic
  * operations. This is intentionally provider-neutral and protects callers that construct operation
  * graphs without going through the JSON/MCP adapters.
  *
- * <p><b>Porting decision:</b> the C# implementation uses a local function ({@code Walk}) that
+ * <p><b>Java implementation note:</b> the C# implementation uses a local function ({@code Walk}) that
  * closes over mutable local counters ({@code edges}, {@code fields}, {@code maxDepth}, {@code
  * visited}) by reference. Java lambdas/local classes cannot mutate captured local primitives, so
- * the walk is ported as a private recursive method on a small mutable {@link WalkState} holder that
+ * the walk is represented as a private recursive method on a small mutable {@link WalkState} holder that
  * plays the same role as the captured locals.
  */
 public final class SemanticOperationGraphSafetyValidator {

@@ -1,6 +1,6 @@
 package com.foundgine.core.abstractions;
 
-/** Port of {@code Foundgine.Core.Abstractions.MutationRelationshipSchema}. */
+/** Java implementation corresponding to {@code Foundgine.Core.Abstractions.MutationRelationshipSchema}. */
 public record MutationRelationshipSchema(
         RelationshipId id,
         EntityId source,

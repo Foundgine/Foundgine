@@ -17,7 +17,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Supplier;
 
 /**
- * Mutation tools on the Foundgine mutation boundary (port of {@code FoundgineMcpMutationTools}): dry-run, approve and
+ * Mutation tools on the Foundgine mutation boundary (Java implementation corresponding to {@code FoundgineMcpMutationTools}): dry-run, approve and
  * execute-approved. Nothing executes without an approval bound to the exact authorized plan, execution re-authorizes against the
  * host's context, and the caller can never supply identity or tenant: the host context replaces whatever a request carried.
  *

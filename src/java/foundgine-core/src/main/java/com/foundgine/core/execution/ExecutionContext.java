@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Port of {@code Foundgine.Core.Execution.ExecutionContext} (a C# {@code sealed record}).
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionContext} (a C# {@code sealed record}).
  *
  * <p>Runtime values supplied to an already-planned execution. Semantic planning remains independent
  * of these values. A deadline is an execution-time security boundary and is never part of semantic
@@ -60,7 +60,7 @@ public record ExecutionContext(Map<String, Object> values, Instant deadlineUtc) 
     }
 
     /**
-     * Port of {@code TryGetValue}. Returns an empty {@link Optional} both when the key is absent
+     * Java implementation corresponding to {@code TryGetValue}. Returns an empty {@link Optional} both when the key is absent
      * and when it is present with a {@code null} value — unlike the C# {@code out bool} overload, a
      * Java {@code Optional} cannot distinguish the two. No ported call site needs that distinction
      * today.

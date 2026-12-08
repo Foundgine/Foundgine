@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Core.Execution.Mutation.ExecutionMutationIR} and its companion {@code
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.ExecutionMutationIR} and its companion {@code
  * ExecutionMutationIRCompiler}.
  *
  * <p>Canonical provider-neutral execution representation for mutation work.
@@ -21,7 +21,7 @@ import java.util.Objects;
  * but contains no SQL or provider-specific plan types.
  *
  * <p>C#'s {@code RequiredSecurityInvariants} is an {@code init}-only property defaulting to an
- * empty array; ported here as a third canonical-constructor component (defaulted to empty by the
+ * empty array; represented here as a third canonical-constructor component (defaulted to empty by the
  * two-argument constructor and by {@link #from(MutationBatchPlan)}), mirroring every construction
  * path this codebase actually exercises.
  */
@@ -165,7 +165,7 @@ public record ExecutionMutationIR(
     }
 
     /**
-     * Port of {@code Foundgine.Core.Execution.Mutation.ExecutionMutationIRCompiler}: explicit
+     * Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.ExecutionMutationIRCompiler}: explicit
      * lowering from the provider-neutral mutation planning artifact to the canonical execution
      * representation.
      */

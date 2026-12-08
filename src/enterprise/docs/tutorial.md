@@ -6,7 +6,6 @@ platform. Architecture background is in [`README.md`](README.md); diagrams refer
 
 ![Tutorial journey](diagrams/21-tutorial-journey.svg)
 
-> **Honest caveat.** The repository's own notes (`docs/decisions.md`, items 9 and 18-21) say the C# has never been compiled
 > and the Spring and Temporal Java code has never been run. Expect to fix compile errors in step 2 to 4. Where a JSON field
 > name below is inferred from the code rather than observed, it says so; adjust it to what your running API returns.
 

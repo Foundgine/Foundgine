@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Port of the model/graph hardening cases from SemanticArchitectureHardeningTests. */
+/** Java implementation corresponding to the model/graph hardening cases from SemanticArchitectureHardeningTests. */
 class SemanticArchitectureHardeningParityTest {
     @Test
     void relationshipIdentityIsStableWhenDerivedFromNames() {

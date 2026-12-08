@@ -3,7 +3,7 @@ package com.foundgine.core.execution;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Execution.ExecutionEvidence}.
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionEvidence}.
  *
  * <p>Provider-neutral provenance for one execution. Evidence describes what was executed and which
  * authorization boundaries were present without retaining request objects, expression trees, or

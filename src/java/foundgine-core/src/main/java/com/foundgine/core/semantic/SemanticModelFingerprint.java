@@ -40,6 +40,8 @@ public final class SemanticModelFingerprint {
                                                         "field-capabilities",
                                                         f.capabilities() & 0xFF);
                                                 append(canonical, "field-nullable", f.isNullable() ? "True" : "False");
+                                                if (f.classification() != null)
+                                                    append(canonical, "field-classification", f.classification());
                                                 appendAliases(canonical, f.effectiveAliases());
                                                 f.effectiveConstraints().stream()
                                                         .sorted(CONSTRAINT_ORDER)

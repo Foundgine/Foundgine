@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.FieldId} (a C# {@code readonly record struct}).
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.FieldId} (a C# {@code readonly record struct}).
  *
  * <p>Stable identity of a semantic field.
  *

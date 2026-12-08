@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Port of C# {@code Foundgine.Core.Semantic.Tests.SemanticNullabilityTests}.
+ * Parity coverage for {@code Foundgine.Core.Semantic.Tests.SemanticNullabilityTests}.
  *
- * <p><b>Porting decisions - this is a partial port, not a 1:1 translation:</b>
+ * <p><b>Java implementation notes - this is a partial parity coverage, not a 1:1 translation:</b>
  *
  * <ul>
  *   <li>The C# original's two "typed builder" cases rely on the C# compiler's
@@ -26,7 +26,7 @@ import java.util.Map;
  *       {@code isNullable()} correctly falls back to {@code !clrType.isPrimitive()} when it is
  *       {@code null} (see {@code SemanticField.isNullable()}), and {@code SemanticModelFingerprint}
  *       already folds {@code isNullable()} into the contract fingerprint - so the underlying
- *       feature this test exists to protect is present. What is ported below exercises that
+ *       feature this test exists to protect is present. What is covered below exercises that
  *       reachable surface directly.
  *   <li><b>Gap worth flagging separately (not a test gap - an API gap):</b> {@code
  *       SemanticEntityBuilder} has no public method to set {@code nullableOverride} on a field. The

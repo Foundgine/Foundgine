@@ -21,7 +21,7 @@ import com.foundgine.runtime.authorization.SemanticAuthorizationCapabilityDiscov
 import org.junit.jupiter.api.Test;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Tests.SemanticCapabilityContractTests}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Tests.SemanticCapabilityContractTests}.
  *
  * <p>Locks the semantic capability contract used by application and AI adapters. These tests
  * deliberately stay provider- and transport-independent.

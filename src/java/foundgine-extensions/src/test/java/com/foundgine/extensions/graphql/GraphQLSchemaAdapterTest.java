@@ -10,7 +10,7 @@ import com.foundgine.core.semantic.RelationshipCardinality;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import org.junit.jupiter.api.Test;
 
-/** Port of the C# GraphQLIntrospectionTests (schema descriptor / SDL). */
+/** Java implementation corresponding to the C# GraphQLIntrospectionTests (schema descriptor / SDL). */
 class GraphQLSchemaAdapterTest {
     private static com.foundgine.core.semantic.SemanticModel customerAccountModel() {
         var customer = new EntityId(1);

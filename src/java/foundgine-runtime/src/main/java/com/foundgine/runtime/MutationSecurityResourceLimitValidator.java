@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of {@code Foundgine.Runtime.MutationSecurityResourceLimitValidator}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.MutationSecurityResourceLimitValidator}.
  *
  * <p>Canonical mutation-side resource guard. It runs before mutation planning, authorization,
  * provider lowering, or replay consumption.

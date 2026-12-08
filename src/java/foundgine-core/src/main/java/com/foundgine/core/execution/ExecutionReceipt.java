@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Execution.ExecutionReceipt}.
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionReceipt}.
  *
  * <p>Immutable, provider-neutral evidence that a semantic execution occurred. The receipt
  * deliberately contains fingerprints rather than request/result payloads so it can be persisted or

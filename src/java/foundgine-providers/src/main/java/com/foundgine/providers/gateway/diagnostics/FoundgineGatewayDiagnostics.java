@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.function.BiConsumer;
 
 /**
- * Dependency-free, low-cardinality gateway metrics (the Java counterpart of the .NET Meter/ActivitySource).
+ * Dependency-free, low-cardinality gateway metrics (the Java implementation for the .NET Meter/ActivitySource).
  * Hosts bridge to OpenTelemetry/Micrometer by calling {@link #snapshot()} or installing an {@link #observer}.
  * Labels never contain payloads, user/tenant ids or arbitrary subjects.
  */

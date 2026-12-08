@@ -2,7 +2,7 @@
 
 This wiki explains Foundgine by **capability and architectural responsibility**, not by release. It is intended for application developers, platform engineers, provider authors, and contributors working across the .NET and Java implementations.
 
-Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them. Fluent configuration is the primary developer experience; conventional application use does not require AI, MCP or an agent framework. It complements existing application infrastructure and supports incremental adoption.
+Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them. Fluent configuration remains the primary code-first developer experience; the YAML v1 contract adds a declarative path for integration topology and cross-source mappings. Both converge on the existing semantic metadata and runtime boundaries. Conventional application use does not require AI, MCP or an agent framework. Foundgine complements existing application infrastructure and supports incremental adoption.
 
 ## Start here
 
@@ -16,11 +16,12 @@ Foundgine is a configurable semantic and execution boundary for application capa
 1. [Core concepts](core-concepts.md) — the vocabulary and boundaries used throughout Foundgine.
 2. [Semantic model and metadata](semantic-model.md) — how physical application metadata becomes a stable semantic contract.
 3. [Fluent model configuration and C# / Java parity](fluent-configuration.md) — current configuration classes, composition roots and evidence-based parity rules.
-4. [Intent, grounding and retrieval](intent-grounding.md) — how caller language is resolved without granting authority.
-5. [Planning and execution](planning-execution.md) — how resolved requests become validated plans and provider work.
-6. [Authorization and warrants](authorization-security.md) — how identity, scope, authority, and execution trust are separated.
-7. [Mutation lifecycle](mutations.md) — propose, dry-run, approve, and execute.
-8. [Gateway, events and live updates](gateway-events.md) — exposing capabilities through a stable facade.
+4. [YAML-driven architecture and cross-source stitching](yaml-driven-architecture.md) — declarative integration contracts, compiler pipeline, host-owned authority, and bounded parent/child stitching.
+5. [Intent, grounding and retrieval](intent-grounding.md) — how caller language is resolved without granting authority.
+6. [Planning and execution](planning-execution.md) — how resolved requests become validated plans and provider work.
+7. [Authorization and warrants](authorization-security.md) — how identity, scope, authority, and execution trust are separated.
+8. [Mutation lifecycle](mutations.md) — propose, dry-run, approve, and execute.
+9. [Gateway, events and live updates](gateway-events.md) — exposing capabilities through a stable facade.
 
 **Providers (databases, ORMs, search, events)**
 
@@ -61,6 +62,6 @@ Foundgine is a configurable semantic and execution boundary for application capa
 
 ## Canonical architectural invariant
 
-> Metadata describes what exists. Semantic configuration describes what it means. Authorization describes what may be exercised. Intent describes what the caller wants.
+> Metadata describes what exists. Semantic configuration describes what it means. YAML can declare integration topology and mappings. Authorization describes what may be exercised. Intent describes what the caller wants.
 
 Discovery and retrieval do not grant execution authority. A successful semantic match is not an authorization decision, and a plan is not permission to execute it.

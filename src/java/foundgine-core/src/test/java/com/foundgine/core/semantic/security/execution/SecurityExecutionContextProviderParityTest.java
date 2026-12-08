@@ -21,12 +21,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Port of the remaining coverage from {@code
+ * Java implementation corresponding to the remaining coverage from {@code
  * Foundgine.Core.Semantic.Tests.Security.Execution.SecurityExecutionContextProviderTests} and
  * {@code DelegateSecurityExecutionContextProviderTests} not already exercised by {@link
  * SecurityExecutionContextTest}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>C#'s {@code ArgumentNullException} for a null provider becomes a {@link

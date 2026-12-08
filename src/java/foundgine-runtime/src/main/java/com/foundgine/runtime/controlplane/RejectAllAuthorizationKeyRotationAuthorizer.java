@@ -1,7 +1,7 @@
 package com.foundgine.runtime.controlplane;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.RejectAllAuthorizationKeyRotationAuthorizer}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.RejectAllAuthorizationKeyRotationAuthorizer}.
  *
  * <p>Fail-closed default authorizer: every rotation/retirement request is denied. Used as the
  * implicit authorizer when {@link AuthorizationContextIntegrityKeyRingManager} is constructed

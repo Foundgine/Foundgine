@@ -82,7 +82,8 @@ public final class SemanticModelBuilder {
                                         f.effectiveConstraints(), of.effectiveConstraints()),
                                 of.nullableOverride() != null
                                         ? of.nullableOverride()
-                                        : f.nullableOverride()));
+                                        : f.nullableOverride(),
+                                of.classification() != null ? of.classification() : f.classification()));
             }
             var rs = new ArrayList<>(existing.relationships());
             for (var or : oe.relationships()) {

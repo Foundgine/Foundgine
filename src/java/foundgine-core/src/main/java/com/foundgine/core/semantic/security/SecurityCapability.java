@@ -1,7 +1,7 @@
 package com.foundgine.core.semantic.security;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Security.SecurityCapability}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityCapability}.
  *
  * <p>What may be done. Kept distinct from restrictions and execution invariants.
  */

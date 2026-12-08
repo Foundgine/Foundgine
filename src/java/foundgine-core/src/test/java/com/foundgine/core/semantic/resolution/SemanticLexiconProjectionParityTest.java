@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/** Parity port of C# SemanticLexiconProjectionTests. */
+/** Parity coverage for SemanticLexiconProjectionTests. */
 class SemanticLexiconProjectionParityTest {
 
     @Test

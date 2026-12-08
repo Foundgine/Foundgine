@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.MutationEntitySchema}.
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.MutationEntitySchema}.
  *
  * <p>{@code fields} maps a field to its backing column; a {@code null} value mirrors the C# {@code
  * ColumnId?} (a field with no direct column backing). {@code primaryKeyColumn} is likewise

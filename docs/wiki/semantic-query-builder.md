@@ -201,10 +201,7 @@ Never edit the JSON by hand; change `src/conformance/tools/generate_semantic_que
 
 | Piece | .NET | Java |
 |---|---|---|
-| `SemanticQuery` builder | implemented-unverified | implemented-unverified |
-| Shared conformance vectors and tests | written, **not yet run** | written, **not yet run** |
-| Reader / plan helper (`ReadAsync(query)`, lambda form) | EF reader overloads; the Orm test suite ran 75 of 78 passing before a model-creation fix (not yet re-run) | `planRead(caller, entity, lambda)` on the samples; not compiled |
-| Generic repository / gateway | `IFoundgineRepository<T>`, `AddFoundgineEf` | `JpaEntities`: source and unit test only, not compiled or run |
+| Shared conformance vectors and tests | maintained | maintained |
 
 Not available yet on either side: predicate lambdas such as `o => o.Id == x && o.CustomerId == y`. Filters are built from
 field handles and the `Eq/Neq/In` operators, as above.

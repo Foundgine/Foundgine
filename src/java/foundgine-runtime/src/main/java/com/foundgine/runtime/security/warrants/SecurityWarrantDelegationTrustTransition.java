@@ -7,7 +7,7 @@ import com.foundgine.core.semantic.security.warrants.SecurityWarrant;
 import java.time.Instant;
 
 /**
- * Port of {@code
+ * Java implementation corresponding to {@code
  * Foundgine.Core.Semantic.Security.Warrants.SecurityWarrantDelegationTrustTransition}.
  *
  * <p>Pairs delegation-time trust validation ({@link #validateAndCapture}) with an execution-time

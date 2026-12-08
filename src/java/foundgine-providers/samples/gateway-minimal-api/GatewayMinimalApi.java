@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Java counterpart of the C# {@code Gateway.MinimalApi} sample: one host composing the Gateway HTTP facade, an optional
+ * Java implementation for the corresponding Foundgine {@code Gateway.MinimalApi} sample: one host composing the Gateway HTTP facade, an optional
  * PostgreSQL event journal, and capability/provider discovery, served by the JDK's built-in {@code HttpServer}.
  *
  * <p>Like the C# sample it is a <em>composition</em> sample. The semantic model, the Runtime facade

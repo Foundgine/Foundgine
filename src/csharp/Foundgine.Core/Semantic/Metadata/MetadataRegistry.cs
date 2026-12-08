@@ -22,6 +22,28 @@ public sealed class MetadataRegistry : IMetadataCatalog, IMutationSchema
 
     private readonly List<SemanticModel> _semanticOverlays = new();
 
+    private readonly Dictionary<(string DomainName, string DomainVersion), IntegrationMetadata> _integrations = new();
+
+    public IReadOnlyList<IntegrationMetadata> IntegrationMetadatas => _integrations.Values.ToArray();
+
+    /// <summary>Registers immutable, provider-neutral DB/API integration metadata compiled by Runtime.</summary>
+    public void Register(IntegrationMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        var key = (metadata.DomainName, metadata.DomainVersion);
+        if (_integrations.ContainsKey(key))
+            throw new InvalidOperationException($"Integration '{metadata.DomainName}' version '{metadata.DomainVersion}' is already registered.");
+        _integrations.Add(key, metadata);
+    }
+
+    public IntegrationMetadata GetIntegrationMetadata(string domainName, string domainVersion) =>
+        _integrations.TryGetValue((domainName, domainVersion), out var metadata)
+            ? metadata
+            : throw new KeyNotFoundException($"Integration '{domainName}' version '{domainVersion}' was not registered.");
+
+    public bool TryGetIntegrationMetadata(string domainName, string domainVersion, out IntegrationMetadata metadata) =>
+        _integrations.TryGetValue((domainName, domainVersion), out metadata!);
+
     public IReadOnlyList<SemanticModel> SemanticOverlays =>
         _semanticOverlays;
 

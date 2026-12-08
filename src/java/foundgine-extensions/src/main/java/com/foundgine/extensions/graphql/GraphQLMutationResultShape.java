@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Port of C# {@code GraphQLMutationResultShape} and its field / relationship records: how a materialized mutation tree
+ * Parity coverage for {@code GraphQLMutationResultShape} and its field / relationship records: how a materialized mutation tree
  * maps back to GraphQL response keys.
  */
 public record GraphQLMutationResultShape(

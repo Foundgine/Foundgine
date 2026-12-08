@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Port of C# {@code GraphQLMutationSemanticConverter}. Converts the GraphQL adapter's nested intent representation into
+ * Parity coverage for {@code GraphQLMutationSemanticConverter}. Converts the GraphQL adapter's nested intent representation into
  * the canonical semantic mutation graph. Security-sensitive GraphQL execution must use this boundary so the mutation
  * engine can apply warrant validation, policy authorization and the final execution security gate to the exact
  * operation graph that came from GraphQL.

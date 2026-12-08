@@ -1,7 +1,7 @@
 package com.foundgine.core.semantic.capabilities;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Capabilities.SemanticCapabilityConstraint}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Capabilities.SemanticCapabilityConstraint}.
  *
  * <p>Describes a semantic precondition or execution constraint.
  */

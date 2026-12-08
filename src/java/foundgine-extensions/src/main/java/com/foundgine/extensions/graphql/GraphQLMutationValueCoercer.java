@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Port of the C# {@code HotChocolateMutationAdapter.CoerceMutationValue}: converts a resolved GraphQL runtime value to
+ * Java implementation corresponding to the C# {@code HotChocolateMutationAdapter.CoerceMutationValue}: converts a resolved GraphQL runtime value to
  * the CLR (here: Java) type declared by the field metadata.
  *
  * <h2>CLR to Java type mapping</h2>

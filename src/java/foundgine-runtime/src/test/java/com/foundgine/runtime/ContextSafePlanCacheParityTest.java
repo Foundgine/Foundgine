@@ -21,7 +21,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.ContextSafePlanCacheTests}: security invariants for
+ * Parity coverage for {@code Foundgine.E2E.Tests.ContextSafePlanCacheTests}: security invariants for
  * provider-plan caching. The cache may reuse a compiled plan across runtime contexts only when the
  * plan itself contains the runtime context lookup as a provider-independent predicate.
  */

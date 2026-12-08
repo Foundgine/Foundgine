@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Port of C# {@code GraphQLMutationResultShaper}. */
+/** Parity coverage for {@code GraphQLMutationResultShaper}. */
 public final class GraphQLMutationResultShaper {
     private GraphQLMutationResultShaper() {}
 

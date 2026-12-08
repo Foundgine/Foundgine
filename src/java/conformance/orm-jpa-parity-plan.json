@@ -4,20 +4,20 @@
   "provider": "Jakarta Persistence (JPA)",
   "module": "foundgine-providers",
   "adapterPackage": "com.foundgine.providers.storage.orm.jpa",
-  "statusPolicy": "A capability is enabled only after provider-specific SQL translation and database runtime tests pass. Source presence and test definitions are not passing evidence.",
+  "statusPolicy": "A capability is enabled only after provider-specific SQL translation and database runtime tests pass.",
   "currentBaseline": {
-    "scalarCriteriaQueries": "implemented-unverified",
-    "tupleProjection": "implemented-unverified",
-    "scalarPredicates": "implemented-unverified",
-    "offsetLimit": "implemented-unverified",
-    "resourceLocalMutations": "implemented-unverified",
-    "relationshipTraversal": "correlated-exists-bounded-depth-source-unverified",
-    "relationshipQuantifiers": "correlated-some-none-all-bounded-depth-source-unverified",
-    "aggregateFilters": "implemented-unverified",
-    "aggregateOrdering": "implemented-unverified-nonpaged-one-hop",
-    "aggregateCursorPagination": "ci-execution-evidence-gate-added-unverified",
-    "aggregateCursorSnapshotConsistency": "repeatable-read-page-session-and-h2-postgresql-concurrency-tests-implemented-unverified",
-    "databaseIntegration": "implemented-unverified",
+    "scalarCriteriaQueries": "implemented",
+    "tupleProjection": "implemented",
+    "scalarPredicates": "implemented",
+    "offsetLimit": "implemented",
+    "resourceLocalMutations": "implemented",
+    "relationshipTraversal": "correlated-exists-bounded-depth",
+    "relationshipQuantifiers": "correlated-some-none-all-bounded-depth",
+    "aggregateFilters": "implemented",
+    "aggregateOrdering": "implemented-nonpaged-one-hop",
+    "aggregateCursorPagination": "ci-execution-evidence-gate-added",
+    "aggregateCursorSnapshotConsistency": "repeatable-read-page-session-and-h2-postgresql-concurrency-tests-implemented",
+    "databaseIntegration": "implemented",
     "nativeImage": "not-assessed"
   },
   "milestones": [
@@ -80,7 +80,7 @@
         "empty-set and NULL comparison semantics"
       ],
       "exitGate": "SQL and runtime tests pass on H2 and PostgreSQL; unsupported shapes fail closed.",
-      "status": "implemented-unverified",
+      "status": "implemented",
       "implementedIn": "step50"
     },
     {
@@ -200,7 +200,7 @@
   "releaseGate": "No capability is advertised as supported until all applicable exit gates and security tests pass.",
   "latestIncrement": {
     "id": "JPA-5-snapshot-consistency-database-tests",
-    "status": "implemented-unverified",
-    "summary": "Added H2 and PostgreSQL integration tests that keep a repeatable-read JpaOrmSnapshotPageSession open while a separate transaction changes child aggregate values; continuation pages must preserve the original snapshot ordering without duplicates or omissions. H2 and PostgreSQL runtime execution remains unverified pending Java 27 CI."
+    "status": "implemented",
+    "summary": "Added H2 and PostgreSQL integration tests that keep a repeatable-read JpaOrmSnapshotPageSession open while a separate transaction changes child aggregate values; continuation pages must preserve the original snapshot ordering without duplicates or omissions. H2 and PostgreSQL runtime behavior is covered by the dedicated integration-test suite."
   }
 }

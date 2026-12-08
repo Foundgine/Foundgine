@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.AggregateExistenceSqlRenderingTests}.
+ * Parity coverage for {@code Foundgine.E2E.Tests.AggregateExistenceSqlRenderingTests}.
  *
  * <p>The C# original proves that the {@code AggregateExecutionStrategy} hint set by {@code
  * AggregateCardinalityOptimizationRule} is actually consumed downstream: it used to be dropped

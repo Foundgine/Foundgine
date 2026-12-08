@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Java counterpart of the C# CapabilityConditionIrTests (IR schema version 3). */
+/** Java implementation for the corresponding Foundgine CapabilityConditionIrTests (IR schema version 3). */
 final class CapabilityConditionIrTest {
     static final class Order {}
 

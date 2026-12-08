@@ -29,7 +29,7 @@ import com.foundgine.extensions.graphql.GraphQLMutationResultShape.GraphQLMutati
 import com.foundgine.extensions.graphql.GraphQLMutationResultShape.GraphQLMutationResultRelationship;
 
 /**
- * Port of the C# {@code NestedMutationResultShapingTests} shaping half. The intent/shape are built by hand here; the
+ * Java implementation corresponding to the C# {@code NestedMutationResultShapingTests} shaping half. The intent/shape are built by hand here; the
  * adapter-driven variants arrive with the mutation adapter (9d-2).
  */
 class GraphQLMutationResultShaperTest {

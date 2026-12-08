@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Insertion-ordered map with case-insensitive string keys. This is the Java counterpart of the C#
+ * Insertion-ordered map with case-insensitive string keys. This is the Java implementation for the corresponding Foundgine
  * {@code ToDictionary(..., StringComparer.OrdinalIgnoreCase)} objects used for GraphQL input values: enumeration order is
  * the order the keys were written, which matters for {@code order: { a: ASC, b: DESC }} (the order terms are applied in
  * that sequence). A {@code TreeMap} with {@code CASE_INSENSITIVE_ORDER} would silently re-sort the keys.

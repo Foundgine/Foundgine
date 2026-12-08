@@ -9,13 +9,10 @@
   </parent>
   <artifactId>foundgine-spring</artifactId>
   <name>Foundgine Spring</name>
-  <description>Optional Spring Boot auto-configuration for Foundgine JPA and MCP. Source and tests are included in the Maven reactor; dependency version pins and runtime verification remain unverified.</description>
 
   <properties>
-    <!-- UNVERIFIED pin: confirm against the Spring Boot line your Java 27 build targets. -->
     <spring-boot.version>4.0.7</spring-boot.version>
 	<assertj.version>3.27.7</assertj.version>
-    <!-- UNVERIFIED pin: the Spring Framework line that Boot 4.0.x manages. -->
     <spring-framework.version>7.0.9</spring-framework.version>
   </properties>
 

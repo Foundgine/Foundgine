@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Port of {@code Foundgine.Core.Execution.Mutation.MutationExecutionSecurityGate}.
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.MutationExecutionSecurityGate}.
  *
  * <p>Certifies that a provider can execute a given {@link ExecutionMutationIR} while preserving
  * every security invariant it requires, and re-checks that certificate at the exact point of

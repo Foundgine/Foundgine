@@ -1,6 +1,6 @@
 # Foundgine Providers — Java Gateway sample (JDK `HttpServer`)
 
-Java port of the C# `Gateway.MinimalApi` sample. One host composes the Gateway HTTP facade, an optional PostgreSQL
+Java Gateway sample implementing the same integration scenario as the C# `Gateway.MinimalApi` sample. One host composes the Gateway HTTP facade, an optional PostgreSQL
 event journal and provider discovery, served by the JDK's built-in `com.sun.net.httpserver.HttpServer` through
 `GatewayJdkHttpServer`. There is no web framework and no DI container; `GatewayMinimalApi.java` wires everything
 explicitly.
@@ -26,7 +26,7 @@ their own Java types.
 
 ## Configuration
 
-| Variable | C# equivalent | Purpose |
+| Variable | Architecture area | Purpose |
 |---|---|---|
 | `FOUNDGINE_PORT` | (Kestrel URLs) | Port, default `8080`; `0` picks a free port |
 | `FOUNDGINE_HOST` | (Kestrel URLs) | Interface, default `127.0.0.1` |

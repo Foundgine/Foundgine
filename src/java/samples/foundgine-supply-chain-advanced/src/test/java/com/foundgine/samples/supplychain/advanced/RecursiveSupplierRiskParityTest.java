@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 /**
- * Port of C# {@code Foundgine.SupplyChain.Advanced.Tests.RecursiveSupplierRiskTests}.
+ * Parity coverage for {@code Foundgine.SupplyChain.Advanced.Tests.RecursiveSupplierRiskTests}.
  *
- * <p><b>Porting decisions / prior-session context:</b> the parity audit found that Java's {@code
+ * <p><b>Java implementation notes / prior-session context:</b> the parity audit found that Java's {@code
  * Scenarios.recursiveSupplierRisk(SupplyChainData, int, int)} had no {@code
  * AuthorizationContext}-equivalent parameter and performed no tenant filtering at all, unlike C#'s
  * {@code SupplyChainScenarios.RecursiveSupplierRisk(SupplyChainData, ProductId,

@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Execution-time binding between authorization evidence and the exact mutation being executed. The
- * binding is deliberately not part of semantic plan identity. Port of the C# HighAssurance.Postgres
+ * binding is deliberately not part of semantic plan identity. Java implementation corresponding to the C# HighAssurance.Postgres
  * AuthorizationExecutionBinding.
  */
 public record AuthorizationExecutionBinding(

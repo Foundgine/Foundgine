@@ -14,7 +14,8 @@ public sealed record SemanticField(
     SemanticFieldCapabilities Capabilities = SemanticFieldCapabilities.Default,
     IReadOnlyList<SemanticAlias>? Aliases = null,
     IReadOnlyList<SemanticConstraint>? Constraints = null,
-    bool? NullableOverride = null)
+    bool? NullableOverride = null,
+    string? Classification = null)
 {
     public IReadOnlyList<SemanticAlias> EffectiveAliases => Aliases ?? [];
     public IReadOnlyList<SemanticConstraint> EffectiveConstraints => Constraints ?? [];

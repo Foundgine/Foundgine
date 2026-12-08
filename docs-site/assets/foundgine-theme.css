@@ -812,3 +812,18 @@ body.fx-home {
 .fx-section:not(.dark) .fx-links .fx-btn.ghost { color: #14213d !important; border-color: #8793ab; }
 .fx-section:not(.dark) .fx-links .fx-btn.ghost:hover { background: #e6ecf8; }
 #reduction-summary-body > p { margin: 0; padding: 1rem 1.5rem 1.25rem; }
+
+
+/* YAML-driven architecture feature on the landing page. */
+.fx-yaml-feature { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fx-yaml-kicker { margin: 0 0 .7rem; color: var(--signal); font: 700 .76rem/1.4 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+.fx-yaml-feature h2 { max-width: 24ch; }
+.fx-yaml-flow { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .8rem; margin: 2rem 0; }
+.fx-yaml-flow > div { display: grid; gap: .35rem; min-height: 118px; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); }
+.fx-yaml-flow strong { color: var(--signal); font: 700 .75rem/1.2 var(--font-mono); }
+.fx-yaml-flow b { font: 700 1.05rem/1.2 var(--font-display); }
+.fx-yaml-flow span { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.fx-yaml-capabilities { margin-top: 1rem; }
+.fx-yaml-proof { margin: 1.5rem 0; padding-left: 1rem; border-left: 3px solid var(--signal); max-width: 78ch; }
+@media (max-width: 760px) { .fx-yaml-flow { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 440px) { .fx-yaml-flow { grid-template-columns: 1fr; } }

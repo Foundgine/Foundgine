@@ -1,7 +1,7 @@
 package com.foundgine.runtime;
 
 /**
- * Port of {@code Foundgine.Runtime.IFoundgineCapability}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.IFoundgineCapability}.
  *
  * <p>A named, self-contained unit of runtime configuration. Java has no C# static-abstract
  * interface members, so capabilities are ordinary strategy objects and are configured through

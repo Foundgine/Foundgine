@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- NOT COMPILED when it was written (no .NET SDK). Runs the C# adapter against Temporal's time-skipping test server. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

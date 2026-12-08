@@ -22,7 +22,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.PlanCacheTests}: proves that provider compilation may be
+ * Parity coverage for {@code Foundgine.E2E.Tests.PlanCacheTests}: proves that provider compilation may be
  * cached without bypassing semantic authorization or removing runtime authorization predicates.
  */
 class PlanCacheParityTest {

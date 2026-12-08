@@ -7,13 +7,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.AuthorizationKeyRotationAuthorizer}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.AuthorizationKeyRotationAuthorizer}.
  *
  * <p>External key-lifecycle authority. Operator credentials are represented only by their
  * fingerprints; credential material is never persisted in PostgreSQL.
  *
- * <p><b>Porting decision:</b> {@code CryptographicOperations.FixedTimeEquals} over the UTF-8 bytes
- * of the two fingerprints is ported as {@link MessageDigest#isEqual} for the same constant-time
+ * <p><b>Java implementation note:</b> {@code CryptographicOperations.FixedTimeEquals} over the UTF-8 bytes
+ * of the two fingerprints is represented as {@link MessageDigest#isEqual} for the same constant-time
  * guarantee used in {@link AuthorizationContextIntegrityKeyRing}.
  */
 public final class AuthorizationKeyRotationAuthorizer

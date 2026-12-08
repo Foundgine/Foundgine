@@ -1,4 +1,4 @@
-# Foundgine 3.4.5 — Technical context
+# Foundgine 3.4.6 — Technical context
  
 Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
  
@@ -24,6 +24,16 @@ Retrieval is candidate discovery, not authorization.
 6. **Planning and Execution IR** — the authorized logical operation becomes a deterministic provider-independent plan and a constrained execution representation.
 7. **Runtime and provider execution** — runtime orchestration invokes a conforming provider; providers execute the authorized artifact rather than reinterpret caller authority.
 8. **Results and observability** — results, execution evidence, receipts and diagnostics are returned without leaking secrets or elevating provider output into authority.
+## YAML-driven integration configuration and stitching (3.4.6)
+
+YAML is a declarative authoring format for versioned integration domains, explicit model versions, DB/API sources, operations, host binding requirements, mappings and relationships. It complements fluent configuration rather than replacing it. The C# and Java Runtime compilers parse one document, reject duplicate keys and invalid references, normalize defaults, canonicalize object keys while preserving array order, and calculate a SHA-256 fingerprint. Selected versions materialize into the ordinary frozen semantic model; integration descriptors and mappings are registered through the existing Core `IntegrationMetadata` and `MetadataRegistry` contracts. No parallel semantic engine or registry is introduced.
+
+Host applications continue to own credentials, secret resolution, DI/service construction, identity, tenant context, policy, security warrants and authorization adapters. YAML claim declarations are metadata, not grants. Authorized operation dispatch checks the host authorization adapter before resolving a handler or allowing side effects. The API source described by this implementation is read-only GET; writes belong to the controlled mutation/operation lifecycle.
+
+The 3.4.6 stitching foundation runs parent and child segments through separate `IFoundgineExecutor` instances and attaches child rows through a declared semantic relationship. Join keys are converted to declared semantic types, distinct keys are bounded by a configurable positive limit (default 10,000), over-limit requests fail closed before child execution, and the child request factory receives an immutable key snapshot. Both requests require host-owned security contexts and distinct warrant identities. An empty parent key set skips child execution; ambiguous target model versions fail closed.
+
+The compiler, metadata projection, host-binding preflight, authorized dispatch seam, mappings, read-only HTTP source and stitching foundation have C# and Java implementations. The complete stitched path has not yet been proven against a real `FoundgineEngine`; the current stitched executor tests use fake per-segment executors. Golden fingerprints for the stitching sample and concrete CRM/ERP host adapters/evidence parity remain outstanding. See [the YAML v1 contract](https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1.md), [implementation phases](https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1-implementation.md), and [capability wiki](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md).
+
 ## Core vocabulary
  
 - **Semantic model** — application-defined meaning: entities, fields, identities, relationships, aliases and capabilities.
@@ -91,7 +101,7 @@ Three thin transport clients for a running Foundgine server are published as pac
 - **foundgine-extensions** — GraphQL, Keycloak and Temporal extensions.
 ## Current release
  
-3.4.5 · .NET 10 and Java 27
+3.4.6 · .NET 10 and Java 27
  
 The fluent configuration API (introduced in 2.3.0) is part of the current model API (`FoundgineModel`) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator.
 

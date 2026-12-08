@@ -4,7 +4,7 @@ import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionContext;
 
 /**
- * Port of {@code Foundgine.Core.Execution.Mutation.IMutationBatchExecutionProvider}.
+ * Java implementation corresponding to {@code Foundgine.Core.Execution.Mutation.IMutationBatchExecutionProvider}.
  *
  * <p>Executes an ordered mutation batch from the canonical provider-neutral execution
  * representation.

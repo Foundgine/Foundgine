@@ -1,5 +1,5 @@
 package com.foundgine.runtime.controlplane;
 
-/** Port of {@code Foundgine.Runtime.ControlPlane.AuthorizationIntegrityKeyDescriptor}. */
+/** Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.AuthorizationIntegrityKeyDescriptor}. */
 public record AuthorizationIntegrityKeyDescriptor(
         String keyId, AuthorizationIntegrityKeyState state) {}

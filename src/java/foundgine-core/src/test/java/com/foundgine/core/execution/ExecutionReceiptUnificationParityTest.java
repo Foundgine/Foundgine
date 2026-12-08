@@ -8,9 +8,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Port of C# {@code Foundgine.Providers.Tools.MCP.Tests.ExecutionReceiptUnificationTests}.
+ * Parity coverage for {@code Foundgine.Providers.Tools.MCP.Tests.ExecutionReceiptUnificationTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>{@code ExecutionReceiptFactory} and {@code ExecutionReceipt} already exist in {@code
@@ -24,7 +24,7 @@ import java.util.List;
  *       55]} verbatim; the Java factory always distinct-and-sorts {@code affectedNodeIds} (see
  *       {@code ExecutionReceiptFactory.distinctSorted}), so the equivalent assertion here expects
  *       the sorted order {@code [55, 8123]} - this is a genuine, deliberate behavioral difference
- *       from the C# port, not a mistake in this test.
+ *       from the C# implementation, not a mistake in this test.
  * </ul>
  */
 class ExecutionReceiptUnificationParityTest {
@@ -113,7 +113,7 @@ class ExecutionReceiptUnificationParityTest {
         assertEquals("approval-1", receipt.approvalId());
         assertEquals("operator", receipt.approvedBy());
         assertTrue(receipt.effects().contains("Payment.refund"));
-        // Distinct-sorted, unlike the C# port which preserves input order - see class javadoc.
+        // Distinct-sorted, unlike the C# implementation which preserves input order - see class javadoc.
         assertEquals(List.of(55, 8123), receipt.affectedNodeIds());
     }
 

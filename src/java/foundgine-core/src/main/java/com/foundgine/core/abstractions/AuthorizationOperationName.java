@@ -1,7 +1,7 @@
 package com.foundgine.core.abstractions;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.AuthorizationOperationName}.
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.AuthorizationOperationName}.
  *
  * <p>Optional named refinement of an {@link AuthorizationOperation} for policies that distinguish
  * domain-specific write intents (for example "Invoice.Pay" versus "Invoice.Update") beyond the

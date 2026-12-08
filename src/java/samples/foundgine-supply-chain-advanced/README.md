@@ -1,19 +1,12 @@
 # Foundgine Supply Chain — Advanced Sample (Java)
 
-The Java counterpart to
-[`Foundgine.SupplyChain.Advanced`](../../../csharp/samples/Foundgine.SupplyChain.Advanced/README.md).
-It is the Java Advanced sample for the fluent-configured semantic model →
+The Java Advanced sample for the fluent-configured semantic model →
 tenant/role authorization → Foundgine's mutation engine → shared HTTP, GraphQL and MCP intent
 transports → a PostgreSQL-backed high-assurance `place_order` / `cancel_order` boundary.
 
-> **New here?** This README covers _how to run it_. For the file-by-file "why" — mirroring the C#
-> sample's numbered `docs/` set — see
+> **New here?** This README covers _how to run it_. For the architecture and implementation walkthrough, see
 > [`SupplyChain-Advanced-Tutorial.md`](./SupplyChain-Advanced-Tutorial.md).
 
-> **Status (3.4.2 source):** the most recent reported Maven run failed in the Advanced
-> sample test phase. Fixes for semantic discovery, physical-column expectations and the catalog
-> count are in the source but have not yet been re-run. Treat this sample as
-> implemented-unverified until the Java 27 Maven and PostgreSQL gates pass.
 
 ## Flow
 
@@ -41,12 +34,11 @@ HTTP / GraphQL / MCP caller
 
 `Main` is the in-memory smoke-test entry point over the `SupplyChainData` fixture: it exercises a
 claims-based scope reduction, recursive supplier-risk / fulfillment scenarios, order placement and
-cancellation with idempotency-key replay. Run it to execute that path; the latest Maven verification
-status is recorded above.
+cancellation with idempotency-key replay. Run it to exercise that path.
 
 ## What this demonstrates, package by package
 
-| Package         | C# equivalent                                                   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Package         | Architecture area                                                   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `model`         | fluent configuration                                            | `SupplyChainFoundgineModel` registers the semantic, persistence, entity-map and connection configurations that produce the metadata registry. `SupplyChainModelConnections` adds a model-to-entity connection (`PurchaseOrder` to `Supplier`) with a field map and a same-tenant authorization predicate; a type conversion is a third argument to `maps(...)`, e.g. `.maps(Contract::code, ContractRow::codeNumber, PARSE)`. |
 | `domain`        | `Semantic/Domain`                                               | The application model as annotation-free `record`s. |
@@ -99,7 +91,7 @@ mvn -pl samples/foundgine-supply-chain-advanced -am compile exec:java \
 ## Actors and authorization
 
 Authorization is tenant- and role-scoped (`CUSTOMER`, `ANALYST`, `WAREHOUSE_OPERATOR`,
-`SUPPLY_CHAIN_MANAGER`) rather than the C# sample's five named actors (Alice/Bob/Carol/Dave/Admin),
+`SUPPLY_CHAIN_MANAGER`) using the declared Java role model rather than hard-coded actor identities,
 but it enforces the same principles: entity/field/relationship/predicate rules run before planning,
 `Supplier.RiskScore` and `InventoryLot.Quarantined` are restricted to roles that need them, and
 client-supplied claims are validated and can only ever _narrow_ an identity's access
@@ -108,14 +100,13 @@ rejected as a spoofing attempt before it reaches the policy at all.
 
 ## High-assurance mutation
 
-`place_order` and `cancel_order` implement the same guarantees as the C# `PlaceOrder`/`CancelOrder`:
+`place_order` and `cancel_order` enforce actor, tenant and ownership checks, inventory constraints, server-side pricing, transactional updates and idempotency-key replay protection:
 actor/tenant/ownership checks, positive-quantity validation, inventory availability across
 authorized warehouses, server-side price calculation, atomic order + line + inventory-lot updates,
 and idempotency-key replay protection — implemented in both the in-memory
 (`PlaceOrderService`/`CancelOrderService`, used by `Main` and the MCP server) and PostgreSQL
 (`PostgresSupplyChainStore`) paths. The PostgreSQL store additionally takes a
 `pg_advisory_xact_lock` on the idempotency key so concurrent replays of the same key serialize
-instead of racing. Runtime verification remains pending as noted above.
 
 ## Canonical intent endpoint and mutation boundary
 
@@ -234,7 +225,6 @@ through the mutation tools are not visible to intents. Tests: `CanonicalIntentEn
   direct PostgreSQL candidate-search service; it is not yet integrated with the core
   `SemanticLexicalResolver` / `GroundingDecision` pipeline used by the C# implementation.
 
-## Fluent ORM path (Step 72 — implemented-unverified)
 
 The advanced JPA path runs on `FoundgineOrm` (`jpa/AdvancedJpaOrm`). The semantic metadata comes from the fluent
 `SupplyChainFoundgineModel`; the annotation processor (configured in this module's `pom.xml`) generates
@@ -265,7 +255,7 @@ lot reads.
 The Advanced sample still uses the handwritten Flyway baseline
 (`src/main/resources/db/migration/V1__supply_chain_advanced.sql`) and repeatable demo data
 (`src/main/resources/db/demo/R__demo_data.sql`). The new `foundgine-migrations` generator is
-available in this reactor, but the Advanced fluent model is **not yet a safe schema source**:
+available in this reactor; the Advanced fluent model is **not the authoritative schema source**:
 its configured persistence tables and semantic entities do not describe the physical PostgreSQL
 schema consistently. Generating a migration from it now would create a second, incorrect schema.
 

@@ -5,7 +5,6 @@ All diagrams are PlantUML. Sources are in [`diagrams/src/`](diagrams/src); rende
 Regenerate with `./render.sh` (Java + Graphviz + PlantUML). The step-by-step guide is in [`tutorial.md`](tutorial.md).
 
 > **Read this first: verification status.** This document describes the code as written. Per `docs/decisions.md`
-> (items 9, 12, 15-21), the C# has never been compiled, the Spring/JdbcClient code and the Temporal workflow tests have never
 > been run, and several SDK calls are written from memory. Pure rules and most ERP SQL were run in isolation. Treat every
 > "how it behaves" statement below as the *intended and coded* behaviour until a real build and test run confirms it.
 

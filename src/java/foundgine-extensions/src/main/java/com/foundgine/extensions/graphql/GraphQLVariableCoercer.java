@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * Performs GraphQL variable input coercion at the adapter boundary. Foundgine core receives ordinary Java values and
- * never sees GraphQL variable/type syntax. Port of {@code GraphQLVariableCoercer}.
+ * never sees GraphQL variable/type syntax. Java implementation corresponding to {@code GraphQLVariableCoercer}.
  *
  * <p>Runtime variable values are plain Java values (as produced by {@code FoundgineJson.parse} or Jackson binding to
  * {@code Map}): {@code Map}, {@code List}/arrays, {@code String}, {@code Number}, {@code Boolean}, {@code null}. Objects

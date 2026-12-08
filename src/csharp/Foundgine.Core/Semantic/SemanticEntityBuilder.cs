@@ -54,11 +54,14 @@ public sealed class SemanticEntityBuilder
         string name,
         Type clrType,
         SemanticType? semanticType = null,
-        SemanticFieldCapabilities capabilities = SemanticFieldCapabilities.Default)
+        SemanticFieldCapabilities capabilities = SemanticFieldCapabilities.Default,
+        bool? nullableOverride = null,
+        string? classification = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(clrType);
-        _fields.Add(new SemanticField(id, name, clrType, semanticType, capabilities));
+        _fields.Add(new SemanticField(id, name, clrType, semanticType, capabilities,
+            NullableOverride: nullableOverride, Classification: classification));
         return this;
     }
 
@@ -206,7 +209,8 @@ public sealed class SemanticEntityBuilder<TModel>
     public SemanticEntityBuilder<TModel> Field<TProperty>(
         Expression<Func<TModel, TProperty>> property,
         SemanticType? semanticType = null,
-        SemanticFieldCapabilities capabilities = SemanticFieldCapabilities.Default)
+        SemanticFieldCapabilities capabilities = SemanticFieldCapabilities.Default,
+        string? classification = null)
     {
         var metadata = GetProperty(property);
         _fields.Add(new SemanticField(
@@ -215,7 +219,8 @@ public sealed class SemanticEntityBuilder<TModel>
             metadata.PropertyType,
             semanticType,
             capabilities,
-            NullableOverride: GetNullability(metadata)));
+            NullableOverride: GetNullability(metadata),
+            Classification: classification));
         return this;
     }
 

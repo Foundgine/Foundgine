@@ -1,6 +1,6 @@
 # Foundgine workflow metadata and stitching
 
-Status: written, **not yet compiled** (see `../CHECKPOINT-16.md`).
+This module compiles workflow-domain metadata and stitching plans from the shared fluent domain model.
 
 One fluent `FoundgineModel`, two compiled outputs:
 

@@ -5,13 +5,13 @@ import com.foundgine.core.execution.CancellationToken;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Port of {@code Foundgine.Runtime.ControlPlane.IAuthorizationRecoverySequenceAnchor}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.ControlPlane.IAuthorizationRecoverySequenceAnchor}.
  *
  * <p>Durable monotonic anchor for recovery checkpoints. In production this must be backed by
  * storage whose rollback/fork guarantees are stronger than the PostgreSQL database being protected
  * (for example a managed KMS/HSM, append-only ledger, or independent control plane).
  *
- * <p><b>Porting decision:</b> {@code ValueTask<T>} is ported as {@code CompletionStage<T>} and
+ * <p><b>Java implementation note:</b> {@code ValueTask<T>} is represented as {@code CompletionStage<T>} and
  * {@code CancellationToken} as {@link CancellationToken}, matching the convention already used by
  * {@code IExecutionProvider}. Default overloads supply {@link CancellationToken#NONE} for C#'s
  * {@code CancellationToken cancellationToken = default}.

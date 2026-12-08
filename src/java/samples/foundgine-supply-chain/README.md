@@ -1,6 +1,6 @@
 # Foundgine Supply Chain (Java) — Starter Sample
 
-The Java counterpart to [`Foundgine.SupplyChain`](../../../csharp/samples/Foundgine.SupplyChain/README.md), on the same
+The Java sample for [`Foundgine.SupplyChain`](../../../csharp/samples/Foundgine.SupplyChain/README.md), on the same
 fluent pattern as the e2e CRM reference. Everything is configured through the fluent API; there are no
 `@FoundgineEntity` annotations.
 

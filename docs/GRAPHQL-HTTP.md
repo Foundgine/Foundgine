@@ -110,7 +110,6 @@ The library project references `Microsoft.AspNetCore.App`; it is bundled into th
 
 ## Limits
 
-- Not compiled or run in this snapshot (see the note above).
 - One root field is returned per query response (above).
 - Only query and, optionally, mutation operations; subscriptions are rejected.
 - It is not a GraphQL server: there is no schema validation or introspection beyond what the Foundgine adapters do.

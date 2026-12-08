@@ -2,7 +2,7 @@ package com.foundgine.extensions.graphql;
 
 import java.util.Locale;
 
-/** Converts adapter failures into stable GraphQL-facing error categories. Port of {@code GraphQLAdapterErrors}. */
+/** Converts adapter failures into stable GraphQL-facing error categories. Java implementation corresponding to {@code GraphQLAdapterErrors}. */
 public final class GraphQLAdapterErrors {
     private GraphQLAdapterErrors() { }
 

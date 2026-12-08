@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.EntityId} (a C# {@code readonly record struct}).
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.EntityId} (a C# {@code readonly record struct}).
  *
  * <p>Stable identity of a semantic entity. The value is derived from the canonical semantic entity
  * name and is independent of declaration order, class metadata, or registration order.

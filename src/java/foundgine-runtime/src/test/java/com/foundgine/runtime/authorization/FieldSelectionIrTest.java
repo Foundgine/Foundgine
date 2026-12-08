@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Java counterpart of the C# field selection IR behaviour (schema version 2). */
+/** Java implementation for the corresponding Foundgine field selection IR behaviour (schema version 2). */
 final class FieldSelectionIrTest {
     static final class Customer {}
     private static final List<String> FIELDS = List.of("Id", "Name", "Email", "Phone");

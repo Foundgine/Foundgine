@@ -3,7 +3,7 @@ package com.foundgine.core.abstractions;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.SemanticIdentity}.
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.SemanticIdentity}.
  *
  * <p>Canonical semantic identity and stable hashing rules shared by runtime identifiers and the AOT
  * generator. The canonical key is intentionally independent of JVM/CLR metadata, declaration order,

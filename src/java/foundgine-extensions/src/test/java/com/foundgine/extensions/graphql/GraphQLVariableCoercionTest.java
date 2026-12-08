@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Port of the C# GraphQLInputCoercionTests / variable-coercion behaviour at the coercer boundary. */
+/** Java implementation corresponding to the C# GraphQLInputCoercionTests / variable-coercion behaviour at the coercer boundary. */
 class GraphQLVariableCoercionTest {
     private static Map<String, VariableDefinition> defs(String name, Type<?> type, Value<?> def) {
         var b = VariableDefinition.newVariableDefinition().name(name).type(type);

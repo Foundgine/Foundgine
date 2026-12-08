@@ -9,10 +9,10 @@ import java.util.Optional;
 import java.util.concurrent.CompletionStage;
 
 /**
- * Port of {@code Foundgine.Runtime.IFoundgineMutations}.
+ * Java implementation corresponding to {@code Foundgine.Runtime.IFoundgineMutations}.
  *
  * <p>C#'s {@code ExecutionContext? context = null, CancellationToken cancellationToken = default}
- * optional parameters are ported as the same overload pair used throughout this port.
+ * optional parameters are represented as the same overload pair used throughout this implementation.
  */
 public interface IFoundgineMutations {
 

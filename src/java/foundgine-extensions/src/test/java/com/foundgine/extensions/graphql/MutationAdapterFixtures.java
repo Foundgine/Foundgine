@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Shared fixtures for the mutation-adapter tests. The C# test classes each repeat a private {@code BuildCustomer()}
- * returning {@code (SemanticModel, MetadataRegistry)}; the Java ports share this one definition (same ids, names and
+ * returning {@code (SemanticModel, MetadataRegistry)}; the Java implementations share this one definition (same ids, names and
  * CLR-to-Java type mapping: {@code typeof(long)} -> {@code long.class} (primitive = non-nullable, which the value coercer relies on),
  * {@code long?} -> {@code Long.class}, {@code string} -> {@link String}).
  */

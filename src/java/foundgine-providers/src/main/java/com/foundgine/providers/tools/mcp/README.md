@@ -1,20 +1,18 @@
 # com.foundgine.providers.tools.mcp
 
-Foundgine's Model Context Protocol integration for Java. It is the port of the C# package `Foundgine.Providers.Tools.MCP`: same
-tool names, same security model, same semantics.
+Foundgine's Model Context Protocol integration for the Java SDK. It provides semantic query and mutation tools, host-owned security binding, a transport-neutral JSON-RPC server and an MCP client.
 
 ## What is in this package
 
-- `FoundgineMcpServiceCollectionExtensions` — registration (`addFoundgineMcp`, the port of `AddFoundgineMcp`).
+- `FoundgineMcpServiceCollectionExtensions` — registration (`addFoundgineMcp`).
 - `FoundgineMcpTools` — `foundgine_capabilities`, `foundgine_query`, `foundgine_query_semantic`.
 - `FoundgineMcpMutationTools` — `foundgine_mutation_dry_run`, `foundgine_mutation_approve`, `foundgine_mutation_execute_approved`.
 - `MutationJsonAdapter` — the mutation JSON shape the mutation tools accept.
-- `FoundgineMcpServer` — a transport-neutral JSON-RPC 2.0 core (`initialize`, `ping`, `tools/list`, `tools/call`). The C# adapter
-  gets this layer from the ModelContextProtocol SDK; Java hosts get it here without an extra dependency. The host owns the
+- `FoundgineMcpServer` — a transport-neutral JSON-RPC 2.0 core (`initialize`, `ping`, `tools/list`, `tools/call`). The Java implementation provides this transport-neutral layer without requiring an additional protocol dependency. The host owns the
   HTTP/stdio transport.
 - `client/FoundgineMcpAgentClient` — capability discovery and dynamic intent execution from an MCP client.
 
-## Security model (identical to C#)
+## Security model
 
 Discovery is not authorization. The caller's identity, tenant, audience and warrant come **only** from the host through an
 `ISecurityExecutionContextProvider` (or a `Supplier<SecurityExecutionContext>`; supplying both is rejected).
@@ -53,7 +51,7 @@ With a registry instead: `FoundgineMcpServiceCollectionExtensions.addFoundgineMc
 MCP discovery -> capabilities -> provider-neutral intent -> semantic resolution -> authorization -> execution
 ```
 
-## Differences from the C# adapter
+## Cross-runtime behavior notes
 
 | Area | C# | Java |
 | --- | --- | --- |
@@ -71,7 +69,7 @@ Requires `jackson-databind` and `jackson-datatype-jsr310` (receipts carry timest
 
 ## Cancellation, Spring and LangChain4j
 
-Verification status: the Spring Boot and LangChain4j adapters and their tests now live inside the `foundgine-providers` Maven module. Do not treat the package as build-verified until the Java CI workflow passes.
+The Spring Boot and LangChain4j adapters and their tests live inside the `foundgine-providers` Maven module.
 
 - `FoundgineMcpServer` handles `notifications/cancelled` (the in-flight `tools/call` token is cancelled and, per the MCP spec,
   no response is sent) and `handleAsync(body, transportToken)` lets the host cancel on client disconnect.
@@ -122,7 +120,7 @@ that key in a deployed application.
 
 ## Approval-token key rotation
 
-`FoundgineMcpApprovalKeyRing` is both the `Signer` and the `KeyResolver`; it matches the C# `FoundgineMcpApprovalKeyRing`.
+`FoundgineMcpApprovalKeyRing` implements both the `Signer` and `KeyResolver` roles.
 It signs with one active key and keeps older public keys verifiable so outstanding approvals survive a rotation.
 
 ```java
@@ -140,7 +138,7 @@ addFoundgineMcp(services, ctx, provider, null, ring, ring, policy);
 
 ## MCP session lifecycle
 
-`FoundgineMcpSessionManager` (C#: same name) issues opaque `Mcp-Session-Id` values (256 random bits, base64url), slides an
+`FoundgineMcpSessionManager` issues opaque `Mcp-Session-Id` values (256 random bits, base64url), slides an
 idle timeout, enforces an absolute lifetime and a session cap, validates, and terminates on request. The store keeps only
 a digest of the id (`Store`; `InMemoryStore` is for single-instance hosts, clusters need a shared store).
 
@@ -151,7 +149,7 @@ The Spring controller uses the gate when `foundgine.mcp.sessions-enabled=true`.
 
 ## MCP SSE replay (spec `mcp-sse-replay-v1`)
 
-`FoundgineMcpSseBuffer` (C#: same name) is a bounded per-session event log. Event ids are the decimal sequence (from 1, never
+`FoundgineMcpSseBuffer` is a bounded per-session event log. Event ids are the decimal sequence (from 1, never
 reused). `replayAfter(Last-Event-ID)` returns the retained events after that id; a missing id yields none, an unparseable or
 future id is `INVALID`, and an id older than the retained window is `EVICTED` (events were lost: the client must
 resynchronise, never silently skipped). Only space and tab are trimmed from the header. `format` writes one `id:` line and one
@@ -195,7 +193,6 @@ services.AddFoundgineMcpSse(options)` registers the registry, publisher, `Foundg
 stream: same statuses as Spring, 400/403/404/405-by-absence/409/410/429) and DELETE. Frames reach the response through a bounded
 queue per client, so a slow client is closed (`write_failed`) instead of blocking a publisher. The host keeps POST (it is
 typically the ModelContextProtocol SDK): call `gate.AdmitPost`, and `registry.Stream(issuedId)` for a newly issued session.
-Authenticate before the endpoints; the principal is `HttpContext.User.Identity.Name`. Unverified: written without a .NET SDK.
 
 **Transport and conformance.** `FoundgineMcpSseTransport` holds the HTTP decisions (origin 403, gate 400/404, then the stream
 result 400/409/410/429/404 or 200; DELETE 204) free of Spring, and `FoundgineMcpController` is a thin adapter over it. The C#

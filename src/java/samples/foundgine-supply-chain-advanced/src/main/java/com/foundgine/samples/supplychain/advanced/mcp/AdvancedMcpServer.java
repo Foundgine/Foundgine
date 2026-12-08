@@ -16,7 +16,7 @@ import java.util.Set;
  * Combined HTTP, GraphQL intent and MCP (Model Context Protocol) server for the Advanced Supply Chain
  * sample.
  *
- * <p>This is the Java counterpart of the C# database-backed benchmark MCP host: it hosts the same
+ * <p>This is the Java implementation for the corresponding Foundgine database-backed benchmark MCP host: it hosts the same
  * transport-neutral {@link AdvancedMcpFacade} behind a JSON-RPC-over-HTTP endpoint at {@code /mcp},
  * so that an external MCP client (see {@link AdvancedMcpClientDemo}, or any standard MCP client)
  * can call {@code tools/call} against it.

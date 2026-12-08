@@ -9,7 +9,7 @@ import com.foundgine.core.semantic.security.SemanticCapabilitySecurityDefaults;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Capabilities.SemanticCapability}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Capabilities.SemanticCapability}.
  *
  * <p>A named capability exposed by the semantic model.
  *
@@ -72,7 +72,7 @@ public record SemanticCapability(
     }
 
     /**
-     * Port of the C# computed property {@code EffectiveSecurityInvariants}.
+     * Java implementation corresponding to the C# computed property {@code EffectiveSecurityInvariants}.
      *
      * <p>Returns the canonical invariant set when callers did not explicitly supply one.
      *

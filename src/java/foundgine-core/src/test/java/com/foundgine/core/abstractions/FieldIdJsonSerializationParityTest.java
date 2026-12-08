@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 /**
- * Port of C# {@code Foundgine.E2E.Tests.FieldIdJsonSerializationTests}.
+ * Parity coverage for {@code Foundgine.E2E.Tests.FieldIdJsonSerializationTests}.
  *
  * <p>The C# original is regression coverage for a bug where mutation execution results ({@code
  * IReadOnlyDictionary<FieldId, object?> ReturnedValues}, see {@code MutationResult}) threw {@code
@@ -17,7 +17,7 @@ import java.util.Map;
  * default converter for a struct can't double as a dictionary-key converter without explicitly
  * overriding the property-name read/write hooks.
  *
- * <p>The Java port targets the equivalent Jackson failure mode: a {@link
+ * <p>The Java implementation targets the equivalent Jackson failure mode: a {@link
  * com.fasterxml.jackson.databind.annotation.JsonSerialize}/{@code JsonDeserialize}-annotated record
  * used as a plain value serializes fine by default, but used as a {@code Map} key needs {@code
  * keyUsing}/{@code keyUsing} deserializer wiring or it fails — see {@link FieldId.KeySerializer}

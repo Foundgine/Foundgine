@@ -26,7 +26,7 @@ public final class Scenarios {
             Set<Integer> suppliers) {}
 
     /**
-     * Port of C# SupplyChainScenarios.RecursiveSupplierRisk.
+     * Parity coverage for SupplyChainScenarios.RecursiveSupplierRisk.
      *
      * <p>The authorization context is deliberately part of the scenario API: supplier exposures are
      * filtered by tenant while traversing, rather than being filtered after an already-authorized
@@ -111,7 +111,7 @@ public final class Scenarios {
     }
 
     /**
-     * Port of C# SupplyChainScenarios.FulfillmentPlanning.
+     * Parity coverage for SupplyChainScenarios.FulfillmentPlanning.
      *
      * <p>Demand is restricted to open customer orders. Inventory is reduced by reserved/quarantined
      * quantities and warehouse authorization. Inbound supply only comes from open or

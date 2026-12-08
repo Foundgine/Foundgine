@@ -20,9 +20,9 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Planning.Tests.ArchitectureBoundaryTests}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Planning.Tests.ArchitectureBoundaryTests}.
  *
- * <p><b>Porting decisions:</b>
+ * <p><b>Java implementation notes:</b>
  *
  * <ul>
  *   <li>The C# test locates the repo root by walking up from the test assembly's {@code

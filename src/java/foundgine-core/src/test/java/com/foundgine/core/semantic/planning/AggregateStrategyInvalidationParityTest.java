@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.E2E.Tests.AggregateStrategyInvalidationTests}.
+ * Java implementation corresponding to {@code Foundgine.E2E.Tests.AggregateStrategyInvalidationTests}.
  *
  * <p>Both cases start a plan node with a stale, previously-computed {@code
  * AggregateExecutionStrategy} hint and check that the corresponding rewrite rule clears it back to

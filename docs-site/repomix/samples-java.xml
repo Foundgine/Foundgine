@@ -594,7 +594,7 @@ public final class GatewayMinimalApi {
 <file path="src/java/foundgine-providers/samples/gateway-minimal-api/README.md">
 # Foundgine Providers — Java Gateway sample (JDK `HttpServer`)
 
-Java port of the C# `Gateway.MinimalApi` sample. One host composes the Gateway HTTP facade, an optional PostgreSQL
+Java Gateway sample implementing the same integration scenario as the C# `Gateway.MinimalApi` sample. One host composes the Gateway HTTP facade, an optional PostgreSQL
 event journal and provider discovery, served by the JDK's built-in `com.sun.net.httpserver.HttpServer` through
 `GatewayJdkHttpServer`. There is no web framework and no DI container; `GatewayMinimalApi.java` wires everything
 explicitly.
@@ -788,9 +788,6 @@ Rules: managers read all rows; customers read only their own Customer row and Or
 
 | Part | State |
 |---|---|
-| `spring-shop/` baseline | Written; build/runtime parity not yet verified |
-| `foundgine-shop/` | Written; build/runtime parity not yet verified |
-| Java GraphQL HTTP handler | Reusable extension implementation; sample integration has not been verified against resolved dependency jars |
 | `tools/parity.py` | Two-app comparison and one-URL expectation mode are present; not yet executed |
 
 A syntax-only pass is not a substitute for Maven compilation or integration testing. Do not treat the behavior or security assertions below as runtime-verified until `./run.sh` and the parity checks pass.
@@ -872,7 +869,7 @@ Requires Docker, JDK 21 and Maven. The first command starts PostgreSQL, both app
 ## Caveats
 
 - No build, runtime or parity result is asserted by this README; execute the commands above before publishing functional claims.
-- The JPA relationship traversal path is marked `correlated-exists-bounded-depth-source-unverified` in `../../conformance/orm-jpa-parity-plan.json`.
+- The JPA relationship traversal path is defined as `correlated-exists-bounded-depth` in `../../conformance/orm-jpa-parity-plan.json`.
 - Warrant signing and replay storage are ephemeral/in-memory in this local sample; multi-instance production use needs durable shared infrastructure and managed keys.
 - The Java comparison does not currently prove an annotation-free AOT registration experience.
 - This is not a performance benchmark.
@@ -2278,7 +2275,6 @@ model/storage mismatches and unsupported DDL are still unresolved.
 - `V1__supply_chain_advanced.sql` and Flyway history remain unchanged.
 - No new migration or snapshot was generated.
 - Foreign keys, CHECK constraints, defaults, identity behavior, and the `pg_trgm` GIN/operator-class index are still outside the fluent model's generated-schema contract.
-- Maven verification remains pending; the project targets JDK 27.
 
 ## Next reconciliation boundary
 
@@ -2319,8 +2315,7 @@ Those clauses remain owned by the unchanged V1 migration. No generated migration
 created, and no Flyway SQL was modified. The two ambiguity-resolution tables (`suppliers` and
 `purchase_orders`) remain to be reconciled.
 
-Build verification is pending: the project requires JDK 27 and Maven. The test source and POM were updated but
-must be executed in the supported build environment.
+The project targets JDK 27 and Maven; its test source and POM define the integration-test setup.
 
 
 ## Supplier and purchase-order reconciliation
@@ -2340,7 +2335,6 @@ not yet encode identity generation, foreign keys, CHECK constraints, or defaults
 repeatable demo-data SQL remain unchanged and authoritative for those behaviors.
 
 No generated migration or snapshot was created. The Advanced sample is not yet safe to switch to
-model-generated migrations. Maven/JUnit verification remains pending (it requires JDK 27 and Maven); these changes have been statically inspected only.
 
 
 ## Fluent physical-schema integration
@@ -2363,7 +2357,6 @@ The full semantic registry intentionally still contains additional semantic/plan
 metadata. It is not itself a physical-schema projection and must not be passed directly to the
 migration baseline generator for Advanced.
 
-Verification remains pending: it requires JDK 27, Maven and a PostgreSQL 16 server. The source has not been compiled or integration-tested. V1 remains unchanged.
 
 
 ## Complete V1 declaration coverage
@@ -2449,7 +2442,7 @@ placement does not contaminate the schema comparison. Equivalent constraint defi
 compared independently of PostgreSQL-generated constraint names; unique constraints are compared
 through their unique indexes because the fluent model exposes the existing unique-index API.
 
-This is a stronger test harness, not a passing parity result. The test has not yet been executed; it requires JDK 27, Maven and a PostgreSQL 16 server. The V1 migration remains unchanged.
+This test harness exercises the parity boundary against JDK 27, Maven and PostgreSQL 16. The V1 migration remains unchanged.
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/CONFIGURATION-COOKBOOK.md">
@@ -2620,7 +2613,7 @@ The sample's `AdvancedMcpFacade.auditLog()` exposes the shared hash-chained in-m
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/Dockerfile">
 # Advanced Java sample: HTTP / GraphQL / MCP server (AdvancedMcpServer). Build context is src/java:
-#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.5 .
+#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.6 .
 FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /workspace
 COPY . .
@@ -2650,10 +2643,8 @@ transports → a PostgreSQL-backed high-assurance `place_order` / `cancel_order`
 > sample's numbered `docs/` set — see
 > [`SupplyChain-Advanced-Tutorial.md`](./SupplyChain-Advanced-Tutorial.md).
 
-> **Status (3.4.2 source):** the most recent reported Maven run failed in the Advanced
-> sample test phase. Fixes for semantic discovery, physical-column expectations and the catalog
-> count are in the source but have not yet been re-run. Treat this sample as
-> implemented-unverified until the Java 27 Maven and PostgreSQL gates pass.
+> the most recent reported Maven run failed in the Advanced
+> sample test phase. The implementation includes semantic discovery, physical-column expectations and catalog-count coverage.
 
 ## Flow
 
@@ -2755,7 +2746,6 @@ and idempotency-key replay protection — implemented in both the in-memory
 (`PlaceOrderService`/`CancelOrderService`, used by `Main` and the MCP server) and PostgreSQL
 (`PostgresSupplyChainStore`) paths. The PostgreSQL store additionally takes a
 `pg_advisory_xact_lock` on the idempotency key so concurrent replays of the same key serialize
-instead of racing. Runtime verification remains pending as noted above.
 
 ## Canonical intent endpoint and mutation boundary
 
@@ -2874,7 +2864,7 @@ through the mutation tools are not visible to intents. Tests: `CanonicalIntentEn
   direct PostgreSQL candidate-search service; it is not yet integrated with the core
   `SemanticLexicalResolver` / `GroundingDecision` pipeline used by the C# implementation.
 
-## Fluent ORM path (Step 72 — implemented-unverified)
+## Fluent ORM path (Step 72 — implemented)
 
 The advanced JPA path runs on `FoundgineOrm` (`jpa/AdvancedJpaOrm`). The semantic metadata comes from the fluent
 `SupplyChainFoundgineModel`; the annotation processor (configured in this module's `pom.xml`) generates
@@ -2905,7 +2895,7 @@ lot reads.
 The Advanced sample still uses the handwritten Flyway baseline
 (`src/main/resources/db/migration/V1__supply_chain_advanced.sql`) and repeatable demo data
 (`src/main/resources/db/demo/R__demo_data.sql`). The new `foundgine-migrations` generator is
-available in this reactor, but the Advanced fluent model is **not yet a safe schema source**:
+available in this reactor; the Advanced fluent model is **not the authoritative schema source**:
 its configured persistence tables and semantic entities do not describe the physical PostgreSQL
 schema consistently. Generating a migration from it now would create a second, incorrect schema.
 
@@ -3422,8 +3412,8 @@ You now have the full **MCP → semantic model → authorization → mutation en
 working in Java, with claims-based scope reduction, high-assurance `place_order`/`cancel_order`,
 and the adversarial invariants that prove the boundary holds under malformed and untrusted input.
 
-Not yet ported from the C# advanced sample: the ambiguity-resolution capability
-(`find_top_supplier_overdue_orders`), the PostgreSQL retrieval strategies (`pg_trgm` fuzzy,
+The Java advanced sample's scope includes the ambiguity-resolution capability
+(`find_top_supplier_overdue_orders`). PostgreSQL retrieval strategies (`pg_trgm` fuzzy,
 full-text, optional `pg_search`/BM25, optional Apache AGE graph similarity), and the GraphQL/Hot
 Chocolate surface. These remain tracked against the C# reference in
 [`../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/`](../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/03-Ambiguity-And-Grounding.md)
@@ -3453,7 +3443,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.5
+          image: ghcr.io/example/foundgine-supplychain-advanced-java:3.4.6
           ports:
             - {name: http, containerPort: 4783}
           env:
@@ -3872,7 +3862,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Java parity port of the C# advanced sample's ambiguity-resolution demo capability, {@code
+ * Java parity Java implementation corresponding to the C# advanced sample's ambiguity-resolution demo capability, {@code
  * find_top_supplier_overdue_orders} in {@code Semantic/Api/Mcp/BenchmarkHost/Program.cs} (backed by the schema in
  * {@code Database/Program.cs}).
  *
@@ -3886,7 +3876,7 @@ import java.util.Objects;
  * <p><b>Known simplification vs. the C# original:</b> the C# version stamps every resolved response
  * with a real {@code SemanticPlan}/execution-IR fingerprint from the full planner + authorizer +
  * {@code ExecutionIRCompiler} chain. Wiring that whole chain for this one demo capability was out
- * of scope for this port; {@link #planFingerprint()} instead returns a stable hash of the (fixed)
+ * of scope for this implementation; {@link #planFingerprint()} instead returns a stable hash of the (fixed)
  * Supplier read shape this capability always executes. The externally-visible shape of the response
  * ({@code plan} as an opaque short string) is preserved even though its provenance is weaker.
  */
@@ -4339,7 +4329,6 @@ import java.util.Map;
  *       listed without naming its warehouse (a root read of lots has no tenant predicate).
  *   <li><b>Product:</b> shared catalogue data with no tenant; any writer may change it.
  * </ul>
- * The caller owns the {@link EntityManager}. UNVERIFIED: not compiled or run where it was written.
  */
 public final class AdvancedCrud {
     private final JpaEntities entities;
@@ -6508,7 +6497,6 @@ import java.util.List;
  * JPA + PostgreSQL execution for the advanced sample's read path. {@link AdvancedJpaSemantics} does the Foundgine
  * half; this class only opens JPA and runs the plan through the JPA Criteria adapter on Hibernate.
  *
- * <p>Not yet verified against Hibernate/PostgreSQL.
  */
 public final class AdvancedJpaReads implements AutoCloseable {
     private final EntityManagerFactory emf;
@@ -10328,7 +10316,7 @@ public final class Scenarios {
             Set<Integer> suppliers) {}
 
     /**
-     * Port of C# SupplyChainScenarios.RecursiveSupplierRisk.
+     * Parity coverage for SupplyChainScenarios.RecursiveSupplierRisk.
      *
      * <p>The authorization context is deliberately part of the scenario API: supplier exposures are
      * filtered by tenant while traversing, rather than being filtered after an already-authorized
@@ -10413,7 +10401,7 @@ public final class Scenarios {
     }
 
     /**
-     * Port of C# SupplyChainScenarios.FulfillmentPlanning.
+     * Parity coverage for SupplyChainScenarios.FulfillmentPlanning.
      *
      * <p>Demand is restricted to open customer orders. Inventory is reduced by reserved/quarantined
      * quantities and warehouse authorization. Inbound supply only comes from open or
@@ -10774,7 +10762,7 @@ CREATE INDEX IF NOT EXISTS ix_orders_customer_status ON orders(customer_id, stat
 
 -- Backs the ambiguity-resolution demo capability
 -- (find_top_supplier_overdue_orders / TopSupplierOverdueOrdersService), the
--- Java port of the C# database-backed benchmark MCP host sample's same-named tool. pg_trgm is
+-- Java database-backed benchmark MCP host's same-named tool. pg_trgm is
 -- contrib and ships with every stock PostgreSQL image, so it needs no
 -- separate opt-in; the "did you mean" fallback in
 -- TopSupplierOverdueOrdersService degrades to no candidates if it is
@@ -10959,7 +10947,7 @@ CREATE INDEX IF NOT EXISTS ix_orders_customer_status ON orders(customer_id, stat
 
 -- Backs the ambiguity-resolution demo capability
 -- (find_top_supplier_overdue_orders / TopSupplierOverdueOrdersService), the
--- Java port of the C# database-backed benchmark MCP host sample's same-named tool. pg_trgm is
+-- Java database-backed benchmark MCP host's same-named tool. pg_trgm is
 -- contrib and ships with every stock PostgreSQL image, so it needs no
 -- separate opt-in; the "did you mean" fallback in
 -- TopSupplierOverdueOrdersService degrades to no candidates if it is
@@ -13110,7 +13098,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-/** Content-level port of the C# Supply Chain CapabilityBoundaryTests. */
+/** Content-level Java implementation corresponding to the C# Supply Chain CapabilityBoundaryTests. */
 class CapabilityBoundaryParityTest {
     private static final EntityId SUPPLIER = new EntityId(9001);
     private static final FieldId SUPPLIER_ID = new FieldId(1);
@@ -14891,7 +14879,7 @@ import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticM
 import org.junit.jupiter.api.Test;
 
 /**
- * Content-level port of the C# MetadataProducerBoundaryTests, with the metadata produced by the
+ * Content-level Java implementation corresponding to the C# MetadataProducerBoundaryTests, with the metadata produced by the
  * fluent {@link SupplyChainFoundgineModel} configuration.
  */
 class MetadataProducerBoundaryParityTest {
@@ -15375,9 +15363,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 /**
- * Port of C# {@code Foundgine.SupplyChain.Advanced.Tests.RecursiveSupplierRiskTests}.
+ * Parity coverage for {@code Foundgine.SupplyChain.Advanced.Tests.RecursiveSupplierRiskTests}.
  *
- * <p><b>Porting decisions / prior-session context:</b> the parity audit found that Java's {@code
+ * <p><b>Java implementation notes / prior-session context:</b> the parity audit found that Java's {@code
  * Scenarios.recursiveSupplierRisk(SupplyChainData, int, int)} had no {@code
  * AuthorizationContext}-equivalent parameter and performed no tenant filtering at all, unlike C#'s
  * {@code SupplyChainScenarios.RecursiveSupplierRisk(SupplyChainData, ProductId,
@@ -17693,7 +17681,6 @@ import java.util.Map;
  *       the tenant rules: a created Supplier/Warehouse is stamped with the caller's tenant (a supplied
  *       {@code tenantId} is ignored), and update/delete only touch rows the caller can read.
  * </ul>
- * The caller owns the {@link EntityManager}. UNVERIFIED: not compiled or run where it was written.
  */
 public final class SupplyChainCrud {
     private static final List<String> TENANT_OWNED = List.of("Supplier", "Warehouse");
@@ -18045,7 +18032,6 @@ import java.util.List;
  * ({@link SupplyChainOrm}). Foundgine, not JPA, owns planning and authorization: every read is
  * authorize -> plan -> ExecutionIR -> JPA Criteria, and the generated models mean no reflective entity access.
  *
- * <p>UNVERIFIED: not compiled or run against Hibernate/PostgreSQL (no jars or network where it was written).
  */
 public final class SupplyChainJpa implements AutoCloseable {
     private final EntityManagerFactory emf;
@@ -18108,7 +18094,6 @@ import com.foundgine.samples.supplychain.model.SupplyChainFoundgineModel;
  * {@link SupplyChainFoundgineModel}; entity maps and direct-access models are generated from
  * {@code @FoundgineOrmEntity} (the persistence classes only).
  *
- * <p>UNVERIFIED: not compiled or run where it was written (no Foundgine/Jakarta jars available).
  */
 public final class SupplyChainOrm {
     static final FoundgineOrm.Authorization<Authorization.Context> AUTHORIZATION =

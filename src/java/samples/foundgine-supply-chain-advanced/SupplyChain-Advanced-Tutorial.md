@@ -1,10 +1,8 @@
 # Building the Foundgine Supply Chain "Advanced" Sample (Java) — Step by Step
 
-This is the Java counterpart to the C# advanced sample's numbered `docs/` set
-(`00-Overview-And-Setup.md` through `05-Adversarial-Security-Testing.md`). Rather than five
-separate files, this single tutorial walks through the same five concerns in order, against the
-real code in `src/java/samples/foundgine-supply-chain-advanced`, so you can build the module from
-an empty Maven project and understand why each piece exists.
+This tutorial walks through the Java advanced sample's five concerns in order, against the
+implementation in `src/java/samples/foundgine-supply-chain-advanced`, so you can build the module
+from an empty Maven project and understand why each piece exists.
 
 > Start with the [Java starter README](../foundgine-supply-chain/README.md) first if you haven't — this tutorial assumes you already know how Foundgine turns a domain model
 > into metadata. This sample takes the **fluent configuration** route instead of the starter's
@@ -157,7 +155,7 @@ that is already registered, so the two sources can coexist without silently clob
 
 A relationship says two entities are related. A **model connection** says what a model may *visit*,
 which member corresponds to which entity member, and who is allowed to follow it. This is the
-fluent counterpart of the annotation-based connection declarations, and it is where authorization
+fluent connection declaration, and it is where authorization
 predicates are attached. In the sample, a purchase order reaches its supplier through `supplierId`,
 and only a caller from the same tenant as the supplier may follow it:
 
@@ -213,7 +211,7 @@ they are business operations with their own inputs. Modeling them as semantic en
 flow through the _same_ mutation engine, authorization, and evidence machinery as every other
 mutation, instead of being a side channel that bypasses Foundgine's boundary.
 
-The weighted aliases mirror the C# advanced sample's "weighted alias evidence" feature exactly:
+The weighted alias model records evidence weights for entity, field and relationship resolution:
 
 | Declaration                                   |             Weight | Scope              |
 | --------------------------------------------- | -----------------: | ------------------ |
@@ -333,7 +331,7 @@ if ("PlaceOrderCommand".equals(name)) {
 }
 ```
 
-`PlaceOrderService.placeOrder` then enforces the same invariants as the C# `PlaceOrder`, in this
+`PlaceOrderService.placeOrder` enforces the following invariants in this
 order:
 
 1. Reject empty line lists and non-positive quantities.
@@ -378,7 +376,7 @@ contract against real PostgreSQL instead of the in-memory fixture, using:
   the same key serialize instead of racing each other into two different orders.
 - A `request_fingerprint` column on `supply_chain_idempotency`, checked with `FOR SHARE` before any
   write — the SQL-level version of the in-memory service's fingerprint check.
-- The same schema shape as the C# sample's PostgreSQL tables, adapted to this sample's entities —
+- The PostgreSQL schema shape for this sample's entities —
   see `src/main/resources/db/migration/V1__supply_chain_advanced.sql` (`customers`, `products`, `warehouses`,
   `inventory_lots`, `orders`, `order_items`, `order_allocations`, `supply_chain_idempotency`,
   `supply_chain_cancellation_idempotency`) and `db/demo/R__demo_data.sql` for the deterministic fixture data,
@@ -404,7 +402,7 @@ reconciled with its physical tables; do not generate or apply an Advanced migrat
 
 `mcp/AdvancedMcpServer.java` hosts `AdvancedMcpFacade` behind a minimal JSON-RPC-over-HTTP `/mcp`
 endpoint, using only the JDK's built-in `com.sun.net.httpserver.HttpServer` — no MCP SDK dependency,
-the Java sample's own server implementation; the C# sample has separate hosts but with a hand-rolled transport instead of
+the Java sample's own server implementation; its HTTP transport is independent of
 `ModelContextProtocol.AspNetCore`. It exposes exactly two tools:
 
 - `foundgine_query` — `{"tool": "capabilities"}` for capability discovery.
@@ -423,7 +421,7 @@ run it against a running server to see `place_order` and `cancel_order` executed
 ### Adversarial invariants
 
 `scenarios/Scenarios.java` and `scenarios/ScenariosAdversarialInvariants.java` are the Java
-equivalent of the C# advanced sample's security test suite (`RecursiveSupplierRiskTests`, graph
+security test coverage for (`RecursiveSupplierRiskTests`, graph
 security boundary, sensitive-field authorization) — but run against the **live** semantic model and
 authorization context built in steps 1–2, not a disconnected fixture:
 
@@ -449,9 +447,8 @@ You now have the full **MCP → semantic model → authorization → mutation en
 working in Java, with claims-based scope reduction, high-assurance `place_order`/`cancel_order`,
 and the adversarial invariants that prove the boundary holds under malformed and untrusted input.
 
-Not yet ported from the C# advanced sample: the ambiguity-resolution capability
+The Java advanced sample includes the ambiguity-resolution capability
 (`find_top_supplier_overdue_orders`), the PostgreSQL retrieval strategies (`pg_trgm` fuzzy,
 full-text, optional `pg_search`/BM25, optional Apache AGE graph similarity), and the GraphQL/Hot
-Chocolate surface. These remain tracked against the C# reference in
-[`../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/`](../../../csharp/samples/Foundgine.SupplyChain.Advanced/docs/03-Ambiguity-And-Grounding.md)
+Chocolate surface. The Java sample's retrieval and GraphQL integration surfaces are maintained separately.
 as the next parity work for this module.

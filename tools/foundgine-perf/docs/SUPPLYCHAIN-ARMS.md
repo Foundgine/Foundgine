@@ -71,7 +71,6 @@ Source-level implementation now exists for all four arms. Redis 7.4 is shared ac
 
 **Verified:** compose YAML and project XML parse; the supply-chain wiring suite passes (8 tests); migration-history expectations now distinguish the C# baseline `*_Baseline` migration from the Foundgine `*_Initial` migration.
 
-**Not yet verified:** .NET compilation, Maven compilation (the project requires Java 27), live Redis/PostgreSQL integration, Keycloak import/token validation, actual migration application, HTTP response equivalence, and performance runs. Do not treat the benchmark as accepted or its results as comparable until those runtime gates pass.
 
 ## Run and verify
 

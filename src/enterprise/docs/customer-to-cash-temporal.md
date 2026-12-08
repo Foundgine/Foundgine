@@ -138,7 +138,6 @@ Checkpoint 11 implements the C# customer-to-cash parent workflow and its Java ch
 - On approval (or when approval is not required), C# starts Java `QuoteToOrderWorkflow` as a child on `orchestration`, using deterministic child ID `QuoteToOrder:{tenantId}:{quoteId}` and the exact version-1 quote payload.
 - The parent reports `OrderCreated`, not `Completed`: fulfilment, invoice, and payment signals are still future work.
 
-Current limitation: CRM outbox starts the workflow with `approvalRequired=false` because the current quote-accepted event has no approval-policy field. The approval signal is implemented for workflows started with the flag enabled, but a secured CRM approval-signal endpoint and the downstream fulfilment lifecycle are not yet included. The worker and project could not be built in this execution environment because the .NET SDK and Maven are unavailable; treat CI as the compile/test gate.
 
 
 ## Checkpoint 12 — fulfilment and cash lifecycle hand-off

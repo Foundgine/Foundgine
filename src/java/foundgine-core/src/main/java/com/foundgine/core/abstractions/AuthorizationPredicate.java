@@ -1,7 +1,7 @@
 package com.foundgine.core.abstractions;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.AuthorizationPredicate}.
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.AuthorizationPredicate}.
  *
  * <p>Small provider-independent representation of an AOT authorization predicate. It contains no
  * expression trees and no executable delegates.

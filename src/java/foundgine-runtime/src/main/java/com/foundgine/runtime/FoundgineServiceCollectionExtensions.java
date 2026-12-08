@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Framework-neutral Java counterpart of the C# {@code AddFoundgine} extension methods.
+ * Framework-neutral Java implementation for the corresponding Foundgine {@code AddFoundgine} extension methods.
  *
  * <p>The C# API targets {@code IServiceCollection}. Java deliberately does not introduce a
  * dependency on one particular DI framework. This adapter performs the same startup trust-boundary

@@ -1,7 +1,7 @@
 package com.foundgine.core.semantic.security;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Security.SecurityInvariantIds}: canonical identifiers for
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityInvariantIds}: canonical identifiers for
  * Foundgine security invariants.
  */
 public final class SecurityInvariantIds {

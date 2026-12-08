@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 
-/** Port of {@code PredicatePushdownRuleTests} (Foundgine.Planning.Tests). */
+/** Java implementation corresponding to {@code PredicatePushdownRuleTests} (Foundgine.Planning.Tests). */
 class PredicatePushdownRuleParityTest {
 
     @Test

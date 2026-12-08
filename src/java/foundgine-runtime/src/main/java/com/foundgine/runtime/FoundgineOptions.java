@@ -22,7 +22,7 @@ import com.foundgine.core.execution.mutation.IMutationReconciler;
 /**
  * Application-level Foundgine configuration.
  *
- * <p>This is the Java counterpart of the C# {@code FoundgineOptions}. The hosting layer is
+ * <p>This is the Java implementation for the corresponding Foundgine {@code FoundgineOptions}. The hosting layer is
  * intentionally framework-neutral; use {@link FoundgineServiceRegistry} to adapt registrations to
  * Spring, CDI, Micronaut, or another application container.
  */

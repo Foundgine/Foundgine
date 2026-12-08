@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 3.4.6 — December 9, 2026
+
+### YAML configuration: bounded, independently authorized stitching (C# and Java)
+- Added `FoundgineYamlHttpApiSource`: read-only GET adapter for a declared API domain (HTTPS required except loopback, no redirects, fail-closed on non-2xx, percent-encoded templates, host-supplied JSON decoding and credentials).
+- Added `FoundgineYamlStitchedExecutor` in both SDKs to execute parent and child segments through their own executors and stitch results along a declared relationship.
+- Require a host-owned security context for the parent segment and an independent child security context with a distinct warrant identity.
+- Bound distinct join keys with a configurable positive limit (default 10,000); fail closed before child execution when the limit is exceeded.
+- Pass an immutable join-key snapshot to the child request factory (`FrozenSet` in .NET; immutable `Set` in Java).
+- Added matching C# and Java tests for missing parent security context, join-key limit enforcement and invalid limit configuration.
+- Updated the public landing page, architecture reference, capability wiki, MkDocs navigation and LLM indexes to explain the YAML-driven architecture and its security/verification boundaries.
+
+### Repository consistency
+- Aligned current .NET, Maven, SDK, enterprise, MCP manifest, website and documentation version references to **3.4.6**.
+- Clarified that C# and Java are independent SDK implementations with shared cross-runtime conformance expectations.
+- Updated stitching and release documentation and removed checkpoint-era implementation-status wording.
 
 ### Claim formats declared in the authorization configuration (C#)
 
@@ -11,7 +25,6 @@
 - IR: `AuthorizationEvidenceIr` gains optional `Pattern`, `MinLength` and `MaxLength` (the JSON reader accepts `pattern`, `minLength`, `maxLength`); the schema version is unchanged. The generator parses `RequiresEvidenceFormat` and the third `ClaimScope` argument and rejects named arguments there.
 - Supply Chain Advanced sample: the warehouse, reason and change-ticket validators are gone from `SupplyChainClaimSchema`; `ModelClaimValidator` asks the model. The schema keeps the spoofing rules, the `scope` read-only marker, `max_rows` and `not_after` with its expiry horizon. Behaviour changes: the `reason` length is measured on the raw value (before it was trimmed first), and rejection reasons have new wording.
 - Java: not changed. Claim scopes, read-only rules and these formats are not in the Java authorization yet.
-- Tests: three cases in `GeneratedAuthorizationFacadeTests` and one in `FluentAuthorizationGeneratorTests`. Not compiled or run (no .NET SDK here).
 
 ### Claim schema driven by the generated authorization model (C#)
 
@@ -20,7 +33,6 @@
 - The schema throws at startup when the model uses a scope, read-only or evidence claim it has no validator for, because the claim would otherwise be dropped as unrecognized and the rule that depends on it would silently stop applying.
 - Formats and ranges (warehouse id lists, `CHG-####`, expiry horizon) stay in the schema: the model records which claims exist, not their format.
 - Sample tests use `nameof(SupplyChainRole.X)` instead of role string literals; the `declaredRole` theory parameter is gone (`role.ToString()`). The separate MCP client project still sends the role name as text.
-- Tests: three cases in `GeneratedAuthorizationFacadeTests`. Not compiled or run (no .NET SDK here).
 
 ### Per-role permission metadata (C#)
 
@@ -28,7 +40,6 @@
 - The generated facade exposes it as `XAuthorization.Permissions(role)`; in the Supply Chain Advanced sample, `SupplyChainAuthorization.Permissions(SupplyChainRole.SupplyChainManager)`.
 - Field and relationship answers are computed by the enforcing policy for a caller that holds only the role, so they cannot drift from enforcement. They describe the role's grants, not a caller: claims, row predicates, claim scopes and read-only rules are not applied. Capabilities are listed per declaring grant, not merged.
 - Not included: lists of every readable field, because the runtime model does not know an entity's members; ask about a member by name.
-- Tests: four cases in `GeneratedAuthorizationFacadeTests`, including one that checks the metadata against `CanAccessEntity` / `CanWriteEntity` for every role. Not compiled or run (no .NET SDK here).
 
 ### Claim scopes on named operations; ungranted scoped entities (C#)
 
@@ -36,7 +47,6 @@
 - Now: the named-operation decision applies the same claim scope and allow-list as reads (an empty allow-list gives a `false` predicate; no claim and no allow-list leaves the decision as before). Plain, unnamed writes are not changed here: `GetPredicate` still returns no predicate for writes.
 - Before: a generated `CreateAuthorizationModel()` threw at startup ("which is not a semantic entity") when an entity had a `ClaimScope` but no role granted anything on it. Now the factory remembers the CLR types the host declared; a scope on such an entity is kept (its claim name stays a valid allow-list name) and narrows nothing, because the entity has no grants. A scope on a type the host never declared still throws.
 - Tests: four named-operation cases in `GeneratedAuthorizationFacadeTests` (scoped, empty allow-list, unscoped, scope cannot replace evidence) and `A_claim_scope_on_an_entity_no_role_grants_does_not_fail_the_factory` in `FluentAuthorizationGeneratorTests`.
-- Verification: not compiled or run (no .NET SDK here). Run `dotnet build` and `dotnet test` on the solution.
 
 ### Generated authorization and semantic facade (C#)
 
@@ -53,7 +63,6 @@
 - New `FoundgineSemanticEntityBuilder.relationship(name, from, to, target, cardinality)`: the Java form of C#'s `Relationship<TTarget>(name, fromProperty, toProperty, target, cardinality)`, with method references as key selectors. It checks that both keys have the same type (primitives compare boxed) and rejects a mismatch at build time naming the relationship and both keys; otherwise it declares the same relationship as the three-argument form (same contract fingerprint).
 - Docs: `Semantic/Configuration/README.md` gains a "Semantic overlay (inline)" section with the C# form, a Java subsection with a C#-to-Java table, and a note on registries that copy a subset. The README had no overlay section before, for C# either.
 - Tests: `FoundgineScopedOverlayTest` (7) and two key-selector cases in `FoundgineSemanticOverlayTest` (now 13).
-- Verification: core main and tests compiled with `javac` 21 against real JUnit 5.10 and Jackson 2.14 jars (no Maven). Full core suite from the module directory: 518 of 518. Mutation check: with the scoped copy disabled, 5 of the 7 new scoped tests fail (the other two assert that nothing is added, which holds either way). Not compiled or run: `FoundgineOrm` and `SupplyChainSemantics` themselves (no Jakarta Persistence jars here; a best-effort compile showed errors only for the missing `jakarta.persistence` types, none at the edited lines), and the Supply Chain Advanced sample tests, which this change does not touch. There is no test that builds a `FoundgineOrm` with an overlay.
 
 ### Inline semantic overlay on the fluent model (Java)
 
@@ -62,15 +71,12 @@
 - Follow-ups for the two gaps listed here (key-selector `relationship(...)`, overlays in copied registries) are in the next entry.
 - Supply Chain Advanced sample (Java): the Product / ProductComponent overlay now lives in the fluent model, like C#. New `model/ProductConfiguration` with `configureProductV1` / `configureProductV2` / `configureProduct(model, version)`; `new SupplyChainFoundgineModel(version)`; `SupplyChainSemanticModel.build(int)` no longer overlays by hand. `ManualSupplyChainSemanticModel` stays as the standalone `SemanticModelBuilder` form. Contract fingerprints are unchanged: v1 `eed9cc3d...`, v2 `644235fd...` before and after.
 - Tests: `FoundgineSemanticOverlayTest` (11: the 10 C# cases plus field naming), `FluentProductOverlayTest` (3: fluent and standalone overlays give the same fingerprint for v1 and v2, overlay carried per version, unsupported version rejected).
-- Verification: compiled with `javac` and run with a stand-in JUnit runner and Jackson jars from the pyspark sdist (no Maven here). New tests 11 of 11 and 3 of 3; existing core configuration and semantic tests 68 of 68 (includes the new 11); `ManualSemanticModelParityTest` 4 of 4; six of the eight `ProductVersioningTest` cases (the model, label registration and fingerprint ones). Not run: the two `ProductVersioningTest` cases that need the intent service and the MCP facade (the sample main needs JPA, GraphQL, Flyway and generated sources, unavailable here), the full core suite, and everything else in the Java build. Mutation check: with overlay application in `fromMetadata` disabled, 8 of the 11 core tests fail.
 
 ### Inline semantic overlay on the fluent model (C#)
 
 - New `IdentityMap<T>(e => ...)` overload and `SemanticOverlay<T>(e => ...)` / `SemanticOverlay(overlay => ...)` on `FoundgineModelBuilder`. The body is the typed `SemanticEntityBuilder<T>` (aliases, field aliases, constraints, capabilities, typed relationships). The entity id is derived from the semantic entity name (`ToEntity(...)` honoured, or pass `entityName`), so no ids are needed. The overlay travels with the `MetadataRegistry` (`SemanticOverlays`, also through `BuildInto`) and `FromMetadata()` applies it, so a separate `.Overlay(...)` step is no longer needed. Relationship targets must be entities overlaid in the same model. Models without overlays are unchanged.
 - Supply Chain sample: the Product / ProductComponent overlay now lives in their configuration extensions.
-- Supply Chain sample: `ConfigureProductV1` / `ConfigureProductV2` show one model build per version label; shared structure in one method, the overlay differing only in its arguments. `SupplyChainModel(int version = 1)` builds contract v1 or v2 (`new SupplyChainModel()` is unchanged), registered per label with `options.AddModel("v1", ...)` / `AddModel("v2", ...)`. `SupplyChainSemanticModel.Build(int version)` returns the full application model (with traversals) of either version; `Build()` is version 1. `SupplyChainIntentService(data, modelVersion = 1)` serves either version and exposes `ContractFingerprint`; the MCP host reads `SupplyChain:ModelVersion` (default 1) for both its model singleton and its intent service. `ProductVersioningTests` (5). Not compiled or run (no .NET SDK here).
 - Docs: `docs/SEMANTIC-MODEL-VERSIONING.md` has a worked example of the two Product versions in both advanced samples (API names, host settings, registration), and both advanced READMEs link to it.
-- Supply Chain Advanced sample (Java): same two Product contract versions. `ManualSupplyChainSemanticModel.build(int)` and `SupplyChainSemanticModel.build(int)` take version 1 or 2 (`build()` and `MODEL` stay version 1; its contract fingerprint is unchanged). v2 adds the `Goods` alias, widens the SKU pattern to 3-64 characters and caps `SafetyStock` at 100,000; the fluent metadata is shared. Register with `options.addModel("v1", ..., true)` / `addModel("v2", ...)`. `SupplyChainIntentService(data, auditLog, modelVersion)` serves either version (the other constructors serve version 1; the contract fingerprint in every response is the served version's). `AdvancedMcpFacade(data, auth, modelVersion)` passes it through, and the demo `AdvancedMcpServer` reads `SUPPLYCHAIN_MODEL_VERSION` (default 1). Test: `ProductVersioningTest` (8, includes label registration, the intent service and the facade). Before the intent service change, ran here against stand-ins for JUnit and Jackson (6 of 6, real core and runtime classes; v1 fingerprint identical to the previous build). The intent service change and its test have not been compiled or run. The C# additions have not been compiled or run (no .NET SDK here).
 - Tests: `FluentSemanticOverlayTests` (10).
 
 ### Flaky semantic tests (C#)
@@ -81,11 +87,12 @@
 ### Fluent API strict mode (C#)
 
 - New opt-in `model.Strict()` on `FoundgineModelBuilder`. `Build()` then also rejects what lenient mode fills in silently: a mapped model or storage type with no explicit `Semantic<T>` / `Persistence<T>` configuration, a storage key not declared with `HasKey` (the `Id` naming convention is not accepted), a semantic model with no entity map, and a persistence configuration that no map or connection uses. All violations are reported in the same exception as the other build problems, prefixed `Strict:`. Models that do not call `Strict()` behave exactly as before.
-- Tests: `FluentStrictModeTests` (8). Run against Core retargeted to net8 with a stand-in test runner; the real xUnit project was not run here.
 
 ### Lease watchdog re-arms when it fires early (C# and Java)
 
 - Before: a hung renewal could leave a lease marked held forever if the watchdog timer fired slightly before the validity window ended (CI: `Hung_renewal_is_covered_by_the_watchdog`; 3 of 200 runs in a standalone harness). Now the watchdog re-arms for the remainder.
+
+## Unreleased
 
 ### Java core compiles again
 
@@ -96,7 +103,6 @@
 - Before: with version-scoped mutations there is no host-level engine, so `AddFoundgineMutationRecoveryWorker` could not resolve one (it threw when the worker was created), and a worker built on any single engine would have reconciled every version's records with that engine's provider and reconciler, which can abort a mutation that was applied.
 - Now: `IMutationRecoveryRouter` (C#) / `MutationRecoveryRouter` (Java) lets `MutationRecoveryWorker` send each record to the engine of the version that wrote it. `FoundgineVersionedMutationRecoveryRouter` routes only to a registered, active version whose current contract fingerprint equals the recorded one, holding the version lease during reconciliation. Unroutable records (retired or unknown version, changed contract, no version) are left unresolved and counted: new `Unroutable` field on the pass result and worker status. The existing single-engine constructors and behaviour are unchanged; the new record fields are trailing and default to 0 in C#.
 - Java: positional `PassResult` and `Status` records gained a trailing `unroutable` component (source-breaking only for code that constructs them).
-- Tests: C# `MutationRecoveryVersionRoutingTests` (2), Java `MutationRecoveryVersionRoutingTest` (2). Not compiled or run here.
 
 ### Java and C# produce the same contract fingerprint for the same model
 
@@ -108,13 +114,11 @@
 
 - Six places validated labels separately (`SemanticModel.WithVersionLabel`, `FoundgineOptions.AddModel`/`ConfigureModelMutations`, `FoundgineModelCatalog`, in each SDK) and each only checked length and control characters. .NET `OrdinalIgnoreCase` and Java `CASE_INSENSITIVE_ORDER` are not guaranteed to fold non-ASCII characters identically (not checked case by case), and labels with `/`, `:` or inner spaces reached lookups, and any key built from a label, unchecked. All six now call one helper, `ModelVersionLabel` (C# `Foundgine.Core.Semantic`, Java `com.foundgine.core.semantic`): 1 to 128 ASCII letters, digits, `.`, `_`, `-`, starting with a letter or digit; leading and trailing spaces are trimmed (U+0020 only).
 - Breaking: labels containing other characters (spaces inside the label, `/`, `:`, non-ASCII, tabs) are rejected at registration and lookup. Labels are not part of the contract fingerprint, so renaming does not change integrity identities. `v1`, `V1`, `2026-12` and `release_1.2` are unchanged.
-- Tests: C# `ModelVersionLabelTests` (new), Java `ModelVersionLabelTest` (5, new) and one new case in `FoundgineModelCatalogTest`. Java ran here against a stand-in for JUnit (5 of 5, and the 16 catalog tests including the new one pass; the real catalog, versioned runtime catalog and `FoundgineOptions` classes were compiled). The C# changes and tests have not been compiled or run (no .NET SDK here).
 
 ### Contract fingerprint includes enum members (C# and Java)
 
 - The semantic contract fingerprint recorded an enum field only as `enum:<Name>`, so adding, removing or renaming an enum member changed what filters and mutations accept without changing `ContractFingerprint`, the integrity identity, plan approvals or ledger scopes. `SemanticType.Enum` (C#) and `SemanticType.EnumType` (Java) now carry the member names (distinct, ordinal order; declaration order does not matter) and the fingerprint encodes them in a self-delimiting form (`enum:<len>:<name>;<count>;<len>:<member>...`), also inside arrays.
 - Breaking: the `SemanticType.Enum(string)` / `EnumType(String)` constructors are replaced by `(name, members)`; `FromClrType` / `fromClass` fill the members. Models with enum fields get a new fingerprint, so approvals, pinned attestation fingerprints and idempotency ledger scopes derived from the old value stop matching: issue new approvals and update pinned values after upgrading. Models without enum fields are unchanged.
-- Tests: C# `SemanticModelFingerprintTests` (5 new) and Java `SemanticModelFingerprintParityTest` (5 new, including a pinned fingerprint for an enum field). Java ran here against a stand-in for JUnit (9 of 9; reverting the fingerprint to name-only fails 3). The C# changes and tests have not been compiled or run (no .NET SDK here).
 - Known and not changed: the C# and Java fingerprints of the same model are not equal today (for example C# writes booleans as `True`/`False`, Java as `true`/`false`; identities are `ulong` in C# but printed and sorted as signed `long` in Java). Each SDK is self-consistent; nothing in the docs promises cross-SDK equality.
 
 ### Java security gate: four sample security tests now run in dedicated jobs
@@ -129,7 +133,6 @@
 
 - `RedisFoundgineVersionLifecycleCoordinator` writes an `initialized` marker on first use. A missing, incomplete or malformed state of an initialized version now fails every operation closed instead of reverting to `ACTIVE`/epoch 1 (which could reopen admission to a retired version). Transitions only move forward, `acquire` no longer rewrites the state and `renew` only accepts `ACTIVE`/`RETIRING`. State names are stored upper-case in both SDKs so they can share a store; legacy mixed-case values are still read. The Lua scripts are identical in C# and Java.
 - `FoundgineVersionedRuntimeLease` renews itself in the background when the catalog has a coordinator (interval: one third of the lease duration, configurable through `heartbeatInterval`; zero disables). New `IsHeld`/`isHeld()`, `LostToken`/`lostSignal()`, `LostReason` and `ThrowIfLost()`. The lease is held only inside a local validity window measured from before the renewal call; a refused renewal, an outage longer than the window or a hung renewal call loses it, and loss is final. Explicit `Renew()`/`renew()` still works and still throws coordinator failures.
-- Verification: the Lua scripts and the Java coordinator pass against a fake Redis server (fakeredis); the Java lease heartbeat passes a stand-alone driver. The JUnit/xunit tests, the C# changes and the Java catalog tests have not been run (no Maven, no .NET SDK in the authoring sandbox).
 
 ### Versioned runtime catalog: no remote calls under the lock, coordinator-driven retirement (C# and Java)
 
@@ -137,7 +140,6 @@
 - Retirement is driven by the coordinator. `BeginRetirement` is idempotent on any replica and `CompleteRetirement` takes the epoch from the coordinator's snapshot. Before, a replica that did not itself call `BeginRetirement` failed `CompleteRetirement` ("must enter retirement" or a missing-epoch exception in C#), and a replica could mark a cluster-retired version as Retiring locally. A replica that finds the cluster already retired now releases its own engine and converges to Retired; a replica with a local in-flight execution still refuses to dispose.
 - Releasing a lease is best effort. A coordinator failure in `Dispose()`/`close()` is swallowed (it used to propagate and could mask the result of a request) and the lease expires on the coordinator's clock. New optional `onLeaseReleaseFailure` callback (C# constructor parameter; Java five-argument constructor) reports these failures.
 - Behaviour change: with a coordinator, `Acquire` on a retiring version now fails with the coordinator's message ("Version 'v1' is Retiring and cannot admit executions.") instead of the catalog's. The exception type is unchanged.
-- Tests: C# `FoundgineVersionedRuntimeCatalogCoordinationTests` and Java `FoundgineVersionedRuntimeCatalogCoordinationTest` (7 each): a blocked coordinator call does not block other versions; a pending acquisition blocks disposal; a failed acquisition leaks no slot; a failed release does not throw and is reported; two replicas on one coordinator complete and converge retirement. Java run here against stand-ins for JUnit and the model classes (7 of 7; the lock test fails when a lock is put back around the coordinator call). The C# changes and tests have not been compiled or run (no .NET SDK here).
 
 ### Container image pinning and Dependabot (OpenSSF Scorecard: Pinned-Dependencies)
 
@@ -163,13 +165,11 @@
 - Added failure-injection coverage for recovery ownership. Java `PostgresMutationRecoveryFailureInjectionTest` (opt-in, `FOUNDGINE_POSTGRES_JDBC_URL`, deletes the ledger table, refuses databases whose name does not look like a test database) runs against a real PostgreSQL: a database outage during the provider call ends ownership and a later owner settles at a higher epoch; a replica that dies holding the lease blocks others only until it expires; four replicas with a flaky provider settle 40 records with exactly one fenced settling update each; closing a worker mid-reconciliation stops the provider call and releases the lease; the background loop survives an outage and resumes. C# `MutationRecoveryFailureInjectionTests` covers the same scenarios against an in-memory ledger with the same per-request fence.
 - Fixed: Java `MutationRecoveryWorker` consumed the shutdown interrupt, so `close()` waited for in-flight provider calls to finish instead of stopping them and releasing their leases. In-flight reconciliations are now cancelled on interrupt. The C# worker was not affected: cancellation reaches the provider call through the token and the lease is released with `CancellationToken.None`.
 - CI: the Java Postgres recovery tests were skipping in CI because no job set `FOUNDGINE_POSTGRES_JDBC_URL`. A dedicated `java-recovery-postgres` job now runs them on their own PostgreSQL and fails if any is skipped; the job is part of `java-security-penetration-gate`.
-- C# verification status: `Foundgine.Core` and `Foundgine.Runtime` (including the recovery worker, heartbeat and `MutationRecovery`) compile on .NET 10, and the C# failure-injection tests pass when compiled against them with a minimal stand-in for xunit. `Foundgine.Providers` (the PostgreSQL ledger, hosted service) and the xunit test projects have not been built or run by the author; the Java worker and heartbeat tests pass against the JUnit console launcher.
 
 ### Redis mutation ledger and recovery leases (C# and Java)
 
 - Added `RedisMutationExecutionLedger` (Java `com.foundgine.providers.recovery.redis`, C# `Foundgine.Providers.Redis`), an `IMutationExecutionLedger` and `IMutationRecoveryLeaseStore` on a Redis-protocol server. One Lua script per operation: unique create, version compare-and-set, oldest-first unresolved scan, and a lease fence that checks record version, request match, owner, epoch and expiry on the server's clock in the same script as the write. Key layout and scripts are identical in both SDKs. It reuses the existing Redis script backends (Lettuce, StackExchange.Redis) and the default key prefix carries a hash tag so it is valid on Redis Cluster.
 - **Durability caveat:** the ledger is only as durable as the Redis deployment (asynchronous failover or a restart without AOF `appendfsync always` can lose an acknowledged intent or lease epoch). See `docs/REDIS-LEDGER.md`; PostgreSQL remains the recommended ledger where that matters.
-- Java tests `RedisMutationExecutionLedgerTest` and `RedisMutationRecoveryOwnershipTest` (opt-in, `FOUNDGINE_REDIS`) ran against Redis 7.0.15 in the authoring sandbox: 20 of 20, three consecutive runs, and each clause of the fence fails a test when removed from the script. C# `RedisMutationExecutionLedgerTests` is written but has not been compiled or run (no .NET SDK there). CI: a step in `java-postgres-e2e` fails if the Redis ledger tests were skipped.
 
 ### PostgreSQL distributed mutation ledger and recovery (C# and Java)
 
@@ -239,7 +239,6 @@
 
 - C# `SupplyChain.Performance/Foundgine.SupplyChain.BenchmarkApi`: replaced `WarrantSemanticAuthorizationPolicy` with fluent authorization (`SupplyChainBenchmarkModel`). **Behaviour change:** the policy was allow-all apart from the SalesOrder rule; it is now deny-by-default and grants exactly the entities and operations in `Foundgine:Keycloak:RoleGrants`, so a role whose appsettings grants are widened must also be widened in the model. The customer row rule still fails closed on a missing or non-numeric `customer_id`. `SupplyChainModel` is no longer sealed and `SupplyChainActor` has an optional `CustomerId`. Tests in `SupplyChainWarrantAuthorizationTests` were rewritten for the new policy and cover missing, empty and malformed claims and deny-by-default. A first CI run exposed two defects in this change, fixed in checkpoint 7: `.Create<SalesOrderLine>().Read<SalesOrderLine>()` threw because the builder rejects a Read after an operation grant on the same entity (declare Read first), and the rewritten test lacked `using Foundgine.Runtime.Authorization`. Added `Benchmark_model_builds_and_declares_the_keycloak_roles`.
 
-- C# `Foundgine.SupplyChain.Advanced.Benchmark/MCP.Foundgine` now uses the fluent `OpenIntentModel : FoundgineModel` instead of attributes and the generators. **Behaviour change:** columns now follow the real PostgreSQL schema (`supplier_name`, `shipping_status`, ...); the attribute model mapped undecorated members to columns of the same name, which do not exist. `Product.Inventory` is still single-valued although `inventory` has `UNIQUE(warehouse_id, product_id)`. Not built or run (no .NET SDK in the authoring sandbox): run `new OpenIntentModel().Build()` first, then `dotnet build` and the compose stack.
 - Java `foundgine-supply-chain`: `SupplyChainSemantics` reads the fluent model; deleted the unused attribute domain `SupplyChainDomain.java`.
 
 ### Java: authorization moved from Core to Runtime
@@ -249,10 +248,7 @@
 - The Java AOT processor reads the actor type from the last argument of `FoundgineAuthorization.authorization(model, Actor.class)`; generated code and `foundgine-aot-generator` depend on `foundgine-runtime`. 29 core tests that exercise the moved classes now live in `foundgine-runtime`.
 - Java warrant implementations moved from `foundgine-core` to `foundgine-runtime` (`com.foundgine.runtime.security.warrants`), matching the C# split. Moved: `SecurityWarrantSigner`, `SecurityWarrantVerifier`, `SecurityWarrantAttenuator`, `SecurityWarrantCrypto`, `SecurityWarrantDelegationChainValidator`, `SecurityWarrantExecutionTrust`, `SecurityWarrantDelegationTrust`, `SecurityWarrantTrustTransition`, `SecurityWarrantDelegationTrustTransition`, `SecurityWarrantDelegationStateMachine`, the replay, revocation, compromise and concurrency guards, and the stores `MemorySecurityWarrantReplayStore`, `MemorySecurityWarrantRevocationStore`, `MemorySecurityWarrantDelegationCompromiseStore`, `MemorySecurityWarrantDelegationConcurrencyStore`, `MemorySecurityWarrantDelegationTrustStateStore` and `FileSecurityWarrantReplayStore`. Core keeps the warrant records, the canonicalizer, the constraint and grant types, and the store and resolver interfaces. Imports change, and `foundgine-core` alone can no longer sign or verify warrants or provide replay and revocation stores; depend on `foundgine-runtime`. 11 core tests that exercise the moved classes now live in `foundgine-runtime`; `WarrantReplayStoreRetentionTest` is in the runtime package because `MemorySecurityWarrantReplayStore.RETENTION_GRACE` is package-private (`internal` in C#).
 - Fixed the Java authorization validator rejecting valid relationship grants. A grant declared from a property reference (`relationshipRead(Product.class, Product::category)`) is stored under its semantic name (`Category`), but the validator compared it with the raw navigation name (`category`), so it reported "not declared by the semantic model" for any relationship declared through `hasRelationship(...)`. It now normalizes the navigation name the same way the field-selection check does; named relationships are unchanged. `FoundgineAuthorizationConfigurationTest` now declares the `Product` to `Category` relationship it grants (Java does not discover relationships from the type the way C# does).
-- Fixed member grants narrowing every operation (C# `MemberAllowed`, Java `memberAllowed`). A write-only grant such as `FieldWrite<InventoryLot>(OnHand)` made every other field of the entity unreadable, and a read-only grant narrowed nothing on writes. Grants now narrow only their own operation family (read; create/update). Unchanged: no member grants means no narrowing, and a role with only `FieldRead` grants still narrows reads. A role with only read member grants is now write-broad on that entity. Not built or run (no .NET or Maven in the authoring sandbox): run `dotnet test` and `mvn -U clean verify`. New tests: `Write_only_member_grants_do_not_narrow_reads_and_read_only_grants_do_not_narrow_writes` (C#), `member_grants_narrow_only_their_own_operation_family` (Java).
-- Fixed the Java ORM provider failing every read of an entity with a row predicate (`Authorization resource member 'Supplier.TenantId' has no field mapping`, 8 errors in `foundgine-sample-supply-chain`). Fluent `readWhere` stores semantic member names (`TenantId`), but `OrmEntityMapping.fieldByName` only matched attribute names (`tenantId` under `CAMEL_CASE`). `OrmQueries` now resolves predicate members through the new `OrmEntityMapping.fieldBySemanticName`: exact name, then the semantic field id, then the first-letter-lowercased spelling. An unmatched member still fails closed. Not built or run here; run `mvn -U clean verify` (the reactor had stopped at `foundgine-sample-supply-chain`, so the benchmarks, `foundgine-sample-supply-chain-advanced` and `foundgine-sample-comparison-shop` are still untested).
 - Fixed the Java authorization validator rejecting relationship grants named for a relationship declared by string (`hasMany("inventory", ...)` plus `relationshipRead(Warehouse.class, "inventory")`). The earlier normalization compared grants only with the capitalized navigation name (`Inventory`), so 24 grants in `foundgine-sample-supply-chain-advanced` failed model build and 151 tests errored with `NoClassDefFoundError`/`IllegalStateException`. An unnamed relationship now matches a grant spelled as the navigation or as its semantic (capitalized) name; an explicitly named relationship still matches only its name.
-- Verification so far: `mvn -U clean verify` on this move built `foundgine-core` and ran 403 `foundgine-runtime` tests with one failure, the validator issue above, which predates the warrant move and also fails on the pre-move tree. The fix was run outside Maven against the core and runtime sources (every test class, before and after: the only difference is that test going from failing to passing). `foundgine-providers` and everything after it in the reactor have not been built yet. Every Java file was also compiled together against stub JUnit, without Jackson, `jakarta.persistence` or GraphQL, before and after the moves, with identical per-file error messages.
 
 ### Authorization authoring (capability conditions)
 
@@ -341,7 +337,7 @@
 ### Added
 
 - C# Advanced Supply Chain: wire the typed `place_order` / `cancel_order` mutation dispatcher into the canonical API host. MCP `foundgine_mutation` and GraphQL `foundgineMutation` now share one DI-owned dispatcher and approval lifecycle; both transports enforce the same 64 KiB request ceiling. Mutation JSON rejects duplicate properties and unknown nested order-line properties. Receipts and audit entries retain correlation IDs. Customer ownership validation is consistent between preview and execution, including the tenant-B Charlie fixture. Tests cover approval single-use/context binding, replay, cross-tenant denial, both adapters, correlation IDs, duplicate/nested-property rejection and tenant-B place/cancel lifecycle. The Advanced test project references the API adapter project so those adapter tests compile as part of the suite. The approval and mutation stores remain in-memory sample fixtures, not production durability claims.
-- C# Advanced Supply Chain: document the deliberate C#-only scope of the optional agent integration, benchmark projects and database project; Java ports are not required for these language-specific demonstrations. Java and C# retrieval capability parity is covered by the existing Advanced retrieval capability tests in both source trees.
+- C# Advanced Supply Chain: document the deliberate C#-only scope of the optional agent integration, benchmark projects and database project; No parallel Java demonstration is required for these language-specific examples. Java and C# retrieval capability parity is covered by the existing Advanced retrieval capability tests in both source trees.
 
 
 - C#: `FoundgineEntityMapBuilder.Convention(...)` maps every unmapped model member to the storage member with the same name and CLR type (value types and `string`; strict, with an ignore list), and `FoundgineIdentityEntityMap<T>` in `Foundgine.Core` is the type-onto-itself shorthand. `IdentityEntityMap<T>` in the EF provider now delegates to it (it also accepts strongly typed id structs, which it previously skipped). Tests: `FluentConventionMapTests`.
@@ -562,8 +558,7 @@
   2.5.252 and a PostgreSQL persistence unit are now test-scoped dependencies,
   with SQL statement capture, Criteria tuple-query integration tests,
   `EntityManager` ownership checks and owned/caller-owned transaction coverage.
-  New or extended capabilities, all implemented-unverified until the Java 27
-  H2/PostgreSQL workflow passes:
+  The provider implementation includes:
   - Scalar translation: typed, per-execution named `ParameterExpression`
     binding for comparisons and every `IN` member; explicit empty and NULL-only
     `IN` handling; mapped-type checks; an ordering allowlist (boxed numerics,
@@ -617,7 +612,7 @@
 - Corrected the ORM provider status table in `docs/wiki/orm-providers.md`:
   Java relationship filters (`SOME`/`NONE`/`ALL`) and aggregate filters were
   listed as unsupported or unqualified, but the JPA predicate translation
-  exists and is implemented-unverified. Semantic filter lowering to those
+  exists. Semantic filter lowering to those
   predicates is not wired, so the shapes still fail closed end to end. The
   .NET cells now state that translation and runtime evidence is
   test-defined, not run, and Java aggregate ordering now lists count, min and

@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import java.io.IOException;
 
 /**
- * Port of {@code Foundgine.Core.Abstractions.AuthorizationId} (a C# {@code readonly record
+ * Java implementation corresponding to {@code Foundgine.Core.Abstractions.AuthorizationId} (a C# {@code readonly record
  * struct}).
  *
  * <p>Stable identifier for an AOT authorization predicate.

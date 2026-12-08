@@ -28,10 +28,14 @@ nav:
   - Home: README.md
   - Conformance and shared test data: STANDARDS.md
   - Getting started: GETTING-STARTED.md
+  - Release version policy: RELEASE-VERSION.md
+  - Repository consistency: REPOSITORY-CONSISTENCY.md
   - Why Foundgine: WHY-FOUNDGINE.md
   - Product positioning and commercial strategy: PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md
   - What Foundgine is designed for: APPLICATION-CATEGORIES.md
   - Architecture: ARCHITECTURE.md
+  - YAML-first configuration contract: architecture/yaml-configuration-v1.md
+  - YAML compiler front end: architecture/yaml-configuration-v1-implementation.md
   - Metadata → Semantics (layer setup): METADATA-TO-SEMANTICS.md
   - Mapping and connections: MAPPING.md
   - Domain / persistence mapping (work in progress): DOMAIN-PERSISTENCE-MAPPING.md
@@ -54,6 +58,7 @@ nav:
       - Why Foundgine?: wiki/why-foundgine.md
       - Core concepts: wiki/core-concepts.md
       - Semantic model and metadata: wiki/semantic-model.md
+      - YAML-driven architecture and stitching: wiki/yaml-driven-architecture.md
       - Intent, grounding and retrieval: wiki/intent-grounding.md
       - Planning and execution: wiki/planning-execution.md
       - Authorization and security: wiki/authorization-security.md

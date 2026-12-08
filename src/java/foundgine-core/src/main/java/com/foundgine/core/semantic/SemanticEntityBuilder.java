@@ -53,9 +53,30 @@ public final class SemanticEntityBuilder {
             Class<?> clrType,
             SemanticType semanticType,
             byte capabilities) {
-        fields.add(
-                new SemanticField(
-                        id, name, clrType, semanticType, capabilities, List.of(), List.of(), null));
+        return field(id, name, clrType, semanticType, capabilities, null, null);
+    }
+
+    /** Declares a model-independent field while preserving YAML nullability and descriptive classification. */
+    public SemanticEntityBuilder field(
+            FieldId id,
+            String name,
+            Class<?> clrType,
+            SemanticType semanticType,
+            byte capabilities,
+            Boolean nullableOverride) {
+        return field(id, name, clrType, semanticType, capabilities, nullableOverride, null);
+    }
+
+    public SemanticEntityBuilder field(
+            FieldId id,
+            String name,
+            Class<?> clrType,
+            SemanticType semanticType,
+            byte capabilities,
+            Boolean nullableOverride,
+            String classification) {
+        fields.add(new SemanticField(
+                id, name, clrType, semanticType, capabilities, List.of(), List.of(), nullableOverride, classification));
         return this;
     }
 
@@ -74,7 +95,8 @@ public final class SemanticEntityBuilder {
                         f.capabilities(),
                         f.aliases(),
                         c,
-                        f.nullableOverride()));
+                        f.nullableOverride(),
+                        f.classification()));
         return this;
     }
 
@@ -97,7 +119,8 @@ public final class SemanticEntityBuilder {
                         f.capabilities(),
                         a,
                         f.constraints(),
-                        f.nullableOverride()));
+                        f.nullableOverride(),
+                        f.classification()));
         return this;
     }
 

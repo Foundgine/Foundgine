@@ -3,7 +3,7 @@ package com.foundgine.core.semantic.security;
 import java.util.List;
 
 /**
- * Port of {@code Foundgine.Core.Semantic.Security.SecurityInvariantSet}.
+ * Java implementation corresponding to {@code Foundgine.Core.Semantic.Security.SecurityInvariantSet}.
  *
  * <p>Immutable, deterministically ordered invariant requirements.
  */

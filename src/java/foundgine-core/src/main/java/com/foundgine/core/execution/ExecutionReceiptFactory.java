@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Port of {@code Foundgine.Core.Execution.ExecutionReceiptFactory}. */
+/** Java implementation corresponding to {@code Foundgine.Core.Execution.ExecutionReceiptFactory}. */
 public final class ExecutionReceiptFactory {
 
     private ExecutionReceiptFactory() {}
