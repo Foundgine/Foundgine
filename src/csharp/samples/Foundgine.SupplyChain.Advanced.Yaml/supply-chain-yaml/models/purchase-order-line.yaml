@@ -1,0 +1,62 @@
+models:
+- name: PurchaseOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'One product line of a purchase order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  - name: UnitPrice
+    type: decimal
+  semantic:
+    description: 'One product line of a purchase order.'
+    measures:
+    - Quantity
+    - UnitPrice
+    relationships:
+    - name: purchaseOrder
+      target: PurchaseOrder
+      cardinality: one
+      sourceProperty: PurchaseOrderId
+      targetProperty: Id
+      description: 'Order the line belongs to.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product ordered.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_order_lines
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        PurchaseOrderId: purchase_order_id
+        ProductId: product_id
+        Quantity: quantity
+        UnitPrice: unit_price
+  operations:
+  - id: purchaseorderline.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: purchaseorderline.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id

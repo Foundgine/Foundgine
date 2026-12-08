@@ -139,8 +139,8 @@ Ids are generated from the configuration, so nothing is spelled by hand:
 
 ```csharp
 var supplier = FoundgineAuthorizationModel.Supplier;   // using Foundgine.Runtime.Authorization;
-policy.CanAccessRelationship(supplier, supplier.SupplierIncidents);
-policy.CanAccessRelationship(supplier, supplier.Relationship(x => x.Incidents));
+var incidents = SupplyChainSemanticModel.Relationship("Supplier", "incidents");
+policy.CanAccessRelationship(supplier, incidents);
 ```
 
 Logical traversals (`Product.shipments`) have no generated member; resolve them with

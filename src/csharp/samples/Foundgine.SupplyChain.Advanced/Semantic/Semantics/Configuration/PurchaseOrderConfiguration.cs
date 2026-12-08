@@ -9,15 +9,10 @@ public static partial class PurchaseOrderConfiguration
     public static FoundgineModelBuilder ConfigurePurchaseOrder(this FoundgineModelBuilder model) => model
         .Semantic<PurchaseOrder>(s =>
         {
-            s.HasAlias("PO", 100);
-            s.HasAlias("POs", 95);
-            s.HasAlias("Buy", 90);
-            s.HasAlias("Buys", 85);
             s.Property(x => x.ExpectedArrival).HasAlias("DueDate", 90);
             s.HasRelationship(x => x.Lines).To<PurchaseOrderLine>().Named("lines");
             s.HasRelationship(x => x.Shipments).To<Shipment>().Named("shipments");
-            s.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier")
-            .HasAlias("vendor", 85);
+            s.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier");
         })
         .Persistence<PurchaseOrder>(p =>
         {

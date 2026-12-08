@@ -1,0 +1,31 @@
+services:
+  - id: customer-enrichment
+    kind: custom-operation
+    contract: CustomerEnrichment
+    contractVersion: v1
+    inputContract: CustomerEnrichmentRequest
+    outputContract: CustomerEnrichmentResult
+
+authentication:
+  - id: crm-oauth
+    type: oauth2
+    credentialRef: secrets/crm-oauth
+    scopes: [customers.read, customers.write]
+
+extensions:
+  foundgine.http:
+    domains:
+      - id: crm
+        baseUrlRef: config:crm.base-url
+        authenticationRef: crm-oauth
+        endpoints:
+          - id: get-customer
+            method: GET
+            path: "/customers/{id}"
+            timeout: 30s
+            responseContract: Customer
+          - id: create-customer
+            method: POST
+            path: "/customers"
+            requestContract: Customer
+            responseContract: Customer

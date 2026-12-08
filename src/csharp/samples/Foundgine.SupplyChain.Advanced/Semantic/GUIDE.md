@@ -16,7 +16,7 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`SupplyChainSemanticModel` is generated from the fluent configuration. `Semantics/Configuration` declares the meaning of each entity with `Semantic<T>(...)`, including the `Product.shipments` and `Product.supplierIncidents` traversals.
+`SupplyChainSemanticModel` is generated from the existing metadata registry with a YAML semantic overlay. `../supply-chain.yaml` owns entity aliases, direct relationships and the DB source inventory. Fluent declarations retain field aliases, dimensions, constraints, capabilities, logical traversals, authorization, physical persistence mappings and identity maps.
 
 ### Authorization = what may be exercised
 

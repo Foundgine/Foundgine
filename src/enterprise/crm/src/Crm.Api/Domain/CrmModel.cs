@@ -3,9 +3,9 @@ using Foundgine.Core.Semantic.Configuration;
 namespace Crm.Api.Domain;
 
 /// <summary>
-/// The whole Foundgine declaration of the CRM, inline. Three things are stated; the rest is convention:
+/// The CRM Foundgine declaration composes the YAML semantic contract with host-owned persistence and authorization. The rest is convention:
 /// <list type="number">
-///   <item>which models relate to which (<c>Semantic</c>),</item>
+///   <item>which models relate to which (the CRM YAML semantic contract),</item>
 ///   <item>the table and column names (<c>Persistence</c>),</item>
 ///   <item>that each class is also its own storage type (<c>IdentityMap</c>).</item>
 /// </list>
@@ -20,23 +20,11 @@ public sealed class CrmModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Relationships are declared once, on the navigation.
-        model.Semantic<Customer>(s =>
-        {
-            s.ToEntity("Customer").HasAlias("Account", 90).HasAlias("Client", 85);
-            s.HasRelationship(x => x.Contacts).To<Contact>();
-            s.HasRelationship(x => x.Opportunities).To<Opportunity>();
-            s.HasRelationship(x => x.Quotes).To<Quote>();
-            s.HasRelationship(x => x.Returns).To<ReturnRequest>();
-            s.HasRelationship(x => x.IntegrationMappings).To<CustomerIntegrationMapping>();
-        });
-        model.Semantic<Opportunity>(s => s.HasRelationship(x => x.Quotes).To<Quote>());
-        model.Semantic<Quote>(s =>
-        {
-            s.HasRelationship(x => x.Lines).To<QuoteLine>();
-            s.HasRelationship(x => x.Returns).To<ReturnRequest>();
-        });
-        model.Semantic<ReturnRequest>(s => s.HasRelationship(x => x.Lines).To<ReturnRequestLine>());
+        // YAML owns CRM entity aliases and direct semantic relationships. The host still owns
+        // authorization policy, SQL Server persistence details, CLR identity maps and EF constraints.
+        var yaml = CrmYamlConfiguration.Compile();
+        model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
+        model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);
 
         // Storage names. The key is the mapped Id member, so HasKey is only needed for the mapping table.
         model.Persistence<Customer>(p =>

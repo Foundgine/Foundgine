@@ -1,0 +1,87 @@
+models:
+- name: Supplier
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A vendor that supplies products.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Name
+    type: string
+  - name: Country
+    type: string
+  - name: RiskScore
+    type: decimal
+  - name: TenantId
+    type: string
+    classification: internal
+  semantic:
+    description: 'A vendor that supplies products.'
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+    dimensions:
+    - Country
+    - TenantId
+    measures:
+    - RiskScore
+    relationships:
+    - name: certifications
+      target: SupplierCertification
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Certifications held by the supplier.'
+    - name: incidents
+      target: ComplianceIncident
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Compliance incidents raised against the supplier.'
+    - name: purchaseOrders
+      target: PurchaseOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Purchase orders placed with the supplier.'
+    - name: sites
+      target: SupplierSite
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Sites operated by the supplier.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: suppliers
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        Name: name
+        Country: country
+        RiskScore: risk_score
+        TenantId: tenant_id
+  operations:
+  - id: supplier.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: supplier.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

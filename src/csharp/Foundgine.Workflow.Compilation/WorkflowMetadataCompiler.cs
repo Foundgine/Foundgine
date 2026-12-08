@@ -1,3 +1,4 @@
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Runtime.Authorization;
@@ -6,8 +7,8 @@ using WfCardinality = Foundgine.Workflow.Cardinality;
 namespace Foundgine.Workflow.Compilation;
 
 /// <summary>
-/// Who owns which models, when one configuration spans several domains. A <c>HasRelationship</c> whose two ends have
-/// different owners becomes a remote link; nobody declares "remote".
+/// Who owns which models, when one configuration spans several domains. A semantic relationship declared in YAML whose
+/// two ends have different owners becomes a remote link; nobody declares "remote".
 /// </summary>
 public sealed class DomainTopology
 {
@@ -25,10 +26,11 @@ public sealed class DomainTopology
 public sealed record CompiledWorkflowMetadata(IReadOnlyList<WorkflowDomainMetadata> Domains, IReadOnlyList<WorkflowLink> Links);
 
 /// <summary>
-/// Compiles the one fluent <see cref="FoundgineModel"/> (and its authorization) into the metadata a workflow plans with.
-/// Nothing is declared twice: entities, keys and relationships come from <c>model.Build()</c>; what is readable, which
-/// fields and which relationships come from the described <c>role</c>, the identity the workflow's activities run as;
-/// claim scopes come from the model's declared <c>ClaimScope</c>s, recorded so the owning domain can require them.
+/// Compiles the one YAML-backed/fluent <see cref="FoundgineModel"/> (and its authorization) into the metadata a workflow plans with.
+/// Entity aliases and semantic relationships come from the composed semantic model; relationship join keys come from the
+/// registered provider-neutral <see cref="IntegrationMetadata"/> contract (with existing structural metadata as fallback).
+/// What is readable, which fields and which relationships come from the described <c>role</c>; claim scopes come from the
+/// model's declared <c>ClaimScope</c>s, recorded so the owning domain can require them.
 /// </summary>
 public static class WorkflowMetadataCompiler
 {
@@ -68,6 +70,11 @@ public static class WorkflowMetadataCompiler
         var permissions = authorization.DescribeRole(role);
         var scopes = authorization.Scopes.ToLookup(s => s.Entity, StringComparer.Ordinal);
         var byId = registry.Entities.ToDictionary(e => e.EntityId);
+        var semanticByName = SemanticModelDiscovery.FromMetadata(registry).Build().Entities
+            .ToDictionary(entity => entity.Name, StringComparer.Ordinal);
+        var integrationByName = registry.IntegrationMetadatas.SelectMany(metadata => metadata.Models)
+            .GroupBy(metadata => metadata.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         // entity name -> owning domain; a single owner without a list owns everything.
         var ownerOf = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -95,22 +102,46 @@ public static class WorkflowMetadataCompiler
             var fields = readable ? names.Where(n => grant!.CanReadField(n)).ToArray() : [];
             var internalFields = readable ? names.Where(n => !grant!.CanReadField(n)).ToArray() : [];
             var key = (e.PrimaryKey is { } pk ? FieldOf(e, pk) : null) ?? "Id";
-            var aliases = (e.Aliases ?? []).Select(a => new WorkflowAlias(a.Name, a.Weight ?? 0))
+            semanticByName.TryGetValue(e.Name, out var semanticEntity);
+            var aliases = (semanticEntity?.EffectiveAliases ?? [])
+                .Select(a => new WorkflowAlias(a.Name, a.Weight ?? 0))
                 .OrderBy(a => a.Alias, StringComparer.Ordinal).ToArray();
 
             var relationships = new List<WorkflowRelationship>();
-            if (readable)
+            if (readable && semanticEntity is not null)
             {
-                foreach (var r in registry.Relationships.Where(r => r.Source == e.EntityId).OrderBy(r => r.Name, StringComparer.Ordinal))
+                integrationByName.TryGetValue(e.Name, out var integrationModel);
+                foreach (var r in semanticEntity.Relationships.OrderBy(r => r.Name, StringComparer.Ordinal))
                 {
-                    // A relationship the role may not traverse, or whose target it may not read, does not exist for the workflow.
+                    // A relationship the role may not traverse, or whose target the role may not read, does not exist for the workflow.
                     if (!grant!.CanReadRelationship(r.Name)) continue;
                     if (!byId.TryGetValue(r.Target, out var target)) continue;
                     if (permissions.Find(target.Name) is not { CanRead: true }) continue;
-                    var from = FieldOf(e, r.SourceKey);
-                    var to = FieldOf(target, r.TargetKey);
+
+                    var integrationRelationship = integrationModel?.Relationships.FirstOrDefault(candidate =>
+                        string.Equals(candidate.Name, r.Name, StringComparison.Ordinal)
+                        && string.Equals(candidate.Target, target.Name, StringComparison.Ordinal));
+                    var from = integrationRelationship?.SourceProperty is { } sourceProperty
+                        ? FieldOf(e, sourceProperty)
+                        : null;
+                    var to = integrationRelationship?.TargetProperty is { } targetProperty
+                        ? FieldOf(target, targetProperty)
+                        : null;
+
+                    // Older structural configurations may not have YAML join descriptors. Preserve their key mapping.
+                    if (from is null || to is null)
+                    {
+                        var structural = registry.Relationships.FirstOrDefault(candidate =>
+                            candidate.Source == e.EntityId && candidate.Target == target.EntityId
+                            && string.Equals(candidate.Name, r.Name, StringComparison.Ordinal));
+                        if (structural is not null)
+                        {
+                            from ??= FieldOf(e, structural.SourceKey);
+                            to ??= FieldOf(target, structural.TargetKey);
+                        }
+                    }
                     if (from is null || to is null) continue;
-                    var cardinality = r.IsCollection ? WfCardinality.Many : WfCardinality.One;
+                    var cardinality = r.Cardinality == RelationshipCardinality.Many ? WfCardinality.Many : WfCardinality.One;
                     if (string.Equals(ownerOf[target.Name], domain, StringComparison.Ordinal))
                         relationships.Add(new WorkflowRelationship(r.Name, target.Name, from, to, cardinality));
                     else
@@ -132,4 +163,8 @@ public static class WorkflowMetadataCompiler
 
     private static string? FieldOf(EntityMetadata entity, ColumnReference column) =>
         entity.EffectiveFields.FirstOrDefault(f => f.Column == column)?.Name;
+
+    private static string? FieldOf(EntityMetadata entity, string propertyName) =>
+        entity.EffectiveFields.FirstOrDefault(field =>
+            string.Equals(field.Name, propertyName, StringComparison.OrdinalIgnoreCase))?.Name;
 }

@@ -161,3 +161,5 @@ The current parser/validation/canonicalization milestone is documented in [YAML 
 ## Mapping and security boundary
 
 Mapping declarations compile into provider-neutral integration metadata. Duplicate mapping identities and ambiguous property/cross-entity targets are rejected. Transformations are referenced by stable host service IDs; YAML cannot instantiate transformation code. Authentication and required-claim declarations are descriptive requirements, not authority grants. The existing Foundgine authorization path remains authoritative.
+
+Entity aliases may be declared as plain `aliases` or as `aliasWeights` entries with evidence weights from 1–100. The compiler preserves those weights in the ordinary semantic model.

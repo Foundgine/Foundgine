@@ -81,12 +81,10 @@ public final class FoundgineYamlIntegrationCompiler {
                 compilation.fingerprint(), database, apiSources, apiDomains, operations, mappings);
     }
 
-    /** Registers the normalized integration plan in the existing Core MetadataRegistry. */
-    public static com.foundgine.core.semantic.metadata.IntegrationMetadata registerMetadata(
-            FoundgineYamlCompilation compilation,
-            com.foundgine.core.semantic.metadata.MetadataRegistry registry,
-            Map<String, String> selectedVersions) {
-        Objects.requireNonNull(registry, "registry");
+    /** Compiles the normalized integration plan into the existing Core IntegrationMetadata contract. */
+    public static com.foundgine.core.semantic.metadata.IntegrationMetadata compileMetadata(
+            FoundgineYamlCompilation compilation, Map<String, String> selectedVersions) {
+        Objects.requireNonNull(compilation, "compilation");
         var plan = compile(compilation, selectedVersions);
         var database = plan.databaseSources().stream().map(x -> new com.foundgine.core.semantic.metadata.IntegrationMetadata.DatabaseSourceMetadata(
                 x.modelName(), x.modelVersion(), x.connectionRef(), x.schema(), x.table(), x.key(), x.propertyMappings())).toList();
@@ -107,10 +105,19 @@ public final class FoundgineYamlIntegrationCompiler {
                 plan.configurationFingerprint(), database, apiSources, domains, operations, mappings,
                 buildModelMetadata(compilation, selectedVersions), buildAuthenticationMetadata(compilation.document()));
         FoundgineYamlIntegrationValidator.validate(metadata.models());
-        registry.register(metadata);
         return metadata;
     }
 
+    /** Registers compiled integration metadata in the existing Core MetadataRegistry. */
+    public static com.foundgine.core.semantic.metadata.IntegrationMetadata registerMetadata(
+            FoundgineYamlCompilation compilation,
+            com.foundgine.core.semantic.metadata.MetadataRegistry registry,
+            Map<String, String> selectedVersions) {
+        Objects.requireNonNull(registry, "registry");
+        var metadata = compileMetadata(compilation, selectedVersions);
+        registry.register(metadata);
+        return metadata;
+    }
 
     private static List<com.foundgine.core.semantic.metadata.IntegrationMetadata.ModelContractMetadata> buildModelMetadata(
             FoundgineYamlCompilation compilation, Map<String, String> selectedVersions) {

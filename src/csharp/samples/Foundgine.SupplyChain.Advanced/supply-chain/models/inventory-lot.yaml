@@ -1,0 +1,24 @@
+models:
+- name: InventoryLot
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: WarehouseId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory

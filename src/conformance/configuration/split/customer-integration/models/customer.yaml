@@ -1,0 +1,48 @@
+models:
+  - name: Customer
+    classification: api
+    version: v1
+    contractVersion: v1
+    description: Customer record from the CRM API
+    properties:
+      - name: Id
+        type: uuid
+      - name: Name
+        type: string
+      - name: Email
+        type: string
+        nullable: true
+        classification: personal
+    semantic:
+      description: Customer within the integration domain
+      aliases: [Client, AccountHolder]
+      relationships:
+        - name: Orders
+          target: Order
+          cardinality: many
+          sourceProperty: Id
+          targetProperty: CustomerId
+      capabilities: [GetCustomer, EnrichCustomer]
+    integration:
+      api:
+        domainRef: crm
+        endpointRefs: [get-customer, create-customer]
+        authenticationRef: crm-oauth
+    operations:
+      - id: GetCustomer
+        type: read
+        endpointRef: get-customer
+        outputContract: Customer
+        requiredClaims: [customers.read]
+      - id: EnrichCustomer
+        type: execute
+        hookRefs: [enrichment-hook]
+        inputContract: CustomerEnrichmentRequest
+        outputContract: CustomerEnrichmentResult
+        requiredClaims: [customers.enrich]
+    hooks:
+      - id: enrichment-hook
+        type: custom
+        serviceRef: customer-enrichment
+        inputContract: CustomerEnrichmentRequest
+        outputContract: CustomerEnrichmentResult

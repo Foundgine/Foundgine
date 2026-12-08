@@ -1,0 +1,22 @@
+models:
+  - name: Order
+    classification: db
+    version: v1
+    contractVersion: v1
+    properties:
+      - name: Id
+        type: uuid
+      - name: CustomerId
+        type: uuid
+      - name: Total
+        type: decimal
+    integration:
+      db:
+        connectionRef: erp-postgres
+        schema: sales
+        table: orders
+        key: [id]
+        propertyMappings:
+          Id: id
+          CustomerId: customer_id
+          Total: total

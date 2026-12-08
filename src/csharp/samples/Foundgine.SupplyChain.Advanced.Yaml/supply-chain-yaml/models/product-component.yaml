@@ -1,0 +1,78 @@
+models:
+- name: ProductComponent
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'One bill-of-materials line: a component consumed by a parent product.'
+  properties:
+  - name: ParentProductId
+    type: int32
+    classification: identifier
+    description: 'Parent product (identifies the BOM line).'
+  - name: ComponentProductId
+    type: int32
+  - name: QuantityPerParent
+    type: decimal
+  - name: EffectiveFrom
+    type: date
+    nullable: true
+  - name: EffectiveTo
+    type: date
+    nullable: true
+  - name: Revision
+    type: string
+  - name: IsPhantom
+    type: boolean
+  - name: YieldLossPercent
+    type: decimal
+  - name: ScrapFactor
+    type: decimal
+  semantic:
+    description: 'One bill-of-materials line: a component consumed by a parent product.'
+    measures:
+    - QuantityPerParent
+    - YieldLossPercent
+    - ScrapFactor
+    relationships:
+    - name: componentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ComponentProductId
+      targetProperty: Id
+      description: 'The product consumed by this BOM line.'
+    - name: parentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ParentProductId
+      targetProperty: Id
+      description: 'The product this BOM line builds.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: product_components
+      key:
+      - parent_product_id
+      propertyMappings:
+        ParentProductId: parent_product_id
+        ComponentProductId: component_product_id
+        QuantityPerParent: quantity_per_parent
+        EffectiveFrom: effective_from
+        EffectiveTo: effective_to
+        Revision: revision
+        IsPhantom: is_phantom
+        YieldLossPercent: yield_loss_percent
+        ScrapFactor: scrap_factor
+  operations:
+  - id: productcomponent.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: productcomponent.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id

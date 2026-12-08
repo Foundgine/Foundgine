@@ -21,7 +21,7 @@ V1 schema by design.
 | `customers` | `customer_id` | `customer_name varchar(120)`, `tenant_id varchar(80)`; both required | `PostgresSupplyChainStore` order ownership and idempotency |
 | `products` | `product_id` | SKU unique; `product_name varchar(120)`; `category varchar(80)`; `safety_stock numeric(18,2)`; `unit_price numeric(18,2)` with `CHECK (unit_price >= 0)` | JPA `ProductEntity`, semantic `Product`, order SQL |
 | `warehouses` | `warehouse_id` | `warehouse_name varchar(120)`, `business_unit_id`, `tenant_id`; required | JPA `WarehouseEntity`, semantic `Warehouse` |
-| `inventory_lots` | `lot_id` | FKs to warehouses/products; `on_hand`, `reserved`, `quarantined` numeric(18,2), nonnegative checks; `reserved` and `quarantined` default 0; received date; `(product_id, warehouse_id)` index | JPA `InventoryLotEntity`, semantic `InventoryLot`, allocation SQL |
+| `inventory` | `lot_id` | FKs to warehouses/products; `on_hand`, `reserved`, `quarantined` numeric(18,2), nonnegative checks; `reserved` and `quarantined` default 0; received date; `(product_id, warehouse_id)` index | JPA `InventoryLotEntity`, semantic `InventoryLot`, allocation SQL |
 | `orders` | identity `order_id` | FK customer; status CHECK over Pending/Cancelled/Processing/Shipped/Delivered; total numeric(18,2); placed date | `PostgresSupplyChainStore` |
 | `order_items` | identity `order_item_id` | FKs to orders/products; cascade delete from order; positive quantity CHECK; unit price numeric(18,2) | `PostgresSupplyChainStore` |
 | `order_allocations` | `order_item_id` | FK order item with cascade delete; FK lot; positive quantity CHECK | `PostgresSupplyChainStore` |
@@ -52,7 +52,7 @@ the SQL ever differ).
 | `PurchaseOrder` | `PurchaseOrder` | `purchase_orders` | Not equivalent: model has warehouse/order date/enum shape; SQL table has supplier/expected/received/status |
 | `PurchaseOrderLine` | `PurchaseOrderLine` | — | No V1 table |
 | `Shipment` | `Shipment` | — | No V1 table |
-| `InventoryLot` | `inventory_lots` | `inventory_lots` | Partial match; FK/check/default semantics are not represented in current generator |
+| `InventoryLot` | `inventory` | `inventory` | Partial match; FK/check/default semantics are not represented in current generator |
 | `CustomerOrder` | `CustomerOrder` | `orders` | Not equivalent: model uses business unit; SQL uses customer and total amount |
 | `CustomerOrderLine` | `CustomerOrderLine` | `order_items` | Not equivalent: quantity type and field shape differ |
 | `InventoryMovement` | `InventoryMovement` | — | No V1 table |
@@ -101,7 +101,7 @@ path now describe their physical V1 columns rather than relying on Java member-n
 - `Warehouse` → `warehouses`: `warehouse_id`, `warehouse_name`, `business_unit_id`, `tenant_id`;
   exact V1 lengths and required columns are declared. The previous fluent business-unit index was
   removed because V1 does not create that index.
-- `InventoryLot` → `inventory_lots`: all seven V1 columns, exact numeric precision/date types, and
+- `InventoryLot` → `inventory`: all seven V1 columns, exact numeric precision/date types, and
   the named `(product_id, warehouse_id)` index are declared.
 
 `AdvancedSchemaModelParityTest` derives the schema through `SchemaBuilder` and locks these names,
@@ -186,7 +186,7 @@ transfers them into the migration schema model.
 
 The Advanced physical-schema projection is `AdvancedPhysicalSchemaModel`. It registers only the
 three existing semantic persistence configurations that correspond to V1 tables (`products`,
-`warehouses`, `inventory_lots`) and the eight dedicated V1 physical-row configurations. All eleven
+`warehouses`, `inventory`) and the eight dedicated V1 physical-row configurations. All eleven
 registrations point to the same configuration classes used by `SupplyChainFoundgineModel`, so the
 physical DDL remains authored once. `AdvancedSchemaModelParityTest` now derives its schema from this
 projection and asserts that the table set is exactly the eleven V1 tables, in addition to checking

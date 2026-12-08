@@ -52,6 +52,34 @@
       },
       "uniqueItems": true
     },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "connectionStringRef"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "enum": [
+              "postgres",
+              "sqlserver"
+            ]
+          },
+          "connectionStringRef": {
+            "type": "string",
+            "pattern": "^secrets/[A-Za-z0-9._/-]+$"
+          }
+        }
+      }
+    },
     "extensions": {
       "type": "object",
       "description": "Namespaced extension data. Extension owners define their own validation.",
@@ -59,11 +87,15 @@
         "foundgine.http": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["domains"],
+          "required": [
+            "domains"
+          ],
           "properties": {
             "domains": {
               "type": "array",
-              "items": { "$ref": "#/$defs/httpDomain" }
+              "items": {
+                "$ref": "#/$defs/httpDomain"
+              }
             }
           }
         }
@@ -178,6 +210,11 @@
             "internal",
             "public"
           ]
+        },
+        "semantic": {
+          "type": "boolean",
+          "default": true,
+          "description": "When false, keep the property in integration metadata but do not materialize it as a YAML semantic field overlay."
         }
       }
     },
@@ -211,6 +248,25 @@
         },
         "description": {
           "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "uniqueItems": true
+        },
+        "aliasWeights": {
+          "type": "object",
+          "description": "Optional evidence weights for relationship aliases. Weights are inclusive 1-100.",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
         }
       }
     },
@@ -252,6 +308,18 @@
             "$ref": "#/$defs/name"
           },
           "uniqueItems": true
+        },
+        "aliasWeights": {
+          "type": "object",
+          "description": "Optional evidence weights for entity aliases. Weights are inclusive 1-100.",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
         }
       }
     },
@@ -290,14 +358,27 @@
     "httpDomain": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "baseUrlRef", "endpoints"],
+      "required": [
+        "id",
+        "baseUrlRef",
+        "endpoints"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "baseUrlRef": { "type": "string", "minLength": 1 },
-        "authenticationRef": { "$ref": "#/$defs/id" },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "baseUrlRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authenticationRef": {
+          "$ref": "#/$defs/id"
+        },
         "endpoints": {
           "type": "array",
-          "items": { "$ref": "#/$defs/endpoint" }
+          "items": {
+            "$ref": "#/$defs/endpoint"
+          }
         }
       }
     },

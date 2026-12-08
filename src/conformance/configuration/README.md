@@ -21,3 +21,7 @@ The invalid fixture `invalid/missing-api-base-url-ref.yaml` verifies that an HTT
 
 `stitching/customer-orders.yaml` is a multi-source sample used by the stitching end-to-end tests in both languages (API-backed `Customer`, DB-backed `Order`, `Customer.Orders` relationship). It is intentionally **not** listed in `fixture-manifest.json`: its canonical fingerprint must be computed by the real compiler, not written by hand, and both language test suites read that manifest. Add it, with a golden fingerprint, once it has been compiled.
 
+
+## Automated pipeline gate
+
+Run the complete shared-contract + C# + Java YAML test pipeline from the repository root with `tools/yaml-pipeline/run.ps1` (Windows) or `tools/yaml-pipeline/run.sh` (Linux/WSL/macOS). The matching GitHub Actions workflow is `.github/workflows/yaml-configuration-pipeline.yml`; it runs on relevant changes and supports manual dispatch. See [`tools/yaml-pipeline/README.md`](../../../tools/yaml-pipeline/README.md) for prerequisites, stages, report locations and the explicit real-host integration boundary.

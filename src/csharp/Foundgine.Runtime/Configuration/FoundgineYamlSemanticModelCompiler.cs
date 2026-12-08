@@ -18,7 +18,8 @@ public static class FoundgineYamlSemanticModelCompiler
 {
     public static SemanticModel Compile(
         FoundgineYamlCompilation compilation,
-        IReadOnlyDictionary<string, string>? selectedVersions = null)
+        IReadOnlyDictionary<string, string>? selectedVersions = null,
+        IReadOnlyDictionary<string, Type>? hostPropertyTypes = null)
     {
         ArgumentNullException.ThrowIfNull(compilation);
         var plan = FoundgineYamlConfigurationCompiler.CreateActivationPlan(compilation, selectedVersions);
@@ -39,10 +40,26 @@ public static class FoundgineYamlSemanticModelCompiler
             {
                 entity.Identity(FieldId.Create(binding.Name, identityName), identityName);
                 foreach (var alias in Strings(semantic?["aliases"])) entity.Alias(alias);
+                if (semantic?["aliasWeights"] is JsonObject weightedAliases)
+                    foreach (var (alias, weightNode) in weightedAliases)
+                        entity.Alias(alias, weightNode?.GetValue<int>()
+                            ?? throw new FoundgineYamlConfigurationException([$"Alias weight for '{alias}' on '{binding.Name}' is missing."]));
                 foreach (var property in properties)
                 {
                     var name = Text(property["name"]);
-                    var type = ClrType(Text(property["type"]));
+                    var includeInSemanticModel = property["semantic"] is not JsonValue semanticNode
+                        || !semanticNode.TryGetValue<bool>(out var semanticEnabled)
+                        || semanticEnabled;
+                    if (!includeInSemanticModel)
+                    {
+                        if (string.Equals(name, identityName, StringComparison.OrdinalIgnoreCase))
+                            throw new FoundgineYamlConfigurationException([$"Identity property '{binding.Name}.{name}' cannot be excluded from the semantic model."]);
+                        continue;
+                    }
+                    var typeKey = $"{binding.Name}.{name}";
+                    var type = hostPropertyTypes is not null && hostPropertyTypes.TryGetValue(typeKey, out var hostType)
+                        ? hostType
+                        : ClrType(Text(property["type"]));
                     var capabilities = SemanticFieldCapabilities.Default;
                     bool? nullable = property["nullable"] is JsonValue nullableNode
                         ? nullableNode.GetValue<bool>()
@@ -63,6 +80,10 @@ public static class FoundgineYamlSemanticModelCompiler
                     entity.Relationship(relationshipId, relationshipName, EntityId.Create(target), cardinality);
                     foreach (var alias in Strings(relationship["aliases"]))
                         entity.RelationshipAlias(relationshipId, alias);
+                    if (relationship["aliasWeights"] is JsonObject relationshipAliases)
+                        foreach (var (alias, weightNode) in relationshipAliases)
+                            entity.RelationshipAlias(relationshipId, alias, weightNode?.GetValue<int>()
+                                ?? throw new FoundgineYamlConfigurationException([$"Relationship alias weight for '{alias}' on '{binding.Name}.{relationshipName}' is missing."]));
                 }
             });
         }
@@ -74,10 +95,11 @@ public static class FoundgineYamlSemanticModelCompiler
     public static SemanticModel RegisterSemanticOverlay(
         FoundgineYamlCompilation compilation,
         MetadataRegistry registry,
-        IReadOnlyDictionary<string, string>? selectedVersions = null)
+        IReadOnlyDictionary<string, string>? selectedVersions = null,
+        IReadOnlyDictionary<string, Type>? hostPropertyTypes = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        var model = Compile(compilation, selectedVersions);
+        var model = Compile(compilation, selectedVersions, hostPropertyTypes);
         registry.RegisterSemanticOverlay(model);
         return model;
     }
@@ -85,9 +107,10 @@ public static class FoundgineYamlSemanticModelCompiler
     /// <summary>Creates the existing model catalog with the YAML domain release as its explicit label.</summary>
     public static FoundgineModelCatalog CreateModelCatalog(
         FoundgineYamlCompilation compilation,
-        IReadOnlyDictionary<string, string>? selectedVersions = null)
+        IReadOnlyDictionary<string, string>? selectedVersions = null,
+        IReadOnlyDictionary<string, Type>? hostPropertyTypes = null)
     {
-        var model = Compile(compilation, selectedVersions);
+        var model = Compile(compilation, selectedVersions, hostPropertyTypes);
         var label = model.VersionLabel ?? throw new InvalidOperationException("Compiled YAML model has no release label.");
         return new FoundgineModelCatalog(new[] { (label, model) }, label);
     }

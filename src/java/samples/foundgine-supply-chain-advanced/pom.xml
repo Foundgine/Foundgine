@@ -76,6 +76,19 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../../../csharp/samples/Foundgine.SupplyChain.Advanced</directory>
+        <targetPath>foundgine</targetPath>
+        <includes>
+          <include>supply-chain.yaml</include>
+          <include>supply-chain/**/*.yaml</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

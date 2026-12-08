@@ -1,6 +1,16 @@
 # Changelog
 
-## 3.4.6 — December 9, 2026
+## Unreleased
+
+### Samples: YAML-only Advanced Supply Chain (C# and Java)
+- Added `Foundgine.SupplyChain.Advanced.Yaml` and `foundgine-supply-chain-advanced-yaml`: the Advanced domain (17 models, relationships, aliases, DB bindings, operations, read security) declared entirely in YAML, with a thin host in each language. Both hosts compile one shared YAML contract. The existing Advanced samples are unchanged.
+
+### YAML configuration: split files and database assets (C# and Java)
+- A root file can `include:` other files (`CompileFile`/`compileFile`, `CompileEmbedded`, `compileResource`). Include paths are relative, may not leave the folder, and each file may be included once.
+- Added optional `assets:` (database `id`, `kind`, `connectionStringRef`). When declared, every `connectionRef` must name an asset.
+- A relationship may target a versioned model when every version has the join property with the same type.
+- Split the Advanced Supply Chain contract into one file per database and per model version.
+- Added a Redis service to both Advanced sample Compose files. The sample applications do not use it yet.
 
 ### YAML configuration: bounded, independently authorized stitching (C# and Java)
 - Added `FoundgineYamlHttpApiSource`: read-only GET adapter for a declared API domain (HTTPS required except loopback, no redirects, fail-closed on non-2xx, percent-encoded templates, host-supplied JSON decoding and credentials).
@@ -11,10 +21,25 @@
 - Added matching C# and Java tests for missing parent security context, join-key limit enforcement and invalid limit configuration.
 - Updated the public landing page, architecture reference, capability wiki, MkDocs navigation and LLM indexes to explain the YAML-driven architecture and its security/verification boundaries.
 
-### Repository consistency
-- Aligned current .NET, Maven, SDK, enterprise, MCP manifest, website and documentation version references to **3.4.6**.
-- Clarified that C# and Java are independent SDK implementations with shared cross-runtime conformance expectations.
-- Updated stitching and release documentation and removed checkpoint-era implementation-status wording.
+### YAML capability pipeline verification
+- Added a dedicated GitHub Actions workflow for the shared YAML v1 contract and C#/Java runtime test suites, including manual dispatch.
+- Added Windows PowerShell and Linux/WSL/macOS entry points under `tools/yaml-pipeline/` for a single local test run.
+- Added fixture-manifest, YAML duplicate-key, Draft 2020-12 schema and stitching-fixture preflight checks, plus report verification that fails when an expected test class does not execute.
+- Corrected four semantic-invalid fixtures so their HTTP extension declarations satisfy the structural schema and reach the intended semantic-validation failure.
+- Documented pipeline stages, evidence artifacts and the remaining real-engine/real-provider integration boundary.
+
+### YAML-first Advanced and Enterprise samples
+- Migrated the C# and Java Advanced Supply Chain samples so `supply-chain.yaml` owns weighted entity and relationship aliases, direct semantic relationships, explicit source/target join-key properties, Product v1/v2 aliases and provider-neutral DB source declarations. Both hosts compile the selected YAML model, compose the semantic overlay and register the compiled Core `IntegrationMetadata` in the existing metadata registry.
+- Added weighted entity/relationship alias support to the YAML v1 semantic contract, preserving existing alias evidence scores; added `semantic: false` integration-only properties so join keys remain in `IntegrationMetadata` without replacing host-discovered semantic field capabilities; and added host CLR identity-type bindings to the C# YAML semantic-model compiler so domain value-object keys (for example `ProductId`) retain their actual CLR identity while using the shared language-neutral YAML scalar contract.
+- Migrated the enterprise CRM and ERP semantic topology into separate bounded-context YAML files. CRM uses `crm.yaml`; ERP uses `erp.yaml`. Each host compiles its own semantic overlay and registers its DB source plan and relationship join keys as Core `IntegrationMetadata` in its existing metadata pipeline. The enterprise Temporal workflow projection reuses the canonical Supply Chain YAML resource rather than maintaining a third semantic topology copy.
+- Kept Fluent/host configuration authoritative for dimensions, event declarations, field aliases, constraints, capabilities, tenant/role authorization, EF Core/JPA physical mappings, database constraints, transactions, Keycloak identity and Temporal orchestration. Authorization compilers now validate relationship grants against YAML integration metadata; the workflow metadata compiler consumes the composed semantic model and IntegrationMetadata join keys. YAML source descriptors do not create a second persistence or workflow runtime.
+- Added parity tests for Advanced Product versions, weighted aliases and semantic relationships, CRM/ERP YAML overlays, integration-only join properties, and sample DB integration plans. Extended the YAML pipeline to run the enterprise workflow compiler checks and generated-metadata drift check, with preflight schema validation and join-key reference checks across the Advanced Supply Chain, CRM and ERP YAML contracts.
+- Corrected the Advanced sample layout so `src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml` is the single canonical contract. C# embeds it directly; Java Maven maps the same file into `/foundgine/supply-chain.yaml` instead of carrying a second copy. The pipeline rejects duplicate Java YAML and verifies all 17 C# and Java persistence table mappings against that file.
+- Aligned the Java Advanced fluent model with the C# field aliases, Product category capabilities, warehouse claim scopes and persistence indexes. Added Flyway V2 to rename the existing `inventory_lots` table to the shared contract's `inventory` source without rewriting the already-published V1 migration.
+- Removed the duplicated enterprise Supply Chain domain, authorization, model and per-entity configuration source tree. The Temporal metadata generator and workflow compiler checks now reference the canonical Advanced C# sample project directly.
+- Corrected the Advanced C# generated-facade boundary: relationships declared only in runtime YAML are resolved with `SupplyChainSemanticModel.Relationship(entity, name)` rather than generated `SupplierReference` members. Updated MCP policy probes, tests and documentation so the source generator is not expected to inspect runtime YAML files.
+
+## 3.4.6 — December 9, 2026
 
 ### Claim formats declared in the authorization configuration (C#)
 
@@ -50,7 +75,7 @@
 
 ### Generated authorization and semantic facade (C#)
 
-- `[FoundgineGeneratedFacade]` on a `FoundgineModel` generates `XSemanticModel`, `XAuthorization` and typed entity navigation (`FoundgineAuthorizationModel.Supplier.SupplierIncidents`, or `.Relationship(x => x.Incidents)`).
+- `[FoundgineGeneratedFacade]` on a `FoundgineModel` generates `XSemanticModel`, `XAuthorization` and typed entity navigation for relationships declared in the fluent configuration. Relationships declared only in runtime YAML are resolved through the generated semantic model's `Relationship(entityName, relationshipName)` lookup; the compile-time source generator does not inspect YAML files.
 - New configuration: `ClaimScope<T>(claim, member)` and `ReadOnlyWhen(claim, value)` (narrowing only), `Property(...).HasConstraint / HasCapabilities / IsRequired`, and `FoundgineModelBuilder.Traversal(...)`.
 - Supply Chain Advanced sample: the hand-written `SupplyChainAuthorization` and `SupplyChainSemanticModel` are removed, and Product is configured with `Semantic<Product>` instead of an overlay. Contract fingerprints for v1 and v2 are unchanged.
 - Java is not changed. `ClaimScope` and `ReadOnlyWhen` are not part of the authorization IR; the C# generated IR factory applies them on top.
@@ -91,8 +116,6 @@
 ### Lease watchdog re-arms when it fires early (C# and Java)
 
 - Before: a hung renewal could leave a lease marked held forever if the watchdog timer fired slightly before the validity window ended (CI: `Hung_renewal_is_covered_by_the_watchdog`; 3 of 200 runs in a standalone harness). Now the watchdog re-arms for the remainder.
-
-## Unreleased
 
 ### Java core compiles again
 

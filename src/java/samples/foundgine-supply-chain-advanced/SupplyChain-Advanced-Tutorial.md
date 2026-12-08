@@ -148,7 +148,7 @@ public static final IMetadataCatalog Metadata = new SupplyChainFoundgineModel().
 ```
 
 If you also have annotation-generated metadata (the starter's route), `buildInto(registry)` adds
-the fluent result to that registry and refuses to overwrite any entity, model or relationship id
+the YAML semantic overlay and compiled integration metadata to that registry alongside fluent host metadata, and refuses to overwrite any entity, model or relationship id
 that is already registered, so the two sources can coexist without silently clobbering each other.
 
 ### Model connections: field maps, conversions and authorization
@@ -190,7 +190,7 @@ final class SupplyChainModelConnections extends FoundgineModelConnectionConfigur
 exist on model connections only). `build()` reports an unsupported shape rather than guessing.
 
 The application `SemanticModel` is generated from the metadata in
-`semantics/SupplyChainSemanticModel.java`; the fluent model configuration is the source of truth for
+`semantics/SupplyChainSemanticModel.java`; the YAML semantic contract is the source of truth for entity aliases and direct relationships; fluent model configuration remains the source of truth for
 its domain entities and Product contract versions. The mutation boundary separately builds a small
 `SemanticModelBuilder` model for two purely semantic **command entities** that do not correspond to a
 domain record. That local command model is not a second declaration of the application domain model:
@@ -378,7 +378,7 @@ contract against real PostgreSQL instead of the in-memory fixture, using:
   write — the SQL-level version of the in-memory service's fingerprint check.
 - The PostgreSQL schema shape for this sample's entities —
   see `src/main/resources/db/migration/V1__supply_chain_advanced.sql` (`customers`, `products`, `warehouses`,
-  `inventory_lots`, `orders`, `order_items`, `order_allocations`, `supply_chain_idempotency`,
+  `inventory`, `orders`, `order_items`, `order_allocations`, `supply_chain_idempotency`,
   `supply_chain_cancellation_idempotency`) and `db/demo/R__demo_data.sql` for the deterministic fixture data,
   matching `SupplyChainData.seed()` row for row.
 
@@ -452,3 +452,7 @@ The Java advanced sample includes the ambiguity-resolution capability
 full-text, optional `pg_search`/BM25, optional Apache AGE graph similarity), and the GraphQL/Hot
 Chocolate surface. The Java sample's retrieval and GraphQL integration surfaces are maintained separately.
 as the next parity work for this module.
+
+## YAML-first semantic topology
+
+The canonical `src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/supply-chain.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.

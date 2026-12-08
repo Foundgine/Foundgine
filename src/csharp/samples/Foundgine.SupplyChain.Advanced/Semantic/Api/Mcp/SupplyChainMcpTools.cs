@@ -202,7 +202,7 @@ public sealed class SupplyChainMcpTools(
             "sensitive-field" => policy.GetFieldAccess(SupplyChainSemanticModel.InventoryLot,
                 FoundgineAuthorizationModel.InventoryLot.InventoryLotQuarantined, AuthorizationOperation.Read),
             "relationship-escalation" => policy.GetRelationshipAccess(SupplyChainSemanticModel.Supplier,
-                FoundgineAuthorizationModel.Supplier.SupplierIncidents, AuthorizationOperation.Read),
+                SupplyChainSemanticModel.Relationship("Supplier", "incidents"), AuthorizationOperation.Read),
             "write-escalation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
                 AuthorizationOperation.Write),
             "named-operation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,

@@ -19,7 +19,10 @@ class FluentConfigurationCoverageTest {
                 .orElseThrow();
 
         assertEquals(80, supplier.minimumWeight());
-        assertTrue(registry.getEntity(supplier.entity()).effectiveAliases().stream()
+        // Entity aliases are YAML-owned: the semantic model carries Vendor (see the field-alias test below).
+        var semanticSupplier = com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.MODEL.get(
+                com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.SUPPLIER);
+        assertTrue(semanticSupplier.effectiveAliases().stream()
                 .anyMatch(alias -> alias.name().equals("Vendor") && alias.weight() == 95));
     }
 
@@ -37,8 +40,30 @@ class FluentConfigurationCoverageTest {
                 .findFirst()
                 .orElseThrow()
                 .weight());
+        var supplierName = supplier.fields().stream()
+                .filter(field -> field.name().equals("Name"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(80, supplierName.effectiveAliases().stream()
+                .filter(alias -> alias.name().equals("TradingName"))
+                .findFirst()
+                .orElseThrow()
+                .weight());
         assertTrue(supplier.effectiveAliases().stream()
                 .anyMatch(alias -> alias.name().equals("Vendor") && alias.weight() == 95));
+    }
+
+    @Test
+    void productCategoryCapabilitiesMatchTheCSharpContract() {
+        var model = com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.MODEL;
+        var product = model.get(com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.PRODUCT);
+        var category = product.fields().stream()
+                .filter(field -> field.name().equals("Category"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals((byte) (com.foundgine.core.semantic.SemanticFieldCapabilities.FILTERABLE
+                | com.foundgine.core.semantic.SemanticFieldCapabilities.SORTABLE
+                | com.foundgine.core.semantic.SemanticFieldCapabilities.SELECTABLE), category.capabilities());
     }
 
     @Test

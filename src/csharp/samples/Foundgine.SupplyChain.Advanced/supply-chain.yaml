@@ -1,0 +1,28 @@
+# YAML semantic contract and provider-neutral DB source inventory.
+# One file per database under supply-chain/assets/, one per model (and model version) under supply-chain/models/.
+# To add a model: create its file, then add it to the include list. Order is part of the fingerprint.
+schemaVersion: 1
+domain:
+  name: SupplyChainAdvanced
+  namespace: Foundgine.Samples.SupplyChain
+  version: 3.4.6
+include:
+- supply-chain/assets/supplychain-postgres.yaml
+- supply-chain/models/company.yaml
+- supply-chain/models/business-unit.yaml
+- supply-chain/models/warehouse.yaml
+- supply-chain/models/supplier.yaml
+- supply-chain/models/supplier-site.yaml
+- supply-chain/models/supplier-certification.yaml
+- supply-chain/models/product.v1.yaml
+- supply-chain/models/product.v2.yaml
+- supply-chain/models/product-component.yaml
+- supply-chain/models/purchase-order.yaml
+- supply-chain/models/purchase-order-line.yaml
+- supply-chain/models/shipment.yaml
+- supply-chain/models/inventory-lot.yaml
+- supply-chain/models/customer-order.yaml
+- supply-chain/models/customer-order-line.yaml
+- supply-chain/models/inventory-movement.yaml
+- supply-chain/models/production-output.yaml
+- supply-chain/models/compliance-incident.yaml

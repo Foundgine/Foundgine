@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
@@ -49,6 +50,13 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         // Shared role grants and actor claims are composed from fluent configuration. Entity scope claims
         // are declared beside their entities. The generated facade is derived from the complete configuration.
         model.ConfigureSupplyChainAuthorization();
+
+        // YAML is authoritative for entity aliases and direct semantic relationships. The fluent
+        // declarations above remain responsible for host authorization, field constraints/capabilities,
+        // physical persistence mappings and CLR identity maps.
+        var yaml = SupplyChainYamlConfiguration.Compile(Version);
+        model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
+        model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);
     }
 }
 

@@ -1,0 +1,191 @@
+# YAML semantic contract and provider-neutral DB source inventory.
+schemaVersion: 1
+domain:
+  name: CRM
+  namespace: Foundgine.Enterprise.CRM
+  version: 3.4.6
+models:
+- name: Customer
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: contacts
+      target: Contact
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: opportunities
+      target: Opportunity
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: quotes
+      target: Quote
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: returns
+      target: ReturnRequest
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: integrationMappings
+      target: CustomerIntegrationMapping
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CrmCustomerId
+    aliasWeights:
+      Account: 90
+      Client: 85
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: customers
+- name: Contact
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+    semantic: false
+  semantic:
+    relationships: []
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: contacts
+- name: Opportunity
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: quotes
+      target: Quote
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: OpportunityId
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: opportunities
+- name: Quote
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+    semantic: false
+  - name: OpportunityId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: lines
+      target: QuoteLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: QuoteId
+    - name: returns
+      target: ReturnRequest
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: QuoteId
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: quotes
+- name: QuoteLine
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: QuoteId
+    type: int32
+    semantic: false
+  semantic:
+    relationships: []
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: quote_lines
+- name: CustomerIntegrationMapping
+  classification: db
+  version: v1
+  properties:
+  - name: CrmCustomerId
+    type: int32
+    classification: identifier
+  semantic:
+    relationships: []
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: customer_integration_mappings
+- name: ReturnRequest
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+    semantic: false
+  - name: QuoteId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: lines
+      target: ReturnRequestLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ReturnRequestId
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: return_requests
+- name: ReturnRequestLine
+  classification: db
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: ReturnRequestId
+    type: int32
+    semantic: false
+  semantic:
+    relationships: []
+  integration:
+    db:
+      connectionRef: crm-sqlserver
+      schema: dbo
+      table: return_request_lines

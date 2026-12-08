@@ -162,3 +162,7 @@ Next: [Source coverage](SOURCE-COVERAGE.md)
 ## Security testing
 
 Red-team, injection and AI-agent testing are described in [SECURITY-TESTING.md](SECURITY-TESTING.md).
+
+## YAML configuration pipeline
+
+The shared YAML v1 contract has a dedicated cross-language pipeline. Run `tools/yaml-pipeline/run.ps1` on Windows or `tools/yaml-pipeline/run.sh` on Linux/WSL/macOS. It validates fixture/schema coverage and duplicate YAML keys, runs the complete C# configuration test project, runs the Java runtime YAML test classes, and verifies that each expected suite actually emitted test evidence. See [`tools/yaml-pipeline/README.md`](../tools/yaml-pipeline/README.md). The pipeline does not substitute fake per-segment tests for a real production `FoundgineEngine`/database integration proof; the remaining boundaries are documented there.

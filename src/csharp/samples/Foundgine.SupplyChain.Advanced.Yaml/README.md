@@ -1,0 +1,35 @@
+# Foundgine.SupplyChain.Advanced.Yaml
+
+The Advanced Supply Chain domain declared **entirely in YAML**, with a thin .NET host. The original
+[`Foundgine.SupplyChain.Advanced`](../Foundgine.SupplyChain.Advanced/README.md) sample is unchanged; this one is a separate project.
+
+What the YAML declares (`supply-chain-yaml.yaml` plus `supply-chain-yaml/`): 17 models (Product has v1 and v2), every property with
+type, nullability and classification, entity and relationship aliases with weights, 34 relationships with join properties,
+dimensions and measures, the PostgreSQL asset, DB bindings (table, key, column mappings), 27 operations (timeout, retry, required
+claims) and read-security requirements (`tenantRequired`, claims, `policyRef`) for the tenant-owned models.
+
+What the host does (`SupplyChainYamlHost.cs`): loads the embedded YAML, runs the existing compilers (activation plan, integration plan,
+semantic model, integration metadata) and registers the results in the ordinary `MetadataRegistry` and `FoundgineModelCatalog`.
+Product v1 or v2 is selected explicitly; there is no fallback.
+
+## Limits (by design of the v1 YAML contract)
+
+- `dimensions`, `measures`, operation declarations and security declarations are validated and carried in the normalized plan/metadata, but
+  the semantic-model compiler does not turn dimensions/measures into field capabilities or constraints.
+- YAML fields use the compiler's scalar types (`int32`, `decimal`, ...). The original sample maps typed ids (`ProductId`, ...) with host property types; this one does not.
+- Nothing here opens a database connection or executes an operation. `supplychain-postgres` is a reference the host must resolve; the authorization
+  policy named `same-tenant` must be registered by the host. Compiling successfully does not prove either exists.
+- `database/schema.sql` creates the 17 tables the YAML maps (generated from the YAML; checked to parse as PostgreSQL, not executed). It is not the Java Advanced Flyway schema: that one's `suppliers` and `purchase_orders` use different columns, so give this sample its own database or schema. No seed data is shipped. Table names match the Advanced sample's persistence mappings.
+
+## Checking the YAML without .NET or Java
+
+`python3 tools/check-advanced-yaml-sample.py` (needs `pyyaml` and `jsonschema`) validates the merged YAML against the v1 JSON Schema, re-checks the
+semantic rules and confirms `database/schema.sql` declares exactly the tables and columns the YAML maps. It is a drift check, not a replacement for the compiler tests below.
+
+## Run
+
+```bash
+cd src/csharp
+dotnet run --project samples/Foundgine.SupplyChain.Advanced.Yaml -- 2   # Product v2
+dotnet test samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj
+```

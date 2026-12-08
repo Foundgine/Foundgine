@@ -26,6 +26,7 @@ public abstract class FoundgineModel {
         FoundgineConfigurationContext context = collect();
         context.validateExtensions();
         FoundgineModelCompiler.compile(context, registry);
+        for (var integration : context.integrationMetadata) registry.register(integration);
         return registry;
     }
 
@@ -61,6 +62,9 @@ public abstract class FoundgineModel {
                                 + conversion.sourceType().getSimpleName()
                                 + " -> "
                                 + conversion.targetType().getSimpleName());
+        for (var integration : built.integrationMetadatas())
+            if (registry.tryGetIntegrationMetadata(integration.domainName(), integration.domainVersion()))
+                conflicts.add("integration '" + integration.domainName() + "' version '" + integration.domainVersion() + "'");
 
         if (!conflicts.isEmpty())
             throw new IllegalStateException(
@@ -75,6 +79,7 @@ public abstract class FoundgineModel {
         for (ConnectionMetadata connection : built.connections()) registry.register(connection);
         for (AuthorizationMetadata authorization : built.authorizations()) registry.register(authorization);
         for (var overlay : built.semanticOverlays()) registry.registerSemanticOverlay(overlay);
+        for (var integration : built.integrationMetadatas()) registry.register(integration);
     }
 
     /** Collects the declared configuration without building it; used by layers above Core such as Runtime authorization. */

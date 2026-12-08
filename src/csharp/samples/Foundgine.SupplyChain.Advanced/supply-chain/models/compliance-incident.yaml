@@ -1,0 +1,18 @@
+models:
+- name: ComplianceIncident
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: compliance_incidents

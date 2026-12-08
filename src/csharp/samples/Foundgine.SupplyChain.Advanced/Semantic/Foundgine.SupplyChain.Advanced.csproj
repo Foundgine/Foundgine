@@ -6,6 +6,10 @@
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../supply-chain.yaml" Link="Configuration/supply-chain.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain.yaml" />
+    <EmbeddedResource Include="../supply-chain/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- These directories contain separate projects. Keep their source
          files out of the main sample assembly. -->
     <Compile Remove="Tests/**/*.cs" />

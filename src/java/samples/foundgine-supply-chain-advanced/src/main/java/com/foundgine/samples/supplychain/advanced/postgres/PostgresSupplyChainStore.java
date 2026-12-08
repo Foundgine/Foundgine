@@ -84,7 +84,7 @@ public final class PostgresSupplyChainStore {
             int warehouseId;
             try (PreparedStatement ps =
                     connection.prepareStatement(
-                            "SELECT l.lot_id,l.warehouse_id FROM inventory_lots l JOIN warehouses w"
+                            "SELECT l.lot_id,l.warehouse_id FROM inventory l JOIN warehouses w"
                                 + " ON w.warehouse_id=l.warehouse_id WHERE l.product_id=? AND"
                                 + " w.tenant_id=? AND l.warehouse_id = ANY(?) AND"
                                 + " (l.on_hand-l.reserved-l.quarantined)>=? ORDER BY l.on_hand"
@@ -140,7 +140,7 @@ public final class PostgresSupplyChainStore {
             }
             try (PreparedStatement ps =
                     connection.prepareStatement(
-                            "UPDATE inventory_lots SET on_hand=on_hand-? WHERE lot_id=? AND"
+                            "UPDATE inventory SET on_hand=on_hand-? WHERE lot_id=? AND"
                                     + " (on_hand-reserved-quarantined)>=?")) {
                 ps.setInt(1, quantity);
                 ps.setInt(2, lotId);
@@ -223,7 +223,7 @@ public final class PostgresSupplyChainStore {
                         int lot = rs.getInt(1), qty = rs.getInt(2);
                         try (PreparedStatement up =
                                 connection.prepareStatement(
-                                        "UPDATE inventory_lots SET on_hand=on_hand+? WHERE"
+                                        "UPDATE inventory SET on_hand=on_hand+? WHERE"
                                                 + " lot_id=?")) {
                             up.setInt(1, qty);
                             up.setInt(2, lot);
