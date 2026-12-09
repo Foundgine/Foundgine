@@ -10,8 +10,8 @@ on:
 
 env:
   # Foundgine source revision packed as FOUNDGINE_VERSION (tag/commit of the Foundgine.zip source).
-  FOUNDGINE_REF: v3.4.6
-  FOUNDGINE_VERSION: 3.4.6
+  FOUNDGINE_REF: v3.4.7
+  FOUNDGINE_VERSION: 3.4.7
 
 jobs:
   contracts:

@@ -203,7 +203,7 @@
         </section>
         <section id="yaml-driven-configuration">
           <h2>YAML-driven configuration and cross-source stitching</h2>
-          <p>Foundgine 3.4.6 adds a declarative YAML v1 contract for versioned integration domains, model sources, operations, host bindings, mappings and relationships. YAML is an authoring format: C# and Java compilers validate and normalize it, calculate a canonical SHA-256 fingerprint, and project the selected configuration into the existing semantic model and <code>MetadataRegistry</code>. Runtime execution consumes normalized metadata; this is not a second semantic engine or an arbitrary YAML interpreter.</p>
+          <p>Foundgine 3.4.7 adds a declarative YAML v1 contract for versioned integration domains, model sources, operations, host bindings, mappings and relationships. YAML is an authoring format: C# and Java compilers validate and normalize it, calculate a canonical SHA-256 fingerprint, and project the selected configuration into the existing semantic model and <code>MetadataRegistry</code>. Runtime execution consumes normalized metadata; this is not a second semantic engine or an arbitrary YAML interpreter.</p>
           <pre>YAML → parse and validate → normalize + fingerprint
      → select model versions → materialize semantic model
      → integration metadata → host authorization → providers</pre>
@@ -216,7 +216,7 @@
             <li>The child request receives an immutable join-key snapshot; an empty parent result does not trigger child execution.</li>
             <li>Credentials, service construction, identity and authorization remain host-owned; YAML claims do not grant authority.</li>
           </ul>
-          <p><strong>Implementation boundary:</strong> the 3.4.6 compiler, metadata, host-binding and stitching foundation is implemented in C# and Java. Full stitched execution against a real <code>FoundgineEngine</code>, generated golden fingerprints for the stitching sample, and concrete host adapters remain separate verification/integration work.</p>
+          <p><strong>Implementation boundary:</strong> the 3.4.7 compiler, metadata, host-binding and stitching foundation is implemented in C# and Java. Full stitched execution against a real <code>FoundgineEngine</code>, generated golden fingerprints for the stitching sample, and concrete host adapters remain separate verification/integration work.</p>
           <p><a href="https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1.md">YAML v1 contract</a> · <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-v1-implementation.md">Implementation phases</a> · <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md">Capability wiki</a></p>
         </section>
         <section>
@@ -400,7 +400,7 @@ Execution</pre>
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.6 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.7 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>

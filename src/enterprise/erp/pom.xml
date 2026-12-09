@@ -21,7 +21,7 @@
         <maven.compiler.release>27</maven.compiler.release>
         <temporal.version>1.27.0</temporal.version>
         <langchain4j.version>1.4.0</langchain4j.version>
-        <foundgine.version>3.4.6</foundgine.version>
+        <foundgine.version>3.4.7</foundgine.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -72,7 +72,7 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- Foundgine fluent model (ErpFoundgineModel). Same version as the NuGet packages the CRM uses (3.4.6), built from the Foundgine source (Foundgine.zip). Install once with `mvn -f /path/to/Foundgine/src/java/pom.xml -Drevision=3.4.6 install -DskipTests -Dgpg.skip=true`. -->
+        <!-- Foundgine fluent model (ErpFoundgineModel). Same version as the NuGet packages the CRM uses (3.4.7), built from the Foundgine source (Foundgine.zip). Install once with `mvn -f /path/to/Foundgine/src/java/pom.xml -Drevision=3.4.7 install -DskipTests -Dgpg.skip=true`. -->
         <dependency>
             <groupId>io.foundgine</groupId>
             <artifactId>foundgine-core</artifactId>

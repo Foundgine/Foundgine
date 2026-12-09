@@ -24,7 +24,7 @@ class ErpFoundgineModelTest {
     @Test
     void yamlOwnsEntityAliasesAndSemanticRelationshipsInTheRegistry() {
         MetadataRegistry registry = new ErpFoundgineModel().build();
-        assertThat(registry.getIntegrationMetadata("ERP", "3.4.6").databaseSources()).hasSize(6);
+        assertThat(registry.getIntegrationMetadata("ERP", "3.4.7").databaseSources()).hasSize(6);
         var semantic = SemanticModelDiscovery.fromMetadata(registry).build();
 
         assertThat(semantic.entities()).hasSize(6);
@@ -41,7 +41,7 @@ class ErpFoundgineModelTest {
     @Test
     void declaresEachRelationship() {
         MetadataRegistry registry = new ErpFoundgineModel().build();
-        int relationships = registry.getIntegrationMetadata("ERP", "3.4.6").models().stream()
+        int relationships = registry.getIntegrationMetadata("ERP", "3.4.7").models().stream()
                 .mapToInt(model -> model.relationships().size()).sum();
 
         // customer->orders, order->{shipments,invoices,payments,returns,customer}, return/shipment/invoice/payment->order,

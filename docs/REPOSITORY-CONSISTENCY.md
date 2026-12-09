@@ -4,7 +4,7 @@ Updated 9 December 2026.
 
 ## Release version
 
-The current source/package version is **3.4.6**. The .NET `VersionPrefix`, Java Maven `revision`, enterprise CRM/ERP dependency declarations, SDK package metadata, MCP manifests and release-facing website metadata are aligned to that version. Historical changelog entries retain their original release numbers.
+The current source/package version is **3.4.7**. The .NET `VersionPrefix`, Java Maven `revision`, enterprise CRM/ERP dependency declarations, SDK package metadata, MCP manifests and release-facing website metadata are aligned to that version. Historical changelog entries retain their original release numbers.
 
 ## Language positioning
 
