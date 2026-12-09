@@ -14,9 +14,9 @@
         "src/csharp/samples",
         "src/csharp/Foundgine.Providers/Samples"
       ],
-      "files": 266,
-      "characters": 1014894,
-      "approxTokens": 253723,
+      "files": 313,
+      "characters": 1065378,
+      "approxTokens": 266344,
       "site": "https://foundgine.io/repomix/samples-csharp.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
     },
@@ -28,9 +28,9 @@
         "src/java/samples",
         "src/java/foundgine-providers/samples"
       ],
-      "files": 185,
-      "characters": 933760,
-      "approxTokens": 233440,
+      "files": 191,
+      "characters": 948900,
+      "approxTokens": 237225,
       "site": "https://foundgine.io/repomix/samples-java.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
     },
