@@ -6,7 +6,7 @@ mutations remain behind the REST APIs and their authorized workflows.
 
 | | CRM (`Crm.Api`, .NET) | ERP (`erp`, Java) |
 |---|---|---|
-| Implementation | **Foundgine MCP adapter** `FoundgineMcpTools` (Foundgine.Providers 3.4.6) + `ModelContextProtocol.AspNetCore` | Hand-written JSON-RPC core (`com.enterprise.erp.mcp`) over `ErpFacts`; the ERP now depends on Foundgine Java 3.3.5 (`foundgine-core` + `foundgine-providers`) for its semantic/JPA layer, but its native MCP adapter is not yet wired |
+| Implementation | **Foundgine MCP adapter** `FoundgineMcpTools` (Foundgine.Providers 3.4.7) + `ModelContextProtocol.AspNetCore` | Hand-written JSON-RPC core (`com.enterprise.erp.mcp`) over `ErpFacts`; the ERP now depends on Foundgine Java 3.3.5 (`foundgine-core` + `foundgine-providers`) for its semantic/JPA layer, but its native MCP adapter is not yet wired |
 | Tools | Foundgine capability discovery + read-intent execution; `submit_business_intent` and `resolve_business_intent` use the Java `GroundedIntentWorkflow` when Temporal is enabled | `check_sku`, `check_skus` (same output as the LangChain4j bot's tool) |
 | Switch | `Mcp:Enabled=true` | `ERP_MCP_ENABLED=true` (`mcp.enabled`) |
 | Authentication | Keycloak bearer (same as REST) | Keycloak bearer (same as REST) |

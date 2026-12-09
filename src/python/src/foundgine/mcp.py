@@ -248,7 +248,7 @@ class McpSession:
             "params": {
                 "protocolVersion": self._requested_version,
                 "capabilities": {},
-                "clientInfo": {"name": "foundgine-python", "version": "3.4.6"},
+                "clientInfo": {"name": "foundgine-python", "version": "3.4.7"},
             },
         }
         try:

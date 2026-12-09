@@ -42,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw 'YAML-backed enterprise workflow metadata gener
 $javaVersion = (java -XshowSettings:properties -version 2>&1 | Select-String 'java.specification.version').ToString().Split('=')[-1].Trim()
 if ($javaVersion -ne '27') { throw "Java 27 is required; found $javaVersion." }
 mvn -f src/java/pom.xml --batch-mode --no-transfer-progress --errors `
-  -Drevision=3.4.6 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced -am `
+  -Drevision=3.4.7 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced -am `
   "-Dtest=FoundgineYaml*Test,YamlConfigurationTest" -Dsurefire.failIfNoSpecifiedTests=false test
 if ($LASTEXITCODE -ne 0) { throw 'Java YAML runtime tests failed.' }
 

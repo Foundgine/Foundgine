@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.4.7 — December 9, 2026
+
+### Samples: Advanced Supply Chain schema parity (Java)
+- Added Flyway V3 (`V3__add_warehouse_and_product_indexes.sql`) creating `ix_warehouses_business_unit_id` and `ix_products_category`, so the Java physical schema carries the Warehouse `BusinessUnitId` and Product `Category` indexes that the shared C# Advanced configuration declares. V1 and V2 remain unchanged.
+- The Postgres 16 schema integration test now compares the generated schema with V1 + V2 + V3 (the inventory rename and the new indexes), and the schema model parity test expects eight explicit indexes.
 
 ### Samples: YAML-only Advanced Supply Chain (C# and Java)
 - Added `Foundgine.SupplyChain.Advanced.Yaml` and `foundgine-supply-chain-advanced-yaml`: the Advanced domain (17 models, relationships, aliases, DB bindings, operations, read security) declared entirely in YAML, with a thin host in each language. Both hosts compile one shared YAML contract. The existing Advanced samples are unchanged.

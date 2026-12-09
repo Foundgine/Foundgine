@@ -9,7 +9,7 @@ public sealed class CrmYamlConfigurationTests
     [Fact]
     public void Yaml_contract_is_composed_into_the_existing_crm_metadata_registry()
     {
-        var integration = CrmSemantics.Metadata.GetIntegrationMetadata("CRM", "3.4.6");
+        var integration = CrmSemantics.Metadata.GetIntegrationMetadata("CRM", "3.4.7");
         Assert.Equal(8, integration.DatabaseSources.Count);
         var model = SemanticModelDiscovery.FromMetadata(CrmSemantics.Metadata).Build();
 

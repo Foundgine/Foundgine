@@ -70,7 +70,7 @@ through Temporal. Keycloak is the single identity provider.
 
 | Container | Technology | Responsibility | Task queue |
 |---|---|---|---|
-| `Crm.Api` | ASP.NET Core Minimal API, Foundgine 3.4.6, EF Core + Npgsql | REST API, business rules, outbox publisher, **hosts CRM activities** (when `Temporal:Enabled`) | `crm` |
+| `Crm.Api` | ASP.NET Core Minimal API, Foundgine 3.4.7, EF Core + Npgsql | REST API, business rules, outbox publisher, **hosts CRM activities** (when `Temporal:Enabled`) | `crm` |
 | `erp` | Spring Boot, Spring JDBC, Flyway | ERP domain services, **hosts ERP activities** (when `temporal.enabled=true`) | `erp` |
 | `OrchestrationWorker` | Java 21, Temporal Java SDK (no Spring) | Hosts workflow *definitions only* | `orchestration` |
 | Temporal | auto-setup 1.25, namespace `enterprise` | Durable execution, history in `temporal-db` | n/a |

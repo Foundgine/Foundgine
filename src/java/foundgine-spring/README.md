@@ -52,7 +52,7 @@ FoundgineOrmCustomizer<MyCaller> foundgineModel() {
 <dependency>
   <groupId>io.foundgine</groupId>
   <artifactId>foundgine-spring</artifactId>
-  <version>3.4.6</version>
+  <version>3.4.7</version>
 </dependency>
 ```
 
