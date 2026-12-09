@@ -75,7 +75,7 @@ class PostgresTransferFundsConcurrencyParityTest {
         assertTrue(entered.await(5, TimeUnit.SECONDS));
         var replayCandidate =
                 CompletableFuture.supplyAsync(() -> executeUnchecked(waiting, actor, 207, command));
-        Thread.sleep(250);
+        awaitBlockedSessions(url, 1);
         assertFalse(
                 replayCandidate.isDone(),
                 "The second request should remain blocked by the first transaction's advisory"
@@ -143,7 +143,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                         actor,
                                         208,
                                         new TransferFunds.Command(b, a, bd("200"), "wait-b-to-a")));
-        Thread.sleep(250);
+        awaitBlockedSessions(url, 1);
         assertFalse(
                 waiting.isDone(), "The opposing transfer should wait for the locked account rows.");
         release.countDown();
@@ -187,7 +187,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                                     destination,
                                                     bd("100"),
                                                     "visibility-authorization-context-race")));
-            Thread.sleep(100);
+            awaitBlockedSessions(url, 1);
             assertFalse(transfer.isDone());
             revoked.set(true);
             blocker.commit();
@@ -297,7 +297,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                 var ownerUpdate =
                         CompletableFuture.runAsync(
                                 () -> changeOwner(ownerConnection, source, newOwner));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 1);
                 var service =
                         service(
                                 url,
@@ -318,7 +318,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                                         destination,
                                                         bd("100"),
                                                         "visibility-owner-race")));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 2);
                 assertFalse(
                         transfer.isDone(), "Transfer should wait for authoritative account locks");
                 blocker.commit();
@@ -345,7 +345,7 @@ class PostgresTransferFundsConcurrencyParityTest {
             try (var state = DriverManager.getConnection(url)) {
                 state.setAutoCommit(false);
                 var freeze = CompletableFuture.runAsync(() -> setFrozen(state, destination));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 1);
                 var service =
                         service(
                                 url,
@@ -366,7 +366,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                                         destination,
                                                         bd("100"),
                                                         "visibility-frozen-race")));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 2);
                 assertFalse(transfer.isDone());
                 blocker.commit();
                 freeze.get(10, TimeUnit.SECONDS);
@@ -389,7 +389,7 @@ class PostgresTransferFundsConcurrencyParityTest {
             try (var tenant = DriverManager.getConnection(url)) {
                 tenant.setAutoCommit(false);
                 var change = CompletableFuture.runAsync(() -> changeTenant(tenant, source, 205));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 1);
                 var service =
                         service(
                                 url,
@@ -410,7 +410,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                                         destination,
                                                         bd("100"),
                                                         "visibility-tenant-race")));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 2);
                 assertFalse(transfer.isDone());
                 blocker.commit();
                 change.get(10, TimeUnit.SECONDS);
@@ -435,7 +435,7 @@ class PostgresTransferFundsConcurrencyParityTest {
             try (var deletion = DriverManager.getConnection(url)) {
                 deletion.setAutoCommit(false);
                 var delete = CompletableFuture.runAsync(() -> deleteAccount(deletion, source));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 1);
                 var service =
                         service(
                                 url,
@@ -456,7 +456,7 @@ class PostgresTransferFundsConcurrencyParityTest {
                                                         destination,
                                                         bd("100"),
                                                         "visibility-delete-race")));
-                Thread.sleep(100);
+                awaitBlockedSessions(url, 2);
                 assertFalse(transfer.isDone());
                 blocker.commit();
                 delete.get(10, TimeUnit.SECONDS);
@@ -482,6 +482,30 @@ class PostgresTransferFundsConcurrencyParityTest {
             return s.execute(actor, tenant, c);
         } catch (Exception e) {
             throw new CompletionException(e);
+        }
+    }
+
+    /**
+     * Waits until at least {@code expected} other sessions are blocked on a lock. Replaces fixed sleeps so
+     * lock-queue ordering is established deterministically instead of depending on runner speed.
+     */
+    private static void awaitBlockedSessions(String url, int expected) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        var sql =
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()"
+                        + " AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'";
+        try (var connection = DriverManager.getConnection(url);
+                var ps = connection.prepareStatement(sql)) {
+            while (true) {
+                try (var rs = ps.executeQuery()) {
+                    rs.next();
+                    if (rs.getInt(1) >= expected) return;
+                }
+                if (System.nanoTime() > deadline) {
+                    fail("Timed out waiting for " + expected + " session(s) blocked on a lock.");
+                }
+                Thread.sleep(10);
+            }
         }
     }
 
