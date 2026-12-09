@@ -228,8 +228,8 @@ class AdvancedSchemaModelParityTest {
                 "V1 declares eleven foreign keys");
         assertEquals(8, schema.tables().stream().mapToInt(t -> t.checks().size()).sum(),
                 "V1 declares eight CHECK constraints");
-        assertEquals(6, schema.tables().stream().mapToInt(t -> t.indexes().size()).sum(),
-                "V1 declares six explicit indexes, including unique indexes");
+        assertEquals(8, schema.tables().stream().mapToInt(t -> t.indexes().size()).sum(),
+                "V1-V3 declare eight explicit indexes: the six V1 ones plus warehouse business unit and product category");
         assertEquals(5, schema.tables().stream().flatMap(t -> t.columns().stream())
                 .filter(c -> c.defaultExpression() != null).count(),
                 "V1 declares five column defaults");
