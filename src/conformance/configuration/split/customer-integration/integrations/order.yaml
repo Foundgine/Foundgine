@@ -1,0 +1,15 @@
+# Binds the model(s) of models/order.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: erp-postgres
+    schema: sales
+    table: orders
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      CustomerId: customer_id
+      Total: total

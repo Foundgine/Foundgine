@@ -71,18 +71,21 @@ public static class FoundgineYamlIntegrationCompiler
         {
             var node = modelNodes[(modelBinding.Name, modelBinding.Version)];
             var modelDomain = modelBinding.Api?.DomainRef;
+            // The model declares the operation contract; the data-source integration owns how it executes.
+            var policies = FoundgineYamlConfigurationCompiler.DataSourceIntegration(root, modelBinding.Name, modelBinding.Version)?["operations"] as JsonObject;
             foreach (var operation in (node["operations"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
             {
-                var endpointRef = String(operation["endpointRef"]);
+                var policy = policies?[Text(operation["id"])] as JsonObject;
+                var endpointRef = String(policy?["endpointRef"]);
                 if (endpointRef is not null && (!endpointOwners.TryGetValue(endpointRef, out var owner)
                     || !string.Equals(owner, modelDomain, StringComparison.Ordinal)
                     || modelBinding.Api is null || !modelBinding.Api.EndpointRefs.Contains(endpointRef, StringComparer.Ordinal)))
                     throw Invalid($"Operation '{Text(operation["id"])}' on '{modelBinding.Name}' references endpoint '{endpointRef}' outside its selected API source binding.");
                 operations.Add(new FoundgineYamlOperationBinding(modelBinding.Name, modelBinding.Version,
                     Text(operation["id"]), Text(operation["type"]), endpointRef,
-                    Array.AsReadOnly(Strings(operation["hookRefs"])), String(operation["inputContract"]), String(operation["outputContract"]),
-                    Array.AsReadOnly(Strings(operation["requiredClaims"])), String(operation["timeout"]), String(operation["idempotencyKey"]),
-                    Retry(operation["retry"])));
+                    Array.AsReadOnly(Strings(policy?["hookRefs"])), String(operation["inputContract"]), String(operation["outputContract"]),
+                    Array.AsReadOnly(Strings(operation["requiredClaims"])), String(policy?["timeout"]), String(policy?["idempotencyKey"]),
+                    Retry(policy?["retry"])));
             }
         }
 

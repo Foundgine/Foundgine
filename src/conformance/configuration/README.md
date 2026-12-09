@@ -1,19 +1,19 @@
 # Shared YAML configuration conformance fixtures
 
-This directory is the language-neutral contract test corpus for Foundgine YAML schema v1.
+This directory is the language-neutral contract test corpus for Foundgine YAML schema v1 (models are contracts, integrations bind them).
 
 - `schema/foundgine.schema.json` — JSON Schema Draft 2020-12 structural contract.
 - `valid/` — six valid examples covering API, DB, service, HTTP endpoint extensions and multiple entity versions.
-- `invalid/` — ten invalid examples. Some are intentionally schema-valid and must fail semantic validation; the fixture manifest records the expected failure category.
-- `fixture-manifest.json` — schema/semantic expectations and six canonical fingerprint golden values.
+- `invalid/` — fourteen invalid examples. Some are intentionally schema-valid and must fail semantic validation; the fixture manifest records the expected failure category.
+- `fixture-manifest.json` — schema/semantic expectations and six canonical fingerprint golden values. The goldens were produced by `tools/yaml-pipeline/yaml_contract.py`; the C# and Java compilers must confirm them.
 
 Both Runtime compiler implementations consume these exact fixtures. Do not maintain language-specific copies. The normative rules are in `docs/architecture/yaml-configuration-v1.md`; the current compiler stage is described in `docs/architecture/yaml-configuration-v1-implementation.md`.
 
-The v1 canonical fingerprint is SHA-256 over compact UTF-8 JSON after recursively sorting object keys, preserving array order, and applying the declared defaults (`nullable: false`, `contractVersion: version`). YAML comments, whitespace and mapping-key order do not affect it.
+The canonical fingerprint is SHA-256 over compact UTF-8 JSON after recursively sorting object keys, preserving array order, and applying the declared defaults (`nullable: false`, `contractVersion: version`). YAML comments, whitespace and mapping-key order do not affect it.
 
 ## DB/API integration compilation
 
-`FoundgineYamlIntegrationCompiler` compiles selected model versions into the same host-neutral DB/API integration plan in C# and Java. The plan carries source references, endpoint definitions, operation contracts, claims and execution policy metadata. It deliberately does not resolve secrets, open database connections or issue HTTP requests; those responsibilities remain with host-owned configuration and the existing authorized execution path.
+`FoundgineYamlIntegrationCompiler` compiles the integrations bound to selected model versions into the same host-neutral DB/API integration plan in C# and Java. The plan carries source references, endpoint definitions, operation contracts, claims and execution policy metadata. It deliberately does not resolve secrets, open database connections or issue HTTP requests; those responsibilities remain with host-owned configuration and the existing authorized execution path.
 
 The invalid fixture `invalid/missing-api-base-url-ref.yaml` verifies that an HTTP domain cannot be activated without a host-owned base URL reference.
 

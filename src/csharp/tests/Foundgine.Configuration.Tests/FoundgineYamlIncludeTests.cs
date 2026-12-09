@@ -44,8 +44,8 @@ public sealed class FoundgineYamlIncludeTests
     public void DeclaredAssetsMustSatisfyEveryConnectionReference(string reference, string target, bool valid)
     {
         var yaml = Head + $"assets: [{{id: main-db, kind: postgres, connectionStringRef: {reference}}}]\n"
-            + "models:\n  - name: Customer\n    classification: db\n    version: v1\n    properties: [{name: Id, type: uuid}]\n"
-            + $"    integration: {{db: {{connectionRef: {target}, table: customers}}}}\n";
+            + "models:\n  - name: Customer\n    version: v1\n    properties: [{name: Id, type: uuid}]\n"
+            + $"integrations:\n  - {{id: customer-v1-db, kind: db, model: 'Customer@v1', db: {{connectionRef: {target}, table: customers}}}}\n";
         var error = Record.Exception(() => FoundgineYamlConfigurationCompiler.Compile(yaml));
         if (valid) Assert.Null(error);
         else Assert.IsType<FoundgineYamlConfigurationException>(error);

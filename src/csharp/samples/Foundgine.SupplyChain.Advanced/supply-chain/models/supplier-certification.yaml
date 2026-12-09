@@ -1,6 +1,5 @@
 models:
 - name: SupplierCertification
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -11,8 +10,3 @@ models:
     type: int32
     semantic: false
   semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: supplier_certifications

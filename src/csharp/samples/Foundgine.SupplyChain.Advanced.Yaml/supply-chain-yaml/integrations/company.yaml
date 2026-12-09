@@ -1,0 +1,22 @@
+# Binds the model(s) of models/company.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: company-v1-db
+  kind: db
+  model: Company@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: companies
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      Name: name
+      TenantId: tenant_id
+  operations:
+    company.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s

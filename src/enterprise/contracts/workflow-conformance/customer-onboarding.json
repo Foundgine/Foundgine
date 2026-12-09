@@ -1,0 +1,183 @@
+{
+  "cases": [
+    {
+      "name": "onboarding creates the ERP customer and records its id",
+      "plan": "CustomerOnboardingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "crmCustomerId": 42,
+        "attempt": 1,
+        "correlationId": "corr",
+        "kind": "Company",
+        "name": "Acme",
+        "email": "a@acme.test",
+        "phone": "",
+        "status": "Active"
+      },
+      "activities": {
+        "erp.validate-and-create-customer": [
+          {
+            "result": {
+              "erpCustomerId": "ERP-9",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-erp-customer": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpCustomerId": "ERP-9",
+          "reason": ""
+        },
+        "calls": [
+          {
+            "name": "erp.validate-and-create-customer",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "crmCustomerId": 42,
+              "attempt": 1,
+              "correlationId": "corr",
+              "kind": "Company",
+              "name": "Acme",
+              "email": "a@acme.test",
+              "phone": "",
+              "status": "Active"
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.record-erp-customer",
+            "input": {
+              "tenantId": "acme",
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9"
+            }
+          }
+        ],
+        "status": "Completed"
+      }
+    },
+    {
+      "name": "a failing ERP validation marks the CRM mapping failed",
+      "plan": "CustomerOnboardingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "crmCustomerId": 42,
+        "attempt": 1,
+        "correlationId": "corr",
+        "kind": "Company",
+        "name": "Acme",
+        "email": "a@acme.test",
+        "phone": "",
+        "status": "Active"
+      },
+      "activities": {
+        "erp.validate-and-create-customer": [
+          {
+            "fail": {
+              "type": "ValidationFailed",
+              "reason": "email is invalid"
+            }
+          }
+        ],
+        "crm.mark-sync-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpCustomerId": "",
+          "reason": "email is invalid"
+        },
+        "calls": [
+          {
+            "name": "erp.validate-and-create-customer",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "crmCustomerId": 42,
+              "attempt": 1,
+              "correlationId": "corr",
+              "kind": "Company",
+              "name": "Acme",
+              "email": "a@acme.test",
+              "phone": "",
+              "status": "Active"
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.mark-sync-failed",
+            "input": {
+              "tenantId": "acme",
+              "crmCustomerId": 42,
+              "reason": "email is invalid"
+            }
+          }
+        ],
+        "status": "Failed"
+      }
+    },
+    {
+      "name": "a CRM refusal after the ERP customer exists also marks the mapping failed",
+      "plan": "CustomerOnboardingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "crmCustomerId": 42,
+        "attempt": 1,
+        "correlationId": "corr",
+        "kind": "Company",
+        "name": "Acme",
+        "email": "a@acme.test",
+        "phone": "",
+        "status": "Active"
+      },
+      "activities": {
+        "erp.validate-and-create-customer": [
+          {
+            "result": {
+              "erpCustomerId": "ERP-9",
+              "created": false
+            }
+          }
+        ],
+        "crm.record-erp-customer": [
+          {
+            "fail": {
+              "type": "CrmConflictException",
+              "reason": "different ERP id"
+            }
+          }
+        ],
+        "crm.mark-sync-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpCustomerId": "",
+          "reason": "different ERP id"
+        },
+        "status": "Failed"
+      }
+    }
+  ]
+}

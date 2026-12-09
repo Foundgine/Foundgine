@@ -1,0 +1,345 @@
+# Canonical CRM definition. Generated artifacts must not be edited.
+schemaVersion: 1
+entities:
+- name: Customer
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: Kind
+    type: string
+  - name: Name
+    type: string
+  - name: Email
+    type: string
+  - name: Phone
+    type: string
+  - name: Status
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+- name: Contact
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CustomerId
+    type: int32
+  - name: FirstName
+    type: string
+  - name: LastName
+    type: string
+  - name: Email
+    type: string
+  - name: Phone
+    type: string
+  - name: IsPrimary
+    type: bool
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+- name: Opportunity
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CustomerId
+    type: int32
+  - name: Name
+    type: string
+  - name: Stage
+    type: string
+  - name: Amount
+    type: decimal
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+- name: Quote
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: OpportunityId
+    type: int32
+  - name: CustomerId
+    type: int32
+  - name: Status
+    type: string
+  - name: Total
+    type: decimal
+  - name: SubmittedBy
+    type: string
+  - name: DecidedBy
+    type: string
+  - name: ErpOrderId
+    type: string
+  - name: OrderFailureReason
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+- name: QuoteLine
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: QuoteId
+    type: int32
+  - name: Sku
+    type: string
+  - name: Description
+    type: string
+  - name: Quantity
+    type: int32
+  - name: UnitPrice
+    type: decimal
+- name: CustomerIntegrationMapping
+  version: v1
+  properties:
+  - name: CrmCustomerId
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: ErpCustomerId
+    type: string
+    nullable: true
+  - name: Status
+    type: string
+  - name: Attempt
+    type: int32
+  - name: LastError
+    type: string
+    nullable: true
+  - name: CreatedAt
+    type: datetime
+  - name: UpdatedAt
+    type: datetime
+- name: ReturnRequest
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: QuoteId
+    type: int32
+  - name: CustomerId
+    type: int32
+  - name: Status
+    type: string
+  - name: Reason
+    type: string
+  - name: ErpReturnId
+    type: string
+  - name: DecisionNote
+    type: string
+  - name: RequestedBy
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: UpdatedAt
+    type: datetime
+- name: ReturnRequestLine
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: ReturnId
+    type: int32
+  - name: Sku
+    type: string
+  - name: Quantity
+    type: int32
+- name: Shipment
+  classification: ef-only
+  version: v1
+  properties:
+  - name: TenantId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: ErpShipmentId
+    type: string
+    classification: identifier
+  - name: QuoteId
+    type: int32
+  - name: ErpOrderId
+    type: string
+  - name: Status
+    type: string
+  - name: Carrier
+    type: string
+  - name: TrackingNumber
+    type: string
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+  semantic: false
+- name: Invoice
+  classification: ef-only
+  version: v1
+  properties:
+  - name: TenantId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: ErpInvoiceId
+    type: string
+    classification: identifier
+  - name: QuoteId
+    type: int32
+  - name: CustomerId
+    type: int32
+  - name: ErpOrderId
+    type: string
+  - name: Number
+    type: string
+  - name: Total
+    type: decimal
+  - name: Status
+    type: string
+  - name: IssuedAt
+    type: datetime
+  - name: DueAt
+    type: datetime
+    nullable: true
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+  semantic: false
+- name: Payment
+  classification: ef-only
+  version: v1
+  properties:
+  - name: TenantId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: ErpPaymentId
+    type: string
+    classification: identifier
+  - name: ErpInvoiceId
+    type: string
+  - name: QuoteId
+    type: int32
+  - name: Amount
+    type: decimal
+  - name: Status
+    type: string
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+  semantic: false
+- name: OutboxMessage
+  classification: ef-only
+  version: v1
+  properties:
+  - name: Id
+    type: guid
+    classification: identifier
+    semantic: false
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: Type
+    type: string
+  - name: AggregateId
+    type: int32
+  - name: Attempt
+    type: int32
+  - name: Payload
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: PublishedAt
+    type: datetime
+    nullable: true
+  - name: PublishAttempts
+    type: int32
+  - name: NextAttemptAt
+    type: datetime
+  - name: LastError
+    type: string
+    nullable: true
+  - name: Initiator
+    type: string
+    nullable: true
+  semantic: false
+- name: AdminAuditEntry
+  classification: ef-only
+  version: v1
+  properties:
+  - name: Id
+    type: int64
+    classification: identifier
+    semantic: false
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: UserId
+    type: string
+  - name: Action
+    type: string
+  - name: Target
+    type: string
+  - name: Outcome
+    type: string
+  - name: Detail
+    type: string
+  - name: CorrelationId
+    type: string
+  - name: OccurredAt
+    type: datetime
+  semantic: false

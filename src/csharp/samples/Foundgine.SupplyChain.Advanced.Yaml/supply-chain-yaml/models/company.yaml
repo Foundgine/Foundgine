@@ -1,6 +1,5 @@
 models:
 - name: Company
-  classification: db
   version: v1
   contractVersion: v1
   description: 'A legal entity that owns business units.'
@@ -26,25 +25,9 @@ models:
       sourceProperty: Id
       targetProperty: CompanyId
       description: 'Business units of the company.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: companies
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        Name: name
-        TenantId: tenant_id
   operations:
   - id: company.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   security:
     operations:
       read:

@@ -1,0 +1,34 @@
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+models:
+- name: Opportunity
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CustomerId
+    type: int32
+  - name: Name
+    type: string
+  - name: Stage
+    type: string
+  - name: Amount
+    type: decimal
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+  semantic:
+    relationships:
+    - name: quotes
+      target: Quote
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: OpportunityId

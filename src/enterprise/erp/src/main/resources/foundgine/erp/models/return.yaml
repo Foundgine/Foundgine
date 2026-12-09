@@ -1,0 +1,35 @@
+# GENERATED from erp/definition/*.yaml. DO NOT EDIT.
+models:
+- name: Return
+  version: v1
+  properties:
+  - name: ErpReturnId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CrmReturnId
+    type: int32
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: Status
+    type: string
+  - name: Reason
+    type: string
+  - name: Note
+    type: string
+  - name: CorrelationId
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  semantic:
+    relationships:
+    - name: order
+      target: SalesOrder
+      cardinality: one
+      sourceProperty: ErpOrderId
+      targetProperty: ErpOrderId
+    aliasWeights:
+      RMA: 90

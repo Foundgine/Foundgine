@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
 using YamlDotNet.RepresentationModel;
 
 namespace Foundgine.Runtime.Configuration;
@@ -125,11 +126,12 @@ public static class FoundgineYamlConfigurationCompiler
                     ?? throw new FoundgineYamlConfigurationException([$"Model '{group.Key}' has no version '{requested}'."]);
             }
 
-            var integration = chosen["integration"] as JsonObject ?? new JsonObject();
-            var db = integration["db"] as JsonObject;
-            var api = integration["api"] as JsonObject;
+            var bound = IntegrationsOf(root, String(chosen["name"])!, String(chosen["version"])!);
+            var source = bound.FirstOrDefault(x => String(x["kind"]) is "db" or "api");
+            var db = source?["db"] as JsonObject;
+            var api = source?["api"] as JsonObject;
             selected.Add(new FoundgineYamlModelBinding(
-                String(chosen["name"])!, String(chosen["version"])!, String(chosen["classification"])!,
+                String(chosen["name"])!, String(chosen["version"])!, String(source?["kind"]) ?? "workflow",
                 db is not null ? new FoundgineYamlDatabaseBinding(String(db["connectionRef"])!, String(db["schema"]), String(db["table"])!,
                     db["key"] is JsonArray keys ? keys.Select(String).Where(x => x is not null).Cast<string>().ToArray() : Array.Empty<string>(),
                     db["propertyMappings"] is JsonObject mappings ? mappings.ToDictionary(x => x.Key, x => String(x.Value)!, StringComparer.Ordinal) : new Dictionary<string,string>()) : null,
@@ -152,15 +154,30 @@ public static class FoundgineYamlConfigurationCompiler
             (domain["endpoints"] as JsonArray ?? []).OfType<JsonObject>().Select(endpoint =>
                 new FoundgineYamlEndpointRequirement(String(domain["id"])!, String(endpoint["id"])!, String(endpoint["method"])!, String(endpoint["path"])!))).ToArray();
 
-        var hooks = modelNodes.OfType<JsonObject>().SelectMany(model =>
-            (model["hooks"] as JsonArray ?? []).OfType<JsonObject>().Select(hook =>
-                new FoundgineYamlHookRequirement(String(model["name"])!, String(model["version"])!, String(hook["id"])!,
-                    String(hook["type"])!, String(hook["serviceRef"]), String(hook["endpointRef"]), String(hook["workflowRef"]))))
-            .Where(h => selected.Any(m => m.Name == h.ModelName && m.Version == h.ModelVersion)).ToArray();
+        // Hooks belong to integrations; report those of every integration bound to a selected model version.
+        var hooks = (root["integrations"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(integration =>
+            (integration["hooks"] as JsonArray ?? []).OfType<JsonObject>().Select(hook =>
+                (Model: String(integration["model"]) ?? string.Empty, Hook: hook)))
+            .Where(x => selected.Any(m => $"{m.Name}@{m.Version}" == x.Model))
+            .Select(x => new FoundgineYamlHookRequirement(x.Model[..x.Model.IndexOf('@')], x.Model[(x.Model.IndexOf('@') + 1)..],
+                String(x.Hook["id"])!, String(x.Hook["type"])!, String(x.Hook["serviceRef"]), String(x.Hook["endpointRef"]), String(x.Hook["workflowRef"])))
+            .ToArray();
 
         return new FoundgineYamlActivationPlan(String(root["domain"]?["name"])!, String(root["domain"]?["version"])!,
             compilation.Fingerprint, selected.OrderBy(x => x.Name, StringComparer.Ordinal).ToArray(), services, authentication, endpoints, hooks);
     }
+
+    /// <summary>Every integration bound to the model identity <c>name@version</c>, in document order.</summary>
+    internal static JsonObject[] IntegrationsOf(JsonObject root, string name, string version) =>
+        (root["integrations"] as JsonArray ?? []).OfType<JsonObject>()
+            .Where(x => string.Equals(String(x["model"]), $"{name}@{version}", StringComparison.Ordinal)).ToArray();
+
+    /// <summary>The db or api integration of a model, or null for a model bound only to a workflow.</summary>
+    internal static JsonObject? DataSourceIntegration(JsonObject root, string name, string version) =>
+        IntegrationsOf(root, name, version).FirstOrDefault(x => String(x["kind"]) is "db" or "api");
+
+    private static readonly Regex ModelReference = new(@"\A[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9][A-Za-z0-9._+-]{0,63}\z", RegexOptions.CultureInvariant);
+    private static readonly Regex IntegrationId = new(@"\A[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\z", RegexOptions.CultureInvariant);
 
     internal static JsonObject ParseYaml(string yaml)
     {
@@ -262,23 +279,16 @@ public static class FoundgineYamlConfigurationCompiler
 
         var identities = new HashSet<string>(StringComparer.Ordinal);
         var modelNames = new HashSet<string>(StringComparer.Ordinal);
+        var modelOperations = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var model in models?.OfType<JsonObject>() ?? [])
         {
             var name = String(model["name"]);
             var version = String(model["version"]);
-            var classification = String(model["classification"]);
             if (name is null) { errors.Add("Each model requires a name."); continue; }
             if (version is null) errors.Add($"Model '{name}' requires a version.");
-            if (classification is not ("db" or "api")) errors.Add($"Model '{name}' must declare classification 'db' or 'api'.");
             var identity = $"{name}@{version}";
             if (!identities.Add(identity)) errors.Add($"Duplicate model identity '{identity}'.");
             modelNames.Add(name);
-
-            var integration = model["integration"] as JsonObject;
-            var hasDb = integration?["db"] is JsonObject;
-            var hasApi = integration?["api"] is JsonObject;
-            if (hasDb == hasApi || (classification == "db" && !hasDb) || (classification == "api" && !hasApi))
-                errors.Add($"Model '{name}' must declare exactly one source binding matching classification '{classification}'.");
 
             var properties = new HashSet<string>(StringComparer.Ordinal);
             foreach (var property in (model["properties"] as JsonArray ?? []).OfType<JsonObject>())
@@ -288,54 +298,21 @@ public static class FoundgineYamlConfigurationCompiler
                 else if (!properties.Add(propertyName)) errors.Add($"Model '{name}' contains duplicate property '{propertyName}'.");
             }
 
-            if (hasDb)
-            {
-                var db = (JsonObject)integration!["db"]!;
-                RequireString(db, "connectionRef", $"model '{name}'.integration.db", errors);
-                RequireString(db, "table", $"model '{name}'.integration.db", errors);
-            }
-            if (hasApi)
-            {
-                var api = (JsonObject)integration!["api"]!;
-                RequireString(api, "domainRef", $"model '{name}'.integration.api", errors);
-                var apiDomainRef = String(api["domainRef"]);
-                if (apiDomainRef is not null && !extensionDomainIds.Contains(apiDomainRef)) errors.Add($"Model '{name}' references unknown HTTP domain '{apiDomainRef}'.");
-                if (api["endpointRefs"] is not JsonArray refs || refs.Count == 0)
-                    errors.Add($"Model '{name}' API source requires endpointRefs.");
-                else foreach (var endpointRef in refs.Select(String).Where(x => x is not null))
-                {
-                    if (!extensionEndpoints.Contains(endpointRef!)) errors.Add($"Model '{name}' references unknown HTTP endpoint '{endpointRef}'.");
-                    else if (apiDomainRef is not null && endpointDomains.TryGetValue(endpointRef!, out var endpointDomain) && endpointDomain != apiDomainRef)
-                        errors.Add($"Model '{name}' endpoint '{endpointRef}' belongs to HTTP domain '{endpointDomain}', not '{apiDomainRef}'.");
-                }
-                var authRef = String(api["authenticationRef"]);
-                if (authRef is not null && !authentication.Contains(authRef)) errors.Add($"Model '{name}' references unknown authentication '{authRef}'.");
-            }
-
-            var modelHookIds = (model["hooks"] as JsonArray ?? []).OfType<JsonObject>().Select(h => String(h["id"])).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
+            // A model declares what it can do; how it is executed belongs to an integration.
+            var operationIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var operation in (model["operations"] as JsonArray ?? []).OfType<JsonObject>())
             {
-                var endpointRef = String(operation["endpointRef"]);
-                if (endpointRef is not null && !extensionEndpoints.Contains(endpointRef)) errors.Add($"Operation '{String(operation["id"])}' references unknown endpoint '{endpointRef}'.");
-                else if (endpointRef is not null && hasApi && String(integration?["api"]?["domainRef"]) is { } operationDomain
-                    && endpointDomains.TryGetValue(endpointRef, out var operationEndpointDomain) && operationEndpointDomain != operationDomain)
-                    errors.Add($"Operation '{String(operation["id"])}' endpoint '{endpointRef}' belongs to HTTP domain '{operationEndpointDomain}', not '{operationDomain}'.");
-                foreach (var hookRef in (operation["hookRefs"] as JsonArray ?? []).Select(String).Where(id => id is not null))
-                    if (!modelHookIds.Contains(hookRef)) errors.Add($"Operation '{String(operation["id"])}' references unknown hook '{hookRef}'.");
+                var operationId = String(operation["id"]);
+                if (operationId is not null && !operationIds.Add(operationId))
+                    errors.Add($"Model '{identity}' declares operation '{operationId}' more than once.");
                 foreach (var claim in (operation["requiredClaims"] as JsonArray ?? []))
-                    if (String(claim) is null) errors.Add($"Operation '{String(operation["id"])}' has an invalid required claim.");
+                    if (String(claim) is null) errors.Add($"Operation '{operationId}' has an invalid required claim.");
             }
-            foreach (var hook in (model["hooks"] as JsonArray ?? []).OfType<JsonObject>())
-            {
-                var hookType = String(hook["type"]);
-                var hasService = String(hook["serviceRef"]) is { } serviceRef && services.Contains(serviceRef);
-                var hasEndpoint = String(hook["endpointRef"]) is { } hookEndpoint && extensionEndpoints.Contains(hookEndpoint);
-                if (hookType == "custom" && !hasService) errors.Add($"Custom hook '{String(hook["id"])}' must reference a registered service.");
-                if (hookType == "api" && !hasEndpoint) errors.Add($"API hook '{String(hook["id"])}' must reference a declared endpoint.");
-                var workflowRef = String(hook["workflowRef"]);
-                if (hookType == "workflow" && (workflowRef is null || !workflows.Contains(workflowRef))) errors.Add($"Workflow hook '{String(hook["id"])}' must reference a declared workflow.");
-            }
+            modelOperations.TryAdd(identity, operationIds);
         }
+
+        ValidateIntegrations(root, modelOperations, services, authentication, workflows,
+            extensionEndpoints, extensionDomainIds, endpointDomains, errors);
 
         foreach (var model in models?.OfType<JsonObject>() ?? [])
         {
@@ -375,7 +352,128 @@ public static class FoundgineYamlConfigurationCompiler
 
 
     /// <summary>
-    /// Database assets are optional. Once any is declared, every models[].integration.db.connectionRef
+    /// Integrations bind models to providers. Each one names exactly one model identity and owns the source block,
+    /// hooks and per-operation execution policy; the model itself stays a pure contract.
+    /// </summary>
+    private static void ValidateIntegrations(JsonObject root, Dictionary<string, HashSet<string>> modelOperations,
+        HashSet<string> services, HashSet<string> authentication, HashSet<string> workflows,
+        HashSet<string> endpoints, HashSet<string> domains, Dictionary<string, string> endpointDomains, List<string> errors)
+    {
+        var seenIds = new HashSet<string>(StringComparer.Ordinal);
+        var kindsByModel = modelOperations.Keys.ToDictionary(x => x, _ => new List<string>(), StringComparer.Ordinal);
+        foreach (var integration in (root["integrations"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var id = String(integration["id"]);
+            var label = id ?? "<unnamed>";
+            if (id is null) errors.Add("Each integration requires an id.");
+            else
+            {
+                if (!seenIds.Add(id)) errors.Add($"Duplicate integration id '{id}'.");
+                if (id.Length > 128 || !IntegrationId.IsMatch(id))
+                    errors.Add($"Integration id '{id}' must use lowercase letters, digits, '.' and '-'.");
+            }
+            var kind = String(integration["kind"]);
+            if (kind is not ("db" or "api" or "workflow"))
+            {
+                errors.Add($"Integration '{label}' must declare kind 'db', 'api' or 'workflow'.");
+                continue;
+            }
+            if (integration[kind] is not JsonObject) errors.Add($"Integration '{label}' of kind '{kind}' requires a '{kind}' block.");
+            var stray = new[] { "db", "api", "workflow" }.Where(other => other != kind && integration.ContainsKey(other)).ToArray();
+            if (stray.Length > 0) errors.Add($"Integration '{label}' of kind '{kind}' must not declare {string.Join(", ", stray)}.");
+
+            var target = String(integration["model"]);
+            if (target is null || !ModelReference.IsMatch(target))
+            {
+                errors.Add($"Integration '{label}' model must be a 'Name@version' reference.");
+                continue;
+            }
+            if (!modelOperations.TryGetValue(target, out var operationIds))
+            {
+                errors.Add($"Integration '{label}' references unknown model '{target}'.");
+                continue;
+            }
+            kindsByModel[target].Add(kind);
+
+            if (integration["db"] is JsonObject db)
+            {
+                RequireString(db, "connectionRef", $"integration '{label}'.db", errors);
+                RequireString(db, "table", $"integration '{label}'.db", errors);
+            }
+            string? domainRef = null;
+            if (integration["api"] is JsonObject api)
+            {
+                RequireString(api, "domainRef", $"integration '{label}'.api", errors);
+                domainRef = String(api["domainRef"]);
+                if (domainRef is not null && !domains.Contains(domainRef)) errors.Add($"Integration '{label}' references unknown HTTP domain '{domainRef}'.");
+                if (api["endpointRefs"] is not JsonArray refs || refs.Count == 0)
+                    errors.Add($"Integration '{label}' API source requires endpointRefs.");
+                else foreach (var endpointRef in refs.Select(String).Where(x => x is not null))
+                {
+                    if (!endpoints.Contains(endpointRef!)) errors.Add($"Integration '{label}' references unknown HTTP endpoint '{endpointRef}'.");
+                    else if (domainRef is not null && endpointDomains.TryGetValue(endpointRef!, out var endpointDomain) && endpointDomain != domainRef)
+                        errors.Add($"Integration '{label}' endpoint '{endpointRef}' belongs to HTTP domain '{endpointDomain}', not '{domainRef}'.");
+                }
+                var authRef = String(api["authenticationRef"]);
+                if (authRef is not null && !authentication.Contains(authRef)) errors.Add($"Integration '{label}' references unknown authentication '{authRef}'.");
+            }
+            if (integration["workflow"] is JsonObject workflow)
+            {
+                RequireString(workflow, "workflowRef", $"integration '{label}'.workflow", errors);
+                RequireString(workflow, "taskQueue", $"integration '{label}'.workflow", errors);
+                var workflowRef = String(workflow["workflowRef"]);
+                if (workflowRef is not null && !workflows.Contains(workflowRef)) errors.Add($"Integration '{label}' references unknown workflow '{workflowRef}'.");
+            }
+
+            var hookIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var hook in (integration["hooks"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                var hookId = String(hook["id"]);
+                if (hookId is not null && !hookIds.Add(hookId)) errors.Add($"Integration '{label}' declares hook '{hookId}' more than once.");
+                var hookType = String(hook["type"]);
+                var serviceRef = String(hook["serviceRef"]);
+                var hookEndpoint = String(hook["endpointRef"]);
+                var hookWorkflow = String(hook["workflowRef"]);
+                if (hookType == "custom" && serviceRef is null) errors.Add($"Custom hook '{hookId}' of integration '{label}' must reference a registered service.");
+                if (hookType == "custom" && hookEndpoint is not null) errors.Add($"Custom hook '{hookId}' of integration '{label}' must not use endpointRef.");
+                if (hookType == "api" && (hookEndpoint is null || !endpoints.Contains(hookEndpoint))) errors.Add($"API hook '{hookId}' of integration '{label}' must reference a declared endpoint.");
+                if (hookType == "workflow" && (hookWorkflow is null || !workflows.Contains(hookWorkflow))) errors.Add($"Workflow hook '{hookId}' of integration '{label}' must reference a declared workflow.");
+                if (serviceRef is not null && !services.Contains(serviceRef)) errors.Add($"Hook '{hookId}' of integration '{label}' references unknown service '{serviceRef}'.");
+                if (hookType != "api" && hookEndpoint is not null && !endpoints.Contains(hookEndpoint)) errors.Add($"Hook '{hookId}' of integration '{label}' references unknown endpoint '{hookEndpoint}'.");
+                if (hookType != "workflow" && hookWorkflow is not null && !workflows.Contains(hookWorkflow)) errors.Add($"Hook '{hookId}' of integration '{label}' references unknown workflow '{hookWorkflow}'.");
+            }
+
+            if (integration["operations"] is { } operationsNode)
+            {
+                if (operationsNode is not JsonObject policies) errors.Add($"Integration '{label}' operations must be a mapping of operation id to policy.");
+                else foreach (var (operationId, policyNode) in policies)
+                {
+                    if (!operationIds.Contains(operationId))
+                        errors.Add($"Integration '{label}' configures operation '{operationId}' which model '{target}' does not declare.");
+                    if (policyNode is not JsonObject policy) { errors.Add($"Integration '{label}' operation '{operationId}' must be a mapping."); continue; }
+                    var endpointRef = String(policy["endpointRef"]);
+                    if (endpointRef is not null)
+                    {
+                        if (!endpoints.Contains(endpointRef)) errors.Add($"Integration '{label}' operation '{operationId}' references unknown endpoint '{endpointRef}'.");
+                        else if (domainRef is not null && endpointDomains.TryGetValue(endpointRef, out var operationDomain) && operationDomain != domainRef)
+                            errors.Add($"Integration '{label}' operation '{operationId}' endpoint '{endpointRef}' belongs to HTTP domain '{operationDomain}', not '{domainRef}'.");
+                    }
+                    foreach (var hookRef in (policy["hookRefs"] as JsonArray ?? []).Select(String).Where(x => x is not null))
+                        if (!hookIds.Contains(hookRef!)) errors.Add($"Integration '{label}' operation '{operationId}' references unknown hook '{hookRef}'.");
+                }
+            }
+        }
+
+        foreach (var (identity, kinds) in kindsByModel)
+        {
+            if (kinds.Count == 0) errors.Add($"Model '{identity}' has no integration.");
+            if (kinds.Count != kinds.Distinct().Count()) errors.Add($"Model '{identity}' has more than one integration of the same kind.");
+            if (kinds.Count(x => x is "db" or "api") > 1) errors.Add($"Model '{identity}' must have at most one data-source integration (db or api).");
+        }
+    }
+
+    /// <summary>
+    /// Database assets are optional. Once any is declared, every integrations[].db.connectionRef
     /// must name one, so a misspelt reference fails at compile time.
     /// </summary>
     private static void ValidateAssets(JsonObject root, List<string> errors)
@@ -396,11 +494,11 @@ public static class FoundgineYamlConfigurationCompiler
             if (reference is null || !System.Text.RegularExpressions.Regex.IsMatch(reference, @"\Asecrets/[A-Za-z0-9._/-]+\z"))
                 errors.Add($"Asset '{id}' connectionStringRef must be a host-owned reference such as 'secrets/name'.");
         }
-        foreach (var model in (root["models"] as JsonArray ?? []).OfType<JsonObject>())
+        foreach (var integration in (root["integrations"] as JsonArray ?? []).OfType<JsonObject>())
         {
-            var reference = String((model["integration"] as JsonObject)?["db"]?["connectionRef"]);
+            var reference = String((integration["db"] as JsonObject)?["connectionRef"]);
             if (reference is not null && !ids.Contains(reference))
-                errors.Add($"Model '{String(model["name"])}' references unknown asset '{reference}'.");
+                errors.Add($"Integration '{String(integration["id"])}' references unknown asset '{reference}'.");
         }
     }
 
@@ -411,7 +509,7 @@ public static class FoundgineYamlConfigurationCompiler
         foreach (var model in root["models"] as JsonArray ?? [])
         {
             if (model is not JsonObject obj) { errors.Add("Each models entry must be an object."); continue; }
-            foreach (var required in new[] { "name", "classification", "version" }) RequireString(obj, required, "models[]", errors);
+            foreach (var required in new[] { "name", "version" }) RequireString(obj, required, "models[]", errors);
             if (obj["properties"] is not JsonArray properties) errors.Add($"Model '{String(obj["name"])}' requires a properties array.");
             else foreach (var property in properties.OfType<JsonObject>())
             {
@@ -421,14 +519,12 @@ public static class FoundgineYamlConfigurationCompiler
                 var type = String(property["type"]);
                 if (type is null || !scalarTypes.Contains(type)) errors.Add($"Property '{String(property["name"])}' has an unsupported or missing scalar type '{type}'.");
             }
-            if (obj["integration"] is not JsonObject) errors.Add($"Model '{String(obj["name"])}' requires an integration object.");
             foreach (var operation in obj["operations"] as JsonArray ?? [])
             {
-                if (operation is JsonObject op) { RequireString(op, "id", "models[].operations[]", errors); RequireString(op, "type", "models[].operations[]", errors); }
-            }
-            foreach (var hook in obj["hooks"] as JsonArray ?? [])
-            {
-                if (hook is JsonObject hookObject) { RequireString(hookObject, "id", "models[].hooks[]", errors); RequireString(hookObject, "type", "models[].hooks[]", errors); }
+                if (operation is not JsonObject op) continue;
+                RequireString(op, "id", "models[].operations[]", errors); RequireString(op, "type", "models[].operations[]", errors);
+                if (String(op["type"]) is { } operationType && operationType is not ("read" or "query" or "create" or "update" or "delete" or "execute"))
+                    errors.Add($"Operation '{String(op["id"])}' has unsupported type '{operationType}'.");
             }
             foreach (var relationship in ((obj["semantic"] as JsonObject)?["relationships"] as JsonArray ?? []))
             {
@@ -460,6 +556,19 @@ public static class FoundgineYamlConfigurationCompiler
                     if (value is not JsonValue weightNode || !weightNode.TryGetValue<int>(out var weight) || weight is < 1 or > 100)
                         errors.Add($"Alias weight for '{alias}' on model '{String(obj["name"])}' must be an integer from 1 to 100.");
                 }
+        }
+        if (root["integrations"] is not JsonArray integrationNodes) errors.Add("integrations is required and must be a list.");
+        else foreach (var node in integrationNodes)
+        {
+            if (node is not JsonObject integration) { errors.Add("Each integrations entry must be an object."); continue; }
+            foreach (var required in new[] { "id", "kind", "model" }) RequireString(integration, required, "integrations[]", errors);
+            foreach (var hook in integration["hooks"] as JsonArray ?? [])
+            {
+                if (hook is not JsonObject hookObject) continue;
+                RequireString(hookObject, "id", "integrations[].hooks[]", errors); RequireString(hookObject, "type", "integrations[].hooks[]", errors);
+                if (String(hookObject["type"]) is { } hookType && hookType is not ("api" or "custom" or "workflow" or "mcp"))
+                    errors.Add($"Hook '{String(hookObject["id"])}' has unsupported type '{hookType}'.");
+            }
         }
         foreach (var service in root["services"] as JsonArray ?? [])
             if (service is JsonObject obj) foreach (var field in new[] { "id", "kind", "contract", "contractVersion" }) RequireString(obj, field, "services[]", errors);
@@ -523,36 +632,49 @@ public static class FoundgineYamlConfigurationCompiler
 
     private static void ValidateUnknownFields(JsonObject root, List<string> errors)
     {
-        Check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        Check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets");
         foreach (var asset in root["assets"] as JsonArray ?? [])
             Check(asset as JsonObject, "assets[]", errors, "id", "kind", "connectionStringRef");
         Check(root["domain"] as JsonObject, "domain", errors, "name", "namespace", "version", "description");
         foreach (var item in root["models"] as JsonArray ?? [])
         {
-            Check(item as JsonObject, "models[]", errors, "name", "classification", "version", "contractVersion", "description", "properties", "semantic", "integration", "operations", "hooks", "security");
+            Check(item as JsonObject, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security");
             foreach (var property in item?["properties"] as JsonArray ?? []) Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic");
             var semantic = item?["semantic"] as JsonObject;
             Check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
             foreach (var relation in semantic?["relationships"] as JsonArray ?? []) Check(relation as JsonObject, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights");
-            var integration = item?["integration"] as JsonObject;
-            Check(integration, "models[].integration", errors, "db", "api");
-            Check(integration?["db"] as JsonObject, "models[].integration.db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
-            Check(integration?["api"] as JsonObject, "models[].integration.api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
             foreach (var operation in item?["operations"] as JsonArray ?? [])
-            {
-                Check(operation as JsonObject, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "endpointRef", "hookRefs", "requiredClaims", "timeout", "retry", "idempotencyKey", "pagination");
-                Check(operation?["retry"] as JsonObject, "models[].operations[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
-                Check(operation?["pagination"] as JsonObject, "models[].operations[].pagination", errors, "kind", "pageSize", "maxPages", "cursorParameter", "nextCursorPath");
-            }
-            foreach (var hook in item?["hooks"] as JsonArray ?? [])
-            {
-                Check(hook as JsonObject, "models[].hooks[]", errors, "id", "type", "endpointRef", "serviceRef", "workflowRef", "inputContract", "outputContract", "timeout", "retry");
-                Check(hook?["retry"] as JsonObject, "models[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
-            }
+                Check(operation as JsonObject, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "requiredClaims");
             var security = item?["security"] as JsonObject;
             Check(security, "models[].security", errors, "operations");
             if (security?["operations"] is JsonObject securedOperations)
                 foreach (var securedOperation in securedOperations) Check(securedOperation.Value as JsonObject, $"models[].security.operations.{securedOperation.Key}", errors, "requiredClaims", "policyRef", "tenantRequired");
+        }
+        foreach (var item in root["integrations"] as JsonArray ?? [])
+        {
+            var integration = item as JsonObject;
+            Check(integration, "integrations[]", errors, "id", "kind", "model", "db", "api", "workflow", "operations", "hooks");
+            Check(integration?["db"] as JsonObject, "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
+            Check(integration?["api"] as JsonObject, "integrations[].api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
+            Check(integration?["workflow"] as JsonObject, "integrations[].workflow", errors, "workflowRef", "taskQueue");
+            var workflowKind = String(integration?["kind"]) == "workflow";
+            if (integration?["operations"] is JsonObject policies)
+                foreach (var (operationId, policyNode) in policies)
+                {
+                    var policyPath = $"integrations[].operations.{operationId}";
+                    if (workflowKind) Check(policyNode as JsonObject, policyPath, errors, "workflowType", "input", "result", "signals", "timeout", "retry");
+                    else
+                    {
+                        Check(policyNode as JsonObject, policyPath, errors, "endpointRef", "hookRefs", "timeout", "retry", "idempotencyKey", "pagination");
+                        Check(policyNode?["pagination"] as JsonObject, policyPath + ".pagination", errors, "kind", "pageSize", "maxPages", "cursorParameter", "nextCursorPath");
+                    }
+                    Check(policyNode?["retry"] as JsonObject, policyPath + ".retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
+                }
+            foreach (var hook in integration?["hooks"] as JsonArray ?? [])
+            {
+                Check(hook as JsonObject, "integrations[].hooks[]", errors, "id", "type", "endpointRef", "serviceRef", "workflowRef", "inputContract", "outputContract", "timeout", "retry");
+                Check(hook?["retry"] as JsonObject, "integrations[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
+            }
         }
         foreach (var service in root["services"] as JsonArray ?? []) Check(service as JsonObject, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities");
         foreach (var auth in root["authentication"] as JsonArray ?? []) Check(auth as JsonObject, "authentication[]", errors, "id", "type", "credentialRef", "scopes", "providerRef");

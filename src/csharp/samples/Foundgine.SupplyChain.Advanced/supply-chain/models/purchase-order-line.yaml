@@ -1,6 +1,5 @@
 models:
 - name: PurchaseOrderLine
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -20,8 +19,3 @@ models:
       cardinality: one
       sourceProperty: PurchaseOrderId
       targetProperty: Id
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: purchase_order_lines

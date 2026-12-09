@@ -1,0 +1,84 @@
+# Native executable plan. Mirrors BotNegotiationWorkflowImpl: sales takes odd turns, fulfilment even turns; the workflow
+# (not the bots) enforces the protocol through the negotiation.* hooks, bound to NegotiationRules by NegotiationHooks.
+# The customer's limits (brief) go to the sales bot only. The result is advisory; no CRM or ERP write happens here.
+schemaVersion: 3
+workflows:
+  - name: BotNegotiationWorkflow
+    engine: temporal
+    domain: CRM
+    definitionStatus: declarative
+    implementation: handwritten-parity-required
+    generation: { mode: native }
+    taskQueue: orchestration
+    input: Contracts.BotNegotiationStart
+    result: Contracts.BotNegotiationResult
+    status:
+      initial: Started
+      values: [Started, WaitingSales, WaitingFulfilment, Agreed, Declined, Exhausted, Failed]
+    state:
+      turn: 0
+      history: []
+    hooks: [negotiation.validateStart, negotiation.actorOf, negotiation.validate, negotiation.append, negotiation.outcome]
+    retryPolicies:
+      bot: { initialInterval: 2s, backoffCoefficient: 2, maximumInterval: 30s, maximumAttempts: 3, doNotRetry: [ValidationFailed] }
+    procedures:
+      settle:
+        params: [outcome]
+        steps:
+          - kind: return
+            value:
+              schemaVersion: 1
+              negotiationId: "${input.negotiationId}"
+              status: "${args.outcome.status}"
+              turns: "${size(state.history)}"
+              lines: "${args.outcome.lines}"
+              total: "${args.outcome.total}"
+              reason: "${args.outcome.reason}"
+              transcript: "${state.history}"
+    queries:
+      status: { type: string, source: workflow.status }
+      transcript: { type: "list<Contracts.BotMessage>", source: state.history }
+    steps:
+      - { kind: call, id: checkStart, hook: negotiation.validateStart, args: "${input}", into: startError }
+      - kind: if
+        cond: "!blank(steps.startError)"
+        then:
+          - { kind: fail, type: ValidationFailed, nonRetryable: true, message: "${steps.startError}" }
+      - kind: loop
+        counter: turn
+        maxIterations: input.maxTurns
+        body:
+          - { kind: call, id: pickActor, hook: negotiation.actorOf, args: "${state.turn}", into: actor }
+          - kind: activity
+            id: requestSalesTurn
+            when: "steps.actor == 'sales'"
+            status: WaitingSales
+            activity: crm.sales-bot.take-turn
+            taskQueue: crm
+            timeout: 2m
+            retry: bot
+            input: { schemaVersion: 1, tenantId: "${input.tenantId}", correlationId: "${input.correlationId}", negotiationId: "${input.negotiationId}", turn: "${state.turn}", crmCustomerId: "${input.crmCustomerId}", brief: "${input.brief}", history: "${state.history}" }
+            into: message
+          - kind: activity
+            id: requestFulfilmentTurn
+            when: "steps.actor == 'fulfilment'"
+            status: WaitingFulfilment
+            activity: erp.fulfilment-bot.take-turn
+            taskQueue: erp
+            timeout: 2m
+            retry: bot
+            input: { schemaVersion: 1, tenantId: "${input.tenantId}", correlationId: "${input.correlationId}", negotiationId: "${input.negotiationId}", turn: "${state.turn}", crmCustomerId: "${input.crmCustomerId}", brief: null, history: "${state.history}" }
+            into: message
+          - { kind: call, id: checkProtocol, hook: negotiation.validate, args: { message: "${steps.message}", turn: "${state.turn}", history: "${state.history}" }, into: violation }
+          - kind: if
+            cond: "!blank(steps.violation)"
+            then:
+              - { kind: fail, status: Failed, type: ProtocolViolation, nonRetryable: true, message: "${steps.violation}" }
+          - { kind: call, id: recordMessage, hook: negotiation.append, args: { history: "${state.history}", message: "${steps.message}" }, into: extended }
+          - { kind: set, state: { history: "${steps.extended}" } }
+          - { kind: call, id: settleCheck, hook: negotiation.outcome, args: { history: "${state.history}", maxTurns: "${input.maxTurns}" }, into: outcome }
+          - { kind: invoke, when: "steps.outcome.status == 'Agreed'", status: Agreed, procedure: settle, args: { outcome: "${steps.outcome}" } }
+          - { kind: invoke, when: "steps.outcome.status == 'Declined'", status: Declined, procedure: settle, args: { outcome: "${steps.outcome}" } }
+          - { kind: invoke, when: "steps.outcome.status == 'Exhausted'", status: Exhausted, procedure: settle, args: { outcome: "${steps.outcome}" } }
+        onExhausted:
+          - { kind: fail, type: ProtocolViolation, nonRetryable: true, message: "Negotiation did not settle" }

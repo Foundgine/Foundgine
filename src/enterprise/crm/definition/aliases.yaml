@@ -1,0 +1,6 @@
+# Canonical CRM definition. Generated artifacts must not be edited.
+schemaVersion: 1
+aliases:
+  Customer:
+    Account: 90
+    Client: 85

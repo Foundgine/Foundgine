@@ -1,0 +1,565 @@
+{
+  "cases": [
+    {
+      "name": "goods received while waiting completes the return",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": "",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ],
+        "erp.complete-return": [
+          {
+            "result": {
+              "erpReturnId": "RET-1",
+              "completed": true
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "goodsReceived",
+          "at": "wait",
+          "payload": {
+            "receivedBy": "wh-7"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpReturnId": "RET-1",
+          "reason": ""
+        },
+        "calls": [
+          {
+            "name": "erp.authorize-return",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "returnId": 5,
+              "quoteId": 7,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "erpOrderId": "SO-5001",
+              "correlationId": "corr",
+              "reason": "damaged",
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "quantity": 1
+                }
+              ]
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.record-return-decision",
+            "taskQueue": "crm",
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "returnId": 5,
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": ""
+            }
+          },
+          {
+            "name": "erp.complete-return",
+            "input": {
+              "tenantId": "acme",
+              "erpReturnId": "RET-1"
+            }
+          },
+          {
+            "name": "crm.record-return-decision",
+            "taskQueue": "crm",
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "returnId": 5,
+              "decision": "Completed",
+              "erpReturnId": "RET-1",
+              "note": ""
+            }
+          }
+        ],
+        "waits": [
+          "satisfied:2592000000"
+        ],
+        "status": "Completed"
+      }
+    },
+    {
+      "name": "a signal that arrives before authorization is remembered, not lost",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": "",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ],
+        "erp.complete-return": [
+          {
+            "result": {
+              "erpReturnId": "RET-1",
+              "completed": true
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "goodsReceived",
+          "at": "start",
+          "payload": {
+            "receivedBy": "wh-7"
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpReturnId": "RET-1",
+          "reason": ""
+        },
+        "waits": [
+          "satisfied:2592000000"
+        ]
+      }
+    },
+    {
+      "name": "no goods within 30 days leaves the return Authorized and reports AwaitingGoodsExpired",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": "",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ],
+        "erp.complete-return": [
+          {
+            "result": {
+              "erpReturnId": "RET-1",
+              "completed": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "AwaitingGoodsExpired",
+          "erpReturnId": "RET-1",
+          "reason": "Goods were not received in time."
+        },
+        "calls": [
+          {
+            "name": "erp.authorize-return",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "returnId": 5,
+              "quoteId": 7,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "erpOrderId": "SO-5001",
+              "correlationId": "corr",
+              "reason": "damaged",
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "quantity": 1
+                }
+              ]
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.record-return-decision",
+            "taskQueue": "crm",
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "returnId": 5,
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": ""
+            }
+          }
+        ],
+        "waits": [
+          "timeout:2592000000"
+        ],
+        "status": "AwaitingGoodsExpired",
+        "queries": {
+          "status": "AwaitingGoodsExpired"
+        }
+      }
+    },
+    {
+      "name": "a goodsReceived signal without a receiver is ignored",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": "",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ],
+        "erp.complete-return": [
+          {
+            "result": {
+              "erpReturnId": "RET-1",
+              "completed": true
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "goodsReceived",
+          "at": "start",
+          "payload": {
+            "receivedBy": "  "
+          }
+        },
+        {
+          "name": "goodsReceived",
+          "at": "start",
+          "payload": null
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "AwaitingGoodsExpired",
+          "erpReturnId": "RET-1",
+          "reason": "Goods were not received in time."
+        },
+        "waits": [
+          "timeout:2592000000"
+        ]
+      }
+    },
+    {
+      "name": "an ERP rejection is recorded in the CRM and ends Rejected",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Rejected",
+              "erpReturnId": "RET-2",
+              "note": "Return window closed",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Rejected",
+          "erpReturnId": "RET-2",
+          "reason": "Return window closed"
+        },
+        "calls": [
+          {
+            "name": "erp.authorize-return",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "returnId": 5,
+              "quoteId": 7,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "erpOrderId": "SO-5001",
+              "correlationId": "corr",
+              "reason": "damaged",
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "quantity": 1
+                }
+              ]
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.record-return-decision",
+            "taskQueue": "crm",
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "returnId": 5,
+              "decision": "Rejected",
+              "erpReturnId": "",
+              "note": "Return window closed"
+            }
+          }
+        ],
+        "status": "Rejected"
+      }
+    },
+    {
+      "name": "a malformed request is a rejection with the validation message",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "fail": {
+              "type": "ValidationFailed",
+              "reason": "returnId must be positive"
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Rejected",
+          "erpReturnId": "",
+          "reason": "returnId must be positive"
+        },
+        "calls": [
+          {
+            "name": "erp.authorize-return",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "returnId": 5,
+              "quoteId": 7,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "erpOrderId": "SO-5001",
+              "correlationId": "corr",
+              "reason": "damaged",
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "quantity": 1
+                }
+              ]
+            },
+            "maximumAttempts": 10
+          },
+          {
+            "name": "crm.record-return-decision",
+            "taskQueue": "crm",
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "returnId": 5,
+              "decision": "Rejected",
+              "erpReturnId": "",
+              "note": "returnId must be positive"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a failing CRM record is not swallowed",
+      "plan": "ReturnProcessingWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "returnId": 5,
+        "quoteId": 7,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "erpOrderId": "SO-5001",
+        "correlationId": "corr",
+        "reason": "damaged",
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "quantity": 1
+          }
+        ]
+      },
+      "activities": {
+        "erp.authorize-return": [
+          {
+            "result": {
+              "decision": "Authorized",
+              "erpReturnId": "RET-1",
+              "note": "",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-return-decision": [
+          {
+            "fail": {
+              "type": "CrmConflictException",
+              "reason": "already decided"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "failure",
+          "type": "CrmConflictException"
+        },
+        "status": "RecordingDecision"
+      }
+    }
+  ]
+}

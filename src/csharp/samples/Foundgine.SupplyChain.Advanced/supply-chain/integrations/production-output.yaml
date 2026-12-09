@@ -1,0 +1,9 @@
+# Binds the model(s) of models/production-output.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: production-output-v1-db
+  kind: db
+  model: ProductionOutput@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: production_outputs

@@ -1,0 +1,36 @@
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+models:
+- name: ReturnRequest
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: QuoteId
+    type: int32
+  - name: CustomerId
+    type: int32
+  - name: Status
+    type: string
+  - name: Reason
+    type: string
+  - name: ErpReturnId
+    type: string
+  - name: DecisionNote
+    type: string
+  - name: RequestedBy
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: UpdatedAt
+    type: datetime
+  semantic:
+    relationships:
+    - name: lines
+      target: ReturnRequestLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ReturnId

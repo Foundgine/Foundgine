@@ -27,16 +27,20 @@ class FoundgineYamlConfigurationCompilerTest {
     @Test
     void rejectsEverySharedInvalidFixture() throws IOException {
         for (String fixture : List.of(
-                "invalid/missing-classification.yaml",
                 "invalid/conflicting-source.yaml",
-                "invalid/unknown-field.yaml",
-                "invalid/secret-inline.yaml",
+                "invalid/duplicate-integration-id.yaml",
                 "invalid/duplicate-version.yaml",
-                "invalid/missing-service.yaml",
                 "invalid/invalid-hook.yaml",
                 "invalid/invalid-mapping.yaml",
+                "invalid/kind-payload-mismatch.yaml",
+                "invalid/missing-api-base-url-ref.yaml",
                 "invalid/missing-authentication.yaml",
-                "invalid/missing-api-base-url-ref.yaml")) {
+                "invalid/missing-service.yaml",
+                "invalid/model-without-integration.yaml",
+                "invalid/secret-inline.yaml",
+                "invalid/unknown-field.yaml",
+                "invalid/unknown-model-ref.yaml",
+                "invalid/unknown-operation-policy.yaml")) {
             assertThrows(FoundgineYamlConfigurationException.class,
                     () -> FoundgineYamlConfigurationCompiler.compile(read(fixture)), fixture);
         }
@@ -44,12 +48,12 @@ class FoundgineYamlConfigurationCompilerTest {
 
     @Test
     void producesSharedCanonicalFingerprints() throws IOException {
-        assertEquals("572f78631e3287a41ff21a04dc494bab8f834b972bf9e701bbc8e6affa773eda", compile("valid/customer-integration.yaml").fingerprint());
-        assertEquals("c97de836b39bc24160f8e88a93c66596c818a0e88cf5ecf467b9b9b56c9a0f38", compile("valid/db-entity.yaml").fingerprint());
-        assertEquals("584c8eccbe5888e9ad12190d22f6af09df2c8aaa2840e222e653c79d6318d5dc", compile("valid/api-entity.yaml").fingerprint());
-        assertEquals("e51714a5a4e605b872b98e32c1c0e17d64d79f013aa652eb18932b529e3a5b91", compile("valid/api-endpoints.yaml").fingerprint());
-        assertEquals("5a1e4868d00339bbacd2b1dc49e5940e09235ac437f064e7afad96dc66b8c5f0", compile("valid/services.yaml").fingerprint());
-        assertEquals("318f6fb7c8115892626e7e0e308822530da5dc3d04bbe0bc053a11a1edc18b00", compile("valid/versioned-customer.yaml").fingerprint());
+        assertEquals("5d274e25c10cbdd2784cad3e1d56e632a17cc3a05cc6d72975d47919533e98bb", compile("valid/customer-integration.yaml").fingerprint());
+        assertEquals("26b12165f80eaf6272b69be645accdbf76c630b5f276e8e0a40aec479353fc5a", compile("valid/db-entity.yaml").fingerprint());
+        assertEquals("da6a37978810791ee70a693f90254d5f8230f83d974f16684adf475c7daaecb9", compile("valid/api-entity.yaml").fingerprint());
+        assertEquals("8eed53033b90fdaac605a04f89a7d8d4593b36947e3375fe9afd468d6c140241", compile("valid/api-endpoints.yaml").fingerprint());
+        assertEquals("4a9c273570a0825aec6e6686eb853fa02fcf34d09a20ec816b724333041e557c", compile("valid/services.yaml").fingerprint());
+        assertEquals("66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff", compile("valid/versioned-customer.yaml").fingerprint());
     }
 
     @Test
@@ -165,7 +169,7 @@ class FoundgineYamlConfigurationCompilerTest {
     @Test
     void mappingProjectorProjectsResponsesAndBuildsRequestsFailClosed() throws IOException {
         String yaml = read("valid/customer-integration.yaml")
-                .replace("\nservices:\n", "\nservices:\n  - id: lower-case\n    kind: transformation\n    contract: Text\n    contractVersion: v1\n")
+                .replace("\nservices:\n", "\nservices:\n- id: lower-case\n  kind: transformation\n  contract: Text\n  contractVersion: v1\n")
                 .replace("extensions:\n", "mappings:\n  - id: customer-name\n    kind: response\n    source: crm.Customer.fullName\n    target: Customer.Name\n    required: true\n  - id: customer-email\n    kind: response\n    source: crm.Customer.mail\n    target: Customer.Email\n    transformRef: lower-case\n  - id: customer-id-request\n    kind: request\n    source: Customer.Id\n    target: crm.customerId\n\nextensions:\n");
         var metadata = FoundgineYamlIntegrationCompiler.registerMetadata(
                 FoundgineYamlConfigurationCompiler.compile(yaml), new MetadataRegistry(), null);
@@ -197,16 +201,16 @@ class FoundgineYamlConfigurationCompilerTest {
         assertEquals("uuid", metadata.models().stream().filter(x -> x.name().equals("Order")).findFirst().orElseThrow()
                 .properties().stream().filter(x -> x.name().equals("CustomerId")).findFirst().orElseThrow().type());
 
-        String key = "      - name: CustomerId\n        type: uuid";
+        String key = "  - name: CustomerId\n    type: uuid";
         assertTrue(yaml.contains(key));
         var mismatch = assertThrows(FoundgineYamlConfigurationException.class,
                 () -> FoundgineYamlIntegrationCompiler.registerMetadata(FoundgineYamlConfigurationCompiler.compile(
-                        yaml.replace(key, "      - name: CustomerId\n        type: string")), new MetadataRegistry(), null));
+                        yaml.replace(key, "  - name: CustomerId\n    type: string")), new MetadataRegistry(), null));
         assertTrue(mismatch.errors().stream().anyMatch(x -> x.contains("incompatible key types")));
 
         var nonJoinable = assertThrows(FoundgineYamlConfigurationException.class,
                 () -> FoundgineYamlIntegrationCompiler.registerMetadata(FoundgineYamlConfigurationCompiler.compile(
-                        yaml.replace(key, "      - name: CustomerId\n        type: decimal")), new MetadataRegistry(), null));
+                        yaml.replace(key, "  - name: CustomerId\n    type: decimal")), new MetadataRegistry(), null));
         assertTrue(nonJoinable.errors().stream().anyMatch(x -> x.contains("join keys must be")));
     }
 
@@ -259,22 +263,20 @@ class FoundgineYamlConfigurationCompilerTest {
                 domain: { name: Demo, namespace: Example.Demo, version: v1 }
                 models:
                   - name: Line
-                    classification: db
                     version: v1
                     properties: [{ name: Id, type: uuid }, { name: ProductId, type: uuid }]
                     semantic:
                       relationships: [{ name: product, target: Product, cardinality: one, sourceProperty: ProductId, targetProperty: Id }]
-                    integration: { db: { connectionRef: db, table: lines } }
                   - name: Product
-                    classification: db
                     version: v1
                     properties: [{ name: Id, type: uuid }]
-                    integration: { db: { connectionRef: db, table: products } }
                   - name: Product
-                    classification: db
                     version: v2
                     properties: [{ name: Id, type: SECOND }]
-                    integration: { db: { connectionRef: db, table: products } }
+                integrations:
+                  - { id: line-v1-db, kind: db, model: Line@v1, db: { connectionRef: db, table: lines } }
+                  - { id: product-v1-db, kind: db, model: Product@v1, db: { connectionRef: db, table: products } }
+                  - { id: product-v2-db, kind: db, model: Product@v2, db: { connectionRef: db, table: products } }
                 """;
         assertDoesNotThrow(() -> FoundgineYamlConfigurationCompiler.compile(yaml.replace("SECOND", "uuid")));
         assertThrows(FoundgineYamlConfigurationException.class,
@@ -289,10 +291,10 @@ class FoundgineYamlConfigurationCompilerTest {
                 assets: [{ id: main-db, kind: postgres, connectionStringRef: REF }]
                 models:
                   - name: Customer
-                    classification: db
                     version: v1
                     properties: [{ name: Id, type: uuid }]
-                    integration: { db: { connectionRef: TARGET, table: customers } }
+                integrations:
+                  - { id: customer-v1-db, kind: db, model: Customer@v1, db: { connectionRef: TARGET, table: customers } }
                 """;
         String valid = yaml.replace("REF", "secrets/main-db").replace("TARGET", "main-db");
         assertDoesNotThrow(() -> FoundgineYamlConfigurationCompiler.compile(valid));
@@ -310,8 +312,8 @@ class FoundgineYamlConfigurationCompilerTest {
 
     @Test
     void canonicalFingerprintIgnoresYamlKeyOrderAndComments() {
-        String first = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\nmodels:\n  - name: Customer\n    classification: db\n    version: v1\n    properties: [{name: Id, type: uuid}]\n    integration: {db: {connectionRef: customer-db, table: customer}}\n";
-        String second = "# order and comments are not semantic\nmodels:\n  - integration: {db: {table: customer, connectionRef: customer-db}}\n    properties: [{type: uuid, name: Id, nullable: false}]\n    contractVersion: v1\n    version: v1\n    classification: db\n    name: Customer\ndomain: {version: v1, namespace: Example.Demo, name: Demo}\nschemaVersion: 1\n";
+        String first = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\nmodels:\n  - name: Customer\n    version: v1\n    properties: [{name: Id, type: uuid}]\nintegrations:\n  - {id: customer-v1-db, kind: db, model: Customer@v1, db: {connectionRef: customer-db, table: customer}}\n";
+        String second = "# order and comments are not semantic\nintegrations:\n  - model: Customer@v1\n    db: {table: customer, connectionRef: customer-db}\n    kind: db\n    id: customer-v1-db\nmodels:\n  - properties: [{type: uuid, name: Id, nullable: false}]\n    contractVersion: v1\n    version: v1\n    name: Customer\ndomain: {version: v1, namespace: Example.Demo, name: Demo}\nschemaVersion: 1\n";
         assertEquals(
                 FoundgineYamlConfigurationCompiler.compile(first).fingerprint(),
                 FoundgineYamlConfigurationCompiler.compile(second).fingerprint());
@@ -325,13 +327,15 @@ class FoundgineYamlConfigurationCompilerTest {
                 domain: { name: IntegrationOnly, namespace: Example.IntegrationOnly, version: v1 }
                 models:
                   - name: Customer
-                    classification: db
                     version: v1
                     properties:
                       - { name: Id, type: uuid, classification: identifier }
                       - { name: ExternalId, type: uuid, semantic: false }
-                    integration:
-                      db: { connectionRef: customers, table: customers }
+                integrations:
+                  - id: customer-v1-db
+                    kind: db
+                    model: Customer@v1
+                    db: { connectionRef: customers, table: customers }
                 """;
         var compilation = FoundgineYamlConfigurationCompiler.compile(yaml);
         var model = FoundgineYamlSemanticModelCompiler.compile(compilation, null);
@@ -346,13 +350,15 @@ class FoundgineYamlConfigurationCompilerTest {
                 domain: { name: AliasWeights, namespace: Example.AliasWeights, version: v1 }
                 models:
                   - name: Customer
-                    classification: db
                     version: v1
                     properties: [{ name: Id, type: uuid }]
                     semantic:
                       aliasWeights: { Client: 0 }
-                    integration:
-                      db: { connectionRef: customers, table: customers }
+                integrations:
+                  - id: customer-v1-db
+                    kind: db
+                    model: Customer@v1
+                    db: { connectionRef: customers, table: customers }
                 """;
         assertThrows(FoundgineYamlConfigurationException.class,
                 () -> FoundgineYamlConfigurationCompiler.compile(yaml));

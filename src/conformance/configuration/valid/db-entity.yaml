@@ -1,15 +1,23 @@
 schemaVersion: 1
-domain: { name: Inventory, namespace: Example.Inventory, version: v1 }
+domain:
+  name: Inventory
+  namespace: Example.Inventory
+  version: v1
 models:
-  - name: StockItem
-    classification: db
-    version: v1
-    properties:
-      - { name: Id, type: uuid }
-      - { name: Quantity, type: int32 }
-    integration:
-      db:
-        connectionRef: inventory-db
-        schema: warehouse
-        table: stock_item
-        key: [id]
+- name: StockItem
+  version: v1
+  properties:
+  - name: Id
+    type: uuid
+  - name: Quantity
+    type: int32
+integrations:
+- id: stock-item-v1-db
+  kind: db
+  model: StockItem@v1
+  db:
+    connectionRef: inventory-db
+    schema: warehouse
+    table: stock_item
+    key:
+    - id

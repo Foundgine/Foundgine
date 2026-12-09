@@ -1,0 +1,1078 @@
+{
+  "cases": [
+    {
+      "name": "expression: 1 + 2",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "1 + 2"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": 3
+      }
+    },
+    {
+      "name": "expression: 'a' + 'b'",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "'a' + 'b'"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": "ab"
+      }
+    },
+    {
+      "name": "expression: 'it\\'s'",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "'it\\'s'"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": "it's"
+      }
+    },
+    {
+      "name": "expression: 90.0 == 90.00",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "90.0 == 90.00"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: '1' == 1",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "'1' == 1"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": false
+      }
+    },
+    {
+      "name": "expression: null == null",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "null == null"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: input.a.b",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.a.b"
+            }
+          }
+        ]
+      },
+      "input": {
+        "a": null
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "name": "expression: input.a.b == null",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.a.b == null"
+            }
+          }
+        ]
+      },
+      "input": {},
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: true || input.boom.x.y",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "true || input.boom.x.y"
+            }
+          }
+        ]
+      },
+      "input": {
+        "boom": 5
+      },
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: false && input.boom.x.y",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "false && input.boom.x.y"
+            }
+          }
+        ]
+      },
+      "input": {
+        "boom": 5
+      },
+      "expect": {
+        "result": false
+      }
+    },
+    {
+      "name": "expression: input.a ? 'y' : 'n'",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.a ? 'y' : 'n'"
+            }
+          }
+        ]
+      },
+      "input": {
+        "a": true
+      },
+      "expect": {
+        "result": "y"
+      }
+    },
+    {
+      "name": "expression: input.a ? 'y' : 'n'",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.a ? 'y' : 'n'"
+            }
+          }
+        ]
+      },
+      "input": {
+        "a": null
+      },
+      "expect": {
+        "result": "n"
+      }
+    },
+    {
+      "name": "expression: blank(null)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "blank(null)"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: blank(spaces and a literal tab)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "blank('  \t')"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: blank(' x ')",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "blank(' x ')"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": false
+      }
+    },
+    {
+      "name": "expression: blank(5)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "blank(5)"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: size(input.l)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "size(input.l)"
+            }
+          }
+        ]
+      },
+      "input": {
+        "l": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "result": 2
+      }
+    },
+    {
+      "name": "expression: size(null)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "size(null)"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": 0
+      }
+    },
+    {
+      "name": "expression: coalesce(null, input.x, 'd')",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "coalesce(null, input.x, 'd')"
+            }
+          }
+        ]
+      },
+      "input": {
+        "x": null
+      },
+      "expect": {
+        "result": "d"
+      }
+    },
+    {
+      "name": "expression: !input.a",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "!input.a"
+            }
+          }
+        ]
+      },
+      "input": {
+        "a": "yes"
+      },
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: 1 < 2 && 2 <= 2 && 3 > 2 && 3 >= 3",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "1 < 2 && 2 <= 2 && 3 > 2 && 3 >= 3"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: input.x < 1",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.x < 1"
+            }
+          }
+        ]
+      },
+      "input": {
+        "x": null
+      },
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: 1 + 'a'",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "1 + 'a'"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: input.a.b",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.a.b"
+            }
+          }
+        ]
+      },
+      "input": {
+        "a": 5
+      },
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: { == }",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "{ == }"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "planError"
+        }
+      }
+    },
+    {
+      "name": "expression: input.o == input.p",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "input.o == input.p"
+            }
+          }
+        ]
+      },
+      "input": {
+        "o": {
+          "a": [
+            1,
+            2.0
+          ]
+        },
+        "p": {
+          "a": [
+            1.0,
+            2
+          ]
+        }
+      },
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "name": "expression: !(1 != 1)",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "!(1 != 1)"
+            }
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "result": true
+      }
+    }
+  ]
+}

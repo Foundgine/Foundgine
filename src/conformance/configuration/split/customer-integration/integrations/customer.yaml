@@ -1,0 +1,23 @@
+# Binds the model(s) of models/customer.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: customer-v1-api
+  kind: api
+  model: Customer@v1
+  api:
+    domainRef: crm
+    endpointRefs:
+    - get-customer
+    - create-customer
+    authenticationRef: crm-oauth
+  operations:
+    GetCustomer:
+      endpointRef: get-customer
+    EnrichCustomer:
+      hookRefs:
+      - enrichment-hook
+  hooks:
+  - id: enrichment-hook
+    type: custom
+    serviceRef: customer-enrichment
+    inputContract: CustomerEnrichmentRequest
+    outputContract: CustomerEnrichmentResult

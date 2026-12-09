@@ -1,6 +1,5 @@
 models:
 - name: CustomerOrder
-  classification: db
   version: v1
   contractVersion: v1
   description: 'An order placed by a customer with a business unit.'
@@ -32,28 +31,10 @@ models:
       sourceProperty: BusinessUnitId
       targetProperty: Id
       description: 'Business unit that took the order.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: customer_orders
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        BusinessUnitId: business_unit_id
-        PlacedOn: placed_on
-        Status: status
   operations:
   - id: customerorder.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: customerorder.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id

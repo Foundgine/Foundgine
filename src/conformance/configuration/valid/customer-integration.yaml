@@ -1,110 +1,122 @@
 schemaVersion: 1
-
 domain:
   name: CustomerManagement
   namespace: Example.Integration
   version: v1
-  description: Customer integration domain
-
+  description: 'Customer integration domain'
 services:
-  - id: customer-enrichment
-    kind: custom-operation
-    contract: CustomerEnrichment
-    contractVersion: v1
+- id: customer-enrichment
+  kind: custom-operation
+  contract: CustomerEnrichment
+  contractVersion: v1
+  inputContract: CustomerEnrichmentRequest
+  outputContract: CustomerEnrichmentResult
+authentication:
+- id: crm-oauth
+  type: oauth2
+  credentialRef: secrets/crm-oauth
+  scopes:
+  - customers.read
+  - customers.write
+models:
+- name: Customer
+  version: v1
+  contractVersion: v1
+  description: 'Customer record from the CRM API'
+  properties:
+  - name: Id
+    type: uuid
+  - name: Name
+    type: string
+  - name: Email
+    type: string
+    nullable: true
+    classification: personal
+  semantic:
+    description: 'Customer within the integration domain'
+    aliases:
+    - Client
+    - AccountHolder
+    relationships:
+    - name: Orders
+      target: Order
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    capabilities:
+    - GetCustomer
+    - EnrichCustomer
+  operations:
+  - id: GetCustomer
+    type: read
+    outputContract: Customer
+    requiredClaims:
+    - customers.read
+  - id: EnrichCustomer
+    type: execute
     inputContract: CustomerEnrichmentRequest
     outputContract: CustomerEnrichmentResult
-
-authentication:
-  - id: crm-oauth
-    type: oauth2
-    credentialRef: secrets/crm-oauth
-    scopes: [customers.read, customers.write]
-
-models:
-  - name: Customer
-    classification: api
-    version: v1
-    contractVersion: v1
-    description: Customer record from the CRM API
-    properties:
-      - name: Id
-        type: uuid
-      - name: Name
-        type: string
-      - name: Email
-        type: string
-        nullable: true
-        classification: personal
-    semantic:
-      description: Customer within the integration domain
-      aliases: [Client, AccountHolder]
-      relationships:
-        - name: Orders
-          target: Order
-          cardinality: many
-          sourceProperty: Id
-          targetProperty: CustomerId
-      capabilities: [GetCustomer, EnrichCustomer]
-    integration:
-      api:
-        domainRef: crm
-        endpointRefs: [get-customer, create-customer]
-        authenticationRef: crm-oauth
-    operations:
-      - id: GetCustomer
-        type: read
-        endpointRef: get-customer
-        outputContract: Customer
-        requiredClaims: [customers.read]
-      - id: EnrichCustomer
-        type: execute
-        hookRefs: [enrichment-hook]
-        inputContract: CustomerEnrichmentRequest
-        outputContract: CustomerEnrichmentResult
-        requiredClaims: [customers.enrich]
-    hooks:
-      - id: enrichment-hook
-        type: custom
-        serviceRef: customer-enrichment
-        inputContract: CustomerEnrichmentRequest
-        outputContract: CustomerEnrichmentResult
-
-  - name: Order
-    classification: db
-    version: v1
-    contractVersion: v1
-    properties:
-      - name: Id
-        type: uuid
-      - name: CustomerId
-        type: uuid
-      - name: Total
-        type: decimal
-    integration:
-      db:
-        connectionRef: erp-postgres
-        schema: sales
-        table: orders
-        key: [id]
-        propertyMappings:
-          Id: id
-          CustomerId: customer_id
-          Total: total
-
+    requiredClaims:
+    - customers.enrich
+- name: Order
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: uuid
+  - name: CustomerId
+    type: uuid
+  - name: Total
+    type: decimal
+integrations:
+- id: customer-v1-api
+  kind: api
+  model: Customer@v1
+  api:
+    domainRef: crm
+    endpointRefs:
+    - get-customer
+    - create-customer
+    authenticationRef: crm-oauth
+  operations:
+    GetCustomer:
+      endpointRef: get-customer
+    EnrichCustomer:
+      hookRefs:
+      - enrichment-hook
+  hooks:
+  - id: enrichment-hook
+    type: custom
+    serviceRef: customer-enrichment
+    inputContract: CustomerEnrichmentRequest
+    outputContract: CustomerEnrichmentResult
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: erp-postgres
+    schema: sales
+    table: orders
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      CustomerId: customer_id
+      Total: total
 extensions:
   foundgine.http:
     domains:
-      - id: crm
-        baseUrlRef: config:crm.base-url
-        authenticationRef: crm-oauth
-        endpoints:
-          - id: get-customer
-            method: GET
-            path: "/customers/{id}"
-            timeout: 30s
-            responseContract: Customer
-          - id: create-customer
-            method: POST
-            path: "/customers"
-            requestContract: Customer
-            responseContract: Customer
+    - id: crm
+      baseUrlRef: config:crm.base-url
+      authenticationRef: crm-oauth
+      endpoints:
+      - id: get-customer
+        method: GET
+        path: /customers/{id}
+        timeout: 30s
+        responseContract: Customer
+      - id: create-customer
+        method: POST
+        path: /customers
+        requestContract: Customer
+        responseContract: Customer

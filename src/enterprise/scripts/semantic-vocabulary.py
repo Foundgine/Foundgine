@@ -1,40 +1,38 @@
 #!/usr/bin/env python3
-"""Publish each domain's semantic vocabulary from that domain's own Foundgine model declaration, and check the
-orchestration composition against both.
+"""Generate the CRM and ERP semantic vocabularies from their YAML domain contracts.
 
-  python3 scripts/semantic-vocabulary.py            check (exit 1 on drift or a dangling composition reference)
-  python3 scripts/semantic-vocabulary.py --write    regenerate contracts/semantic/{crm,erp}.vocabulary.v1.json
+  python3 scripts/semantic-vocabulary.py            check generated files and composition references
+  python3 scripts/semantic-vocabulary.py --write    regenerate the published vocabulary JSON files
 
-Sources (the generated JSON is never edited by hand):
-  ERP  ErpFoundgineModel.java   entity names, aliases, relationships + cardinality, mapped properties, keys,
-                                status value domains (CHECK ... IN (...)), fields excluded from non-admin roles
-  CRM  CrmModel.cs              entity names, aliases, relationships, mapped properties (Persistence<T>)
-       Models.cs                relationship cardinality (collection property => MANY)
-       CrmAuthorizationConfiguration.cs
-                                the crm-orchestrator role's fluent grants: readable entities, fields excluded
-                                (the CRM field boundary; CrmOpenIntentBoundary derives the same from it at runtime)
+Canonical domain YAML is compiled by scripts/compile-enterprise-yaml.py. The compatibility files consumed here are generated artifacts. The host declarations still supply some physical mapped properties and authorization boundaries pending migration:
+  CRM: CrmModel.cs + CrmAuthorizationConfiguration.cs
+  ERP: ErpFoundgineModel.java (JPA persistence metadata + orchestrator role field exclusions)
 
-Hand-written, orchestration-owned: contracts/semantic/composition.v1.json. It declares only references (which fields
-link two domains, which entity/fields each plan fragment reads, which filter values are used). It defines no entity,
-field or value. This script fails if any reference is missing from the generated vocabularies.
-
-The fluent declarations are read as text; Foundgine is not executed. Standard library only.
+The orchestration-owned composition.v1.json declares references only; it does not define entities, fields or values.
+The generator validates every reference against the YAML-derived vocabularies. Requires PyYAML; Foundgine is not executed.
 """
 import json
 import pathlib
 import re
 import sys
 
+import yaml
+
+# The generated YAML is a root file plus includes; use the contract reference loader (same merge as the runtime).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools" / "yaml-pipeline"))
+from yaml_contract import load_with_includes  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ERP_MODEL = ROOT / "erp/src/main/java/com/enterprise/erp/foundgine/ErpFoundgineModel.java"
 CRM_MODEL = ROOT / "crm/src/Crm.Api/Domain/CrmModel.cs"
-CRM_TYPES = ROOT / "crm/src/Crm.Api/Domain/Models.cs"
 CRM_AUTH = ROOT / "crm/src/Crm.Api/Domain/CrmAuthorizationConfiguration.cs"
+CRM_YAML = ROOT / "crm/src/Crm.Api/Configuration/crm.yaml"  # generated from crm/definition
+ERP_YAML = ROOT / "erp/src/main/resources/foundgine/erp.yaml"  # generated from erp/definition
 OUT = ROOT / "contracts/semantic"
 COMPOSITION = OUT / "composition.v1.json"
 SCHEMA = "foundgine.semantic-vocabulary.v1"
-MAX_LIST_VALUES = 50  # ErpIntentSpec.MAX_IN / CrmIntentSpec.MaxIn
-MAX_FRAGMENTS = 8     # IntentStitcher.MAX_FRAGMENTS
+MAX_LIST_VALUES = 50
+MAX_FRAGMENTS = 8
 
 
 def fail(msg):
@@ -51,13 +49,30 @@ def read(path):
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
+def load_yaml(path, domain):
+    try:
+        doc = load_with_includes(path)
+    except (yaml.YAMLError, ValueError, OSError) as exc:
+        fail(f"cannot parse {path.relative_to(ROOT)}: {exc}")
+    if not isinstance(doc, dict) or doc.get("schemaVersion") != 1:
+        fail(f"{path.relative_to(ROOT)} must be a schemaVersion: 1 mapping")
+    if str(doc.get("domain", {}).get("name", "")).lower() != domain:
+        fail(f"{path.relative_to(ROOT)} declares the wrong domain")
+    models = doc.get("models")
+    if not isinstance(models, list) or not models:
+        fail(f"{path.relative_to(ROOT)} has no models")
+    names = [m.get("name") for m in models]
+    if any(not n for n in names) or len(names) != len(set(names)):
+        fail(f"{path.relative_to(ROOT)} has missing or duplicate model names")
+    return doc
+
+
 def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    return re.sub(r"(?m)(?<![:\"])//.*$", "", text)
+    return re.sub(r'(?m)(?<![:\"])//.*$', "", text)
 
 
 def call_blocks(text, opener):
-    """Yield (match, body) for every `opener ... (` call, body being the balanced text inside the parentheses."""
     for m in re.finditer(opener, text):
         depth, i, in_str = 1, m.end(), False
         while i < len(text) and depth:
@@ -79,136 +94,151 @@ def pascal(getter):
 
 def entity(name, aliases, key, fields, internal, relationships, readable=True, values=None):
     return {
-        "name": name,
-        "readable": readable,
-        "key": key,
+        "name": name, "readable": readable, "key": key,
         "aliases": sorted(({"alias": a, "weight": w} for a, w in aliases), key=lambda x: x["alias"]),
-        "fields": sorted(fields),
-        "internalFields": sorted(internal),
+        "fields": sorted(fields), "internalFields": sorted(internal),
         "relationships": sorted(relationships, key=lambda r: r["name"]),
         "values": {k: v for k, v in sorted((values or {}).items())},
     }
 
 
+def yaml_semantics(model):
+    sem = model.get("semantic") or {}
+    aliases = sem.get("aliasWeights") or {}
+    if not isinstance(aliases, dict):
+        fail(f"YAML model {model['name']} aliasWeights must be a mapping")
+    relationships = []
+    seen = set()
+    for rel in sem.get("relationships") or []:
+        cardinality = str(rel.get("cardinality", "")).upper()
+        if cardinality not in ("ONE", "MANY"):
+            fail(f"YAML relationship {model['name']}.{rel.get('name')} has invalid cardinality")
+        if not rel.get("name") or rel["name"] in seen:
+            fail(f"YAML model {model['name']} has a missing or duplicate relationship name")
+        if not rel.get("target") or not rel.get("sourceProperty") or not rel.get("targetProperty"):
+            fail(f"YAML relationship {model['name']}.{rel['name']} must declare target and both join properties")
+        seen.add(rel["name"])
+        relationships.append({
+            "name": rel["name"], "target": rel["target"], "cardinality": cardinality,
+        })
+    return [(str(a), int(w)) for a, w in aliases.items()], relationships
+
+
+def validate_yaml_joins(doc):
+    models = {m["name"]: m for m in doc["models"]}
+    for model in doc["models"]:
+        for rel in (model.get("semantic") or {}).get("relationships") or []:
+            target = models.get(rel.get("target"))
+            if target is None:
+                fail(f"YAML relationship {model['name']}.{rel.get('name')} targets unknown model {rel.get('target')}")
+            source_properties = {p.get("name") for p in model.get("properties", [])}
+            target_properties = {p.get("name") for p in target.get("properties", [])}
+            if rel.get("sourceProperty") not in source_properties:
+                fail(f"YAML relationship {model['name']}.{rel.get('name')} source property {rel.get('sourceProperty')} is undeclared")
+            if rel.get("targetProperty") not in target_properties:
+                fail(f"YAML relationship {model['name']}.{rel.get('name')} target property {rel.get('targetProperty')} is undeclared")
+
+
+def crm_vocabulary():
+    doc = load_yaml(CRM_YAML, "crm")
+    validate_yaml_joins(doc)
+    model_text = strip_comments(read(CRM_MODEL))
+    auth = strip_comments(read(CRM_AUTH))
+    mapped, keys = {}, {}
+    for m, body in call_blocks(model_text, r"model\.Persistence<(\w+)>\("):
+        typ = m.group(1)
+        declared = re.search(r"HasKey\(x\s*=>\s*x\.(\w+)\)", body)
+        keys[typ] = declared.group(1) if declared else "Id"
+        mapped[typ] = need(re.findall(r"p\.Property\(x\s*=>\s*x\.(\w+)\)", body), f"mapped CRM properties for {typ}")
+
+    if len(re.findall(r"\.Role\(", auth)) != 1 or "CrmRoles.Orchestrator" not in auth:
+        fail("CrmAuthorizationConfiguration must declare exactly one role, CrmRoles.Orchestrator")
+    granted = set(re.findall(r"\.Read<(\w+)>\(", auth))
+    excluded = {}
+    for typ, args in re.findall(r"\.Fields<(\w+)>\(f\s*=>\s*f\.Exclude\((.*?)\)\)\s*(?=[;\n.])", auth, re.S):
+        excluded.setdefault(typ, set()).update(re.findall(r"x\s*=>\s*x\.(\w+)", args))
+    for typ in granted | set(excluded):
+        if typ not in mapped:
+            fail(f"CRM authorization names {typ}, which has no Persistence<{typ}> mapping")
+    for typ, hidden in excluded.items():
+        if typ not in granted or not hidden.issubset(set(mapped[typ])):
+            fail(f"CRM authorization exclusions for {typ} do not match its granted mapped fields")
+
+    out = []
+    known = {m["name"] for m in doc["models"]}
+    for model in doc["models"]:
+        name = model["name"]
+        aliases, relationships = yaml_semantics(model)
+        for rel in relationships:
+            if rel["target"] not in known:
+                fail(f"CRM YAML relationship {name}.{rel['name']} targets unknown model {rel['target']}")
+        typ = name
+        # The mapping table's CLR name is identical to its YAML model name.
+        if typ not in mapped:
+            fail(f"CRM YAML model {name} has no Persistence<{typ}> mapping")
+        internal = excluded.get(typ, set()) if typ in granted else set()
+        fields = [f for f in mapped[typ] if f not in internal] if typ in granted else []
+        key = keys.get(typ, "Id")
+        if key not in mapped[typ]:
+            fail(f"CRM key {typ}.{key} is not mapped")
+        out.append(entity(name, aliases, key, fields, internal, relationships, readable=typ in granted))
+    return {
+        "schema": SCHEMA, "domain": "crm", "tenantField": "TenantId",
+        "generatedFrom": [CRM_YAML.relative_to(ROOT).as_posix(), CRM_MODEL.relative_to(ROOT).as_posix(),
+                          CRM_AUTH.relative_to(ROOT).as_posix()],
+        "entities": sorted(out, key=lambda x: x["name"]),
+    }
+
+
 def erp_vocabulary():
+    doc = load_yaml(ERP_YAML, "erp")
+    validate_yaml_joins(doc)
     text = strip_comments(read(ERP_MODEL))
-    sem, entities = {}, {}
-    for m, body in call_blocks(text, r"model\.semantic\(\s*(\w+)\.class\s*,"):
-        cls = m.group(1)
-        name = need(re.search(r's\.toEntity\("(\w+)"\)', body), f"toEntity for {cls}").group(1)
-        sem[cls] = name
-        entities[name] = {
-            "aliases": [(a, int(w)) for a, w in re.findall(r's\.hasAlias\("([^"]+)",\s*(\d+)\)', body)],
-            "rel": [(n, t, "ONE" if kind == "One" else "MANY")
-                    for kind, n, t in re.findall(r's\.has(One|Many)\("(\w+)",\s*(\w+)\.class\)', body)],
-        }
-    need(entities, "model.semantic(...) blocks in ErpFoundgineModel")
+    # These names are host implementation types, not semantic declarations. YAML remains authoritative for
+    # entity names, aliases and relationships; this small adapter connects YAML models to JPA classes.
+    types = {"Customer": "ErpCustomer", "SalesOrder": "SalesOrder", "Return": "ErpReturn",
+             "Shipment": "ErpShipment", "Invoice": "ErpInvoice", "Payment": "ErpPayment"}
     fields, keys, values = {}, {}, {}
     for m, body in call_blocks(text, r"model\.persistence\(\s*(\w+)\.class\s*,"):
         cls = m.group(1)
-        got = re.findall(r"p\.property\(\w+::(\w+)\)", body)
-        fields[cls] = [pascal(g) for g in need(got, f"properties for {cls}")]
-        keys[cls] = pascal(need(re.search(r"p\.hasKey\(\w+::(\w+)\)", body), f"key for {cls}").group(1))
-        columns = {c: pascal(g) for g, c in
-                   re.findall(r'p\.property\(\w+::(\w+)\)\.hasColumnName\("(\w+)"\)', body)}
+        fields[cls] = [pascal(g) for g in need(re.findall(r"p\.property\(\w+::(\w+)\)", body), f"ERP mapped properties for {cls}")]
+        key = re.search(r"p\.hasKey\(\w+::(\w+)\)", body)
+        keys[cls] = pascal(key.group(1)) if key else fields[cls][0]
+        columns = {c: pascal(g) for g, c in re.findall(r'p\.property\(\w+::(\w+)\)\.hasColumnName\("(\w+)"\)', body)}
         for col, vals in re.findall(r'p\.hasCheck\("\w+",\s*"(\w+) IN \(([^)]*)\)"\)', body):
             if col in columns:
                 values.setdefault(cls, {})[columns[col]] = re.findall(r"'([^']+)'", vals)
     internal = {}
     for cls, getter in re.findall(r"f\.exclude\((\w+)::(\w+)\)", text):
         internal.setdefault(cls, set()).add(pascal(getter))
+    # Orchestrator grants are the readable boundary; admin-only grants do not widen this vocabulary.
+    grant = re.search(r'grantReads\(auth\.role\("erp-orchestrator"\),\s*false,\s*(.*?)\);', text, re.S)
+    if not grant:
+        fail("ERP model has no erp-orchestrator read grant")
+    readable_types = set(re.findall(r"(\w+)\.class", grant.group(1)))
+    known = {m["name"] for m in doc["models"]}
     out = []
-    for cls, name in sem.items():
-        e = entities[name]
-        rels = []
-        for rname, target, card in e["rel"]:
-            if target not in sem:
-                fail(f"ERP relationship {name}.{rname} targets {target}, which has no semantic block")
-            rels.append({"name": rname, "target": sem[target], "cardinality": card})
+    for model in doc["models"]:
+        name = model["name"]
+        if name not in types:
+            fail(f"ERP YAML model {name} has no host type mapping")
+        cls = types[name]
         if cls not in fields:
-            fail(f"ERP entity {name} has no persistence block, so its fields are unknown")
-        inn = internal.get(cls, set())
-        readable = [f for f in fields[cls] if f not in inn]
-        out.append(entity(name, e["aliases"], keys[cls], readable, inn, rels, values=values.get(cls)))
+            fail(f"ERP YAML model {name} has no persistence block for {cls}")
+        aliases, relationships = yaml_semantics(model)
+        for rel in relationships:
+            if rel["target"] not in known:
+                fail(f"ERP YAML relationship {name}.{rel['name']} targets unknown model {rel['target']}")
+        inn = internal.get(cls, set()) if cls in readable_types else set()
+        readable = cls in readable_types
+        key = keys[cls]
+        out.append(entity(name, aliases, key, [f for f in fields[cls] if f not in inn] if readable else [],
+                          inn, relationships, readable=readable, values=values.get(cls)))
     return {
         "schema": SCHEMA, "domain": "erp", "tenantField": "TenantId",
-        "generatedFrom": [ERP_MODEL.relative_to(ROOT).as_posix()],
+        "generatedFrom": [ERP_YAML.relative_to(ROOT).as_posix(), ERP_MODEL.relative_to(ROOT).as_posix()],
         "entities": sorted(out, key=lambda x: x["name"]),
     }
-
-
-def crm_vocabulary():
-    model = strip_comments(read(CRM_MODEL))
-    types = strip_comments(read(CRM_TYPES))
-    auth = strip_comments(read(CRM_AUTH))
-
-    collections, cur = {}, None
-    for line in types.split("\n"):
-        t = re.search(r"public\s+(?:sealed\s+)?(?:record|class)\s+(\w+)", line)
-        if t:
-            cur = t.group(1)
-        c = re.search(r"public\s+(?:IReadOnlyList|IList|List|ICollection)<(\w+)>\s+(\w+)\s*\{", line)
-        if c and cur:
-            collections[(cur, c.group(2))] = c.group(1)
-
-    # Persistence<T> blocks: every mapped member of an entity.
-    mapped, keys = {}, {}
-    for m, b in call_blocks(model, r"model\.Persistence<(\w+)>\("):
-        declared = re.search(r"HasKey\(x\s*=>\s*x\.(\w+)\)", b)
-        keys[m.group(1)] = declared.group(1) if declared else "Id"
-        mapped[m.group(1)] = need(re.findall(r"p\.Property\(x\s*=>\s*x\.(\w+)\)", b), f"properties for {m.group(1)}")
-
-    # The orchestrator role's fluent grants. Exactly one role is declared; anything else would be silently misread here.
-    if len(re.findall(r"\.Role\(", auth)) != 1 or "CrmRoles.Orchestrator" not in auth:
-        fail("CrmAuthorizationConfiguration must declare exactly one role, CrmRoles.Orchestrator; update this script")
-    granted = need(re.findall(r"\.Read<(\w+)>\(", auth), "Read<T> grants in CrmAuthorizationConfiguration")
-    excluded = {}
-    for ent, args in re.findall(r"\.Fields<(\w+)>\(f\s*=>\s*f\.Exclude\((.*?)\)\)\s*(?=[;)\n.])", auth, re.S):
-        excluded.setdefault(ent, set()).update(re.findall(r"x\s*=>\s*x\.(\w+)", args))
-    for ent in list(excluded) + granted:
-        if ent not in mapped:
-            fail(f"CrmAuthorizationConfiguration names {ent}, which has no Persistence<{ent}> block in CrmModel")
-    for ent, names in excluded.items():
-        if ent not in granted:
-            fail(f"CrmAuthorizationConfiguration narrows fields of {ent} but grants no read on it")
-        for n in names - set(mapped[ent]):
-            fail(f"CrmAuthorizationConfiguration excludes {ent}.{n}, which is not a mapped member")
-
-    ents = {}
-    for m, b in call_blocks(model, r"model\.Semantic<(\w+)>\("):
-        typ = m.group(1)
-        te = re.search(r'ToEntity\("(\w+)"\)', b)
-        rels = []
-        for member, target in re.findall(r"HasRelationship\(x\s*=>\s*x\.(\w+)\)\s*\.To<(\w+)>\(\)", b):
-            if collections.get((typ, member)) != target:
-                fail(f"CRM {typ}.{member} is not a collection of {target} in Models.cs; cardinality unknown")
-            rels.append({"name": member, "target": target, "cardinality": "MANY"})
-        ents[typ] = {"name": te.group(1) if te else typ,
-                     "aliases": [(a, int(w)) for a, w in re.findall(r'HasAlias\("([^"]+)",\s*(\d+)\)', b)],
-                     "rels": rels}
-    need(ents, "model.Semantic<...> blocks in CrmModel")
-    for typ in list(ents):
-        for r in ents[typ]["rels"]:
-            ents.setdefault(r["target"], {"name": r["target"], "aliases": [], "rels": []})
-    names = {t: e["name"] for t, e in ents.items()}
-    for ent in granted:
-        if ent not in names:
-            fail(f"CrmAuthorizationConfiguration grants {ent}, which is not in the CRM semantic model")
-    out = []
-    for typ, e in ents.items():
-        rels = [dict(r, target=names[r["target"]]) for r in e["rels"]]
-        if typ in granted:
-            inn = excluded.get(typ, set())
-            fields = [f for f in mapped[typ] if f not in inn]
-        else:
-            inn, fields = set(), []
-        out.append(entity(e["name"], e["aliases"], keys.get(typ, "Id"), fields, inn, rels, readable=typ in granted))
-    return {
-        "schema": SCHEMA, "domain": "crm", "tenantField": "TenantId",
-        "generatedFrom": [p.relative_to(ROOT).as_posix() for p in (CRM_MODEL, CRM_TYPES, CRM_AUTH)],
-        "entities": sorted(out, key=lambda x: x["name"]),
-    }
-
 
 def validate_composition(vocabs):
     comp = json.loads(COMPOSITION.read_text(encoding="utf-8"))

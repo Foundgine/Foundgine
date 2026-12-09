@@ -1,0 +1,277 @@
+# Canonical ERP definition. Generated artifacts must not be edited.
+schemaVersion: 1
+entities:
+- name: Customer
+  version: v1
+  properties:
+  - name: ErpCustomerId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CrmCustomerId
+    type: int32
+  - name: Kind
+    type: string
+  - name: Name
+    type: string
+  - name: Email
+    type: string
+  - name: Phone
+    type: string
+  - name: Status
+    type: string
+- name: SalesOrder
+  version: v1
+  properties:
+  - name: ErpOrderId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CrmQuoteId
+    type: int32
+  - name: ErpCustomerId
+    type: string
+    semantic: false
+  - name: Total
+    type: decimal
+  - name: Status
+    type: string
+  - name: CancelReason
+    type: string
+  - name: CorrelationId
+    type: string
+  - name: UpdatedAt
+    type: datetime
+- name: Return
+  version: v1
+  properties:
+  - name: ErpReturnId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CrmReturnId
+    type: int32
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: Status
+    type: string
+  - name: Reason
+    type: string
+  - name: Note
+    type: string
+  - name: CorrelationId
+    type: string
+  - name: UpdatedAt
+    type: datetime
+- name: Shipment
+  version: v1
+  properties:
+  - name: ErpShipmentId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: Status
+    type: string
+  - name: Carrier
+    type: string
+  - name: TrackingNumber
+    type: string
+  - name: IdempotencyKey
+    type: string
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+- name: Invoice
+  version: v1
+  properties:
+  - name: ErpInvoiceId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: InvoiceNumber
+    type: string
+  - name: Total
+    type: decimal
+  - name: Status
+    type: string
+  - name: IssuedAt
+    type: datetime
+  - name: DueAt
+    type: datetime
+    nullable: true
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+- name: Payment
+  version: v1
+  properties:
+  - name: ErpPaymentId
+    type: string
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: ErpInvoiceId
+    type: string
+    semantic: false
+  - name: Amount
+    type: decimal
+  - name: Status
+    type: string
+  - name: IdempotencyKey
+    type: string
+  - name: Version
+    type: int32
+  - name: UpdatedAt
+    type: datetime
+- name: SalesOrderLine
+  version: v1
+  properties:
+  - name: ErpOrderId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: LineNo
+    type: int32
+    classification: identifier
+    semantic: false
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: Sku
+    type: string
+    semantic: false
+  - name: Quantity
+    type: int32
+  - name: UnitPrice
+    type: decimal
+  semantic: false
+- name: ReturnLine
+  version: v1
+  properties:
+  - name: ErpReturnId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Sku
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Quantity
+    type: int32
+  semantic: false
+- name: Inventory
+  version: v1
+  properties:
+  - name: TenantId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Sku
+    type: string
+    classification: identifier
+    semantic: false
+  - name: OnHand
+    type: int32
+  - name: Reserved
+    type: int32
+  semantic: false
+- name: Product
+  version: v1
+  properties:
+  - name: TenantId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Sku
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Name
+    type: string
+  - name: ListPrice
+    type: decimal
+  - name: MinUnitPrice
+    type: decimal
+  - name: Status
+    type: string
+  semantic: false
+- name: StockReservation
+  version: v1
+  properties:
+  - name: ErpOrderId
+    type: string
+    classification: identifier
+    semantic: false
+  - name: Sku
+    type: string
+    classification: identifier
+    semantic: false
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: Quantity
+    type: int32
+  - name: Released
+    type: bool
+  - name: Consumed
+    type: bool
+  semantic: false
+- name: OutboxEvent
+  classification: infrastructure
+  version: v1
+  properties:
+  - name: EventId
+    type: guid
+    classification: identifier
+    semantic: false
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CrmQuoteId
+    type: int32
+  - name: ErpOrderId
+    type: string
+    semantic: false
+  - name: EventType
+    type: string
+  - name: EntityId
+    type: string
+  - name: EntityVersion
+    type: int32
+  - name: Attempts
+    type: int32
+  - name: AvailableAt
+    type: datetime
+  - name: LockedUntil
+    type: datetime
+    nullable: true
+  - name: PublishedAt
+    type: datetime
+    nullable: true
+  - name: LastError
+    type: string
+    nullable: true
+  semantic: false

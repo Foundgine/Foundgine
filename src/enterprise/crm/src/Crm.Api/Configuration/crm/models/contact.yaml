@@ -1,0 +1,33 @@
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+models:
+- name: Contact
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: CustomerId
+    type: int32
+  - name: FirstName
+    type: string
+  - name: LastName
+    type: string
+  - name: Email
+    type: string
+  - name: Phone
+    type: string
+  - name: IsPrimary
+    type: boolean
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+  semantic:
+    relationships: []

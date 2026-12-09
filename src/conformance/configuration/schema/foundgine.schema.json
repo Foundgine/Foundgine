@@ -2,13 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foundgine.io/schemas/configuration/v1/foundgine.schema.json",
   "title": "Foundgine Configuration Schema v1",
-  "description": "Language-neutral declarative integration contract. This schema validates structure; semantic validation is defined separately.",
+  "description": "Language-neutral declarative contract. A model is a pure contract: shape, semantics, security and the operations it offers. An integration (kind db, api or workflow) is a standalone entry that references one model identity (Name@version) and owns every provider detail: connection, mappings, hooks and per-operation execution policy. This schema validates structure; semantic validation is defined separately.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
     "domain",
-    "models"
+    "models",
+    "integrations"
   ],
   "properties": {
     "schemaVersion": {
@@ -22,6 +23,12 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/model"
+      }
+    },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
       }
     },
     "services": {
@@ -468,24 +475,155 @@
     "integration": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "model"
+      ],
       "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "db",
+            "api",
+            "workflow"
+          ]
+        },
+        "model": {
+          "$ref": "#/$defs/modelRef"
+        },
         "db": {
           "$ref": "#/$defs/dbSource"
         },
         "api": {
           "$ref": "#/$defs/apiSource"
+        },
+        "workflow": {
+          "$ref": "#/$defs/workflowSource"
+        },
+        "operations": {
+          "type": "object"
+        },
+        "hooks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hook"
+          }
         }
       },
-      "oneOf": [
+      "allOf": [
         {
-          "required": [
-            "db"
-          ]
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "db"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "db"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "api"
+                  ]
+                },
+                {
+                  "required": [
+                    "workflow"
+                  ]
+                }
+              ]
+            }
+          }
         },
         {
-          "required": [
-            "api"
-          ]
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "api"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "api"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "db"
+                  ]
+                },
+                {
+                  "required": [
+                    "workflow"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "workflow"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "workflow"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "db"
+                  ]
+                },
+                {
+                  "required": [
+                    "api"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "workflow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "operations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/workflowOperationBinding"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "operations": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/operationPolicy"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -531,82 +669,17 @@
         }
       }
     },
-    "operation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "type"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/name"
-        },
-        "type": {
-          "enum": [
-            "read",
-            "query",
-            "create",
-            "update",
-            "delete",
-            "execute"
-          ]
-        },
-        "inputContract": {
-          "type": "string"
-        },
-        "outputContract": {
-          "type": "string"
-        },
-        "endpointRef": {
-          "$ref": "#/$defs/id"
-        },
-        "hookRefs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/id"
-          }
-        },
-        "requiredClaims": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "timeout": {
-          "$ref": "#/$defs/duration"
-        },
-        "retry": {
-          "$ref": "#/$defs/retry"
-        },
-        "idempotencyKey": {
-          "type": "string"
-        },
-        "pagination": {
-          "$ref": "#/$defs/pagination"
-        }
-      }
-    },
     "model": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "name",
-        "classification",
         "version",
-        "properties",
-        "integration"
+        "properties"
       ],
       "properties": {
         "name": {
           "$ref": "#/$defs/name"
-        },
-        "classification": {
-          "enum": [
-            "db",
-            "api"
-          ]
         },
         "version": {
           "$ref": "#/$defs/version"
@@ -626,19 +699,10 @@
         "semantic": {
           "$ref": "#/$defs/semantic"
         },
-        "integration": {
-          "$ref": "#/$defs/integration"
-        },
         "operations": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/operation"
-          }
-        },
-        "hooks": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/hook"
+            "$ref": "#/$defs/modelOperation"
           }
         },
         "security": {
@@ -876,6 +940,130 @@
           "type": "boolean"
         }
       }
+    },
+    "modelOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "type": {
+          "enum": [
+            "read",
+            "query",
+            "create",
+            "update",
+            "delete",
+            "execute"
+          ]
+        },
+        "inputContract": {
+          "type": "string"
+        },
+        "outputContract": {
+          "type": "string"
+        },
+        "requiredClaims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "operationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How one integration executes one model operation: endpoint, hooks, timeout, retry, idempotency, pagination.",
+      "properties": {
+        "endpointRef": {
+          "$ref": "#/$defs/id"
+        },
+        "hookRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        },
+        "idempotencyKey": {
+          "type": "string"
+        },
+        "pagination": {
+          "$ref": "#/$defs/pagination"
+        }
+      }
+    },
+    "workflowSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflowRef",
+        "taskQueue"
+      ],
+      "properties": {
+        "workflowRef": {
+          "$ref": "#/$defs/id"
+        },
+        "taskQueue": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "workflowOperationBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Workflow execution of one model operation: model fields to workflow input/result/signal payloads.",
+      "properties": {
+        "workflowType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "result": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "signals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "timeout": {
+          "$ref": "#/$defs/duration"
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        }
+      }
+    },
+    "modelRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+      "description": "Model identity Name@version."
     }
   }
 }

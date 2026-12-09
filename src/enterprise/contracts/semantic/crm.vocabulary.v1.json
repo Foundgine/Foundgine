@@ -3,8 +3,8 @@
   "domain": "crm",
   "tenantField": "TenantId",
   "generatedFrom": [
+    "crm/src/Crm.Api/Configuration/crm.yaml",
     "crm/src/Crm.Api/Domain/CrmModel.cs",
-    "crm/src/Crm.Api/Domain/Models.cs",
     "crm/src/Crm.Api/Domain/CrmAuthorizationConfiguration.cs"
   ],
   "entities": [
@@ -63,27 +63,27 @@
       ],
       "relationships": [
         {
-          "name": "Contacts",
+          "name": "contacts",
           "target": "Contact",
           "cardinality": "MANY"
         },
         {
-          "name": "IntegrationMappings",
+          "name": "integrationMappings",
           "target": "CustomerIntegrationMapping",
           "cardinality": "MANY"
         },
         {
-          "name": "Opportunities",
+          "name": "opportunities",
           "target": "Opportunity",
           "cardinality": "MANY"
         },
         {
-          "name": "Quotes",
+          "name": "quotes",
           "target": "Quote",
           "cardinality": "MANY"
         },
         {
-          "name": "Returns",
+          "name": "returns",
           "target": "ReturnRequest",
           "cardinality": "MANY"
         }
@@ -121,7 +121,7 @@
       ],
       "relationships": [
         {
-          "name": "Quotes",
+          "name": "quotes",
           "target": "Quote",
           "cardinality": "MANY"
         }
@@ -153,12 +153,12 @@
       ],
       "relationships": [
         {
-          "name": "Lines",
+          "name": "lines",
           "target": "QuoteLine",
           "cardinality": "MANY"
         },
         {
-          "name": "Returns",
+          "name": "returns",
           "target": "ReturnRequest",
           "cardinality": "MANY"
         }
@@ -192,7 +192,7 @@
       "internalFields": [],
       "relationships": [
         {
-          "name": "Lines",
+          "name": "lines",
           "target": "ReturnRequestLine",
           "cardinality": "MANY"
         }

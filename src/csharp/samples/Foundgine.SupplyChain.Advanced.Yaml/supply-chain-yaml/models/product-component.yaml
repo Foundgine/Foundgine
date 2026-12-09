@@ -1,6 +1,5 @@
 models:
 - name: ProductComponent
-  classification: db
   version: v1
   contractVersion: v1
   description: 'One bill-of-materials line: a component consumed by a parent product.'
@@ -46,33 +45,10 @@ models:
       sourceProperty: ParentProductId
       targetProperty: Id
       description: 'The product this BOM line builds.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: product_components
-      key:
-      - parent_product_id
-      propertyMappings:
-        ParentProductId: parent_product_id
-        ComponentProductId: component_product_id
-        QuantityPerParent: quantity_per_parent
-        EffectiveFrom: effective_from
-        EffectiveTo: effective_to
-        Revision: revision
-        IsPhantom: is_phantom
-        YieldLossPercent: yield_loss_percent
-        ScrapFactor: scrap_factor
   operations:
   - id: productcomponent.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: productcomponent.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id

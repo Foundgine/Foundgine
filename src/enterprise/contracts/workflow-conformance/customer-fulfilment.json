@@ -1,0 +1,589 @@
+{
+  "cases": [
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "two waves: one read, then two in parallel on their own queues, then the joined result",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n0",
+                  "taskQueue": "crm",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            },
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n1",
+                  "taskQueue": "erp",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                },
+                {
+                  "nodeId": "n2",
+                  "taskQueue": "erp",
+                  "intent": {
+                    "read": "Orders",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            },
+            {
+              "complete": true,
+              "reads": []
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": ""
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {
+        "foundgine.intent.read": [
+          {
+            "result": {
+              "data": {
+                "rows": [
+                  {
+                    "Name": "Acme"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "result": {
+              "data": {
+                "rows": [
+                  {
+                    "Name": "A"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "result": {
+              "data": {
+                "rows": [
+                  {
+                    "Name": "B"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "rows": [
+            {
+              "Name": "Acme",
+              "erpCustomer": []
+            }
+          ],
+          "truncated": []
+        },
+        "status": "Completed",
+        "queries": {
+          "status": "Completed"
+        },
+        "calls": [
+          {
+            "name": "foundgine.intent.read",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 3,
+            "detached": false,
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "t1",
+              "correlationId": "corr-1",
+              "fragmentId": "n0",
+              "intent": {
+                "read": "Customer",
+                "select": [
+                  "Name"
+                ],
+                "take": 100
+              }
+            }
+          },
+          {
+            "name": "foundgine.intent.read",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "t1",
+              "correlationId": "corr-1",
+              "fragmentId": "n1",
+              "intent": {
+                "read": "Customer",
+                "select": [
+                  "Name"
+                ],
+                "take": 100
+              }
+            }
+          },
+          {
+            "name": "foundgine.intent.read",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "t1",
+              "correlationId": "corr-1",
+              "fragmentId": "n2",
+              "intent": {
+                "read": "Orders",
+                "select": [
+                  "Name"
+                ],
+                "take": 100
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "a session that is complete at once reads nothing",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": true,
+              "reads": []
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": ""
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {},
+      "expect": {
+        "result": {
+          "rows": [
+            {
+              "Name": "Acme",
+              "erpCustomer": []
+            }
+          ],
+          "truncated": []
+        },
+        "status": "Completed",
+        "calls": []
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "an invalid plan ends the workflow with InvalidPlan before any read",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": "Unknown link 'x'."
+        }
+      },
+      "activities": {},
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "InvalidPlan",
+          "messageContains": "Unknown link"
+        },
+        "status": "Failed",
+        "calls": []
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "a session that cannot make progress ends the workflow with StitchStalled",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": false,
+              "reads": []
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": ""
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {},
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "StitchStalled",
+          "messageContains": "cannot make progress"
+        },
+        "status": "Failed",
+        "calls": []
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "a rejected answer ends the workflow with StitchRejected and the reads stop",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n0",
+                  "taskQueue": "crm",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            },
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n1",
+                  "taskQueue": "erp",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": "Read n0 answered without a rows list."
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {
+        "foundgine.intent.read": [
+          {
+            "result": {
+              "data": {
+                "count": 0
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "StitchRejected",
+          "messageContains": "without a rows list"
+        },
+        "status": "Failed",
+        "calls": [
+          {
+            "name": "foundgine.intent.read",
+            "taskQueue": "crm"
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "a denied read fails the workflow with the domain's failure type",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n0",
+                  "taskQueue": "crm",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": ""
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {
+        "foundgine.intent.read": [
+          {
+            "fail": {
+              "type": "Unauthorized",
+              "reason": "not allowed"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "failure",
+          "type": "Unauthorized"
+        },
+        "calls": [
+          {
+            "name": "foundgine.intent.read"
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerFulfilmentWorkflow",
+      "name": "a session that never completes stops after 16 rounds with StitchStalled",
+      "input": {
+        "tenantId": "t1",
+        "correlationId": "corr-1",
+        "customerId": 7
+      },
+      "hooks": {
+        "stitch.start": {
+          "returns": ""
+        },
+        "stitch.next": {
+          "sequence": [
+            {
+              "complete": false,
+              "reads": [
+                {
+                  "nodeId": "n0",
+                  "taskQueue": "crm",
+                  "intent": {
+                    "read": "Customer",
+                    "select": [
+                      "Name"
+                    ],
+                    "take": 100
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "stitch.accept": {
+          "returns": ""
+        },
+        "stitch.result": {
+          "returns": {
+            "rows": [
+              {
+                "Name": "Acme",
+                "erpCustomer": []
+              }
+            ],
+            "truncated": []
+          }
+        }
+      },
+      "activities": {
+        "foundgine.intent.read": [
+          {
+            "result": {
+              "data": {
+                "rows": [
+                  {
+                    "Name": "Acme"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "StitchStalled"
+        },
+        "status": "Failed",
+        "calls": [
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          },
+          {
+            "name": "foundgine.intent.read"
+          }
+        ]
+      }
+    }
+  ]
+}

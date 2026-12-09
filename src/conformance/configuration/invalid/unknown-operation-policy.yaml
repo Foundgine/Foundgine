@@ -1,0 +1,14 @@
+schemaVersion: 1
+domain: { name: Invalid, namespace: Example.Invalid, version: v1 }
+models:
+  - name: Customer
+    version: v1
+    properties: [{ name: Id, type: uuid }]
+    operations: [{ id: customer.read, type: read }]
+integrations:
+  - id: customer-v1-db
+    kind: db
+    model: Customer@v1
+    db: { connectionRef: db, table: customer, key: [id] }
+    operations:
+      customer.delete: { timeout: 5s }

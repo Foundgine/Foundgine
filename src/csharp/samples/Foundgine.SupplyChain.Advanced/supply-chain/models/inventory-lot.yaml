@@ -1,6 +1,5 @@
 models:
 - name: InventoryLot
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -17,8 +16,3 @@ models:
       cardinality: one
       sourceProperty: WarehouseId
       targetProperty: Id
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: inventory

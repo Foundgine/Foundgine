@@ -1,6 +1,5 @@
 models:
 - name: PurchaseOrderLine
-  classification: db
   version: v1
   contractVersion: v1
   description: 'One product line of a purchase order.'
@@ -34,29 +33,10 @@ models:
       sourceProperty: ProductId
       targetProperty: Id
       description: 'Product ordered.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: purchase_order_lines
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        PurchaseOrderId: purchase_order_id
-        ProductId: product_id
-        Quantity: quantity
-        UnitPrice: unit_price
   operations:
   - id: purchaseorderline.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: purchaseorderline.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id

@@ -1,191 +1,27 @@
-# YAML semantic contract and provider-neutral DB source inventory.
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+# Root file: domain settings and the ordered include list. One file per database under crm/assets/,
+# one per model under crm/models/ and one per integration under crm/integrations/.
+# To add a model: create its model file and its integration file, then add both to the include list. Order is part of the fingerprint.
 schemaVersion: 1
 domain:
   name: CRM
   namespace: Foundgine.Enterprise.CRM
   version: 3.4.7
-models:
-- name: Customer
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic:
-    relationships:
-    - name: contacts
-      target: Contact
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CustomerId
-    - name: opportunities
-      target: Opportunity
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CustomerId
-    - name: quotes
-      target: Quote
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CustomerId
-    - name: returns
-      target: ReturnRequest
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CustomerId
-    - name: integrationMappings
-      target: CustomerIntegrationMapping
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CrmCustomerId
-    aliasWeights:
-      Account: 90
-      Client: 85
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: customers
-- name: Contact
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: CustomerId
-    type: int32
-    semantic: false
-  semantic:
-    relationships: []
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: contacts
-- name: Opportunity
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: CustomerId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: quotes
-      target: Quote
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: OpportunityId
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: opportunities
-- name: Quote
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: CustomerId
-    type: int32
-    semantic: false
-  - name: OpportunityId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: lines
-      target: QuoteLine
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: QuoteId
-    - name: returns
-      target: ReturnRequest
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: QuoteId
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: quotes
-- name: QuoteLine
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: QuoteId
-    type: int32
-    semantic: false
-  semantic:
-    relationships: []
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: quote_lines
-- name: CustomerIntegrationMapping
-  classification: db
-  version: v1
-  properties:
-  - name: CrmCustomerId
-    type: int32
-    classification: identifier
-  semantic:
-    relationships: []
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: customer_integration_mappings
-- name: ReturnRequest
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: CustomerId
-    type: int32
-    semantic: false
-  - name: QuoteId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: lines
-      target: ReturnRequestLine
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: ReturnId
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: return_requests
-- name: ReturnRequestLine
-  classification: db
-  version: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: ReturnId
-    type: int32
-    semantic: false
-  semantic:
-    relationships: []
-  integration:
-    db:
-      connectionRef: crm-sqlserver
-      schema: dbo
-      table: return_request_lines
+include:
+- crm/assets/crm-sqlserver.yaml
+- crm/models/customer.yaml
+- crm/models/contact.yaml
+- crm/models/opportunity.yaml
+- crm/models/quote.yaml
+- crm/models/quote-line.yaml
+- crm/models/customer-integration-mapping.yaml
+- crm/models/return-request.yaml
+- crm/models/return-request-line.yaml
+- crm/integrations/customer.yaml
+- crm/integrations/contact.yaml
+- crm/integrations/opportunity.yaml
+- crm/integrations/quote.yaml
+- crm/integrations/quote-line.yaml
+- crm/integrations/customer-integration-mapping.yaml
+- crm/integrations/return-request.yaml
+- crm/integrations/return-request-line.yaml

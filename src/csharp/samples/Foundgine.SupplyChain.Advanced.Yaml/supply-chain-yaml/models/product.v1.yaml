@@ -1,6 +1,5 @@
 models:
 - name: Product
-  classification: db
   version: v1
   contractVersion: v1
   description: 'A good that is bought, stocked and sold.'
@@ -51,29 +50,10 @@ models:
       sourceProperty: Id
       targetProperty: ProductId
       description: 'Inventory lots of this product.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: products
-      key:
-      - product_id
-      propertyMappings:
-        Id: product_id
-        Sku: sku
-        Name: product_name
-        Category: category
-        SafetyStock: safety_stock
   operations:
   - id: product.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: product.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id

@@ -1,6 +1,5 @@
 models:
 - name: Supplier
-  classification: db
   version: v1
   contractVersion: v1
   description: 'A vendor that supplies products.'
@@ -52,30 +51,11 @@ models:
       sourceProperty: Id
       targetProperty: SupplierId
       description: 'Sites operated by the supplier.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: suppliers
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        Name: name
-        Country: country
-        RiskScore: risk_score
-        TenantId: tenant_id
   operations:
   - id: supplier.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: supplier.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id
   security:

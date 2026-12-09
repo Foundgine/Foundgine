@@ -1,0 +1,56 @@
+# Canonical ERP definition. Generated artifacts must not be edited.
+schemaVersion: 1
+# One entry per database. connectionStringRef is a name the host resolves; never put a connection string here.
+assets:
+  - id: erp-postgres
+    kind: postgres
+    connectionStringRef: secrets/erp-postgres
+mappings:
+  Customer:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_customers
+  SalesOrder:
+    connectionRef: erp-postgres
+    schema: public
+    table: sales_orders
+  Return:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_returns
+  Shipment:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_shipments
+  Invoice:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_invoices
+  Payment:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_payments
+  SalesOrderLine:
+    connectionRef: erp-postgres
+    schema: public
+    table: sales_order_lines
+  ReturnLine:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_return_lines
+  Inventory:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_inventory
+  Product:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_products
+  StockReservation:
+    connectionRef: erp-postgres
+    schema: public
+    table: stock_reservations
+  OutboxEvent:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_temporal_event_outbox

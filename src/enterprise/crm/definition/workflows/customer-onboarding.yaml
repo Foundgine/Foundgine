@@ -1,0 +1,28 @@
+# Native executable plan. Handwritten CustomerOnboardingWorkflowImpl stays registered until the parity gate passes.
+schemaVersion: 3
+workflows:
+  - name: CustomerOnboardingWorkflow
+    engine: temporal
+    domain: CRM
+    definitionStatus: declarative
+    implementation: handwritten-parity-required
+    generation: { mode: native }
+    taskQueue: orchestration
+    input: Contracts.CustomerSync
+    result: Contracts.OnboardingResult
+    status:
+      initial: Started
+      values: [Started, CreatingErpCustomer, RecordingInCrm, Completed, Failed]
+    retryPolicies:
+      standard: { initialInterval: 1s, backoffCoefficient: 2, maximumInterval: 1m, maximumAttempts: 10, doNotRetry: [ValidationFailed, CrmNotFoundException, CrmValidationException] }
+    queries:
+      status: { type: string, source: workflow.status }
+    steps:
+      - kind: try
+        body:
+          - { kind: activity, id: createErpCustomer, status: CreatingErpCustomer, activity: erp.validate-and-create-customer, taskQueue: erp, timeout: 30s, retry: standard, input: "${input}", into: created }
+          - { kind: activity, id: recordErpCustomer, status: RecordingInCrm, activity: crm.record-erp-customer, taskQueue: crm, timeout: 30s, retry: standard, input: { tenantId: "${input.tenantId}", crmCustomerId: "${input.crmCustomerId}", erpCustomerId: "${steps.created.erpCustomerId}" } }
+          - { kind: return, status: Completed, value: { status: Completed, erpCustomerId: "${steps.created.erpCustomerId}", reason: "" } }
+        catch:
+          - { kind: activity, id: markSyncFailed, status: Failed, activity: crm.mark-sync-failed, taskQueue: crm, timeout: 30s, retry: standard, input: { tenantId: "${input.tenantId}", crmCustomerId: "${input.crmCustomerId}", reason: "${failure.reason}" } }
+          - { kind: return, value: { status: Failed, erpCustomerId: "", reason: "${failure.reason}" } }

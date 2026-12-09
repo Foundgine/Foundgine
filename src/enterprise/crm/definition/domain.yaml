@@ -1,0 +1,6 @@
+# Canonical CRM definition. Generated artifacts must not be edited.
+schemaVersion: 1
+domain:
+  name: CRM
+  namespace: Foundgine.Enterprise.CRM
+  version: 3.4.7

@@ -1,0 +1,52 @@
+# Native executable plan. Mirrors ReturnProcessingWorkflowImpl (early goods-received signal is remembered, 30 day wait).
+schemaVersion: 3
+workflows:
+  - name: ReturnProcessingWorkflow
+    engine: temporal
+    domain: ERP
+    definitionStatus: declarative
+    implementation: handwritten-parity-required
+    generation: { mode: native }
+    taskQueue: orchestration
+    input: Contracts.ReturnRequested
+    result: Contracts.ReturnResult
+    status:
+      initial: Started
+      values: [Started, Authorizing, RecordingDecision, AwaitingGoods, Completing, Completed, Rejected, AwaitingGoodsExpired]
+    state:
+      received: false
+    retryPolicies:
+      erp: { initialInterval: 1s, backoffCoefficient: 2, maximumInterval: 1m, maximumAttempts: 10, doNotRetry: [ValidationFailed] }
+      crm: { initialInterval: 1s, backoffCoefficient: 2, maximumInterval: 1m, maximumAttempts: 0, doNotRetry: [CrmNotFoundException, CrmValidationException, CrmConflictException] }
+    procedures:
+      reject:
+        params: [erpReturnId, note]
+        steps:
+          - { kind: activity, id: recordRejection, status: RecordingDecision, activity: crm.record-return-decision, taskQueue: crm, timeout: 30s, retry: crm, input: { tenantId: "${input.tenantId}", returnId: "${input.returnId}", decision: Rejected, erpReturnId: "", note: "${args.note}" } }
+          - { kind: return, status: Rejected, value: { status: Rejected, erpReturnId: "${args.erpReturnId}", reason: "${args.note}" } }
+    signals:
+      # The ERP endpoint always names the authenticated receiver; a signal without one did not come from it and is ignored.
+      goodsReceived:
+        input: Contracts.GoodsReceived
+        handler:
+          - { kind: if, cond: "!blank(signal.receivedBy)", then: [{ kind: set, state: { received: true } }] }
+    queries:
+      status: { type: string, source: workflow.status }
+    steps:
+      - kind: try
+        body:
+          - { kind: activity, id: authorizeReturn, status: Authorizing, activity: erp.authorize-return, taskQueue: erp, timeout: 30s, retry: erp, input: "${input}", into: decision }
+        catch:
+          - { kind: invoke, procedure: reject, args: { erpReturnId: "", note: "${failure.reason}" } }
+      - { kind: if, cond: "steps.decision.decision == 'Rejected'", then: [{ kind: invoke, procedure: reject, args: { erpReturnId: "${steps.decision.erpReturnId}", note: "${steps.decision.note}" } }] }
+      - { kind: activity, id: recordAuthorization, status: RecordingDecision, activity: crm.record-return-decision, taskQueue: crm, timeout: 30s, retry: crm, input: { tenantId: "${input.tenantId}", returnId: "${input.returnId}", decision: Authorized, erpReturnId: "${steps.decision.erpReturnId}", note: "" } }
+      - kind: wait
+        id: awaitGoods
+        status: AwaitingGoods
+        condition: state.received
+        timeout: 30d
+        onTimeout:
+          - { kind: return, status: AwaitingGoodsExpired, value: { status: AwaitingGoodsExpired, erpReturnId: "${steps.decision.erpReturnId}", reason: Goods were not received in time. } }
+      - { kind: activity, id: completeReturn, status: Completing, activity: erp.complete-return, taskQueue: erp, timeout: 30s, retry: erp, input: { tenantId: "${input.tenantId}", erpReturnId: "${steps.decision.erpReturnId}" } }
+      - { kind: activity, id: recordCompletion, activity: crm.record-return-decision, taskQueue: crm, timeout: 30s, retry: crm, input: { tenantId: "${input.tenantId}", returnId: "${input.returnId}", decision: Completed, erpReturnId: "${steps.decision.erpReturnId}", note: "" } }
+      - { kind: return, status: Completed, value: { status: Completed, erpReturnId: "${steps.decision.erpReturnId}", reason: "" } }
