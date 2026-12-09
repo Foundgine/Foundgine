@@ -1,0 +1,48 @@
+models:
+- name: SupplierCertification
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A certification held by a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: Type
+    type: string
+  - name: ValidFrom
+    type: date
+  - name: ValidTo
+    type: date
+  semantic:
+    description: 'A certification held by a supplier.'
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Certified supplier.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_certifications
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        Type: type
+        ValidFrom: valid_from
+        ValidTo: valid_to
+  operations:
+  - id: suppliercertification.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s

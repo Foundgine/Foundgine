@@ -11,7 +11,7 @@ import com.foundgine.samples.supplychain.advanced.model.SupplyChainFoundgineMode
 
 /**
  * Fluent {@link FoundgineOrm} configuration for the advanced sample. Unlike the starter (annotation metadata),
- * the semantic metadata comes from the fluent {@link SupplyChainFoundgineModel}, so the Warehouse -> InventoryLot
+ * the semantic metadata comes from the YAML-backed {@link SupplyChainFoundgineModel}, so the Warehouse -> InventoryLot
  * relationship is declared once in the model's connections and Foundgine, not a JPA association, joins it.
  * Entity maps and direct-access models are generated from {@code @FoundgineOrmEntity}.
  *

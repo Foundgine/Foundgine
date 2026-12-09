@@ -36,7 +36,7 @@ public final class AdvancedJpaPolicy {
         return SupplyChainAuthorization.createReadOnly(caller, Map.of());
     }
 
-    /** Read-only policy for the canonical semantic intent pipeline, compiled from the same fluent model. */
+    /** Read-only policy for the canonical semantic intent pipeline, compiled from the YAML contract composed with the same fluent host model. */
     public static ISemanticAuthorizationPolicy createReadPolicy(
             String tenantId, SupplyChainAuthorization.Role role) {
         return SupplyChainAuthorization.createReadPolicy(tenantId, role);

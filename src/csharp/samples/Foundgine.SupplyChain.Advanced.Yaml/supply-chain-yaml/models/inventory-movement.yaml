@@ -1,0 +1,52 @@
+models:
+- name: InventoryMovement
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An event that changed the quantity of an inventory lot.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: LotId
+    type: int32
+  - name: Quantity
+    type: decimal
+  - name: Reason
+    type: string
+  - name: OccurredAt
+    type: datetime
+  semantic:
+    description: 'An event that changed the quantity of an inventory lot.'
+    dimensions:
+    - Reason
+    measures:
+    - Quantity
+    relationships:
+    - name: lot
+      target: InventoryLot
+      cardinality: one
+      sourceProperty: LotId
+      targetProperty: Id
+      description: 'Inventory lot the movement applies to.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory_movements
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        LotId: lot_id
+        Quantity: quantity
+        Reason: reason
+        OccurredAt: occurred_at
+  operations:
+  - id: inventorymovement.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s

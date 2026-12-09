@@ -25,7 +25,7 @@ public sealed class AuthorizationPolicyTests
         Assert.True(analyst.CanAccessEntity(product));
         Assert.True(analyst.CanAccessEntity(incident));
         Assert.False(analyst.CanAccessField(lot, lot.InventoryLotQuarantined));
-        Assert.False(operatorPolicy.CanAccessRelationship(supplier, supplier.SupplierIncidents));
+        Assert.False(operatorPolicy.CanAccessRelationship(supplier, SupplyChainSemanticModel.Relationship("Supplier", "incidents")));
         Assert.NotNull(analyst.GetPredicate(warehouse, AuthorizationOperation.Read));
         Assert.False(analyst.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
         Assert.False(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write,
@@ -194,9 +194,9 @@ public sealed class ClientClaimsValidatorTests
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
         var warehouseOperator = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
         Assert.True(manager.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, SupplyChainSemanticModel.Relationship("Warehouse", "inventory")));
         Assert.False(warehouseOperator.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, SupplyChainSemanticModel.Relationship("Warehouse", "inventory")));
     }
 
     [Fact]

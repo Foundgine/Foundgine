@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>263 files, 996237 characters</stats>
+<stats>266 files, 1014894 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -203,6 +203,8 @@ src/
             Program.cs
             README.md
             publish-report.ps1
+          Configuration/
+            SupplyChainYamlConfiguration.cs
           Domain/
             Domain.cs
           Infrastructure/
@@ -290,6 +292,7 @@ src/
             SemanticModelTests.cs
             SensitiveFieldAuthorizationTests.cs
             SupplyChainDataFixtureTests.cs
+            YamlConfigurationTests.cs
           assets/
             guide-plantuml-01.puml
             guide-plantuml-01.svg
@@ -328,6 +331,7 @@ src/
         merge-supply-chain-pentest-report.ps1
         publish-supply-chain-report.ps1
         run-supply-chain.ps1
+        supply-chain.yaml
       Foundgine.SupplyChain.Advanced.Benchmark/
         MCP.Foundgine/
           Api/
@@ -2335,7 +2339,7 @@ public static class Projections
 # EF Core comparator
 
 Hand-written EF Core 10 equivalents of the 11 `Scenarios/`, using the EF Core provider APIs.
-Only a Roslyn *syntax* check has been run, so EF API usage (e.g. `UsingEntity`, `OwnsOne(...).ToTable`, `UseTptMappingStrategy`) is unverified
+The comparator uses EF API features including `UsingEntity`, `OwnsOne(...).ToTable`, and `UseTptMappingStrategy`
 against the real library and may need fixes.
 
 Hot Chocolate has no separate column: its data layer is EF Core, and GraphQL is outside the mapping benchmark, so Hot Chocolate + EF Core
@@ -5932,7 +5936,20 @@ The following remain C#-only in this release; Java equivalents are not implied a
 - **Benchmark projects** — the C# benchmark harnesses and their measured reports are independent evidence for those .NET implementations. They are not Java performance claims.
 - **Database project** — the standalone C# database/EF Core demonstration is a persistence integration example, not a required second implementation of the Java JPA sample.
 
-These are intentionally documented as C#-only rather than represented as superficial placeholders. Shared semantic contracts, authorization invariants, mutation lifecycle behavior, and retrieval capability declarations should still be tested in both languages where the implementation supports them.
+These are intentionally documented as C#-only rather than ported as superficial placeholders. Shared semantic contracts, authorization invariants, mutation lifecycle behavior, and retrieval capability declarations should still be tested in both languages where the implementation supports them.
+
+## Shared requirements and contract ownership
+
+The Advanced C# and Java samples use one source file: [`supply-chain.yaml`](./supply-chain.yaml). C# embeds it from the sample root; the Java Maven build maps that same file to `/foundgine/supply-chain.yaml`. Do not add a Java-local copy. The YAML pipeline enforces the resource mapping and checks that the 17 C# and Java persistence table declarations match the YAML inventory.
+
+Both implementations are expected to satisfy the same semantic and execution requirements:
+
+- The same 17 logical entities, weighted entity and relationship aliases, direct relationships, explicit join keys, and Product v1/v2 selection.
+- The same field-level refinements where the model declares them: `State`, `TradingName`, `DueDate`, `PartNumber`, Product SKU and safety-stock constraints, Product category capabilities, and ProductComponent quantity constraints.
+- The same relationship traversals, event markers, tenant predicates, warehouse claim scopes, role grants, restricted fields, and named `inventory.reconcile` evidence requirements.
+- Equivalent `place_order` / `cancel_order` mutation boundaries, authorization-before-execution, idempotency and replay handling, plus retrieval capability declarations and tests.
+
+The parity gate is backed by the C# and Java YAML configuration tests, fluent-configuration coverage tests, authorization tests, mutation parity tests, retrieval capability tests and the shared YAML pipeline. The exact transport, framework and persistence APIs remain idiomatic to each language; that is not permission for the business or authorization requirements to drift.
 
 ## Mutation boundary
 
@@ -6139,9 +6156,15 @@ A reproducible end-to-end supply-chain reference application exercising the Foun
 
 [Cross-language scope and C#-only demonstrations](./CROSS-LANGUAGE-SCOPE.md) records which optional agent, benchmark, and database examples intentionally remain C#-only.
 
+## Canonical YAML contract
+
+The shared contract is visible at the sample root: [`supply-chain.yaml`](./supply-chain.yaml). It is the **single source file** used by both Advanced implementations. C# embeds it directly; Java's Maven resource configuration maps this same file to `/foundgine/supply-chain.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
+
+The contract owns the 17 semantic entities, weighted entity/relationship aliases, direct relationships, explicit join keys, Product v1/v2 selection and provider-neutral source table inventory. C# and Java keep idiomatic fluent configuration for host identity types, field refinements, persistence constraints, authorization and provider-specific execution. Both persistence mappings are checked against the YAML table inventory.
+
 ## Configuration options, from simple to advanced
 
-The full fluent-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](./Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, semantic and physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
+The host-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](./Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, YAML semantic topology and integration join keys, physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
 
 ## Two execution paths in this folder
 
@@ -6776,7 +6799,7 @@ public sealed class SupplyChainMcpTools(
             "sensitive-field" => policy.GetFieldAccess(SupplyChainSemanticModel.InventoryLot,
                 FoundgineAuthorizationModel.InventoryLot.InventoryLotQuarantined, AuthorizationOperation.Read),
             "relationship-escalation" => policy.GetRelationshipAccess(SupplyChainSemanticModel.Supplier,
-                FoundgineAuthorizationModel.Supplier.SupplierIncidents, AuthorizationOperation.Read),
+                SupplyChainSemanticModel.Relationship("Supplier", "incidents"), AuthorizationOperation.Read),
             "write-escalation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
                 AuthorizationOperation.Write),
             "named-operation" => policy.GetEntityAccess(SupplyChainSemanticModel.InventoryLot,
@@ -7783,6 +7806,62 @@ The separate MCP authorization lab tools (`read_entity`, `write_entity`, `policy
 This cookbook covers the public C# fluent configuration methods present in this repository snapshot. It intentionally does not claim C# parity with every Java persistence extension (for example named/unique indexes, PostgreSQL CHECK/foreign-key declarations, index access methods or extension requirements). Those Java capabilities are documented in the Java advanced sample and remain a cross-language parity backlog unless/until corresponding C# APIs are added.
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/SupplyChainYamlConfiguration.cs">
+using System.Reflection;
+using Foundgine.Core.Semantic;
+using Foundgine.Core.Semantic.Metadata;
+using Foundgine.Runtime.Configuration;
+using Foundgine.SupplyChain.Advanced.Domain;
+
+namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+
+/// <summary>Loads the YAML-owned entity identities, aliases, relationships and source inventory.</summary>
+internal sealed record SupplyChainYamlContract(SemanticModel SemanticModel, IntegrationMetadata IntegrationMetadata);
+
+internal static class SupplyChainYamlConfiguration
+{
+    private static readonly IReadOnlyDictionary<string, Type> HostPropertyTypes = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Company.Id"] = typeof(CompanyId),
+        ["BusinessUnit.Id"] = typeof(BusinessUnitId),
+        ["Warehouse.Id"] = typeof(WarehouseId),
+        ["Supplier.Id"] = typeof(SupplierId),
+        ["SupplierSite.Id"] = typeof(SupplierSiteId),
+        ["SupplierCertification.Id"] = typeof(CertificationId),
+        ["Product.Id"] = typeof(ProductId),
+        ["ProductComponent.ParentProductId"] = typeof(ProductId),
+        ["PurchaseOrder.Id"] = typeof(PurchaseOrderId),
+        ["PurchaseOrderLine.Id"] = typeof(PurchaseOrderLineId),
+        ["Shipment.Id"] = typeof(ShipmentId),
+        ["InventoryLot.Id"] = typeof(InventoryLotId),
+        ["CustomerOrder.Id"] = typeof(CustomerOrderId),
+        ["CustomerOrderLine.Id"] = typeof(CustomerOrderLineId),
+        ["InventoryMovement.Id"] = typeof(int),
+        ["ProductionOutput.Id"] = typeof(int),
+        ["ComplianceIncident.Id"] = typeof(int)
+    };
+
+    public static SupplyChainYamlContract Compile(int productVersion)
+    {
+        if (productVersion is not (1 or 2))
+            throw new ArgumentOutOfRangeException(nameof(productVersion), productVersion, "Supported Product contract versions are 1 and 2.");
+        var assembly = typeof(SupplyChainYamlConfiguration).Assembly;
+        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith("supply-chain.yaml", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"Embedded YAML resource '{resource}' is missing.");
+        using var reader = new StreamReader(stream);
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(reader.ReadToEnd());
+        var selectedVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Product"] = $"v{productVersion}"
+        };
+        var integration = FoundgineYamlIntegrationCompiler.CompileMetadata(compilation, selectedVersions);
+        var semantic = FoundgineYamlSemanticModelCompiler.Compile(compilation, selectedVersions, HostPropertyTypes);
+        return new SupplyChainYamlContract(semantic, integration);
+    }
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Domain/Domain.cs">
 namespace Foundgine.SupplyChain.Advanced.Domain;
 
@@ -8020,6 +8099,9 @@ public sealed record ComplianceIncident(
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../supply-chain.yaml" Link="Configuration/supply-chain.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain.yaml" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- These directories contain separate projects. Keep their source
          files out of the main sample assembly. -->
     <Compile Remove="Tests/**/*.cs" />
@@ -8122,7 +8204,7 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`SupplyChainSemanticModel` is generated from the fluent configuration. `Semantics/Configuration` declares the meaning of each entity with `Semantic<T>(...)`, including the `Product.shipments` and `Product.supplierIncidents` traversals.
+`SupplyChainSemanticModel` is generated from the existing metadata registry with a YAML semantic overlay. `../supply-chain.yaml` owns entity aliases, direct relationships and the DB source inventory. Fluent declarations retain field aliases, dimensions, constraints, capabilities, logical traversals, authorization, physical persistence mappings and identity maps.
 
 ### Authorization = what may be exercised
 
@@ -9704,7 +9786,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. Aliases, constraints, capabilities and logical traversals are ordinary configuration (`Semantic<T>(...)` and `Traversal(...)` in `Semantics/Configuration`). The same attribute generates `SupplyChainAuthorization` and typed navigation such as `FoundgineAuthorizationModel.Supplier.SupplierIncidents`.
+`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. The YAML contract at `../supply-chain.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties and the provider-neutral DB source inventory. The YAML compiler materializes a semantic overlay and composes it into the ordinary metadata registry. Fluent configuration remains for dimensions, field aliases, constraints, capabilities, logical traversals, host authorization, persistence mappings and identity maps. The same attribute generates `SupplyChainAuthorization` and typed navigation such as `SupplyChainSemanticModel.Relationship("Supplier", "incidents")`.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -9717,13 +9799,20 @@ The sample exposes two application-level logical traversals:
 
 The second traversal is intentionally adversarial: capability discovery must suppress it when any intermediate entity or relationship is not readable. This demonstrates that logical traversal discovery is a security-aware projection of the complete semantic path, not a shortcut around authorization.
 
-## Fluent semantic configuration
+## YAML-first semantic topology
 
-The sample has one semantic source of truth: the fluent configuration classes under
-`Semantics/Configuration`. The generated `SupplyChainSemanticModel` is built from
-that configuration and the discovered metadata graph. There is no parallel
-`ManualSupplyChainSemanticModel`; semantic consumers and tests use the generated
-model so the sample cannot drift between handwritten and configured definitions.
+`../supply-chain.yaml` is the shared contract for the 17 logical
+entities, their entity aliases, direct relationships and DB source declarations. The
+C# host supplies CLR identity-type bindings for its value-object keys (for example
+`ProductId`) before the YAML semantic overlay is composed into `MetadataRegistry`.
+Product v1/v2 is selected explicitly from the YAML document, including the `Goods`
+alias only in v2.
+
+Fluent configuration is deliberately retained for capabilities not yet expressible
+in YAML v1: dimensions, event declarations, field aliases, field constraints,
+capabilities, logical multi-hop traversals, authorization, physical persistence
+mapping and host identity maps. There is no second runtime or duplicated execution
+engine: both inputs compose into the existing Foundgine metadata/semantic pipeline.
 
 The model-independent `SemanticModelBuilder` API remains covered separately by a
 small test for untyped semantic entities.
@@ -9817,7 +9906,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class CustomerOrderConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
-        .Semantic<CustomerOrder>(s => s.HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
         .Persistence<CustomerOrder>(p => p.ToTable("customer_orders"))
         .IdentityMap<CustomerOrder>();
 }
@@ -9849,11 +9937,10 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class InventoryLotConfiguration
 {
     public static FoundgineModelBuilder ConfigureInventoryLot(this FoundgineModelBuilder model) => model
-        .Semantic<InventoryLot>(s => s.HasRelationship(x => x.Warehouse).To<Warehouse>().Named("warehouse"))
         .Persistence<InventoryLot>(p =>
         {
             p.ToTable("inventory");
-            p.HasIndex(x => x.ProductId);
+            p.HasIndex(x => new { x.ProductId, x.WarehouseId });
         })
         .Authorization<SupplyChainActor>(auth => auth
             // A validated "warehouse" claim or host allow-list limits which rows can be read.
@@ -9898,7 +9985,6 @@ public static partial class ProductComponentConfiguration
             s.Property(x => x.QuantityPerParent)
                 .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
                 .HasConstraint(SemanticConstraint.Range(minimum: 0m));
-            s.HasRelationship(x => x.ComponentProduct).To<Product>().Named("componentProduct").WithMany(x => x.UsedInComponents);
         })
         .Persistence<ProductComponent>(p =>
         {
@@ -9933,18 +10019,17 @@ public static partial class ProductConfiguration
 
     /// <summary>Version 1 of the Product contract.</summary>
     public static FoundgineModelBuilder ConfigureProductV1(this FoundgineModelBuilder model) => model
-        .ConfigureProductContract(["Item", "Item2"], skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null);
+        .ConfigureProductContract(skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null);
 
-    /// <summary>Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock.</summary>
+    /// <summary>Version 2: a wider SKU pattern and an upper bound on safety stock; entity aliases are selected by YAML.</summary>
     public static FoundgineModelBuilder ConfigureProductV2(this FoundgineModelBuilder model) => model
-        .ConfigureProductContract(["Item", "Item2", "Goods"], skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m);
+        .ConfigureProductContract(skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m);
 
-    // One ordinary semantic configuration; the versions differ only in the arguments.
+    // Fluent configuration retains typed field constraints and capabilities; YAML owns entity aliases and relationships.
     private static FoundgineModelBuilder ConfigureProductContract(
-        this FoundgineModelBuilder model, string[] aliases, string skuPattern, decimal? maxSafetyStock) => model
+        this FoundgineModelBuilder model, string skuPattern, decimal? maxSafetyStock) => model
         .Semantic<Product>(s =>
         {
-            foreach (var alias in aliases) s.HasAlias(alias);
             s.Property(x => x.Sku)
                 .IsRequired()
                 .HasAlias("PartNumber")
@@ -9958,9 +10043,6 @@ public static partial class ProductConfiguration
             s.Property(x => x.SafetyStock)
                 .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
                 .HasConstraint(SemanticConstraint.Range(minimum: 0m, maximum: maxSafetyStock));
-            s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
-            s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
-            s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
         })
         .Persistence<Product>(p =>
         {
@@ -10002,15 +10084,7 @@ public static partial class PurchaseOrderConfiguration
     public static FoundgineModelBuilder ConfigurePurchaseOrder(this FoundgineModelBuilder model) => model
         .Semantic<PurchaseOrder>(s =>
         {
-            s.HasAlias("PO", 100);
-            s.HasAlias("POs", 95);
-            s.HasAlias("Buy", 90);
-            s.HasAlias("Buys", 85);
             s.Property(x => x.ExpectedArrival).HasAlias("DueDate", 90);
-            s.HasRelationship(x => x.Lines).To<PurchaseOrderLine>().Named("lines");
-            s.HasRelationship(x => x.Shipments).To<Shipment>().Named("shipments");
-            s.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier")
-            .HasAlias("vendor", 85);
         })
         .Persistence<PurchaseOrder>(p =>
         {
@@ -10032,7 +10106,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class PurchaseOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrderLine(this FoundgineModelBuilder model) => model
-        .Semantic<PurchaseOrderLine>(s => s.HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder"))
         .Persistence<PurchaseOrderLine>(p =>
         {
             p.ToTable("purchase_order_lines");
@@ -10088,16 +10161,11 @@ public static partial class SupplierConfiguration
     public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
         .Semantic<Supplier>(s =>
         {
-            s.HasAlias("Vendor", 95);
-            s.HasAlias("Seller", 90);
             s.HasMinimumWeight(80);
             s.HasDimension(x => x.Country).As("country");
             s.HasDimension(x => x.TenantId).As("tenant");
             s.Property(x => x.Country).HasAlias("State", 85);
             s.Property(x => x.Name).HasAlias("TradingName", 80);
-            s.HasRelationship(x => x.Certifications).To<SupplierCertification>().Named("certifications");
-            s.HasRelationship(x => x.Incidents).To<ComplianceIncident>().Named("incidents");
-            s.HasRelationship(x => x.PurchaseOrders).To<PurchaseOrder>().Named("purchaseOrders");
         })
         .Persistence<Supplier>(p =>
         {
@@ -10393,8 +10461,6 @@ public static partial class WarehouseConfiguration
         {
             s.HasDimension(x => x.BusinessUnitId).As("businessUnit");
             s.HasDimension(x => x.TenantId).As("tenant");
-            s.HasRelationship(x => x.BusinessUnit).To<BusinessUnit>().Named("businessUnit");
-            s.HasRelationship(x => x.Inventory).To<InventoryLot>().Named("inventory");
         })
         .Persistence<Warehouse>(p =>
         {
@@ -10425,7 +10491,7 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 | Shared role grants, actor claim binding, read-only rule, evidence requirements and client-claim validation | `SupplyChainAuthorizationConfiguration.cs` (`.Authorization<TActor>(...)` plus the fluent `ClaimSchemaBuilder`) |
 | Registration | `SupplyChainModel.cs` |
 
-`new SupplyChainModel().Build()` validates the whole set and returns the metadata registry that `SupplyChainSemanticModel` starts from. The authorization source is intentionally split by responsibility: entity scopes sit beside the entity they constrain, while shared role grants and actor-level rules are composed by `SupplyChainAuthorizationConfiguration`. The generated `SupplyChainAuthorization` and `GeneratedSupplyChainAuthorizationDeclaration` types are partial so an application can add overloads/helpers without editing generated output. The generated `Claims` group includes actor, scope, read-only and capability-evidence keys; transport-only keys such as `max_rows` and `not_after` are declared alongside the other Supply Chain claim rules in `SupplyChainAuthorizationConfiguration`. Prefer model overlays for changing role grants; keep authentication and client-claim validation at the host boundary. Identities are now derived from names (entity and field ids from semantic names, column ids from table and column name), so the explicit numeric ids the attributes used to carry are gone.
+`new SupplyChainModel().Build()` validates the whole set, compiles the selected YAML semantic overlay and returns the metadata registry that `SupplyChainSemanticModel` starts from. The authorization source is intentionally split by responsibility: entity scopes sit beside the entity they constrain, while shared role grants and actor-level rules are composed by `SupplyChainAuthorizationConfiguration`. The generated `SupplyChainAuthorization` and `GeneratedSupplyChainAuthorizationDeclaration` types are partial so an application can add overloads/helpers without editing generated output. The generated `Claims` group includes actor, scope, read-only and capability-evidence keys; transport-only keys such as `max_rows` and `not_after` are declared alongside the other Supply Chain claim rules in `SupplyChainAuthorizationConfiguration`. Prefer model overlays for changing role grants; keep authentication and client-claim validation at the host boundary. Identities are now derived from names (entity and field ids from semantic names, column ids from table and column name), so the explicit numeric ids the attributes used to carry are gone.
 
 `SupplyChainModelConnections.cs` shows the model-to-entity side: `PurchaseOrder.SupplierId` connects to the `Supplier` entity, maps `SupplierId` to `Id`, and carries a tenant authorization predicate (`(context, supplier) => context.TenantId == supplier.TenantId`) that is read from the expression tree. A type conversion is a third argument to `Maps(...)`, for example `.Maps(x => x.Code, e => e.CodeNumber, int.Parse)`; see `Foundgine.Core/Semantic/Configuration/README.md`.
 
@@ -10455,6 +10521,7 @@ The second traversal is intentionally adversarial: capability discovery must sup
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/SupplyChainModel.cs">
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
@@ -10504,6 +10571,13 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         // Shared role grants and actor claims are composed from fluent configuration. Entity scope claims
         // are declared beside their entities. The generated facade is derived from the complete configuration.
         model.ConfigureSupplyChainAuthorization();
+
+        // YAML is authoritative for entity aliases and direct semantic relationships. The fluent
+        // declarations above remain responsible for host authorization, field constraints/capabilities,
+        // physical persistence mappings and CLR identity maps.
+        var yaml = SupplyChainYamlConfiguration.Compile(Version);
+        model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
+        model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);
     }
 }
 
@@ -10607,7 +10681,7 @@ public sealed class AuthorizationPolicyTests
         Assert.True(analyst.CanAccessEntity(product));
         Assert.True(analyst.CanAccessEntity(incident));
         Assert.False(analyst.CanAccessField(lot, lot.InventoryLotQuarantined));
-        Assert.False(operatorPolicy.CanAccessRelationship(supplier, supplier.SupplierIncidents));
+        Assert.False(operatorPolicy.CanAccessRelationship(supplier, SupplyChainSemanticModel.Relationship("Supplier", "incidents")));
         Assert.NotNull(analyst.GetPredicate(warehouse, AuthorizationOperation.Read));
         Assert.False(analyst.GetEntityAccess(lot, AuthorizationOperation.Write).IsAllowed);
         Assert.False(operatorPolicy.GetEntityAccess(lot, AuthorizationOperation.Write,
@@ -11818,17 +11892,21 @@ namespace Foundgine.SupplyChain.Advanced.Tests;
 public sealed class GeneratedAuthorizationFacadeTests
 {
     [Fact]
-    public void Property_and_lambda_navigation_resolve_to_the_semantic_model_ids()
+    public void Generated_field_navigation_and_yaml_relationship_ids_resolve_to_the_semantic_model()
     {
         var supplier = FoundgineAuthorizationModel.Supplier;
         var lot = FoundgineAuthorizationModel.InventoryLot;
 
-        Assert.Equal(SupplyChainSemanticModel.Relationship("Supplier", "incidents"), supplier.SupplierIncidents);
-        Assert.Equal(supplier.SupplierIncidents, supplier.Relationship(x => x.Incidents));
+        // Supplier.incidents is declared by the shared YAML contract, not the fluent
+        // declarations consumed by the compile-time facade generator.
+        var supplierIncidents = SupplyChainSemanticModel.Relationship("Supplier", "incidents");
+        Assert.Contains(SupplyChainSemanticModel.Model.Get(SupplyChainSemanticModel.Supplier).Relationships,
+            relationship => relationship.Id == supplierIncidents);
         Assert.Equal(SupplyChainSemanticModel.Field("InventoryLot", "Quarantined"), lot.InventoryLotQuarantined);
         Assert.Equal(lot.InventoryLotQuarantined, lot.Field(x => x.Quarantined));
         Assert.Equal<EntityId>(SupplyChainSemanticModel.Supplier, supplier);
-        Assert.Throws<ArgumentException>(() => supplier.Field(x => x.Incidents));
+        Assert.DoesNotContain(SupplyChainSemanticModel.Model.Get(SupplyChainSemanticModel.Supplier).Fields,
+            field => field.Name.Equals("Incidents", StringComparison.OrdinalIgnoreCase));
         Assert.Throws<ArgumentException>(() => supplier.Relationship(x => x.Name));
     }
 
@@ -15619,7 +15697,7 @@ public sealed class MetadataBackedAuthoringTests
 
         Assert.Equal("incidents", SupplyChainSemanticModel.Model
             .Get(SupplyChainSemanticModel.Supplier).Relationships
-            .Single(x => x.Id == FoundgineAuthorizationModel.Supplier.SupplierIncidents).Name);
+            .Single(x => x.Id == SupplyChainSemanticModel.Relationship("Supplier", "incidents")).Name);
     }
 }
 
@@ -15895,6 +15973,79 @@ public sealed class SupplyChainDataFixtureTests
         var d = SupplyChainData.Seed();
         var ids = d.CustomerOrders.Select(o => o.Id).ToHashSet();
         Assert.All(d.CustomerOrderLines, line => Assert.Contains(line.CustomerOrderId, ids));
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/YamlConfigurationTests.cs">
+using Foundgine.Core.Semantic.Metadata;
+using Foundgine.Runtime.Configuration;
+using Foundgine.SupplyChain.Advanced.Semantics;
+using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+public sealed class YamlConfigurationTests
+{
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Yaml_overlay_is_applied_to_the_existing_metadata_pipeline(int productVersion, bool hasGoodsAlias)
+    {
+        var registry = new SupplyChainModel(productVersion).Build();
+        var integration = registry.GetIntegrationMetadata("SupplyChainAdvanced", "3.4.6");
+        Assert.Equal(17, integration.DatabaseSources.Count);
+        var supplierJoin = integration.Models.Single(model => model.Name == "PurchaseOrder")
+            .Relationships.Single(relationship => relationship.Name == "supplier");
+        Assert.Equal("SupplierId", supplierJoin.SourceProperty);
+        Assert.Equal("Id", supplierJoin.TargetProperty);
+        var model = SemanticModelDiscovery.FromMetadata(registry).Build();
+        var product = model.Entities.Single(entity => entity.Name == "Product");
+        var supplier = model.Entities.Single(entity => entity.Name == "Supplier");
+        var purchaseOrder = model.Entities.Single(entity => entity.Name == "PurchaseOrder");
+        var category = product.Fields.Single(field => field.Name == "Category");
+        Assert.Equal(
+            Foundgine.Core.Semantic.SemanticFieldCapabilities.Filterable |
+            Foundgine.Core.Semantic.SemanticFieldCapabilities.Sortable |
+            Foundgine.Core.Semantic.SemanticFieldCapabilities.Selectable,
+            category.Capabilities);
+
+        Assert.Contains(product.EffectiveAliases, alias => alias.Name == "Item");
+        Assert.Contains(product.EffectiveAliases, alias => alias.Name == "Item2");
+        Assert.Equal(hasGoodsAlias, product.EffectiveAliases.Any(alias => alias.Name == "Goods"));
+        Assert.Equal(95, supplier.EffectiveAliases.Single(alias => alias.Name == "Vendor").Weight);
+        Assert.Equal(90, supplier.EffectiveAliases.Single(alias => alias.Name == "Seller").Weight);
+        Assert.Equal(80, supplier.Fields.Single(field => field.Name == "Name").EffectiveAliases
+            .Single(alias => alias.Name == "TradingName").Weight);
+        Assert.Equal(100, purchaseOrder.EffectiveAliases.Single(alias => alias.Name == "PO").Weight);
+        Assert.Contains(product.Relationships, relationship => relationship.Name == "components");
+        Assert.Contains(supplier.Relationships, relationship => relationship.Name == "purchaseOrders");
+        Assert.Equal(85, purchaseOrder.Relationships.Single(relationship => relationship.Name == "supplier")
+            .EffectiveAliases.Single(alias => alias.Name == "vendor").Weight);
+
+        // YAML contributes the topology; the fluent overlay still contributes rich field semantics.
+        Assert.Contains(product.Fields.Single(field => field.Name == "Sku").EffectiveAliases,
+            alias => alias.Name == "PartNumber");
+        Assert.Contains(product.Fields.Single(field => field.Name == "SafetyStock").EffectiveConstraints,
+            constraint => constraint.Kind == Foundgine.Core.Semantic.SemanticConstraintKind.Range);
+    }
+
+    [Fact]
+    public void Yaml_integration_plan_covers_all_advanced_supply_chain_models()
+    {
+        var assembly = typeof(SupplyChainModel).Assembly;
+        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith("supply-chain.yaml", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(stream);
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(reader.ReadToEnd());
+        var plan = FoundgineYamlIntegrationCompiler.Compile(compilation,
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Product"] = "v1" });
+
+        Assert.Equal(17, plan.DatabaseSources.Count);
+        Assert.Contains(plan.DatabaseSources, source => source.ModelName == "Product" && source.Table == "products");
+        Assert.Contains(plan.DatabaseSources, source => source.ModelName == "ProductComponent" && source.Table == "product_components");
+        Assert.Contains(plan.DatabaseSources, source => source.ModelName == "InventoryLot" && source.Table == "inventory");
     }
 }
 </file>
@@ -16385,8 +16536,8 @@ Ids are generated from the configuration, so nothing is spelled by hand:
 
 ```csharp
 var supplier = FoundgineAuthorizationModel.Supplier;   // using Foundgine.Runtime.Authorization;
-policy.CanAccessRelationship(supplier, supplier.SupplierIncidents);
-policy.CanAccessRelationship(supplier, supplier.Relationship(x => x.Incidents));
+var incidents = SupplyChainSemanticModel.Relationship("Supplier", "incidents");
+policy.CanAccessRelationship(supplier, incidents);
 ```
 
 Logical traversals (`Product.shipments`) have no generated member; resolve them with
@@ -17542,6 +17693,414 @@ catch {
 finally {
     Pop-Location
 }
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml">
+# YAML semantic contract and provider-neutral DB source inventory.
+schemaVersion: 1
+domain:
+  name: SupplyChainAdvanced
+  namespace: Foundgine.Samples.SupplyChain
+  version: 3.4.6
+models:
+- name: Company
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: companies
+- name: BusinessUnit
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: business_units
+- name: Warehouse
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+    - name: inventory
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: WarehouseId
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: warehouses
+- name: Supplier
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: certifications
+      target: SupplierCertification
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: incidents
+      target: ComplianceIncident
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: purchaseOrders
+      target: PurchaseOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: suppliers
+- name: SupplierSite
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_sites
+- name: SupplierCertification
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_certifications
+- name: Product
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+    aliases:
+    - Item
+    - Item2
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: products
+- name: Product
+  classification: db
+  version: v2
+  contractVersion: v2
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+    aliases:
+    - Item
+    - Item2
+    - Goods
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: products
+- name: ProductComponent
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: ParentProductId
+    type: int32
+    classification: identifier
+  - name: ComponentProductId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: componentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ComponentProductId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: product_components
+- name: PurchaseOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: lines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+    - name: shipments
+      target: Shipment
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      aliasWeights:
+        vendor: 85
+    aliasWeights:
+      PO: 100
+      POs: 95
+      Buy: 90
+      Buys: 85
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_orders
+- name: PurchaseOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+    semantic: false
+  - name: ProductId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: purchaseOrder
+      target: PurchaseOrder
+      cardinality: one
+      sourceProperty: PurchaseOrderId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_order_lines
+- name: Shipment
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: shipments
+- name: InventoryLot
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: WarehouseId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory
+- name: CustomerOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: lines
+      target: CustomerOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerOrderId
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_orders
+- name: CustomerOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerOrderId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_order_lines
+- name: InventoryMovement
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory_movements
+- name: ProductionOutput
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: production_outputs
+- name: ComplianceIncident
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: compliance_incidents
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Api/CrudEndpoints.cs">

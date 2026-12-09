@@ -1,6 +1,7 @@
 package com.foundgine.core.semantic.configuration;
 
 import com.foundgine.core.semantic.configuration.ConfigurationDefinitions.*;
+import com.foundgine.core.semantic.metadata.IntegrationMetadata;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ public final class FoundgineConfigurationContext {
     final List<EntityMapDefinition> maps = new ArrayList<>();
     final List<ConnectionDefinition> connections = new ArrayList<>();
     final List<ModelConnectionDefinition> modelConnections = new ArrayList<>();
+    final List<IntegrationMetadata> integrationMetadata = new ArrayList<>();
     /** Deferred semantic-overlay declarations; evaluated by the compiler once model names and field naming are known. */
     final List<java.util.function.BiConsumer<com.foundgine.core.semantic.SemanticModelBuilder, FoundgineConfigurationContext>>
             semanticOverlays = new ArrayList<>();
@@ -53,13 +55,21 @@ public final class FoundgineConfigurationContext {
         return names;
     }
 
-    /** The relationships declared on a configured semantic model, or null when the model is not configured. */
+    /** The relationships declared by fluent model configuration and YAML integration metadata. */
     public List<RelationshipDeclaration> relationships(Class<?> modelType) {
         ModelDefinition model = models.get(modelType);
-        if (model == null) return null;
+        String entityName = model == null || model.entityName == null ? modelType.getSimpleName() : model.entityName;
         List<RelationshipDeclaration> result = new ArrayList<>();
-        for (RelationshipDefinition r : model.relationships) result.add(new RelationshipDeclaration(r.name, r.navigation.name()));
-        return result;
+        if (model != null)
+            for (RelationshipDefinition relationship : model.relationships)
+                result.add(new RelationshipDeclaration(relationship.name, relationship.navigation.name()));
+        for (IntegrationMetadata metadata : integrationMetadata)
+            for (var integrationModel : metadata.models())
+                if (integrationModel.name().equals(entityName))
+                    for (var relationship : integrationModel.relationships())
+                        if (result.stream().noneMatch(existing -> existing.name() != null && existing.name().equals(relationship.name())))
+                            result.add(new RelationshipDeclaration(relationship.name(), relationship.name()));
+        return result.isEmpty() ? null : List.copyOf(result);
     }
 
     ModelDefinition addModel(Class<?> modelType) {

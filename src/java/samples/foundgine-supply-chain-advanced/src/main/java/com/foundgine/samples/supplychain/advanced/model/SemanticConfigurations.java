@@ -3,7 +3,7 @@ package com.foundgine.samples.supplychain.advanced.model;
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.domain.Domain.*;
 
-/** Semantic side: entity names, aliases, dimensions, events and relationships. Says nothing about storage. */
+/** Fluent semantic extensions: entity names, field naming, dimensions and event markers. YAML owns aliases and direct relationships. */
 final class SemanticConfigurations {
     private SemanticConfigurations() {}
 
@@ -32,7 +32,8 @@ final class SemanticConfigurations {
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
             model.hasDimension(Warehouse::businessUnitId).as("businessUnit");
             model.hasDimension(Warehouse::tenantId).as("tenant");
-            model.hasMany("inventory", InventoryLot.class);
+            // Records have no navigation members, so relationships are declared by name; the physical keys are in SupplyChainConnections.
+            model.hasMany("inventory", InventoryLot.class).withOne("warehouse");
             model.hasOne("businessUnit", BusinessUnit.class);
         }
     }
@@ -42,15 +43,14 @@ final class SemanticConfigurations {
         public void configure(FoundgineModelBuilder<Supplier> model) {
             model.toEntity("Supplier");
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            model.hasAlias("Vendor", 95);
-            model.hasAlias("Seller", 90);
             model.hasMinimumWeight(80);
             model.hasDimension(Supplier::country).as("country");
             model.hasDimension(Supplier::tenantId).as("tenant");
             model.property(Supplier::country).hasAlias("State", 85);
+            model.property(Supplier::name).hasAlias("TradingName", 80);
             model.hasMany("certifications", SupplierCertification.class);
             model.hasMany("incidents", ComplianceIncident.class);
-            model.hasMany("purchaseOrders", PurchaseOrder.class);
+            model.hasMany("purchaseOrders", PurchaseOrder.class).withOne("supplier");
         }
     }
 
@@ -78,8 +78,8 @@ final class SemanticConfigurations {
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
             model.hasDimension(Product::category).as("category");
             model.hasMany("components", ProductComponent.class);
+            model.hasMany("usedInComponents", ProductComponent.class).withOne("componentProduct");
             model.hasMany("purchaseOrderLines", PurchaseOrderLine.class);
-            model.hasMany("usedInComponents", ProductComponent.class);
         }
     }
 
@@ -88,8 +88,6 @@ final class SemanticConfigurations {
         public void configure(FoundgineModelBuilder<ProductComponent> model) {
             model.toEntity("ProductComponent");
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            model.hasOne("componentProduct", Product.class)
-                    .withMany("usedInComponents");
         }
     }
 
@@ -98,15 +96,9 @@ final class SemanticConfigurations {
         public void configure(FoundgineModelBuilder<PurchaseOrder> model) {
             model.toEntity("PurchaseOrder");
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            model.hasAlias("PO", 100);
-            model.hasAlias("POs", 95);
-            model.hasAlias("Buy", 90);
-            model.hasAlias("Buys", 85);
             model.property(PurchaseOrder::expectedArrival).hasAlias("DueDate", 90);
             model.property(PurchaseOrder::supplierId).hasAlias("vendor", 85);
-            model.hasMany("lines", PurchaseOrderLine.class);
-            model.hasOne("supplier", Supplier.class)
-                    .hasAlias("vendor", 85);
+            model.hasMany("lines", PurchaseOrderLine.class).withOne("purchaseOrder");
             model.hasMany("shipments", Shipment.class);
         }
     }
@@ -116,7 +108,6 @@ final class SemanticConfigurations {
         public void configure(FoundgineModelBuilder<PurchaseOrderLine> model) {
             model.toEntity("PurchaseOrderLine");
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            model.hasOne("purchaseOrder", PurchaseOrder.class);
         }
     }
 
@@ -133,7 +124,6 @@ final class SemanticConfigurations {
         public void configure(FoundgineModelBuilder<InventoryLot> model) {
             model.toEntity("InventoryLot");
             model.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            model.hasOne("warehouse", Warehouse.class);
         }
     }
 

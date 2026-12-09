@@ -4,8 +4,8 @@ using Foundgine.SupplyChain.Advanced.Semantics;
 using Foundgine.Workflow.Compilation;
 using SC = Foundgine.SupplyChain.Advanced.Domain;
 
-// dotnet run --project foundgine/tools/GenerateWorkflowMetadata -- <repo root> [--check]
-// Writes foundgine/generated/*.g.cs and *.workflow-model.v1.json from the fluent models; --check fails when a committed file differs (drift).
+// dotnet run --project foundgine/tools/GenerateWorkflowMetadata -- <output root> [--check]
+// Writes <output root>/foundgine/generated/*.g.cs and *.workflow-model.v1.json from the YAML-backed Foundgine models; --check fails when a committed file differs (drift).
 var root = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal)) ?? Directory.GetCurrentDirectory();
 var check = args.Contains("--check");
 

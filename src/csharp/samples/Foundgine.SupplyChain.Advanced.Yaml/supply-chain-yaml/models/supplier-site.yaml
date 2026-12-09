@@ -1,0 +1,47 @@
+models:
+- name: SupplierSite
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A site operated by a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: Country
+    type: string
+  - name: Name
+    type: string
+  semantic:
+    description: 'A site operated by a supplier.'
+    dimensions:
+    - Country
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Supplier that operates the site.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_sites
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        Country: country
+        Name: name
+  operations:
+  - id: suppliersite.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s

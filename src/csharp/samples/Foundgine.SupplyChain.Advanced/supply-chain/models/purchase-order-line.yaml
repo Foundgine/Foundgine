@@ -1,0 +1,27 @@
+models:
+- name: PurchaseOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+    semantic: false
+  - name: ProductId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: purchaseOrder
+      target: PurchaseOrder
+      cardinality: one
+      sourceProperty: PurchaseOrderId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_order_lines

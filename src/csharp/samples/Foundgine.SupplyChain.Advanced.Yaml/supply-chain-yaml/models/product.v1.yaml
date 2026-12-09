@@ -1,0 +1,79 @@
+models:
+- name: Product
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A good that is bought, stocked and sold.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Sku
+    type: string
+    description: 'Stock keeping unit. Pattern ^[A-Z0-9-]{3,32}$ in v1.'
+  - name: Name
+    type: string
+  - name: Category
+    type: string
+  - name: SafetyStock
+    type: decimal
+  semantic:
+    description: 'A good that is bought, stocked and sold.'
+    aliases:
+    - Item
+    - Item2
+    dimensions:
+    - Category
+    measures:
+    - SafetyStock
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+      description: 'Bill-of-materials lines that build this product.'
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Purchase order lines that buy this product.'
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+      description: 'Bill-of-materials lines that consume this product (where-used).'
+    - name: inventoryLots
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Inventory lots of this product.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: products
+      key:
+      - product_id
+      propertyMappings:
+        Id: product_id
+        Sku: sku
+        Name: product_name
+        Category: category
+        SafetyStock: safety_stock
+  operations:
+  - id: product.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: product.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id

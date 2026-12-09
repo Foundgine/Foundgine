@@ -1,6 +1,6 @@
 # Java Advanced sample — fluent configuration cookbook
 
-The Java Advanced sample uses the fluent configuration API, not metadata annotations, as its application model source. Java method references (`Supplier::country`, `Warehouse::id`) replace C# expression trees. `SupplyChainFoundgineModel` is the single registration point; the semantic, persistence, entity-map, physical-relationship and model-connection configurations remain separate.
+The Java Advanced sample uses the YAML v1 contract for semantic topology and the fluent configuration API, not metadata annotations, for host-specific application configuration. Java method references (`Supplier::country`, `Warehouse::id`) replace C# expression trees. `SupplyChainFoundgineModel` is the single registration point; YAML owns entity/relationship aliases, direct semantic relationships, join keys and DB source descriptors, while fluent persistence, entity-map, physical-relationship, field-refinement and model-connection configurations remain separate.
 
 ## From simple to complex
 

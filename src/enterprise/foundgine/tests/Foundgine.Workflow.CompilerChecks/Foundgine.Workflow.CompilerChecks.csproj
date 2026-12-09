@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../csharp/Foundgine.Workflow.Compilation/Foundgine.Workflow.Compilation.csproj" />
-    <ProjectReference Include="../../samples/SupplyChain/SupplyChain.csproj" />
+    <ProjectReference Include="../../../../csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.csproj" />
   </ItemGroup>
 </Project>

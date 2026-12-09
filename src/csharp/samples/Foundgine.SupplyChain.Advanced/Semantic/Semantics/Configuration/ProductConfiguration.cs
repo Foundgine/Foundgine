@@ -20,23 +20,26 @@ public static partial class ProductConfiguration
 
     /// <summary>Version 1 of the Product contract.</summary>
     public static FoundgineModelBuilder ConfigureProductV1(this FoundgineModelBuilder model) => model
-        .ConfigureProductContract(["Item", "Item2"], skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null);
+        .ConfigureProductContract(skuPattern: "^[A-Z0-9-]{3,32}$", maxSafetyStock: null);
 
-    /// <summary>Version 2: one more alias, a wider SKU pattern and an upper bound on safety stock.</summary>
+    /// <summary>Version 2: a wider SKU pattern and an upper bound on safety stock; entity aliases are selected by YAML.</summary>
     public static FoundgineModelBuilder ConfigureProductV2(this FoundgineModelBuilder model) => model
-        .ConfigureProductContract(["Item", "Item2", "Goods"], skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m);
+        .ConfigureProductContract(skuPattern: "^[A-Z0-9-]{3,64}$", maxSafetyStock: 100_000m);
 
-    // One ordinary semantic configuration; the versions differ only in the arguments.
+    // Fluent configuration retains typed field constraints and capabilities; YAML owns entity aliases and relationships.
     private static FoundgineModelBuilder ConfigureProductContract(
-        this FoundgineModelBuilder model, string[] aliases, string skuPattern, decimal? maxSafetyStock) => model
+        this FoundgineModelBuilder model, string skuPattern, decimal? maxSafetyStock) => model
         .Semantic<Product>(s =>
         {
-            foreach (var alias in aliases) s.HasAlias(alias);
             s.Property(x => x.Sku)
                 .IsRequired()
                 .HasAlias("PartNumber")
                 .HasConstraint(SemanticConstraint.Pattern(skuPattern));
             s.Property(x => x.Name).IsRequired();
+            // Product and ProductComponent are related three ways; the connections in SupplyChainConnections name the navigation.
+            s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
+            s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
+            s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
             s.HasDimension(x => x.Category).As("category");
             s.Property(x => x.Category).IsRequired().HasCapabilities(
                 SemanticFieldCapabilities.Filterable |
@@ -45,9 +48,6 @@ public static partial class ProductConfiguration
             s.Property(x => x.SafetyStock)
                 .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
                 .HasConstraint(SemanticConstraint.Range(minimum: 0m, maximum: maxSafetyStock));
-            s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
-            s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
-            s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
         })
         .Persistence<Product>(p =>
         {

@@ -233,6 +233,82 @@ class FoundgineYamlConfigurationCompilerTest {
     }
 
     @Test
+    void splitFilesCompileToTheSameFingerprintAsOneFile() throws IOException {
+        var split = FoundgineYamlConfigurationCompiler.compileResource(getClass(), "/split/customer-integration.yaml");
+        assertEquals(compile("valid/customer-integration.yaml").fingerprint(), split.fingerprint());
+    }
+
+    @Test
+    void includesFailClosedOnUnsafeMissingRepeatedOrMisplacedContent() {
+        String head = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\n";
+        for (String path : new String[] {"../x.yaml", "/x.yaml", "a/../x.yaml", "C:/x.yaml", "x.txt"})
+            assertIncludeError(java.util.Map.of("root.yaml", head + "include: ['" + path + "']\n"), "Unsafe");
+        assertIncludeError(java.util.Map.of("root.yaml", head + "include: [a.yaml]\n"), "not found");
+        assertIncludeError(java.util.Map.of("root.yaml", head + "include: [a.yaml, a.yaml]\n",
+                "a.yaml", "models: []\n"), "more than once");
+        assertIncludeError(java.util.Map.of("root.yaml", head + "include: [a.yaml]\n",
+                "a.yaml", "include: [root.yaml]\n"), "more than once");
+        assertIncludeError(java.util.Map.of("root.yaml", head + "include: [a.yaml]\n",
+                "a.yaml", "domain: {name: Other}\n"), "only allowed in the root file");
+    }
+
+    @Test
+    void versionedRelationshipTargetsMustSatisfyTheJoinInEveryVersion() {
+        String yaml = """
+                schemaVersion: 1
+                domain: { name: Demo, namespace: Example.Demo, version: v1 }
+                models:
+                  - name: Line
+                    classification: db
+                    version: v1
+                    properties: [{ name: Id, type: uuid }, { name: ProductId, type: uuid }]
+                    semantic:
+                      relationships: [{ name: product, target: Product, cardinality: one, sourceProperty: ProductId, targetProperty: Id }]
+                    integration: { db: { connectionRef: db, table: lines } }
+                  - name: Product
+                    classification: db
+                    version: v1
+                    properties: [{ name: Id, type: uuid }]
+                    integration: { db: { connectionRef: db, table: products } }
+                  - name: Product
+                    classification: db
+                    version: v2
+                    properties: [{ name: Id, type: SECOND }]
+                    integration: { db: { connectionRef: db, table: products } }
+                """;
+        assertDoesNotThrow(() -> FoundgineYamlConfigurationCompiler.compile(yaml.replace("SECOND", "uuid")));
+        assertThrows(FoundgineYamlConfigurationException.class,
+                () -> FoundgineYamlConfigurationCompiler.compile(yaml.replace("SECOND", "string")));
+    }
+
+    @Test
+    void declaredAssetsMustSatisfyEveryConnectionReference() {
+        String yaml = """
+                schemaVersion: 1
+                domain: { name: Demo, namespace: Example.Demo, version: v1 }
+                assets: [{ id: main-db, kind: postgres, connectionStringRef: REF }]
+                models:
+                  - name: Customer
+                    classification: db
+                    version: v1
+                    properties: [{ name: Id, type: uuid }]
+                    integration: { db: { connectionRef: TARGET, table: customers } }
+                """;
+        String valid = yaml.replace("REF", "secrets/main-db").replace("TARGET", "main-db");
+        assertDoesNotThrow(() -> FoundgineYamlConfigurationCompiler.compile(valid));
+        assertThrows(FoundgineYamlConfigurationException.class, () -> FoundgineYamlConfigurationCompiler.compile(
+                yaml.replace("REF", "secrets/main-db").replace("TARGET", "man-db")));
+        assertThrows(FoundgineYamlConfigurationException.class, () -> FoundgineYamlConfigurationCompiler.compile(
+                yaml.replace("REF", "\"Host=db;Password=x\"").replace("TARGET", "main-db")));
+    }
+
+    private static void assertIncludeError(java.util.Map<String, String> files, String expected) {
+        var error = assertThrows(FoundgineYamlConfigurationException.class,
+                () -> FoundgineYamlConfigurationCompiler.compile("root.yaml", files::get));
+        assertTrue(error.getMessage().contains(expected), error.getMessage());
+    }
+
+    @Test
     void canonicalFingerprintIgnoresYamlKeyOrderAndComments() {
         String first = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\nmodels:\n  - name: Customer\n    classification: db\n    version: v1\n    properties: [{name: Id, type: uuid}]\n    integration: {db: {connectionRef: customer-db, table: customer}}\n";
         String second = "# order and comments are not semantic\nmodels:\n  - integration: {db: {table: customer, connectionRef: customer-db}}\n    properties: [{type: uuid, name: Id, nullable: false}]\n    contractVersion: v1\n    version: v1\n    classification: db\n    name: Customer\ndomain: {version: v1, namespace: Example.Demo, name: Demo}\nschemaVersion: 1\n";
@@ -241,6 +317,46 @@ class FoundgineYamlConfigurationCompilerTest {
                 FoundgineYamlConfigurationCompiler.compile(second).fingerprint());
     }
 
+
+    @Test
+    void integrationOnlyPropertiesDoNotBecomeSemanticFieldOverlays() {
+        String yaml = """
+                schemaVersion: 1
+                domain: { name: IntegrationOnly, namespace: Example.IntegrationOnly, version: v1 }
+                models:
+                  - name: Customer
+                    classification: db
+                    version: v1
+                    properties:
+                      - { name: Id, type: uuid, classification: identifier }
+                      - { name: ExternalId, type: uuid, semantic: false }
+                    integration:
+                      db: { connectionRef: customers, table: customers }
+                """;
+        var compilation = FoundgineYamlConfigurationCompiler.compile(yaml);
+        var model = FoundgineYamlSemanticModelCompiler.compile(compilation, null);
+
+        assertEquals("Id", model.entities().iterator().next().fields().iterator().next().name());
+    }
+
+    @Test
+    void rejectsWeightedAliasesOutsideTheEvidenceRange() {
+        String yaml = """
+                schemaVersion: 1
+                domain: { name: AliasWeights, namespace: Example.AliasWeights, version: v1 }
+                models:
+                  - name: Customer
+                    classification: db
+                    version: v1
+                    properties: [{ name: Id, type: uuid }]
+                    semantic:
+                      aliasWeights: { Client: 0 }
+                    integration:
+                      db: { connectionRef: customers, table: customers }
+                """;
+        assertThrows(FoundgineYamlConfigurationException.class,
+                () -> FoundgineYamlConfigurationCompiler.compile(yaml));
+    }
 
     @Test
     void semanticModelCompilerMaterializesTheSelectedYamlContract() throws IOException {

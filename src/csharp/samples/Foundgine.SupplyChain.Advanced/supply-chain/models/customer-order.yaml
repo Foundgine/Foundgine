@@ -1,0 +1,21 @@
+models:
+- name: CustomerOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: lines
+      target: CustomerOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerOrderId
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_orders

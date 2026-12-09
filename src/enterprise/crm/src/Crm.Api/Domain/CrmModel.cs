@@ -3,16 +3,15 @@ using Foundgine.Core.Semantic.Configuration;
 namespace Crm.Api.Domain;
 
 /// <summary>
-/// The whole Foundgine declaration of the CRM, inline. Three things are stated; the rest is convention:
+/// The CRM Foundgine declaration composes the YAML semantic contract with host-owned persistence and authorization. The rest is convention:
 /// <list type="number">
-///   <item>which models relate to which (<c>Semantic</c>),</item>
+///   <item>which models relate to which (the CRM YAML semantic contract),</item>
 ///   <item>the table and column names (<c>Persistence</c>),</item>
 ///   <item>that each class is also its own storage type (<c>IdentityMap</c>).</item>
 /// </list>
 /// The read boundary of the orchestration (open intents) is declared in <see cref="CrmAuthorizationConfiguration"/>.
-/// Keys are the mapped <c>Id</c> members, entity names are the type names, and foreign keys are found by name
-/// (<c>Contact.CustomerId</c>, <c>QuoteLine.QuoteId</c>, ...). Only the two keys whose names do not follow the
-/// convention are declared as connections. EF-only storage (lengths, constraints, indexes, foreign keys, the EF-only
+/// Keys are the mapped <c>Id</c> members and entity names are the type names. Join keys, including the two whose
+/// names do not follow the <c>&lt;Source&gt;Id</c> convention, are declared with the relationships in the YAML. EF-only storage (lengths, constraints, indexes, foreign keys, the EF-only
 /// entities) is in <see cref="CrmStorage"/>; both feed one <c>FoundgineDbContext</c>.
 /// <code>MetadataRegistry registry = new CrmModel().Build();</code>
 /// </summary>
@@ -20,23 +19,11 @@ public sealed class CrmModel : FoundgineModel
 {
     public override void Configure(FoundgineModelBuilder model)
     {
-        // Relationships are declared once, on the navigation.
-        model.Semantic<Customer>(s =>
-        {
-            s.ToEntity("Customer").HasAlias("Account", 90).HasAlias("Client", 85);
-            s.HasRelationship(x => x.Contacts).To<Contact>();
-            s.HasRelationship(x => x.Opportunities).To<Opportunity>();
-            s.HasRelationship(x => x.Quotes).To<Quote>();
-            s.HasRelationship(x => x.Returns).To<ReturnRequest>();
-            s.HasRelationship(x => x.IntegrationMappings).To<CustomerIntegrationMapping>();
-        });
-        model.Semantic<Opportunity>(s => s.HasRelationship(x => x.Quotes).To<Quote>());
-        model.Semantic<Quote>(s =>
-        {
-            s.HasRelationship(x => x.Lines).To<QuoteLine>();
-            s.HasRelationship(x => x.Returns).To<ReturnRequest>();
-        });
-        model.Semantic<ReturnRequest>(s => s.HasRelationship(x => x.Lines).To<ReturnRequestLine>());
+        // YAML owns CRM entity aliases and direct semantic relationships. The host still owns
+        // authorization policy, SQL Server persistence details, CLR identity maps and EF constraints.
+        var yaml = CrmYamlConfiguration.Compile();
+        model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
+        model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);
 
         // Storage names. The key is the mapped Id member, so HasKey is only needed for the mapping table.
         model.Persistence<Customer>(p =>
@@ -167,15 +154,9 @@ public sealed class CrmModel : FoundgineModel
              .IdentityMap<ReturnRequest>()
              .IdentityMap<ReturnRequestLine>();
 
-        // Foreign keys are found by name (<Source>Id), except these two.
-        model.Connection(connections =>
-        {
-            connections.HasRelationship<Customer, CustomerIntegrationMapping>()
-                .Using<Customer, CustomerIntegrationMapping>().HasForeignKey(m => m.CrmCustomerId).References(c => c.Id);
-
-            connections.HasRelationship<ReturnRequest, ReturnRequestLine>()
-                .Using<ReturnRequest, ReturnRequestLine>().HasForeignKey(l => l.ReturnId).References(r => r.Id);
-        });
+        // Relationships and their join keys (including Customer.IntegrationMappings -> CrmCustomerId and
+        // ReturnRequest.Lines -> ReturnId) are declared in crm.yaml. The model compiler only matches connections to
+        // relationships declared in the fluent model, so a Connection here would be rejected as matching nothing.
 
         // Role grants of the orchestration (fluent authorization); the open-intent field boundary derives from them.
         model.ConfigureCrmAuthorization();

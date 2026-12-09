@@ -1,0 +1,41 @@
+models:
+- name: PurchaseOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: lines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+    - name: shipments
+      target: Shipment
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      aliasWeights:
+        vendor: 85
+    aliasWeights:
+      PO: 100
+      POs: 95
+      Buy: 90
+      Buys: 85
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_orders

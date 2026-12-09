@@ -15,17 +15,21 @@ namespace Foundgine.SupplyChain.Advanced.Tests;
 public sealed class GeneratedAuthorizationFacadeTests
 {
     [Fact]
-    public void Property_and_lambda_navigation_resolve_to_the_semantic_model_ids()
+    public void Generated_field_navigation_and_yaml_relationship_ids_resolve_to_the_semantic_model()
     {
         var supplier = FoundgineAuthorizationModel.Supplier;
         var lot = FoundgineAuthorizationModel.InventoryLot;
 
-        Assert.Equal(SupplyChainSemanticModel.Relationship("Supplier", "incidents"), supplier.SupplierIncidents);
-        Assert.Equal(supplier.SupplierIncidents, supplier.Relationship(x => x.Incidents));
+        // Supplier.incidents is declared by the shared YAML contract, not the fluent
+        // declarations consumed by the compile-time facade generator.
+        var supplierIncidents = SupplyChainSemanticModel.Relationship("Supplier", "incidents");
+        Assert.Contains(SupplyChainSemanticModel.Model.Get(SupplyChainSemanticModel.Supplier).Relationships,
+            relationship => relationship.Id == supplierIncidents);
         Assert.Equal(SupplyChainSemanticModel.Field("InventoryLot", "Quarantined"), lot.InventoryLotQuarantined);
         Assert.Equal(lot.InventoryLotQuarantined, lot.Field(x => x.Quarantined));
         Assert.Equal<EntityId>(SupplyChainSemanticModel.Supplier, supplier);
-        Assert.Throws<ArgumentException>(() => supplier.Field(x => x.Incidents));
+        Assert.DoesNotContain(SupplyChainSemanticModel.Model.Get(SupplyChainSemanticModel.Supplier).Fields,
+            field => field.Name.Equals("Incidents", StringComparison.OrdinalIgnoreCase));
         Assert.Throws<ArgumentException>(() => supplier.Relationship(x => x.Name));
     }
 

@@ -141,10 +141,16 @@ class AdvancedPostgres16SchemaIntegrationTest {
         }
     }
 
+    /** Reference schema = immutable V1 plus V2 (inventory rename) and V3 (warehouse/product indexes required by the shared contract). */
     private static String readHandwrittenV1() throws Exception {
-        try (InputStream input = AdvancedPostgres16SchemaIntegrationTest.class
-                .getResourceAsStream("/db/migration/V1__supply_chain_advanced.sql")) {
-            assertNotNull(input, "Checked-in Advanced V1 migration must be on the test classpath");
+        return readMigration("/db/migration/V1__supply_chain_advanced.sql") + "\n"
+                + readMigration("/db/migration/V2__align_inventory_source_with_shared_contract.sql") + "\n"
+                + readMigration("/db/migration/V3__add_warehouse_and_product_indexes.sql");
+    }
+
+    private static String readMigration(String resource) throws Exception {
+        try (InputStream input = AdvancedPostgres16SchemaIntegrationTest.class.getResourceAsStream(resource)) {
+            assertNotNull(input, "Checked-in Advanced migration must be on the test classpath: " + resource);
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
     }

@@ -1,0 +1,12 @@
+schemaVersion: 1
+
+domain:
+  name: CustomerManagement
+  namespace: Example.Integration
+  version: v1
+  description: Customer integration domain
+
+include:
+  - customer-integration/platform.yaml
+  - customer-integration/models/customer.yaml
+  - customer-integration/models/order.yaml

@@ -1,5 +1,6 @@
 package com.foundgine.core.semantic.configuration;
 
+import com.foundgine.core.semantic.metadata.IntegrationMetadata;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -145,6 +146,12 @@ public final class FoundgineModelRegistrar {
             Consumer<com.foundgine.core.semantic.SemanticModelBuilder> configure) {
         Objects.requireNonNull(configure, "configure");
         context.semanticOverlays.add((overlay, ctx) -> configure.accept(overlay));
+        return this;
+    }
+
+    /** Registers provider-neutral integration metadata (for example compiled from YAML) with the model registry. */
+    public FoundgineModelRegistrar integrationMetadata(IntegrationMetadata metadata) {
+        context.integrationMetadata.add(Objects.requireNonNull(metadata, "metadata"));
         return this;
     }
 

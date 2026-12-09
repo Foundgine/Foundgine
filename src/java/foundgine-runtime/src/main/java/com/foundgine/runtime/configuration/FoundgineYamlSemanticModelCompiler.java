@@ -41,8 +41,22 @@ public final class FoundgineYamlSemanticModelCompiler {
             builder.entity(entityId, binding.name(), entity -> {
                 entity.identity(FieldId.create(binding.name(), identityName), identityName);
                 for (String alias : strings(semantic.path("aliases"))) entity.alias(alias);
+                JsonNode weightedAliases = semantic.path("aliasWeights");
+                if (weightedAliases.isObject()) {
+                    var fields = weightedAliases.fields();
+                    while (fields.hasNext()) {
+                        var entry = fields.next();
+                        entity.alias(entry.getKey(), entry.getValue().asInt());
+                    }
+                }
                 for (JsonNode property : properties) {
                     String name = text(property, "name");
+                    if (property.has("semantic") && !property.path("semantic").asBoolean(true)) {
+                        if (name.equalsIgnoreCase(identityName))
+                            throw new FoundgineYamlConfigurationException(List.of(
+                                    "Identity property '" + binding.name() + "." + name + "' cannot be excluded from the semantic model."));
+                        continue;
+                    }
                     Class<?> clrType = clrType(text(property, "type"));
                     byte capabilities = SemanticFieldCapabilities.DEFAULT;
                     boolean nullable = property.has("nullable") && property.path("nullable").asBoolean(false);
@@ -55,9 +69,15 @@ public final class FoundgineYamlSemanticModelCompiler {
                     RelationshipCardinality cardinality = "many".equalsIgnoreCase(optionalText(relationship, "cardinality"))
                             ? RelationshipCardinality.MANY : RelationshipCardinality.ONE;
                     entity.relationship(name, EntityId.create(target), cardinality);
-                    for (String alias : strings(relationship.path("aliases"))) {
-                        var relationshipId = com.foundgine.core.abstractions.RelationshipId.create(binding.name(), name);
-                        entity.relationshipAlias(relationshipId, alias);
+                    var relationshipId = com.foundgine.core.abstractions.RelationshipId.create(binding.name(), name);
+                    for (String alias : strings(relationship.path("aliases"))) entity.relationshipAlias(relationshipId, alias);
+                    JsonNode weightedRelationshipAliases = relationship.path("aliasWeights");
+                    if (weightedRelationshipAliases.isObject()) {
+                        var aliases = weightedRelationshipAliases.fields();
+                        while (aliases.hasNext()) {
+                            var entry = aliases.next();
+                            entity.relationshipAlias(relationshipId, entry.getKey(), entry.getValue().asInt());
+                        }
                     }
                 }
             });

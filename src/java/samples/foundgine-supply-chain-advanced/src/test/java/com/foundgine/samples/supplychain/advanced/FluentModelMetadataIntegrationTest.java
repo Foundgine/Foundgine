@@ -49,8 +49,11 @@ class FluentModelMetadataIntegrationTest {
         var registry = new SupplyChainFoundgineModel().build();
         var supplier = entity(registry, "Supplier");
 
+        // Entity aliases are YAML-owned and land on the semantic model, not on the structural entity metadata.
+        var semanticSupplier = com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.MODEL.get(
+                com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticModel.SUPPLIER);
         assertTrue(
-                supplier.aliases().stream()
+                semanticSupplier.effectiveAliases().stream()
                         .anyMatch(a -> a.name().equals("Vendor") && a.weight() == 95));
 
         var movement = entity(registry, "InventoryMovement");
@@ -76,10 +79,10 @@ class FluentModelMetadataIntegrationTest {
 
         // "id" is the key unless the persistence configuration names another member.
         var supplier = entity(registry, "Supplier");
-        assertEquals(ColumnId.create("Supplier", "id"), supplier.primaryKey().columnId());
+        assertEquals(ColumnId.create(supplier.storageName(), "id"), supplier.primaryKey().columnId());
         var component = entity(registry, "ProductComponent");
         assertEquals(
-                ColumnId.create("ProductComponent", "parentProductId"),
+                ColumnId.create(component.storageName(), "parentProductId"),
                 component.primaryKey().columnId());
 
         FieldMetadata companyId =

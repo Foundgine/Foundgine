@@ -56,7 +56,7 @@ class AdvancedSchemaModelParityTest {
 
     @Test
     void inventoryLotMatchesPhysicalV1ColumnsAndCompositeIndex() {
-        var lots = table("inventory_lots");
+        var lots = table("inventory");
         assertEquals(java.util.List.of("lot_id"), lots.primaryKey());
         column(lots, "lot_id", "integer");
         column(lots, "warehouse_id", "integer");
@@ -65,7 +65,7 @@ class AdvancedSchemaModelParityTest {
         column(lots, "reserved", "numeric(18,2)");
         column(lots, "quarantined", "numeric(18,2)");
         column(lots, "received_on", "date");
-        var index = lots.index("ix_inventory_lots_product_warehouse").orElseThrow();
+        var index = lots.index("ix_inventory_product_warehouse").orElseThrow();
         assertFalse(index.unique());
         assertEquals(java.util.List.of("product_id", "warehouse_id"), index.columns());
     }
@@ -185,14 +185,14 @@ class AdvancedSchemaModelParityTest {
         var products = table("products");
         assertEquals("unit_price >= 0", products.check("ck_products_unit_price").orElseThrow().expression());
 
-        var lots = table("inventory_lots");
+        var lots = table("inventory");
         assertEquals("0", lots.column("reserved").orElseThrow().defaultExpression());
         assertEquals("0", lots.column("quarantined").orElseThrow().defaultExpression());
-        assertEquals("on_hand >= 0", lots.check("ck_inventory_lots_on_hand").orElseThrow().expression());
-        assertEquals("reserved >= 0", lots.check("ck_inventory_lots_reserved").orElseThrow().expression());
-        assertEquals("quarantined >= 0", lots.check("ck_inventory_lots_quarantined").orElseThrow().expression());
-        assertTrue(lots.foreignKey("fk_inventory_lots_warehouse").isPresent());
-        assertTrue(lots.foreignKey("fk_inventory_lots_product").isPresent());
+        assertEquals("on_hand >= 0", lots.check("ck_inventory_on_hand").orElseThrow().expression());
+        assertEquals("reserved >= 0", lots.check("ck_inventory_reserved").orElseThrow().expression());
+        assertEquals("quarantined >= 0", lots.check("ck_inventory_quarantined").orElseThrow().expression());
+        assertTrue(lots.foreignKey("fk_inventory_warehouse").isPresent());
+        assertTrue(lots.foreignKey("fk_inventory_product").isPresent());
 
         assertTrue(orders.foreignKey("fk_orders_customer").isPresent());
 
@@ -228,8 +228,8 @@ class AdvancedSchemaModelParityTest {
                 "V1 declares eleven foreign keys");
         assertEquals(8, schema.tables().stream().mapToInt(t -> t.checks().size()).sum(),
                 "V1 declares eight CHECK constraints");
-        assertEquals(6, schema.tables().stream().mapToInt(t -> t.indexes().size()).sum(),
-                "V1 declares six explicit indexes, including unique indexes");
+        assertEquals(8, schema.tables().stream().mapToInt(t -> t.indexes().size()).sum(),
+                "V1-V3 declare eight explicit indexes: the six V1 ones plus warehouse business unit and product category");
         assertEquals(5, schema.tables().stream().flatMap(t -> t.columns().stream())
                 .filter(c -> c.defaultExpression() != null).count(),
                 "V1 declares five column defaults");
@@ -254,7 +254,7 @@ class AdvancedSchemaModelParityTest {
 
     @Test
     void physicalSchemaProjectionContainsExactlyTheElevenV1Tables() {
-        var expected = java.util.Set.of("products", "warehouses", "inventory_lots",
+        var expected = java.util.Set.of("products", "warehouses", "inventory",
                 "customers", "orders", "order_items", "order_allocations",
                 "supply_chain_idempotency", "supply_chain_cancellation_idempotency",
                 "suppliers", "purchase_orders");

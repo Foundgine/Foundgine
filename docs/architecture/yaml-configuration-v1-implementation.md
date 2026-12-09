@@ -128,7 +128,7 @@ The integration compiler honours the same explicit model-version selection as th
 
 This phase establishes normalized DB/API integration metadata. Physical HTTP dispatch, provider binding, authorization revalidation and evidence production remain in the existing execution lifecycle and are not implemented by this descriptor compiler.
 
-The resulting descriptors are projected into Core's provider-neutral `IntegrationMetadata` contract and registered with the existing `MetadataRegistry` using `FoundgineYamlIntegrationCompiler.RegisterMetadata` / `registerMetadata`. The registry stores entries by domain name and domain version and rejects duplicate registrations for the same release. This extends the existing registry; it does not create a parallel runtime registry.
+The resulting descriptors are projected into Core's provider-neutral `IntegrationMetadata` contract and registered with the existing `MetadataRegistry` using `FoundgineYamlIntegrationCompiler.RegisterMetadata` / `registerMetadata`, or composed during fluent model construction with `FoundgineModelBuilder.RegisterIntegrationMetadata(...)` / `FoundgineModelRegistrar.integrationMetadata(...)`. The registry stores entries by domain name and domain version and rejects duplicate registrations for the same release. This extends the existing registry; it does not create a parallel runtime registry.
 
 
 ## Phase 6 — host-owned services and hook bindings
@@ -202,3 +202,28 @@ Sample configuration: `src/conformance/configuration/stitching/customer-orders.y
 - A proof against a real `FoundgineEngine` (the tests use fake per-segment executors).
 - Fingerprints for `stitching/customer-orders.yaml`. It is deliberately **not** in `fixture-manifest.json`, because golden fingerprints must be produced by the real compiler rather than written by hand.
 - Executing non-GET endpoints and hooks through the HTTP source (writes belong to operations).
+
+## Phase 9 — cross-language pipeline verification
+
+A dedicated pipeline entry point now connects the shared contract fixtures to both runtime implementations:
+
+- Contract preflight checks fixture-manifest completeness, duplicate YAML mapping keys, Draft 2020-12 schema expectations, and the API-to-DB stitching fixture.
+- The C# job runs the full `Foundgine.Configuration.Tests` project on .NET 10.
+- The Java job runs all `FoundgineYaml*Test` runtime test classes on Java 27.
+- Report verification fails if any expected YAML test class produces no report or executes zero tests; CI artifacts retain the TRX and Surefire evidence.
+- The workflow runs for relevant changes and supports manual dispatch. Local PowerShell and Bash entry points are provided under `tools/yaml-pipeline/`.
+
+This gate makes the implemented YAML capabilities repeatable across both language runtimes. It does not close the real-engine/real-provider integration items listed above; those remain explicitly separate rather than being inferred from fake per-segment stitching tests.
+
+
+The compiler produces an immutable `FoundgineYamlIntegrationPlan` and can materialize the equivalent Core `IntegrationMetadata` with `CompileMetadata` / `compileMetadata`, or register it directly in an existing `MetadataRegistry` via `RegisterMetadata` / `registerMetadata`. Fluent model hosts can compose that same immutable metadata with `FoundgineModelBuilder.RegisterIntegrationMetadata(...)` (C#) or `FoundgineModelRegistrar.integrationMetadata(...)` (Java); `FoundgineModel.Build()` / `build()` registers it alongside entities, relationships, semantic overlays and authorization metadata. The host resolves connection references, API clients, credentials, and provider execution separately.
+
+### Host CLR identity bindings
+
+The C# semantic-model compiler accepts an optional host property-type map keyed by `Entity.Property`. This lets a language-neutral YAML scalar such as `int32` materialize as an existing CLR value-object identity type (for example `ProductId`) without putting CLR names into YAML or changing the YAML fingerprint. Java samples with native scalar identifiers use the standard type mapping. The host binding must agree with the existing metadata identity field when the semantic overlay is composed.
+
+### Integration-only join properties
+
+A property may set `semantic: false` to remain in the compiled `IntegrationMetadata` contract (including relationship `sourceProperty` / `targetProperty` existence and scalar-type compatibility validation) without creating or replacing a semantic field in the overlay. Identity properties cannot be excluded. This keeps join-key declarations in YAML while preserving host-discovered field capabilities, constraints and authorization refinements.
+
+Relationship declarations may also carry `aliases` or `aliasWeights`, preserving weighted relationship vocabulary alongside weighted entity aliases.

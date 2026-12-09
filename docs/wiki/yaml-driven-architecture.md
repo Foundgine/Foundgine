@@ -95,6 +95,24 @@ The API source is read-only: only GET is executable there. Writes belong to the 
 
 The intent is architectural parity, with idiomatic language-specific APIs. Check the implementation map and source tests for exact provider and adapter coverage rather than assuming every host integration is interchangeable.
 
+## YAML-first sample adoption in 3.4.6
+
+The YAML path is now used by both Advanced Supply Chain samples and by the enterprise CRM/ERP example:
+
+| Sample | YAML document | What YAML owns | What remains host/fluent-owned |
+|---|---|---|---|
+| Advanced Supply Chain — C# | `src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml` | Weighted entity and relationship aliases, direct semantic relationships, Product v1/v2 aliases, explicit join keys and DB source descriptors | CLR value-object identity bindings, dimensions, field aliases, constraints, capabilities, logical traversals, authorization, physical persistence mappings and identity maps |
+| Advanced Supply Chain — Java | Same canonical C# sample-root YAML file, mapped by Maven into `/foundgine/supply-chain.yaml` | Explicit Product version selection; Java persistence mappings are checked against the same 17 YAML table declarations | Dimensions, event markers, field constraints/capabilities, tenant/role authorization, JPA mappings, identity maps and physical connections |
+| Enterprise CRM | `src/enterprise/crm/src/Crm.Api/Configuration/crm.yaml` | CRM weighted entity aliases, direct relationships, join keys and SQL Server source descriptors | CRM tenant/role policy, EF Core mapping, constraints/indexes, host identity and business transactions |
+| Enterprise ERP | `src/enterprise/erp/src/main/resources/foundgine/erp.yaml` | ERP weighted entity aliases, direct relationships, join keys and PostgreSQL source descriptors | ERP tenant/role policy, JPA/Flyway mapping, host identity and transaction-owning services |
+| Enterprise Temporal workflow projection | References the C# Advanced sample project directly; there is no enterprise copy of the Supply Chain model or YAML | Same Supply Chain weighted aliases, relationships, Product v1/v2 contract and DB source descriptors | Workflow-specific `DomainTopology`, role projection and Temporal activity execution remain separate |
+
+Each host compiles its YAML document during Foundgine model construction, materializes a semantic overlay, compiles the provider-neutral DB integration plan into Core `IntegrationMetadata`, and registers both in the existing `MetadataRegistry` through the fluent model builder. Product v1/v2 selection is explicit. The two enterprise YAML documents remain separate bounded-context contracts; the Temporal workflow projection reuses the Supply Chain contract but produces its own workflow metadata. None of these paths merge CRM and ERP metadata, databases, identities or authorization contexts.
+
+The DB source descriptors and relationship join keys are registered as provider-neutral integration metadata and validate/describe the source inventory. Join-key-only properties can be marked `semantic: false` so they do not replace host-discovered field capabilities or authorization refinements. They do not replace the actual EF Core/JPA provider configuration, resolve a live database connection on their own, or create a second persistence runtime. Likewise, YAML does not own tenant/role grants, Keycloak identity, Temporal workflows, EF/JPA constraints or transaction boundaries. These remain in their existing host and fluent configuration paths.
+
+The shared YAML pipeline preflight now schema-validates the canonical Advanced Supply Chain contract and the two enterprise CRM/ERP documents in addition to the shared conformance fixtures. Runtime sample tests verify YAML semantic overlay composition, Product version aliases and the selected DB integration plan. Real host/provider builds and live CRM/ERP integration runs remain separate verification gates.
+
 ## Current boundaries and remaining proof
 
 The 3.4.6 implementation establishes the compiler, semantic materialization, integration metadata, host-binding preflight, authorized operation-dispatch seam, mapping metadata, HTTP GET source, and stitching foundation. It is important not to overstate this as a universal YAML-driven integration engine:
@@ -114,3 +132,11 @@ These boundaries are intentional: declarative configuration describes integratio
 - [Authorization and warrants](authorization-security.md)
 - [Planning and execution](planning-execution.md)
 - [Cross-language implementation map](implementation-map.md)
+
+## Repeatable cross-language test pipeline
+
+The YAML implementation now has a dedicated CI workflow: `.github/workflows/yaml-configuration-pipeline.yml`. It runs the shared schema/fixture preflight, then the C# `.NET 10` configuration suite and Java `27` runtime YAML suite. It verifies that each expected YAML test class produced an executed test report, so a green job cannot be produced by silently selecting zero tests. The same pipeline can be run locally with `tools/yaml-pipeline/run.ps1` (PowerShell) or `tools/yaml-pipeline/run.sh` (Linux/WSL/macOS).
+
+The gate covers parsing and duplicate-key rejection, schema and semantic fixture acceptance/rejection, canonical fingerprint behavior, explicit model-version selection, semantic compilation and metadata registration, mapping validation/projection, host-owned service and credential bindings, claim forwarding, authorization-before-dispatch, read-only HTTP GET behavior, value conversion, relationship stitching, separate segment warrants, join-key limits and the multi-source API/DB stitching sample.
+
+A green result is evidence for these automated suites, not a blanket claim that every possible host integration is production-certified. In particular, the current multi-source test uses fake segment executors around a loopback HTTP source. A real `FoundgineEngine` execution, live DB provider, host DI/credential registration and non-GET write endpoint integration remain separate consumer/host integration gates.

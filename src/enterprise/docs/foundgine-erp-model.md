@@ -1,10 +1,12 @@
 # ERP Foundgine model (increments 1–2)
 
-`erp/src/main/java/com/enterprise/erp/foundgine/` contains the fluent semantic model and its first JPA execution/authorization integration.
+`erp/src/main/java/com/enterprise/erp/foundgine/` contains the YAML-first semantic overlay and its JPA execution/authorization integration.
 
 | File | Role |
 |---|---|
-| `ErpFoundgineModel` | the whole declaration, inline: `semantic` (names, aliases, dimensions, relationships), `persistence` (tables, columns, lengths, precision, indexes, checks; mirrors the Flyway DDL), `identityMaps` (the JPA classes are both model and storage) and `connection` (foreign keys). `build()` returns the `MetadataRegistry` |
+| `ErpFoundgineModel` | composes `foundgine/erp.yaml` into the existing semantic metadata registry; fluent semantic blocks retain entity names, field naming and dimensions; `persistence` (tables, columns, lengths, precision, indexes, checks; mirrors Flyway DDL), `identityMaps` and `connection` retain host/JPA mapping ownership. `build()` returns the `MetadataRegistry` |
+| `foundgine/erp.yaml` | YAML-owned entity identities, aliases, direct semantic relationships and provider-neutral PostgreSQL source descriptors; compiled and validated at model construction |
+| `ErpYamlConfiguration` | loads the classpath YAML, compiles the DB integration plan and materializes the semantic overlay |
 | `ErpOrm` | configures the six mapped entities and the Foundgine JPA provider |
 | `ErpAuthorization` | adapter: turns the validated JWT caller into a trusted `AuthorizationIdentity` for the fluent authorization declared in `ErpFoundgineModel` (roles, tenant row filter, relationships, admin-only internal fields) |
 
@@ -12,7 +14,7 @@ Modelled: customer, sales order, return, shipment, invoice, payment.
 Not modelled: `erp_products`, `erp_inventory`, `sales_order_lines`, `stock_reservations`, `erp_return_lines`. Foundgine
 entities have a single key column; these tables have composite keys, so they stay on the ERP's own JPA repositories.
 
-Flyway still owns the schema. The `persistence` blocks of `ErpFoundgineModel` mirror it by hand; do not generate a second migration from it.
+Flyway still owns the schema. The `persistence` blocks of `ErpFoundgineModel` mirror it by hand; do not generate a second migration from it. YAML DB source descriptors validate the source inventory but do not replace the host's JPA mappings, connection pool or transaction boundary.
 
 ## Authorization policy
 
