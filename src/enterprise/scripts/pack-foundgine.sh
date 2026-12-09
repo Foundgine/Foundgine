@@ -11,7 +11,7 @@ OUT="$ROOT/nuget-local"
 
 ACTUAL_COMMIT=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || echo "unversioned (zip export)")
 
-# The source is the Foundgine repo as delivered (Foundgine.zip); the package version is whatever the caller passes (3.4.6).
+# The source is the Foundgine repo as delivered (Foundgine.zip); the package version is whatever the caller passes (3.4.7).
 echo "Foundgine source:  $ACTUAL_COMMIT"
 echo "Package version:  $VERSION"
 echo "Package output:   $OUT"

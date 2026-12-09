@@ -28,7 +28,7 @@ tokens in Temporal history. ERP-side validation (Java) is deferred with the ERP.
 
 ## Foundgine Keycloak + Temporal providers (CRM)
 
-The CRM no longer hand-rolls JWT validation. `Foundgine.Extensions` 3.4.6 supplies both providers (guide: `Keycloak/README.md`,
+The CRM no longer hand-rolls JWT validation. `Foundgine.Extensions` 3.4.7 supplies both providers (guide: `Keycloak/README.md`,
 `Temporal/README.md` in the Foundgine source).
 
 **API (`Crm.Api`)**

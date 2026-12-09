@@ -16,7 +16,7 @@ DomainTopology Topology() => new DomainTopology()
 
 var yamlRegistry = new SupplyChainModel().Build();
 Check("enterprise Supply Chain YAML integration metadata is registered",
-    yamlRegistry.TryGetIntegrationMetadata("SupplyChainAdvanced", "3.4.6", out var yamlIntegration)
+    yamlRegistry.TryGetIntegrationMetadata("SupplyChainAdvanced", "3.4.7", out var yamlIntegration)
     && yamlIntegration.DatabaseSources.Count == 17);
 var yamlSemantic = SemanticModelDiscovery.FromMetadata(yamlRegistry).Build();
 Check("enterprise Supply Chain YAML aliases and relationships compose",

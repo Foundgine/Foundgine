@@ -37,7 +37,7 @@ The JPA typed repository remains a mechanical persistence API, not an authorizat
 - `ErpTenantIsolationJpaTest` exercises `FoundgineJpaReader` against Hibernate/JPA and an isolated H2 database. It covers normal tenant scoping, a contradictory caller-supplied tenant filter, a matching filter, and missing-tenant rejection. here.
 - Provider source inspection on the public Foundgine `main` branch confirms the intended execution path: `FoundgineJpaReader` obtains the caller execution context; `OrmExecutionProvider` carries it through every plan node; `OrmQueries` lowers the authorization predicate with that context and appends it as a separate `where` clause before caller filters; `JpaOrmQuerySource` translates the combined clauses to JPA Criteria predicates and binds their values. This source inspection is not a substitute for executing the test against the exact 3.3.5 artifact.
 
-**Not yet certified:** Maven compilation and execution against the exact Foundgine 3.4.6 artifacts, Hibernate/H2 integration test results, PostgreSQL-specific behavior, and a full Spring application-context test. The JPA provider remains JVM/reflection mode; Native Image requires generated `JpaEntityModel` registrations.
+**Not yet certified:** Maven compilation and execution against the exact Foundgine 3.4.7 artifacts, Hibernate/H2 integration test results, PostgreSQL-specific behavior, and a full Spring application-context test. The JPA provider remains JVM/reflection mode; Native Image requires generated `JpaEntityModel` registrations.
 
 ## Remaining increments
 

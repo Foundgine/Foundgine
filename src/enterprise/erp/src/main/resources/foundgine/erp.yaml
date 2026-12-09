@@ -3,7 +3,7 @@ schemaVersion: 1
 domain:
   name: ERP
   namespace: Foundgine.Enterprise.ERP
-  version: 3.4.6
+  version: 3.4.7
 models:
 - name: Customer
   classification: db

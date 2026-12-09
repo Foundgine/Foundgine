@@ -15,7 +15,7 @@ class YamlConfigurationTest {
     void yamlOverlayIsAppliedToTheExistingMetadataPipelineForBothProductVersions() {
         var registryV1 = new SupplyChainFoundgineModel(1).build();
         var registryV2 = new SupplyChainFoundgineModel(2).build();
-        var integration = registryV1.getIntegrationMetadata("SupplyChainAdvanced", "3.4.6");
+        var integration = registryV1.getIntegrationMetadata("SupplyChainAdvanced", "3.4.7");
         assertEquals(17, integration.databaseSources().size());
         var supplierJoin = integration.models().stream().filter(model -> model.name().equals("PurchaseOrder"))
                 .findFirst().orElseThrow().relationships().stream()

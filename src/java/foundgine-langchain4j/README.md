@@ -42,7 +42,7 @@ Assistant assistant = AiServices.builder(Assistant.class)
 <dependency>
   <groupId>io.foundgine</groupId>
   <artifactId>foundgine-langchain4j</artifactId>
-  <version>3.4.6</version>
+  <version>3.4.7</version>
 </dependency>
 ```
 
