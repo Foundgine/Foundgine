@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>266 files, 1014894 characters</stats>
+<stats>313 files, 1065378 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -322,6 +322,29 @@ src/
           05-Adversarial-Security-Testing.md
         reports/
           .gitignore
+        supply-chain/
+          assets/
+            supplychain-postgres.yaml
+          models/
+            business-unit.yaml
+            company.yaml
+            compliance-incident.yaml
+            customer-order-line.yaml
+            customer-order.yaml
+            inventory-lot.yaml
+            inventory-movement.yaml
+            product-component.yaml
+            product.v1.yaml
+            product.v2.yaml
+            production-output.yaml
+            purchase-order-line.yaml
+            purchase-order.yaml
+            shipment.yaml
+            supplier-certification.yaml
+            supplier-site.yaml
+            supplier.yaml
+            warehouse.yaml
+          README.md
         CROSS-LANGUAGE-SCOPE.md
         Dockerfile
         MCP-CONSOLIDATION.md
@@ -358,6 +381,39 @@ src/
         Foundgine.SupplyChain.Advanced.Benchmark.sln
         README.md
         docker-compose.yml
+      Foundgine.SupplyChain.Advanced.Yaml/
+        Tests/
+          Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj
+          SupplyChainYamlTests.cs
+        database/
+          schema.sql
+        supply-chain-yaml/
+          assets/
+            supplychain-postgres.yaml
+          models/
+            business-unit.yaml
+            company.yaml
+            compliance-incident.yaml
+            customer-order-line.yaml
+            customer-order.yaml
+            inventory-lot.yaml
+            inventory-movement.yaml
+            product-component.yaml
+            product.v1.yaml
+            product.v2.yaml
+            production-output.yaml
+            purchase-order-line.yaml
+            purchase-order.yaml
+            shipment.yaml
+            supplier-certification.yaml
+            supplier-site.yaml
+            supplier.yaml
+            warehouse.yaml
+        Foundgine.SupplyChain.Advanced.Yaml.csproj
+        Program.cs
+        README.md
+        SupplyChainYamlHost.cs
+        supply-chain-yaml.yaml
       README.md
 </directory_structure>
 
@@ -5080,6 +5136,1652 @@ services:
     ports: ["4422:8080"]
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Foundgine.SupplyChain.Advanced.Yaml.csproj">
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Foundgine.SupplyChain.Advanced.Yaml</RootNamespace>
+    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The whole contract is YAML, embedded so the host needs no files at run time. -->
+    <EmbeddedResource Include="supply-chain-yaml.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.supply-chain-yaml.yaml" />
+    <EmbeddedResource Include="supply-chain-yaml/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.supply-chain-yaml/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <None Remove="Tests/**/*.cs" />
+    <ProjectReference Include="../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+  </ItemGroup>
+</Project>
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Program.cs">
+using Foundgine.SupplyChain.Advanced.Yaml;
+
+// Thin host: load the YAML contract, compile it, print what it declares.
+var version = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 1;
+var contract = SupplyChainYamlHost.Compile(version);
+
+Console.WriteLine($"Domain       : {contract.Activation.DomainName} {contract.Activation.DomainVersion}");
+Console.WriteLine($"Fingerprint  : {contract.Compilation.Fingerprint}");
+Console.WriteLine($"Product      : v{version}");
+Console.WriteLine($"Entities     : {contract.SemanticModel.Entities.Count}");
+Console.WriteLine($"Relationships: {contract.SemanticModel.Entities.Sum(entity => entity.Relationships.Count)}");
+Console.WriteLine($"DB sources   : {contract.Integration.DatabaseSources.Count}");
+Console.WriteLine($"Operations   : {contract.Integration.Operations.Count}");
+foreach (var entity in contract.SemanticModel.Entities.OrderBy(entity => entity.Name, StringComparer.Ordinal))
+    Console.WriteLine($"  {entity.Name,-24} {entity.Fields.Count,2} fields  {entity.Relationships.Count,2} relationships");
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/README.md">
+# Foundgine.SupplyChain.Advanced.Yaml
+
+The Advanced Supply Chain domain declared **entirely in YAML**, with a thin .NET host. The original
+[`Foundgine.SupplyChain.Advanced`](../Foundgine.SupplyChain.Advanced/README.md) sample is unchanged; this one is a separate project.
+
+What the YAML declares (`supply-chain-yaml.yaml` plus `supply-chain-yaml/`): 17 models (Product has v1 and v2), every property with
+type, nullability and classification, entity and relationship aliases with weights, 34 relationships with join properties,
+dimensions and measures, the PostgreSQL asset, DB bindings (table, key, column mappings), 27 operations (timeout, retry, required
+claims) and read-security requirements (`tenantRequired`, claims, `policyRef`) for the tenant-owned models.
+
+What the host does (`SupplyChainYamlHost.cs`): loads the embedded YAML, runs the existing compilers (activation plan, integration plan,
+semantic model, integration metadata) and registers the results in the ordinary `MetadataRegistry` and `FoundgineModelCatalog`.
+Product v1 or v2 is selected explicitly; there is no fallback.
+
+## Limits (by design of the v1 YAML contract)
+
+- `dimensions`, `measures`, operation declarations and security declarations are validated and carried in the normalized plan/metadata, but
+  the semantic-model compiler does not turn dimensions/measures into field capabilities or constraints.
+- YAML fields use the compiler's scalar types (`int32`, `decimal`, ...). The original sample maps typed ids (`ProductId`, ...) with host property types; this one does not.
+- Nothing here opens a database connection or executes an operation. `supplychain-postgres` is a reference the host must resolve; the authorization
+  policy named `same-tenant` must be registered by the host. Compiling successfully does not prove either exists.
+- `database/schema.sql` creates the 17 tables the YAML maps (generated from the YAML; checked to parse as PostgreSQL, not executed). It is not the Java Advanced Flyway schema: that one's `suppliers` and `purchase_orders` use different columns, so give this sample its own database or schema. No seed data is shipped. Table names match the Advanced sample's persistence mappings.
+
+## Checking the YAML without .NET or Java
+
+`python3 tools/check-advanced-yaml-sample.py` (needs `pyyaml` and `jsonschema`) validates the merged YAML against the v1 JSON Schema, re-checks the
+semantic rules and confirms `database/schema.sql` declares exactly the tables and columns the YAML maps. It is a drift check, not a replacement for the compiler tests below.
+
+## Run
+
+```bash
+cd src/csharp
+dotnet run --project samples/Foundgine.SupplyChain.Advanced.Yaml -- 2   # Product v2
+dotnet test samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj
+```
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/SupplyChainYamlHost.cs">
+using Foundgine.Core.Semantic;
+using Foundgine.Core.Semantic.Metadata;
+using Foundgine.Runtime.Configuration;
+using Foundgine.Runtime.Semantics;
+
+namespace Foundgine.SupplyChain.Advanced.Yaml;
+
+/// <summary>Everything the YAML contract compiles to, for one selected Product contract version.</summary>
+public sealed record SupplyChainYamlContract(
+    FoundgineYamlCompilation Compilation,
+    FoundgineYamlActivationPlan Activation,
+    FoundgineYamlIntegrationPlan Integration,
+    SemanticModel SemanticModel,
+    IntegrationMetadata IntegrationMetadata);
+
+/// <summary>
+/// The whole host of the YAML sample. It holds no semantic configuration: it loads the embedded YAML, asks the
+/// existing Foundgine compilers to materialize it, and registers the results in the ordinary MetadataRegistry.
+/// </summary>
+public static class SupplyChainYamlHost
+{
+    private const string ResourcePrefix = "Foundgine.SupplyChain.Advanced.Yaml.Configuration.";
+    private const string RootFile = "supply-chain-yaml.yaml";
+
+    /// <summary>Parses, validates and fingerprints the embedded YAML contract.</summary>
+    public static FoundgineYamlCompilation Load() =>
+        FoundgineYamlConfigurationCompiler.CompileEmbedded(typeof(SupplyChainYamlHost).Assembly, ResourcePrefix, RootFile);
+
+    /// <summary>Compiles the contract with the given Product version (1 or 2). Selection is explicit; there is no fallback.</summary>
+    public static SupplyChainYamlContract Compile(int productVersion = 1)
+    {
+        var selected = Select(productVersion);
+        var compilation = Load();
+        return new SupplyChainYamlContract(
+            compilation,
+            FoundgineYamlConfigurationCompiler.CreateActivationPlan(compilation, selected),
+            FoundgineYamlIntegrationCompiler.Compile(compilation, selected),
+            FoundgineYamlSemanticModelCompiler.Compile(compilation, selected),
+            FoundgineYamlIntegrationCompiler.CompileMetadata(compilation, selected));
+    }
+
+    /// <summary>A MetadataRegistry carrying the YAML semantic overlay and integration metadata.</summary>
+    public static MetadataRegistry BuildRegistry(int productVersion = 1)
+    {
+        var selected = Select(productVersion);
+        var compilation = Load();
+        var registry = new MetadataRegistry();
+        FoundgineYamlSemanticModelCompiler.RegisterSemanticOverlay(compilation, registry, selected);
+        FoundgineYamlIntegrationCompiler.RegisterMetadata(compilation, registry, selected);
+        return registry;
+    }
+
+    /// <summary>The one-release model catalog labelled with the YAML domain version.</summary>
+    public static FoundgineModelCatalog CreateCatalog(int productVersion = 1) =>
+        FoundgineYamlSemanticModelCompiler.CreateModelCatalog(Load(), Select(productVersion));
+
+    private static Dictionary<string, string> Select(int productVersion)
+    {
+        if (productVersion is not (1 or 2))
+            throw new ArgumentOutOfRangeException(nameof(productVersion), productVersion, "Supported Product contract versions are 1 and 2.");
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Product"] = $"v{productVersion}" };
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj">
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <ProjectReference Include="../Foundgine.SupplyChain.Advanced.Yaml.csproj" />
+    <ProjectReference Include="../../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+  </ItemGroup>
+</Project>
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/SupplyChainYamlTests.cs">
+using Foundgine.Runtime.Configuration;
+using Foundgine.SupplyChain.Advanced.Yaml;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Yaml.Tests;
+
+public sealed class SupplyChainYamlTests
+{
+    [Fact]
+    public void Contract_compiles_to_the_full_semantic_model()
+    {
+        var contract = SupplyChainYamlHost.Compile(1);
+        Assert.Equal("SupplyChainAdvancedYaml", contract.Activation.DomainName);
+        Assert.Equal("1.0.0", contract.Activation.DomainVersion);
+        Assert.Matches("^[0-9a-f]{64}$", contract.Compilation.Fingerprint);
+        Assert.Equal(17, contract.SemanticModel.Entities.Count);
+        Assert.Equal(34, contract.SemanticModel.Entities.Sum(entity => entity.Relationships.Count));
+        Assert.Equal("1.0.0", contract.SemanticModel.VersionLabel);
+    }
+
+    [Fact]
+    public void Identities_aliases_and_relationship_aliases_come_from_yaml()
+    {
+        var model = SupplyChainYamlHost.Compile(1).SemanticModel;
+        var supplier = model.Entities.Single(entity => entity.Name == "Supplier");
+        var purchaseOrder = model.Entities.Single(entity => entity.Name == "PurchaseOrder");
+        var component = model.Entities.Single(entity => entity.Name == "ProductComponent");
+
+        Assert.Equal(95, supplier.EffectiveAliases.Single(alias => alias.Name == "Vendor").Weight);
+        Assert.Equal(90, supplier.EffectiveAliases.Single(alias => alias.Name == "Seller").Weight);
+        Assert.Equal(100, purchaseOrder.EffectiveAliases.Single(alias => alias.Name == "PO").Weight);
+        Assert.Equal(85, purchaseOrder.Relationships.Single(relationship => relationship.Name == "supplier")
+            .EffectiveAliases.Single(alias => alias.Name == "vendor").Weight);
+        Assert.Equal("ParentProductId", component.Identity.Name);
+        Assert.Equal("internal", supplier.Fields.Single(field => field.Name == "TenantId").Classification);
+        Assert.True(component.Fields.Single(field => field.Name == "EffectiveFrom").NullableOverride);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Product_version_is_selected_explicitly(int version, bool hasGoodsAlias)
+    {
+        var product = SupplyChainYamlHost.Compile(version).SemanticModel.Entities.Single(entity => entity.Name == "Product");
+        Assert.Contains(product.EffectiveAliases, alias => alias.Name == "Item");
+        Assert.Equal(hasGoodsAlias, product.EffectiveAliases.Any(alias => alias.Name == "Goods"));
+    }
+
+    [Fact]
+    public void Unsupported_product_version_fails_instead_of_falling_back()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => SupplyChainYamlHost.Compile(3));
+    }
+
+    [Fact]
+    public void Integration_plan_binds_every_model_to_the_database_with_column_mappings()
+    {
+        var integration = SupplyChainYamlHost.Compile(1).Integration;
+        Assert.Equal(17, integration.DatabaseSources.Count);
+        Assert.All(integration.DatabaseSources, source => Assert.Equal("supplychain-postgres", source.ConnectionRef));
+        var lot = integration.DatabaseSources.Single(source => source.ModelName == "InventoryLot");
+        Assert.Equal("inventory", lot.Table);
+        Assert.Equal("on_hand", lot.PropertyMappings["OnHand"]);
+        Assert.Equal(new[] { "lot_id" }, lot.Key);
+        Assert.Equal("product_name", integration.DatabaseSources.Single(source => source.ModelName == "Product").PropertyMappings["Name"]);
+        Assert.Equal(new[] { "parent_product_id" }, integration.DatabaseSources.Single(source => source.ModelName == "ProductComponent").Key);
+    }
+
+    [Fact]
+    public void Operations_and_read_security_are_declared_in_yaml()
+    {
+        var contract = SupplyChainYamlHost.Compile(1);
+        Assert.Equal(27, contract.Integration.Operations.Count);
+        Assert.Contains(contract.Integration.Operations, operation => operation.Id == "inventorylot.delete" && operation.Type == "delete");
+        Assert.Contains(contract.Integration.Operations, operation => operation.Id == "supplier.read" && operation.Timeout == "5s");
+        var secured = contract.IntegrationMetadata.Models.Where(model => model.TenantRequired).Select(model => model.Name).Order().ToArray();
+        Assert.Equal(new[] { "Company", "Supplier", "Warehouse" }, secured);
+        Assert.All(contract.IntegrationMetadata.Models.Where(model => model.TenantRequired), model =>
+        {
+            Assert.Contains("tenant_id", model.ReadRequiredClaims);
+            Assert.Contains("same-tenant", model.PolicyRefs);
+        });
+    }
+
+    [Fact]
+    public void Registry_carries_the_overlay_and_integration_metadata()
+    {
+        var registry = SupplyChainYamlHost.BuildRegistry(2);
+        Assert.Single(registry.SemanticOverlays);
+        var integration = registry.GetIntegrationMetadata("SupplyChainAdvancedYaml", "1.0.0");
+        Assert.Equal(17, integration.DatabaseSources.Count);
+        Assert.Equal("1.0.0", SupplyChainYamlHost.CreateCatalog(2).DefaultLabel);
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/database/schema.sql">
+-- Physical schema for the YAML-driven Advanced Supply Chain sample.
+-- Generated from supply-chain-yaml/models/*.yaml (propertyMappings, key, nullable); keep the two in step.
+-- Not the same schema as the Java Advanced sample's Flyway V1 (its suppliers/purchase_orders tables belong to the
+-- ambiguity demo and use different columns). Use a separate database or schema for this sample.
+-- product_components has no primary key: the YAML key (parent_product_id) identifies the semantic entity, but a parent
+-- has many component rows, so it is indexed instead of constrained.
+
+CREATE TABLE IF NOT EXISTS business_units (
+  id INT NOT NULL,
+  company_id INT NOT NULL,
+  name TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS companies (
+  id INT NOT NULL,
+  name TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS compliance_incidents (
+  id INT NOT NULL,
+  supplier_id INT NOT NULL,
+  severity TEXT NOT NULL,
+  occurred_on DATE NOT NULL,
+  description TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS customer_order_lines (
+  id INT NOT NULL,
+  customer_order_id INT NOT NULL,
+  product_id INT NOT NULL,
+  quantity NUMERIC(18,4) NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS customer_orders (
+  id INT NOT NULL,
+  business_unit_id INT NOT NULL,
+  placed_on DATE NOT NULL,
+  status TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS inventory (
+  lot_id INT NOT NULL,
+  warehouse_id INT NOT NULL,
+  product_id INT NOT NULL,
+  on_hand NUMERIC(18,4) NOT NULL,
+  reserved NUMERIC(18,4) NOT NULL,
+  quarantined NUMERIC(18,4) NOT NULL,
+  received_on DATE NOT NULL,
+  PRIMARY KEY (lot_id)
+);
+CREATE TABLE IF NOT EXISTS inventory_movements (
+  id INT NOT NULL,
+  lot_id INT NOT NULL,
+  quantity NUMERIC(18,4) NOT NULL,
+  reason TEXT NOT NULL,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS product_components (
+  parent_product_id INT NOT NULL,
+  component_product_id INT NOT NULL,
+  quantity_per_parent NUMERIC(18,4) NOT NULL,
+  effective_from DATE NULL,
+  effective_to DATE NULL,
+  revision TEXT NOT NULL,
+  is_phantom BOOLEAN NOT NULL,
+  yield_loss_percent NUMERIC(18,4) NOT NULL,
+  scrap_factor NUMERIC(18,4) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_product_components_parent ON product_components(parent_product_id);
+CREATE INDEX IF NOT EXISTS ix_product_components_component ON product_components(component_product_id);
+CREATE TABLE IF NOT EXISTS products (
+  product_id INT NOT NULL,
+  sku TEXT NOT NULL,
+  product_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  safety_stock NUMERIC(18,4) NOT NULL,
+  PRIMARY KEY (product_id)
+);
+CREATE TABLE IF NOT EXISTS production_outputs (
+  id INT NOT NULL,
+  production_order_id INT NOT NULL,
+  product_id INT NOT NULL,
+  quantity NUMERIC(18,4) NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS purchase_order_lines (
+  id INT NOT NULL,
+  purchase_order_id INT NOT NULL,
+  product_id INT NOT NULL,
+  quantity NUMERIC(18,4) NOT NULL,
+  unit_price NUMERIC(18,4) NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS purchase_orders (
+  id INT NOT NULL,
+  supplier_id INT NOT NULL,
+  warehouse_id INT NOT NULL,
+  status TEXT NOT NULL,
+  ordered_on DATE NOT NULL,
+  expected_arrival DATE NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS shipments (
+  id INT NOT NULL,
+  purchase_order_id INT NOT NULL,
+  expected_arrival DATE NOT NULL,
+  actual_arrival DATE NULL,
+  status TEXT NOT NULL,
+  quantity NUMERIC(18,4) NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS supplier_certifications (
+  id INT NOT NULL,
+  supplier_id INT NOT NULL,
+  type TEXT NOT NULL,
+  valid_from DATE NOT NULL,
+  valid_to DATE NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS supplier_sites (
+  id INT NOT NULL,
+  supplier_id INT NOT NULL,
+  country TEXT NOT NULL,
+  name TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INT NOT NULL,
+  name TEXT NOT NULL,
+  country TEXT NOT NULL,
+  risk_score NUMERIC(18,4) NOT NULL,
+  tenant_id TEXT NOT NULL,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS warehouses (
+  warehouse_id INT NOT NULL,
+  business_unit_id INT NOT NULL,
+  warehouse_name TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  PRIMARY KEY (warehouse_id)
+);
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml.yaml">
+# Fully YAML-driven Advanced Supply Chain contract.
+# Entities, fields, aliases, relationships, dimensions, measures, DB bindings, operations and read-security
+# requirements are declared here; the host code only loads and compiles them.
+# Layout: supply-chain-yaml/assets/<database>.yaml, supply-chain-yaml/models/<model>[.vN].yaml.
+# To add a model: create its file, then add it to the include list. Order is part of the fingerprint.
+schemaVersion: 1
+domain:
+  name: SupplyChainAdvancedYaml
+  namespace: Foundgine.Samples.SupplyChain.Yaml
+  version: 1.0.0
+  description: Advanced supply chain domain declared entirely in YAML.
+include:
+- supply-chain-yaml/assets/supplychain-postgres.yaml
+- supply-chain-yaml/models/company.yaml
+- supply-chain-yaml/models/business-unit.yaml
+- supply-chain-yaml/models/warehouse.yaml
+- supply-chain-yaml/models/supplier.yaml
+- supply-chain-yaml/models/supplier-site.yaml
+- supply-chain-yaml/models/supplier-certification.yaml
+- supply-chain-yaml/models/compliance-incident.yaml
+- supply-chain-yaml/models/product.v1.yaml
+- supply-chain-yaml/models/product.v2.yaml
+- supply-chain-yaml/models/product-component.yaml
+- supply-chain-yaml/models/purchase-order.yaml
+- supply-chain-yaml/models/purchase-order-line.yaml
+- supply-chain-yaml/models/shipment.yaml
+- supply-chain-yaml/models/inventory-lot.yaml
+- supply-chain-yaml/models/customer-order.yaml
+- supply-chain-yaml/models/customer-order-line.yaml
+- supply-chain-yaml/models/inventory-movement.yaml
+- supply-chain-yaml/models/production-output.yaml
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/assets/supplychain-postgres.yaml">
+# One file per database. Models point here with integration.db.connectionRef.
+# connectionStringRef is a name the host resolves; never put a connection string here.
+assets:
+- id: supplychain-postgres
+  kind: postgres
+  connectionStringRef: secrets/supplychain-postgres
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/business-unit.yaml">
+models:
+- name: BusinessUnit
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An operating division of a company.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CompanyId
+    type: int32
+  - name: Name
+    type: string
+  semantic:
+    description: 'An operating division of a company.'
+    dimensions:
+    - CompanyId
+    relationships:
+    - name: company
+      target: Company
+      cardinality: one
+      sourceProperty: CompanyId
+      targetProperty: Id
+      description: 'Owning company.'
+    - name: warehouses
+      target: Warehouse
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: 'Warehouses run by the business unit.'
+    - name: customerOrders
+      target: CustomerOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: 'Customer orders placed with the business unit.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: business_units
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        CompanyId: company_id
+        Name: name
+  operations:
+  - id: businessunit.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/company.yaml">
+models:
+- name: Company
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A legal entity that owns business units.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+    description: 'Company identifier.'
+  - name: Name
+    type: string
+  - name: TenantId
+    type: string
+    classification: internal
+    description: 'Tenant that owns the company.'
+  semantic:
+    description: 'A legal entity that owns business units.'
+    dimensions:
+    - TenantId
+    relationships:
+    - name: businessUnits
+      target: BusinessUnit
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CompanyId
+      description: 'Business units of the company.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: companies
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        Name: name
+        TenantId: tenant_id
+  operations:
+  - id: company.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/compliance-incident.yaml">
+models:
+- name: ComplianceIncident
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A compliance incident raised against a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: Severity
+    type: string
+  - name: OccurredOn
+    type: date
+  - name: Description
+    type: string
+  semantic:
+    description: 'A compliance incident raised against a supplier.'
+    dimensions:
+    - Severity
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Supplier the incident concerns.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: compliance_incidents
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        Severity: severity
+        OccurredOn: occurred_on
+        Description: description
+  operations:
+  - id: complianceincident.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/customer-order-line.yaml">
+models:
+- name: CustomerOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'One product line of a customer order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  semantic:
+    description: 'One product line of a customer order.'
+    measures:
+    - Quantity
+    relationships:
+    - name: customerOrder
+      target: CustomerOrder
+      cardinality: one
+      sourceProperty: CustomerOrderId
+      targetProperty: Id
+      description: 'Order the line belongs to.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product ordered.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_order_lines
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        CustomerOrderId: customer_order_id
+        ProductId: product_id
+        Quantity: quantity
+  operations:
+  - id: customerorderline.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/customer-order.yaml">
+models:
+- name: CustomerOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An order placed by a customer with a business unit.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+  - name: PlacedOn
+    type: date
+  - name: Status
+    type: string
+  semantic:
+    description: 'An order placed by a customer with a business unit.'
+    dimensions:
+    - BusinessUnitId
+    - Status
+    relationships:
+    - name: lines
+      target: CustomerOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerOrderId
+      description: 'Lines of the order.'
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+      description: 'Business unit that took the order.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_orders
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        BusinessUnitId: business_unit_id
+        PlacedOn: placed_on
+        Status: status
+  operations:
+  - id: customerorder.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: customerorder.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/inventory-lot.yaml">
+models:
+- name: InventoryLot
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A lot of one product held in one warehouse.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: WarehouseId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: OnHand
+    type: decimal
+  - name: Reserved
+    type: decimal
+  - name: Quarantined
+    type: decimal
+  - name: ReceivedOn
+    type: date
+  semantic:
+    description: 'A lot of one product held in one warehouse.'
+    dimensions:
+    - WarehouseId
+    - ProductId
+    measures:
+    - OnHand
+    - Reserved
+    - Quarantined
+    relationships:
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+      description: 'Warehouse holding the lot.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product stored in the lot.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory
+      key:
+      - lot_id
+      propertyMappings:
+        Id: lot_id
+        WarehouseId: warehouse_id
+        ProductId: product_id
+        OnHand: on_hand
+        Reserved: reserved
+        Quarantined: quarantined
+        ReceivedOn: received_on
+  operations:
+  - id: inventorylot.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: inventorylot.create
+    type: create
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.delete
+    type: delete
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/inventory-movement.yaml">
+models:
+- name: InventoryMovement
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An event that changed the quantity of an inventory lot.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: LotId
+    type: int32
+  - name: Quantity
+    type: decimal
+  - name: Reason
+    type: string
+  - name: OccurredAt
+    type: datetime
+  semantic:
+    description: 'An event that changed the quantity of an inventory lot.'
+    dimensions:
+    - Reason
+    measures:
+    - Quantity
+    relationships:
+    - name: lot
+      target: InventoryLot
+      cardinality: one
+      sourceProperty: LotId
+      targetProperty: Id
+      description: 'Inventory lot the movement applies to.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory_movements
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        LotId: lot_id
+        Quantity: quantity
+        Reason: reason
+        OccurredAt: occurred_at
+  operations:
+  - id: inventorymovement.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/product-component.yaml">
+models:
+- name: ProductComponent
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'One bill-of-materials line: a component consumed by a parent product.'
+  properties:
+  - name: ParentProductId
+    type: int32
+    classification: identifier
+    description: 'Parent product (identifies the BOM line).'
+  - name: ComponentProductId
+    type: int32
+  - name: QuantityPerParent
+    type: decimal
+  - name: EffectiveFrom
+    type: date
+    nullable: true
+  - name: EffectiveTo
+    type: date
+    nullable: true
+  - name: Revision
+    type: string
+  - name: IsPhantom
+    type: boolean
+  - name: YieldLossPercent
+    type: decimal
+  - name: ScrapFactor
+    type: decimal
+  semantic:
+    description: 'One bill-of-materials line: a component consumed by a parent product.'
+    measures:
+    - QuantityPerParent
+    - YieldLossPercent
+    - ScrapFactor
+    relationships:
+    - name: componentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ComponentProductId
+      targetProperty: Id
+      description: 'The product consumed by this BOM line.'
+    - name: parentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ParentProductId
+      targetProperty: Id
+      description: 'The product this BOM line builds.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: product_components
+      key:
+      - parent_product_id
+      propertyMappings:
+        ParentProductId: parent_product_id
+        ComponentProductId: component_product_id
+        QuantityPerParent: quantity_per_parent
+        EffectiveFrom: effective_from
+        EffectiveTo: effective_to
+        Revision: revision
+        IsPhantom: is_phantom
+        YieldLossPercent: yield_loss_percent
+        ScrapFactor: scrap_factor
+  operations:
+  - id: productcomponent.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: productcomponent.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/product.v1.yaml">
+models:
+- name: Product
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A good that is bought, stocked and sold.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Sku
+    type: string
+    description: 'Stock keeping unit. Pattern ^[A-Z0-9-]{3,32}$ in v1.'
+  - name: Name
+    type: string
+  - name: Category
+    type: string
+  - name: SafetyStock
+    type: decimal
+  semantic:
+    description: 'A good that is bought, stocked and sold.'
+    aliases:
+    - Item
+    - Item2
+    dimensions:
+    - Category
+    measures:
+    - SafetyStock
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+      description: 'Bill-of-materials lines that build this product.'
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Purchase order lines that buy this product.'
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+      description: 'Bill-of-materials lines that consume this product (where-used).'
+    - name: inventoryLots
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Inventory lots of this product.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: products
+      key:
+      - product_id
+      propertyMappings:
+        Id: product_id
+        Sku: sku
+        Name: product_name
+        Category: category
+        SafetyStock: safety_stock
+  operations:
+  - id: product.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: product.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/product.v2.yaml">
+models:
+- name: Product
+  classification: db
+  version: v2
+  contractVersion: v2
+  description: 'A good that is bought, stocked and sold.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Sku
+    type: string
+    description: 'Stock keeping unit. Pattern ^[A-Z0-9-]{3,64}$ in v2.'
+  - name: Name
+    type: string
+  - name: Category
+    type: string
+  - name: SafetyStock
+    type: decimal
+  semantic:
+    description: 'A good that is bought, stocked and sold.'
+    aliases:
+    - Item
+    - Item2
+    - Goods
+    dimensions:
+    - Category
+    measures:
+    - SafetyStock
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+      description: 'Bill-of-materials lines that build this product.'
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Purchase order lines that buy this product.'
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+      description: 'Bill-of-materials lines that consume this product (where-used).'
+    - name: inventoryLots
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: 'Inventory lots of this product.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: products
+      key:
+      - product_id
+      propertyMappings:
+        Id: product_id
+        Sku: sku
+        Name: product_name
+        Category: category
+        SafetyStock: safety_stock
+  operations:
+  - id: product.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: product.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/production-output.yaml">
+models:
+- name: ProductionOutput
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'Finished quantity reported by a production order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: ProductionOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  semantic:
+    description: 'Finished quantity reported by a production order.'
+    measures:
+    - Quantity
+    relationships:
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product produced.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: production_outputs
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        ProductionOrderId: production_order_id
+        ProductId: product_id
+        Quantity: quantity
+  operations:
+  - id: productionoutput.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/purchase-order-line.yaml">
+models:
+- name: PurchaseOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'One product line of a purchase order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  - name: UnitPrice
+    type: decimal
+  semantic:
+    description: 'One product line of a purchase order.'
+    measures:
+    - Quantity
+    - UnitPrice
+    relationships:
+    - name: purchaseOrder
+      target: PurchaseOrder
+      cardinality: one
+      sourceProperty: PurchaseOrderId
+      targetProperty: Id
+      description: 'Order the line belongs to.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product ordered.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_order_lines
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        PurchaseOrderId: purchase_order_id
+        ProductId: product_id
+        Quantity: quantity
+        UnitPrice: unit_price
+  operations:
+  - id: purchaseorderline.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: purchaseorderline.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/purchase-order.yaml">
+models:
+- name: PurchaseOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'An order placed with a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: WarehouseId
+    type: int32
+  - name: Status
+    type: string
+  - name: OrderedOn
+    type: date
+  - name: ExpectedArrival
+    type: date
+  semantic:
+    description: 'An order placed with a supplier.'
+    aliasWeights:
+      PO: 100
+      POs: 95
+      Buy: 90
+      Buys: 85
+    dimensions:
+    - Status
+    relationships:
+    - name: lines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+      description: 'Lines of the order.'
+    - name: shipments
+      target: Shipment
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: PurchaseOrderId
+      description: 'Shipments that deliver the order.'
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Supplier the order was placed with.'
+      aliasWeights:
+        vendor: 85
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+      description: 'Warehouse the order is delivered to.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: purchase_orders
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        WarehouseId: warehouse_id
+        Status: status
+        OrderedOn: ordered_on
+        ExpectedArrival: expected_arrival
+  operations:
+  - id: purchaseorder.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: purchaseorder.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/shipment.yaml">
+models:
+- name: Shipment
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A delivery of a purchase order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+  - name: ExpectedArrival
+    type: date
+  - name: ActualArrival
+    type: date
+    nullable: true
+  - name: Status
+    type: string
+  - name: Quantity
+    type: decimal
+  semantic:
+    description: 'A delivery of a purchase order.'
+    dimensions:
+    - Status
+    measures:
+    - Quantity
+    relationships:
+    - name: purchaseOrder
+      target: PurchaseOrder
+      cardinality: one
+      sourceProperty: PurchaseOrderId
+      targetProperty: Id
+      description: 'Order being delivered.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: shipments
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        PurchaseOrderId: purchase_order_id
+        ExpectedArrival: expected_arrival
+        ActualArrival: actual_arrival
+        Status: status
+        Quantity: quantity
+  operations:
+  - id: shipment.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/supplier-certification.yaml">
+models:
+- name: SupplierCertification
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A certification held by a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: Type
+    type: string
+  - name: ValidFrom
+    type: date
+  - name: ValidTo
+    type: date
+  semantic:
+    description: 'A certification held by a supplier.'
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Certified supplier.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_certifications
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        Type: type
+        ValidFrom: valid_from
+        ValidTo: valid_to
+  operations:
+  - id: suppliercertification.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/supplier-site.yaml">
+models:
+- name: SupplierSite
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A site operated by a supplier.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+  - name: Country
+    type: string
+  - name: Name
+    type: string
+  semantic:
+    description: 'A site operated by a supplier.'
+    dimensions:
+    - Country
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: 'Supplier that operates the site.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_sites
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        SupplierId: supplier_id
+        Country: country
+        Name: name
+  operations:
+  - id: suppliersite.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/supplier.yaml">
+models:
+- name: Supplier
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A vendor that supplies products.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Name
+    type: string
+  - name: Country
+    type: string
+  - name: RiskScore
+    type: decimal
+  - name: TenantId
+    type: string
+    classification: internal
+  semantic:
+    description: 'A vendor that supplies products.'
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+    dimensions:
+    - Country
+    - TenantId
+    measures:
+    - RiskScore
+    relationships:
+    - name: certifications
+      target: SupplierCertification
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Certifications held by the supplier.'
+    - name: incidents
+      target: ComplianceIncident
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Compliance incidents raised against the supplier.'
+    - name: purchaseOrders
+      target: PurchaseOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Purchase orders placed with the supplier.'
+    - name: sites
+      target: SupplierSite
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: 'Sites operated by the supplier.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: suppliers
+      key:
+      - id
+      propertyMappings:
+        Id: id
+        Name: name
+        Country: country
+        RiskScore: risk_score
+        TenantId: tenant_id
+  operations:
+  - id: supplier.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: supplier.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/supply-chain-yaml/models/warehouse.yaml">
+models:
+- name: Warehouse
+  classification: db
+  version: v1
+  contractVersion: v1
+  description: 'A physical location that stores inventory.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+  - name: Name
+    type: string
+  - name: TenantId
+    type: string
+    classification: internal
+  semantic:
+    description: 'A physical location that stores inventory.'
+    dimensions:
+    - BusinessUnitId
+    - TenantId
+    relationships:
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+      description: 'Owning business unit.'
+    - name: inventory
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: WarehouseId
+      description: 'Inventory lots held in the warehouse.'
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: warehouses
+      key:
+      - warehouse_id
+      propertyMappings:
+        Id: warehouse_id
+        BusinessUnitId: business_unit_id
+        Name: warehouse_name
+        TenantId: tenant_id
+  operations:
+  - id: warehouse.read
+    type: read
+    timeout: 5s
+    retry:
+      maxAttempts: 2
+      initialDelay: 100ms
+      maxDelay: 1s
+  - id: warehouse.update
+    type: update
+    timeout: 10s
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Agent/Agent.csproj">
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -7807,7 +9509,6 @@ This cookbook covers the public C# fluent configuration methods present in this 
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/SupplyChainYamlConfiguration.cs">
-using System.Reflection;
 using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Runtime.Configuration;
@@ -7845,12 +9546,8 @@ internal static class SupplyChainYamlConfiguration
     {
         if (productVersion is not (1 or 2))
             throw new ArgumentOutOfRangeException(nameof(productVersion), productVersion, "Supported Product contract versions are 1 and 2.");
-        var assembly = typeof(SupplyChainYamlConfiguration).Assembly;
-        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith("supply-chain.yaml", StringComparison.Ordinal));
-        using var stream = assembly.GetManifestResourceStream(resource)
-            ?? throw new InvalidOperationException($"Embedded YAML resource '{resource}' is missing.");
-        using var reader = new StreamReader(stream);
-        var compilation = FoundgineYamlConfigurationCompiler.Compile(reader.ReadToEnd());
+        var compilation = FoundgineYamlConfigurationCompiler.CompileEmbedded(
+            typeof(SupplyChainYamlConfiguration).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "supply-chain.yaml");
         var selectedVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["Product"] = $"v{productVersion}"
@@ -8100,6 +9797,7 @@ public sealed record ComplianceIncident(
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../supply-chain.yaml" Link="Configuration/supply-chain.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain.yaml" />
+    <EmbeddedResource Include="../supply-chain/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- These directories contain separate projects. Keep their source
@@ -9906,6 +11604,8 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class CustomerOrderConfiguration
 {
     public static FoundgineModelBuilder ConfigureCustomerOrder(this FoundgineModelBuilder model) => model
+        .Semantic<CustomerOrder>(s => s
+            .HasRelationship(x => x.Lines).To<CustomerOrderLine>().Named("lines"))
         .Persistence<CustomerOrder>(p => p.ToTable("customer_orders"))
         .IdentityMap<CustomerOrder>();
 }
@@ -9937,6 +11637,8 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class InventoryLotConfiguration
 {
     public static FoundgineModelBuilder ConfigureInventoryLot(this FoundgineModelBuilder model) => model
+        .Semantic<InventoryLot>(s => s
+            .HasRelationship(x => x.Warehouse).To<Warehouse>().Named("warehouse"))
         .Persistence<InventoryLot>(p =>
         {
             p.ToTable("inventory");
@@ -9982,6 +11684,8 @@ public static partial class ProductComponentConfiguration
     public static FoundgineModelBuilder ConfigureProductComponent(this FoundgineModelBuilder model) => model
         .Semantic<ProductComponent>(s =>
         {
+            // Naming the inverse lets the "UsedInComponents" connection resolve this single-valued side.
+            s.HasRelationship(x => x.ComponentProduct).To<Product>().WithMany(x => x.UsedInComponents).Named("componentProduct");
             s.Property(x => x.QuantityPerParent)
                 .HasCapabilities(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable)
                 .HasConstraint(SemanticConstraint.Range(minimum: 0m));
@@ -10035,6 +11739,10 @@ public static partial class ProductConfiguration
                 .HasAlias("PartNumber")
                 .HasConstraint(SemanticConstraint.Pattern(skuPattern));
             s.Property(x => x.Name).IsRequired();
+            // Product and ProductComponent are related three ways; the connections in SupplyChainConnections name the navigation.
+            s.HasRelationship(x => x.Components).To<ProductComponent>().Named("components");
+            s.HasRelationship(x => x.PurchaseOrderLines).To<PurchaseOrderLine>().Named("purchaseOrderLines");
+            s.HasRelationship(x => x.UsedInComponents).To<ProductComponent>().Named("usedInComponents");
             s.HasDimension(x => x.Category).As("category");
             s.Property(x => x.Category).IsRequired().HasCapabilities(
                 SemanticFieldCapabilities.Filterable |
@@ -10085,6 +11793,9 @@ public static partial class PurchaseOrderConfiguration
         .Semantic<PurchaseOrder>(s =>
         {
             s.Property(x => x.ExpectedArrival).HasAlias("DueDate", 90);
+            s.HasRelationship(x => x.Lines).To<PurchaseOrderLine>().Named("lines");
+            s.HasRelationship(x => x.Shipments).To<Shipment>().Named("shipments");
+            s.HasRelationship(x => x.Supplier).To<Supplier>().Named("supplier");
         })
         .Persistence<PurchaseOrder>(p =>
         {
@@ -10106,6 +11817,8 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class PurchaseOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrderLine(this FoundgineModelBuilder model) => model
+        .Semantic<PurchaseOrderLine>(s => s
+            .HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder"))
         .Persistence<PurchaseOrderLine>(p =>
         {
             p.ToTable("purchase_order_lines");
@@ -10166,6 +11879,9 @@ public static partial class SupplierConfiguration
             s.HasDimension(x => x.TenantId).As("tenant");
             s.Property(x => x.Country).HasAlias("State", 85);
             s.Property(x => x.Name).HasAlias("TradingName", 80);
+            s.HasRelationship(x => x.Certifications).To<SupplierCertification>().Named("certifications");
+            s.HasRelationship(x => x.Incidents).To<ComplianceIncident>().Named("incidents");
+            s.HasRelationship(x => x.PurchaseOrders).To<PurchaseOrder>().Named("purchaseOrders");
         })
         .Persistence<Supplier>(p =>
         {
@@ -10461,6 +12177,8 @@ public static partial class WarehouseConfiguration
         {
             s.HasDimension(x => x.BusinessUnitId).As("businessUnit");
             s.HasDimension(x => x.TenantId).As("tenant");
+            s.HasRelationship(x => x.BusinessUnit).To<BusinessUnit>().Named("businessUnit");
+            s.HasRelationship(x => x.Inventory).To<InventoryLot>().Named("inventory");
         })
         .Persistence<Warehouse>(p =>
         {
@@ -10850,9 +12568,9 @@ public sealed class ClientClaimsValidatorTests
         var manager = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.SupplyChainManager);
         var warehouseOperator = SupplyChainAuthorization.Create("tenant-a", SupplyChainRole.WarehouseOperator);
         Assert.True(manager.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, SupplyChainSemanticModel.Relationship("Warehouse", "inventory")));
         Assert.False(warehouseOperator.CanWriteRelationship(
-            SupplyChainSemanticModel.Warehouse, FoundgineAuthorizationModel.Warehouse.WarehouseInventory));
+            SupplyChainSemanticModel.Warehouse, SupplyChainSemanticModel.Relationship("Warehouse", "inventory")));
     }
 
     [Fact]
@@ -16034,11 +17752,8 @@ public sealed class YamlConfigurationTests
     [Fact]
     public void Yaml_integration_plan_covers_all_advanced_supply_chain_models()
     {
-        var assembly = typeof(SupplyChainModel).Assembly;
-        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith("supply-chain.yaml", StringComparison.Ordinal));
-        using var stream = assembly.GetManifestResourceStream(resource)!;
-        using var reader = new StreamReader(stream);
-        var compilation = FoundgineYamlConfigurationCompiler.Compile(reader.ReadToEnd());
+        var compilation = FoundgineYamlConfigurationCompiler.CompileEmbedded(
+            typeof(SupplyChainModel).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "supply-chain.yaml");
         var plan = FoundgineYamlIntegrationCompiler.Compile(compilation,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Product"] = "v1" });
 
@@ -16293,6 +18008,17 @@ services:
       context: ../../../../
       dockerfile: src/csharp/samples/Foundgine.SupplyChain.Advanced/Dockerfile
     ports: ["4422:8080"]
+
+  # Redis runs as its own service. The sample application does not connect to it yet.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/00-Overview-And-Setup.md">
@@ -17697,11 +19423,76 @@ finally {
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml">
 # YAML semantic contract and provider-neutral DB source inventory.
+# One file per database under supply-chain/assets/, one per model (and model version) under supply-chain/models/.
+# To add a model: create its file, then add it to the include list. Order is part of the fingerprint.
 schemaVersion: 1
 domain:
   name: SupplyChainAdvanced
   namespace: Foundgine.Samples.SupplyChain
-  version: 3.4.7
+  version: 3.4.6
+include:
+- supply-chain/assets/supplychain-postgres.yaml
+- supply-chain/models/company.yaml
+- supply-chain/models/business-unit.yaml
+- supply-chain/models/warehouse.yaml
+- supply-chain/models/supplier.yaml
+- supply-chain/models/supplier-site.yaml
+- supply-chain/models/supplier-certification.yaml
+- supply-chain/models/product.v1.yaml
+- supply-chain/models/product.v2.yaml
+- supply-chain/models/product-component.yaml
+- supply-chain/models/purchase-order.yaml
+- supply-chain/models/purchase-order-line.yaml
+- supply-chain/models/shipment.yaml
+- supply-chain/models/inventory-lot.yaml
+- supply-chain/models/customer-order.yaml
+- supply-chain/models/customer-order-line.yaml
+- supply-chain/models/inventory-movement.yaml
+- supply-chain/models/production-output.yaml
+- supply-chain/models/compliance-incident.yaml
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/README.md">
+# Supply chain YAML layout
+
+- `../supply-chain.yaml`: domain settings and the `include:` list. C# and Java both load it.
+- `assets/<database>.yaml`: one file per database.
+- `models/<model>.yaml`: one file per model, or `<model>.v2.yaml` per version.
+
+To add a model or database, create its file and add it to the `include:` list. Order changes the fingerprint.
+A model selects its database with `integration.db.connectionRef: <asset id>`.
+
+Infrastructure such as Redis (`../docker-compose.yml`) and KEDA (`../deploy/keda/`) is configured outside this contract.
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/assets/supplychain-postgres.yaml">
+# One file per database. Models point here with integration.db.connectionRef.
+# connectionStringRef is a name the host resolves; never put a connection string here.
+assets:
+- id: supplychain-postgres
+  kind: postgres
+  connectionStringRef: secrets/supplychain-postgres
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/business-unit.yaml">
+models:
+- name: BusinessUnit
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: business_units
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/company.yaml">
 models:
 - name: Company
   classification: db
@@ -17717,96 +19508,11 @@ models:
       connectionRef: supplychain-postgres
       schema: public
       table: companies
-- name: BusinessUnit
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: business_units
-- name: Warehouse
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: BusinessUnitId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: businessUnit
-      target: BusinessUnit
-      cardinality: one
-      sourceProperty: BusinessUnitId
-      targetProperty: Id
-    - name: inventory
-      target: InventoryLot
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: WarehouseId
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: warehouses
-- name: Supplier
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic:
-    relationships:
-    - name: certifications
-      target: SupplierCertification
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: SupplierId
-    - name: incidents
-      target: ComplianceIncident
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: SupplierId
-    - name: purchaseOrders
-      target: PurchaseOrder
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: SupplierId
-    aliasWeights:
-      Vendor: 95
-      Seller: 90
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: suppliers
-- name: SupplierSite
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: supplier_sites
-- name: SupplierCertification
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/compliance-incident.yaml">
+models:
+- name: ComplianceIncident
   classification: db
   version: v1
   contractVersion: v1
@@ -17822,7 +19528,128 @@ models:
     db:
       connectionRef: supplychain-postgres
       schema: public
-      table: supplier_certifications
+      table: compliance_incidents
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/customer-order-line.yaml">
+models:
+- name: CustomerOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerOrderId
+    type: int32
+    semantic: false
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_order_lines
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/customer-order.yaml">
+models:
+- name: CustomerOrder
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: lines
+      target: CustomerOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerOrderId
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: customer_orders
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/inventory-lot.yaml">
+models:
+- name: InventoryLot
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: WarehouseId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/inventory-movement.yaml">
+models:
+- name: InventoryMovement
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: inventory_movements
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/product-component.yaml">
+models:
+- name: ProductComponent
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: ParentProductId
+    type: int32
+    classification: identifier
+  - name: ComponentProductId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: componentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ComponentProductId
+      targetProperty: Id
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: product_components
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/product.v1.yaml">
+models:
 - name: Product
   classification: db
   version: v1
@@ -17856,6 +19683,10 @@ models:
       connectionRef: supplychain-postgres
       schema: public
       table: products
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/product.v2.yaml">
+models:
 - name: Product
   classification: db
   version: v2
@@ -17890,29 +19721,58 @@ models:
       connectionRef: supplychain-postgres
       schema: public
       table: products
-- name: ProductComponent
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/production-output.yaml">
+models:
+- name: ProductionOutput
   classification: db
   version: v1
   contractVersion: v1
   properties:
-  - name: ParentProductId
+  - name: Id
     type: int32
     classification: identifier
-  - name: ComponentProductId
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: production_outputs
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/purchase-order-line.yaml">
+models:
+- name: PurchaseOrderLine
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: PurchaseOrderId
+    type: int32
+    semantic: false
+  - name: ProductId
     type: int32
     semantic: false
   semantic:
     relationships:
-    - name: componentProduct
-      target: Product
+    - name: purchaseOrder
+      target: PurchaseOrder
       cardinality: one
-      sourceProperty: ComponentProductId
+      sourceProperty: PurchaseOrderId
       targetProperty: Id
   integration:
     db:
       connectionRef: supplychain-postgres
       schema: public
-      table: product_components
+      table: purchase_order_lines
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/purchase-order.yaml">
+models:
 - name: PurchaseOrder
   classification: db
   version: v1
@@ -17953,32 +19813,10 @@ models:
       connectionRef: supplychain-postgres
       schema: public
       table: purchase_orders
-- name: PurchaseOrderLine
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: PurchaseOrderId
-    type: int32
-    semantic: false
-  - name: ProductId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: purchaseOrder
-      target: PurchaseOrder
-      cardinality: one
-      sourceProperty: PurchaseOrderId
-      targetProperty: Id
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: purchase_order_lines
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/shipment.yaml">
+models:
 - name: Shipment
   classification: db
   version: v1
@@ -17996,95 +19834,11 @@ models:
       connectionRef: supplychain-postgres
       schema: public
       table: shipments
-- name: InventoryLot
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: WarehouseId
-    type: int32
-    semantic: false
-  semantic:
-    relationships:
-    - name: warehouse
-      target: Warehouse
-      cardinality: one
-      sourceProperty: WarehouseId
-      targetProperty: Id
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: inventory
-- name: CustomerOrder
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic:
-    relationships:
-    - name: lines
-      target: CustomerOrderLine
-      cardinality: many
-      sourceProperty: Id
-      targetProperty: CustomerOrderId
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: customer_orders
-- name: CustomerOrderLine
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  - name: CustomerOrderId
-    type: int32
-    semantic: false
-  semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: customer_order_lines
-- name: InventoryMovement
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: inventory_movements
-- name: ProductionOutput
-  classification: db
-  version: v1
-  contractVersion: v1
-  properties:
-  - name: Id
-    type: int32
-    classification: identifier
-  semantic: {}
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: production_outputs
-- name: ComplianceIncident
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/supplier-certification.yaml">
+models:
+- name: SupplierCertification
   classification: db
   version: v1
   contractVersion: v1
@@ -18100,7 +19854,94 @@ models:
     db:
       connectionRef: supplychain-postgres
       schema: public
-      table: compliance_incidents
+      table: supplier_certifications
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/supplier-site.yaml">
+models:
+- name: SupplierSite
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic: {}
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: supplier_sites
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/supplier.yaml">
+models:
+- name: Supplier
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  semantic:
+    relationships:
+    - name: certifications
+      target: SupplierCertification
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: incidents
+      target: ComplianceIncident
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: purchaseOrders
+      target: PurchaseOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: suppliers
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/models/warehouse.yaml">
+models:
+- name: Warehouse
+  classification: db
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+    semantic: false
+  semantic:
+    relationships:
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+    - name: inventory
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: WarehouseId
+  integration:
+    db:
+      connectionRef: supplychain-postgres
+      schema: public
+      table: warehouses
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain/Api/CrudEndpoints.cs">
@@ -21468,6 +23309,7 @@ g.write(sys.argv[1] if len(sys.argv) > 1 else "Migrations")
 
 - [`Foundgine.SupplyChain`](./Foundgine.SupplyChain/README.md) — starter: one application, fluent semantic model, EF Core persistence, PostgreSQL, MCP.
 - [`Foundgine.SupplyChain.Advanced`](./Foundgine.SupplyChain.Advanced/README.md) — advanced semantic/security proving ground with MCP, tests, retrieval and agent tooling.
+- [`Foundgine.SupplyChain.Advanced.Yaml`](./Foundgine.SupplyChain.Advanced.Yaml/README.md) — the same domain declared entirely in YAML with a thin host.
 
 ## Extension integration sketch
 
