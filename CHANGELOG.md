@@ -2,9 +2,15 @@
 
 ## 3.4.7 — December 9, 2026
 
+### Supply chain: container base images pinned by digest
+- Pinned every Dockerfile base image (`dotnet/sdk`, `aspnet`, `runtime`, `maven`, `eclipse-temurin`, `alpine`) to its `sha256` digest, keeping the readable tag. The two enterprise Java Dockerfiles no longer take a `JAVA_VERSION` build argument; their Java version is fixed in the `FROM` lines. Dependabot's existing `docker` entries keep the digests current.
+
 ### Samples: Advanced Supply Chain schema parity (Java)
 - Added Flyway V3 (`V3__add_warehouse_and_product_indexes.sql`) creating `ix_warehouses_business_unit_id` and `ix_products_category`, so the Java physical schema carries the Warehouse `BusinessUnitId` and Product `Category` indexes that the shared C# Advanced configuration declares. V1 and V2 remain unchanged.
 - The Postgres 16 schema integration test now compares the generated schema with V1 + V2 + V3 (the inventory rename and the new indexes), and the schema model parity test expects eight explicit indexes.
+
+### Tests: deterministic lock ordering in Postgres transfer concurrency tests (Java)
+- `PostgresTransferFundsConcurrencyParityTest`: the owner, frozen, tenant and delete visibility tests no longer queue a writer and the transfer behind a shared blocker lock and rely on sleeps. PostgreSQL does not guarantee that a queued writer wakes before a transfer that is waiting on a different row, so the transfer could lock the changed row first and succeed. The writer now holds its row lock before the transfer starts; the test polls `pg_stat_activity` until the transfer is blocked, then commits the writer. Remaining sleeps in the class were replaced with the same polling.
 
 ### Samples: YAML-only Advanced Supply Chain (C# and Java)
 - Added `Foundgine.SupplyChain.Advanced.Yaml` and `foundgine-supply-chain-advanced-yaml`: the Advanced domain (17 models, relationships, aliases, DB bindings, operations, read security) declared entirely in YAML, with a thin host in each language. Both hosts compile one shared YAML contract. The existing Advanced samples are unchanged.

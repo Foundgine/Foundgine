@@ -289,44 +289,35 @@ class PostgresTransferFundsConcurrencyParityTest {
                 destination = UUID.randomUUID();
         prepare(url, 202, actor, source, destination, 1000, 1000, false, 5000, 5000, 0, 0);
 
-        try (var blocker = DriverManager.getConnection(url)) {
-            blocker.setAutoCommit(false);
-            lockAccounts(blocker, source, destination);
-            try (var ownerConnection = DriverManager.getConnection(url)) {
-                ownerConnection.setAutoCommit(false);
-                var ownerUpdate =
-                        CompletableFuture.runAsync(
-                                () -> changeOwner(ownerConnection, source, newOwner));
-                awaitBlockedSessions(url, 1);
-                var service =
-                        service(
-                                url,
-                                (id, a, b) ->
-                                        new PostgresAuthorizationDecision(
-                                                id.equals(a.ownerId()) && id.equals(b.ownerId()),
-                                                1,
-                                                "authorization-v1"));
-                var transfer =
-                        CompletableFuture.supplyAsync(
-                                () ->
-                                        executeUnchecked(
-                                                service,
-                                                actor,
-                                                202,
-                                                new TransferFunds.Command(
-                                                        source,
-                                                        destination,
-                                                        bd("100"),
-                                                        "visibility-owner-race")));
-                awaitBlockedSessions(url, 2);
-                assertFalse(
-                        transfer.isDone(), "Transfer should wait for authoritative account locks");
-                blocker.commit();
-                ownerUpdate.get(10, TimeUnit.SECONDS);
-                ownerConnection.commit();
-                var failure = assertThrows(CompletionException.class, () -> transfer.join());
-                assertInstanceOf(SemanticAuthorizationException.class, rootCause(failure));
-            }
+        try (var ownerConnection = DriverManager.getConnection(url)) {
+            ownerConnection.setAutoCommit(false);
+            changeOwner(ownerConnection, source, newOwner);
+            var service =
+                    service(
+                            url,
+                            (id, a, b) ->
+                                    new PostgresAuthorizationDecision(
+                                            id.equals(a.ownerId()) && id.equals(b.ownerId()),
+                                            1,
+                                            "authorization-v1"));
+            var transfer =
+                    CompletableFuture.supplyAsync(
+                            () ->
+                                    executeUnchecked(
+                                            service,
+                                            actor,
+                                            202,
+                                            new TransferFunds.Command(
+                                                    source,
+                                                    destination,
+                                                    bd("100"),
+                                                    "visibility-owner-race")));
+            awaitBlockedSessions(url, 1);
+            assertFalse(
+                    transfer.isDone(), "Transfer should wait for authoritative account locks");
+            ownerConnection.commit();
+            var failure = assertThrows(CompletionException.class, () -> transfer.join());
+            assertInstanceOf(SemanticAuthorizationException.class, rootCause(failure));
         }
         assertState(url, source, destination, "1000.0000", "1000.0000", 0, 0);
         assertEquals(
@@ -339,41 +330,34 @@ class PostgresTransferFundsConcurrencyParityTest {
         var url = url();
         UUID actor = UUID.randomUUID(), source = UUID.randomUUID(), destination = UUID.randomUUID();
         prepare(url, 203, actor, source, destination, 1000, 1000, false, 5000, 5000, 0, 0);
-        try (var blocker = DriverManager.getConnection(url)) {
-            blocker.setAutoCommit(false);
-            lockAccounts(blocker, source, destination);
-            try (var state = DriverManager.getConnection(url)) {
-                state.setAutoCommit(false);
-                var freeze = CompletableFuture.runAsync(() -> setFrozen(state, destination));
-                awaitBlockedSessions(url, 1);
-                var service =
-                        service(
-                                url,
-                                (id, a, b) ->
-                                        new PostgresAuthorizationDecision(
-                                                id.equals(a.ownerId()) && id.equals(b.ownerId()),
-                                                1,
-                                                "authorization-v1"));
-                var transfer =
-                        CompletableFuture.supplyAsync(
-                                () ->
-                                        executeUnchecked(
-                                                service,
-                                                actor,
-                                                203,
-                                                new TransferFunds.Command(
-                                                        source,
-                                                        destination,
-                                                        bd("100"),
-                                                        "visibility-frozen-race")));
-                awaitBlockedSessions(url, 2);
-                assertFalse(transfer.isDone());
-                blocker.commit();
-                freeze.get(10, TimeUnit.SECONDS);
-                state.commit();
-                var failure = assertThrows(CompletionException.class, () -> transfer.join());
-                assertInstanceOf(IllegalStateException.class, rootCause(failure));
-            }
+        try (var state = DriverManager.getConnection(url)) {
+            state.setAutoCommit(false);
+            setFrozen(state, destination);
+            var service =
+                    service(
+                            url,
+                            (id, a, b) ->
+                                    new PostgresAuthorizationDecision(
+                                            id.equals(a.ownerId()) && id.equals(b.ownerId()),
+                                            1,
+                                            "authorization-v1"));
+            var transfer =
+                    CompletableFuture.supplyAsync(
+                            () ->
+                                    executeUnchecked(
+                                            service,
+                                            actor,
+                                            203,
+                                            new TransferFunds.Command(
+                                                    source,
+                                                    destination,
+                                                    bd("100"),
+                                                    "visibility-frozen-race")));
+            awaitBlockedSessions(url, 1);
+            assertFalse(transfer.isDone());
+            state.commit();
+            var failure = assertThrows(CompletionException.class, () -> transfer.join());
+            assertInstanceOf(IllegalStateException.class, rootCause(failure));
         }
         assertState(url, source, destination, "1000.0000", "1000.0000", 0, 0);
     }
@@ -383,41 +367,34 @@ class PostgresTransferFundsConcurrencyParityTest {
         var url = url();
         UUID actor = UUID.randomUUID(), source = UUID.randomUUID(), destination = UUID.randomUUID();
         prepare(url, 204, actor, source, destination, 1000, 1000, false, 5000, 5000, 0, 0);
-        try (var blocker = DriverManager.getConnection(url)) {
-            blocker.setAutoCommit(false);
-            lockAccounts(blocker, source, destination);
-            try (var tenant = DriverManager.getConnection(url)) {
-                tenant.setAutoCommit(false);
-                var change = CompletableFuture.runAsync(() -> changeTenant(tenant, source, 205));
-                awaitBlockedSessions(url, 1);
-                var service =
-                        service(
-                                url,
-                                (id, a, b) ->
-                                        new PostgresAuthorizationDecision(
-                                                id.equals(a.ownerId()) && id.equals(b.ownerId()),
-                                                1,
-                                                "authorization-v1"));
-                var transfer =
-                        CompletableFuture.supplyAsync(
-                                () ->
-                                        executeUnchecked(
-                                                service,
-                                                actor,
-                                                204,
-                                                new TransferFunds.Command(
-                                                        source,
-                                                        destination,
-                                                        bd("100"),
-                                                        "visibility-tenant-race")));
-                awaitBlockedSessions(url, 2);
-                assertFalse(transfer.isDone());
-                blocker.commit();
-                change.get(10, TimeUnit.SECONDS);
-                tenant.commit();
-                var failure = assertThrows(CompletionException.class, () -> transfer.join());
-                assertInstanceOf(IllegalStateException.class, rootCause(failure));
-            }
+        try (var tenant = DriverManager.getConnection(url)) {
+            tenant.setAutoCommit(false);
+            changeTenant(tenant, source, 205);
+            var service =
+                    service(
+                            url,
+                            (id, a, b) ->
+                                    new PostgresAuthorizationDecision(
+                                            id.equals(a.ownerId()) && id.equals(b.ownerId()),
+                                            1,
+                                            "authorization-v1"));
+            var transfer =
+                    CompletableFuture.supplyAsync(
+                            () ->
+                                    executeUnchecked(
+                                            service,
+                                            actor,
+                                            204,
+                                            new TransferFunds.Command(
+                                                    source,
+                                                    destination,
+                                                    bd("100"),
+                                                    "visibility-tenant-race")));
+            awaitBlockedSessions(url, 1);
+            assertFalse(transfer.isDone());
+            tenant.commit();
+            var failure = assertThrows(CompletionException.class, () -> transfer.join());
+            assertInstanceOf(IllegalStateException.class, rootCause(failure));
         }
         assertState(url, source, destination, "1000.0000", "1000.0000", 0, 0);
         assertEquals(
@@ -429,41 +406,34 @@ class PostgresTransferFundsConcurrencyParityTest {
         var url = url();
         UUID actor = UUID.randomUUID(), source = UUID.randomUUID(), destination = UUID.randomUUID();
         prepare(url, 206, actor, source, destination, 1000, 1000, false, 5000, 5000, 0, 0);
-        try (var blocker = DriverManager.getConnection(url)) {
-            blocker.setAutoCommit(false);
-            lockAccounts(blocker, source, destination);
-            try (var deletion = DriverManager.getConnection(url)) {
-                deletion.setAutoCommit(false);
-                var delete = CompletableFuture.runAsync(() -> deleteAccount(deletion, source));
-                awaitBlockedSessions(url, 1);
-                var service =
-                        service(
-                                url,
-                                (id, a, b) ->
-                                        new PostgresAuthorizationDecision(
-                                                id.equals(a.ownerId()) && id.equals(b.ownerId()),
-                                                1,
-                                                "authorization-v1"));
-                var transfer =
-                        CompletableFuture.supplyAsync(
-                                () ->
-                                        executeUnchecked(
-                                                service,
-                                                actor,
-                                                206,
-                                                new TransferFunds.Command(
-                                                        source,
-                                                        destination,
-                                                        bd("100"),
-                                                        "visibility-delete-race")));
-                awaitBlockedSessions(url, 2);
-                assertFalse(transfer.isDone());
-                blocker.commit();
-                delete.get(10, TimeUnit.SECONDS);
-                deletion.commit();
-                var failure = assertThrows(CompletionException.class, () -> transfer.join());
-                assertInstanceOf(IllegalStateException.class, rootCause(failure));
-            }
+        try (var deletion = DriverManager.getConnection(url)) {
+            deletion.setAutoCommit(false);
+            deleteAccount(deletion, source);
+            var service =
+                    service(
+                            url,
+                            (id, a, b) ->
+                                    new PostgresAuthorizationDecision(
+                                            id.equals(a.ownerId()) && id.equals(b.ownerId()),
+                                            1,
+                                            "authorization-v1"));
+            var transfer =
+                    CompletableFuture.supplyAsync(
+                            () ->
+                                    executeUnchecked(
+                                            service,
+                                            actor,
+                                            206,
+                                            new TransferFunds.Command(
+                                                    source,
+                                                    destination,
+                                                    bd("100"),
+                                                    "visibility-delete-race")));
+            awaitBlockedSessions(url, 1);
+            assertFalse(transfer.isDone());
+            deletion.commit();
+            var failure = assertThrows(CompletionException.class, () -> transfer.join());
+            assertInstanceOf(IllegalStateException.class, rootCause(failure));
         }
         assertEquals(0, count(url, "bank_account", source));
         assertEquals(0, count(url, "transfer_idempotency"));
