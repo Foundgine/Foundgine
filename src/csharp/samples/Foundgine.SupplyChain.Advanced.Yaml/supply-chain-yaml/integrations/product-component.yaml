@@ -1,0 +1,30 @@
+# Binds the model(s) of models/product-component.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: product-component-v1-db
+  kind: db
+  model: ProductComponent@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: product_components
+    key:
+    - parent_product_id
+    propertyMappings:
+      ParentProductId: parent_product_id
+      ComponentProductId: component_product_id
+      QuantityPerParent: quantity_per_parent
+      EffectiveFrom: effective_from
+      EffectiveTo: effective_to
+      Revision: revision
+      IsPhantom: is_phantom
+      YieldLossPercent: yield_loss_percent
+      ScrapFactor: scrap_factor
+  operations:
+    productcomponent.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s
+    productcomponent.update:
+      timeout: 10s

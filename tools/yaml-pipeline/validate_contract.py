@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preflight the shared Foundgine YAML v1 contract corpus."""
+"""Preflight the shared Foundgine YAML contract corpus."""
 from __future__ import annotations
 
 import json
@@ -17,42 +17,8 @@ SCHEMA_PATH = FIXTURES / "schema/foundgine.schema.json"
 MANIFEST_PATH = FIXTURES / "fixture-manifest.json"
 
 
-class UniqueKeyLoader(yaml.SafeLoader):
-    pass
-
-
-def construct_mapping(loader, node, deep=False):
-    mapping = {}
-    for key_node, value_node in node.value:
-        key = loader.construct_object(key_node, deep=deep)
-        if key in mapping:
-            raise ValueError(f"duplicate YAML mapping key: {key!r}")
-        mapping[key] = loader.construct_object(value_node, deep=deep)
-    return mapping
-
-
-UniqueKeyLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_mapping
-)
-
-
-LIST_SECTIONS = ("models", "services", "authentication", "workflows", "mappings", "assets")
-
-
-def load_with_includes(path: Path) -> dict:
-    """Mirror of the runtime include merge, for schema and drift checks only (the runtimes enforce path safety)."""
-    document = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
-    for relative in document.pop("include", []):
-        fragment = load_with_includes(path.parent / relative)
-        unexpected = set(fragment) - set(LIST_SECTIONS) - {"extensions"}
-        if unexpected:
-            raise ValueError(f"{relative}: only allowed in the root file: {sorted(unexpected)}")
-        for key, value in fragment.items():
-            if key in LIST_SECTIONS:
-                document.setdefault(key, []).extend(value)
-            else:
-                document.setdefault(key, {}).update(value)
-    return document
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from yaml_contract import UniqueKeyLoader, fingerprint, load_with_includes, semantic_errors  # noqa: E402
 
 
 def validate_sample_integration(document: dict, label: str) -> int:
@@ -115,6 +81,14 @@ def main() -> int:
             raise SystemExit(f"schema expected valid but rejected {relative}: {errors[0].message}")
         if expected == "invalid" and not errors:
             raise SystemExit(f"schema expected invalid but accepted {relative}")
+        semantic_expected = expectation["semantic"]
+        semantic_problems = [] if errors else semantic_errors(document)
+        if semantic_expected == "valid" and (errors or semantic_problems):
+            raise SystemExit(f"semantic rules expected valid but rejected {relative}: {(semantic_problems or [errors[0].message])[0]}")
+        if semantic_expected == "invalid" and not errors and not semantic_problems:
+            raise SystemExit(f"semantic rules expected invalid but accepted {relative}")
+        if "canonicalFingerprint" in expectation and fingerprint(load_with_includes(path)) != expectation["canonicalFingerprint"]:
+            raise SystemExit(f"canonical fingerprint drift in {relative}")
         if expected == "valid":
             schema_valid += 1
         else:
@@ -149,9 +123,9 @@ def main() -> int:
     # persistence mapping drifts from the YAML table inventory.
     advanced_document = load_with_includes(csharp_advanced_yaml)
     yaml_tables = {
-        model["name"]: model["integration"]["db"]["table"]
-        for model in advanced_document.get("models", [])
-        if model.get("version") == "v1"
+        integration["model"].split("@")[0]: integration["db"]["table"]
+        for integration in advanced_document.get("integrations", [])
+        if integration["kind"] == "db" and integration["model"].endswith("@v1")
     }
     csharp_config_dir = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration"
     csharp_tables = {}
@@ -217,6 +191,9 @@ def main() -> int:
         errors = sorted(validator.iter_errors(document), key=lambda e: list(e.path))
         if errors:
             raise SystemExit(f"sample configuration schema failure in {path.relative_to(ROOT)}: {errors[0].message}")
+        problems = semantic_errors(document)
+        if problems:
+            raise SystemExit(f"sample configuration violates the semantic rules in {path.relative_to(ROOT)}: {problems[0]}")
         sample_models += len(document.get("models", []))
         sample_relationships += validate_sample_integration(document, path.relative_to(ROOT).as_posix())
 
@@ -234,7 +211,7 @@ def main() -> int:
     print(f"  Advanced persistence mapping parity: {len(yaml_tables)} entities match YAML in both hosts")
     print(f"  Advanced persistence index parity: Java covers all {len(csharp_indexes)} C# index declarations")
     print("  Java InventoryLot migration: V1 preserved; V2 renames inventory_lots to inventory")
-    print("  Runtime semantic validation and fingerprint parity: delegated to C# and Java suites")
+    print("  semantic rules and canonical fingerprints: verified here by the reference module; C# and Java must match the manifest")
     return 0
 
 

@@ -1,6 +1,5 @@
 models:
 - name: Warehouse
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -22,8 +21,3 @@ models:
       cardinality: many
       sourceProperty: Id
       targetProperty: WarehouseId
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: warehouses

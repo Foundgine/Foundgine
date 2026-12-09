@@ -1,6 +1,5 @@
 models:
 - name: PurchaseOrder
-  classification: db
   version: v1
   contractVersion: v1
   description: 'An order placed with a supplier.'
@@ -54,30 +53,10 @@ models:
       sourceProperty: WarehouseId
       targetProperty: Id
       description: 'Warehouse the order is delivered to.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: purchase_orders
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        SupplierId: supplier_id
-        WarehouseId: warehouse_id
-        Status: status
-        OrderedOn: ordered_on
-        ExpectedArrival: expected_arrival
   operations:
   - id: purchaseorder.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s
   - id: purchaseorder.update
     type: update
-    timeout: 10s
     requiredClaims:
     - tenant_id

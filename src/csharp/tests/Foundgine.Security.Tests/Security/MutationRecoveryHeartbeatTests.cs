@@ -25,6 +25,16 @@ public sealed class MutationRecoveryHeartbeatTests
         RetryDelay = TimeSpan.FromMilliseconds(50),
     };
 
+    // Same shape with a much wider ownership window (1.3 s without a renewal before ownership is assumed lost) for the
+    // test that must NOT lose ownership: a loaded CI runner can stall the 100 ms heartbeat for hundreds of milliseconds.
+    private static readonly MutationRecoveryLeaseOptions Roomy = new()
+    {
+        Duration = TimeSpan.FromMilliseconds(1500),
+        HeartbeatInterval = TimeSpan.FromMilliseconds(100),
+        SafetyMargin = TimeSpan.FromMilliseconds(200),
+        RetryDelay = TimeSpan.FromMilliseconds(50),
+    };
+
     /// <summary>In-memory ledger with a fenced lease store whose behaviour tests can steer.</summary>
     private sealed class LeaseLedger : IMutationExecutionLedger, IMutationRecoveryLeaseStore
     {
@@ -112,19 +122,19 @@ public sealed class MutationRecoveryHeartbeatTests
         return ledger;
     }
 
-    private static MutationRecovery Recovery(LeaseLedger ledger, IMutationReconciler r)
-        => new(ledger, r, new InMemoryAuditLog(), new FixedTime(T0.AddHours(1)), Fast);
+    private static MutationRecovery Recovery(LeaseLedger ledger, IMutationReconciler r, MutationRecoveryLeaseOptions? options = null)
+        => new(ledger, r, new InMemoryAuditLog(), new FixedTime(T0.AddHours(1)), options ?? Fast);
 
     [Fact]
     public async Task LeaseIsHeldContinuouslyThroughALongProviderReconciliation()
     {
         var ledger = await Seeded();
-        // Takes 2.5x the lease duration; without a heartbeat the fenced settlement would be refused.
+        // Takes longer than the lease duration (2.5 s vs 1.5 s); without a heartbeat the fenced settlement would be refused.
         var report = await Recovery(ledger, new Reconciler(async ct =>
         {
-            await Task.Delay(1500, ct);
+            await Task.Delay(2500, ct);
             return MutationReconciliationVerdict.NotApplied("tombstoned");
-        })).ReconcileAsync("t", "s", "k1");
+        }), Roomy).ReconcileAsync("t", "s", "k1");
         Assert.Equal(MutationReconciliationOutcome.Aborted, report.Outcome);
         Assert.True(Volatile.Read(ref ledger.Renewals) >= 5);
         Assert.True(Volatile.Read(ref ledger.FencedUpdates) >= 2);

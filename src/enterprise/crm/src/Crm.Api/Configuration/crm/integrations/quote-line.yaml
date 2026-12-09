@@ -1,0 +1,10 @@
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+# Binds QuoteLine@v1 to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: quote-line-v1-db
+  kind: db
+  model: QuoteLine@v1
+  db:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: quote_lines

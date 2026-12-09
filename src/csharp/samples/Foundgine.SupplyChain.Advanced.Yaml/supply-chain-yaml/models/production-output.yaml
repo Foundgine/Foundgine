@@ -1,6 +1,5 @@
 models:
 - name: ProductionOutput
-  classification: db
   version: v1
   contractVersion: v1
   description: 'Finished quantity reported by a production order.'
@@ -25,23 +24,6 @@ models:
       sourceProperty: ProductId
       targetProperty: Id
       description: 'Product produced.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: production_outputs
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        ProductionOrderId: production_order_id
-        ProductId: product_id
-        Quantity: quantity
   operations:
   - id: productionoutput.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s

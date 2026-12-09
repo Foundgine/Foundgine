@@ -1,0 +1,413 @@
+{
+  "cases": [
+    {
+      "name": "happy path creates the order and records it in the CRM",
+      "plan": "QuoteToOrderWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "correlationId": "corr",
+        "total": 200.0,
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "description": "Widget",
+            "quantity": 2,
+            "unitPrice": 100.0
+          }
+        ]
+      },
+      "activities": {
+        "erp.create-order-with-reservation": [
+          {
+            "result": {
+              "erpOrderId": "SO-5001",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-erp-order": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpOrderId": "SO-5001",
+          "reason": ""
+        },
+        "calls": [
+          {
+            "name": "erp.create-order-with-reservation",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "quoteId": 7,
+              "opportunityId": 3,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "correlationId": "corr",
+              "total": 200.0,
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "description": "Widget",
+                  "quantity": 2,
+                  "unitPrice": 100.0
+                }
+              ]
+            },
+            "maximumAttempts": 10,
+            "detached": false
+          },
+          {
+            "name": "crm.record-erp-order",
+            "taskQueue": "crm",
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "erpOrderId": "SO-5001"
+            },
+            "maximumAttempts": 0
+          }
+        ],
+        "status": "Completed",
+        "queries": {
+          "status": "Completed"
+        }
+      }
+    },
+    {
+      "name": "insufficient stock is reported to the CRM and the workflow ends Failed",
+      "plan": "QuoteToOrderWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "correlationId": "corr",
+        "total": 200.0,
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "description": "Widget",
+            "quantity": 2,
+            "unitPrice": 100.0
+          }
+        ]
+      },
+      "activities": {
+        "erp.create-order-with-reservation": [
+          {
+            "fail": {
+              "type": "InsufficientStock",
+              "reason": "Insufficient stock for SKU-1 (requested 2)."
+            }
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "Insufficient stock for SKU-1 (requested 2)."
+        },
+        "calls": [
+          {
+            "name": "erp.create-order-with-reservation",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "quoteId": 7,
+              "opportunityId": 3,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "correlationId": "corr",
+              "total": 200.0,
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "description": "Widget",
+                  "quantity": 2,
+                  "unitPrice": 100.0
+                }
+              ]
+            },
+            "maximumAttempts": 10,
+            "detached": false
+          },
+          {
+            "name": "crm.mark-order-failed",
+            "detached": true,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Insufficient stock for SKU-1 (requested 2)."
+            }
+          }
+        ],
+        "status": "Failed"
+      }
+    },
+    {
+      "name": "a permanent CRM refusal cancels the ERP order, then reports the failure",
+      "plan": "QuoteToOrderWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "correlationId": "corr",
+        "total": 200.0,
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "description": "Widget",
+            "quantity": 2,
+            "unitPrice": 100.0
+          }
+        ]
+      },
+      "activities": {
+        "erp.create-order-with-reservation": [
+          {
+            "result": {
+              "erpOrderId": "SO-5001",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-erp-order": [
+          {
+            "fail": {
+              "type": "CrmConflictException",
+              "reason": "quote already ordered"
+            }
+          }
+        ],
+        "erp.cancel-order": [
+          {
+            "result": {
+              "erpOrderId": "SO-5001",
+              "cancelled": true
+            }
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "CRM rejected the order (ERP order cancelled): quote already ordered"
+        },
+        "calls": [
+          {
+            "name": "erp.create-order-with-reservation",
+            "taskQueue": "erp",
+            "input": {
+              "schemaVersion": 1,
+              "tenantId": "acme",
+              "quoteId": 7,
+              "opportunityId": 3,
+              "crmCustomerId": 42,
+              "erpCustomerId": "ERP-9001",
+              "correlationId": "corr",
+              "total": 200.0,
+              "lines": [
+                {
+                  "sku": "SKU-1",
+                  "description": "Widget",
+                  "quantity": 2,
+                  "unitPrice": 100.0
+                }
+              ]
+            },
+            "maximumAttempts": 10,
+            "detached": false
+          },
+          {
+            "name": "crm.record-erp-order",
+            "taskQueue": "crm",
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "erpOrderId": "SO-5001"
+            },
+            "maximumAttempts": 0
+          },
+          {
+            "name": "erp.cancel-order",
+            "taskQueue": "erp",
+            "detached": true,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "erpOrderId": "SO-5001",
+              "reason": "CRM rejected the order: quote already ordered"
+            }
+          },
+          {
+            "name": "crm.mark-order-failed",
+            "detached": true,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "CRM rejected the order (ERP order cancelled): quote already ordered"
+            }
+          }
+        ],
+        "status": "Failed"
+      }
+    },
+    {
+      "name": "if the CRM also refuses the failure report the workflow still ends Failed with its reason",
+      "plan": "QuoteToOrderWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "correlationId": "corr",
+        "total": 200.0,
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "description": "Widget",
+            "quantity": 2,
+            "unitPrice": 100.0
+          }
+        ]
+      },
+      "activities": {
+        "erp.create-order-with-reservation": [
+          {
+            "result": {
+              "erpOrderId": "SO-5001",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-erp-order": [
+          {
+            "fail": {
+              "type": "CrmValidationException",
+              "reason": "bad quote"
+            }
+          }
+        ],
+        "erp.cancel-order": [
+          {
+            "result": null
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "fail": {
+              "type": "CrmNotFoundException",
+              "reason": "quote gone"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "CRM rejected the order (ERP order cancelled): bad quote"
+        },
+        "status": "Failed"
+      }
+    },
+    {
+      "name": "a failing compensation fails the workflow instead of hiding the orphan order",
+      "plan": "QuoteToOrderWorkflow",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "erpCustomerId": "ERP-9001",
+        "correlationId": "corr",
+        "total": 200.0,
+        "lines": [
+          {
+            "sku": "SKU-1",
+            "description": "Widget",
+            "quantity": 2,
+            "unitPrice": 100.0
+          }
+        ]
+      },
+      "activities": {
+        "erp.create-order-with-reservation": [
+          {
+            "result": {
+              "erpOrderId": "SO-5001",
+              "created": true
+            }
+          }
+        ],
+        "crm.record-erp-order": [
+          {
+            "fail": {
+              "type": "CrmValidationException",
+              "reason": "bad quote"
+            }
+          }
+        ],
+        "erp.cancel-order": [
+          {
+            "fail": {
+              "type": "Transient",
+              "reason": "erp down"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "failure",
+          "type": "Transient"
+        },
+        "calls": [
+          {
+            "name": "erp.create-order-with-reservation"
+          },
+          {
+            "name": "crm.record-erp-order"
+          },
+          {
+            "name": "erp.cancel-order"
+          }
+        ],
+        "status": "Compensating"
+      }
+    }
+  ]
+}

@@ -12,7 +12,8 @@
     <Compile Include="../../../crm/src/Crm.Api/Domain/Models.cs" Link="Crm/Models.cs" />
     <Compile Include="../../../crm/src/Crm.Api/Domain/CrmModel.cs" Link="Crm/CrmModel.cs" />
     <Compile Include="../../../crm/src/Crm.Api/Domain/CrmYamlConfiguration.cs" Link="Crm/CrmYamlConfiguration.cs" />
-    <EmbeddedResource Include="../../../crm/src/Crm.Api/Configuration/crm.yaml" Link="Configuration/crm.yaml" />
+    <EmbeddedResource Include="../../../crm/src/Crm.Api/Configuration/crm.yaml" Link="Configuration/crm.yaml" LogicalName="Crm.Api.Configuration.crm.yaml" />
+    <EmbeddedResource Include="../../../crm/src/Crm.Api/Configuration/crm/**/*.yaml" LogicalName="Crm.Api.Configuration.crm/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../../crm/src/Crm.Api/Domain/CrmAuthorizationConfiguration.cs" Link="Crm/CrmAuthorizationConfiguration.cs" />
     <Compile Include="../../../crm/src/Crm.Api/Application/CrmRoles.cs" Link="Crm/CrmRoles.cs" />
     <ProjectReference Include="../../../../csharp/Foundgine.Workflow.Compilation/Foundgine.Workflow.Compilation.csproj" />

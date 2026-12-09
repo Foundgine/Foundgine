@@ -1,6 +1,5 @@
 models:
 - name: Product
-  classification: db
   version: v2
   contractVersion: v2
   properties:
@@ -28,8 +27,3 @@ models:
     - Item
     - Item2
     - Goods
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: products

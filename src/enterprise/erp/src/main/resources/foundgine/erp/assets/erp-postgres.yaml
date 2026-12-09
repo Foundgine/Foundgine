@@ -1,0 +1,6 @@
+# GENERATED from erp/definition/*.yaml. DO NOT EDIT.
+# One file per database. Integrations point here with db.connectionRef.
+assets:
+- id: erp-postgres
+  kind: postgres
+  connectionStringRef: secrets/erp-postgres

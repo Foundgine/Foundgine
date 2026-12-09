@@ -1,0 +1,91 @@
+# Declarative read grants migrated from ErpFoundgineModel.java.
+schemaVersion: 1
+actor:
+  type: ErpCaller
+  tenantClaim: tenant_id
+default: deny
+tenantIsolation: true
+roles:
+  erp-sales:
+    read:
+      Customer:
+        rowFilter: actor.tenantId == row.TenantId
+      SalesOrder:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: &id001
+        - CorrelationId
+      Return:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: &id002
+        - CorrelationId
+      Shipment:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: &id003
+        - IdempotencyKey
+  erp-finance:
+    read:
+      Customer:
+        rowFilter: actor.tenantId == row.TenantId
+      SalesOrder:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id001
+      Invoice:
+        rowFilter: actor.tenantId == row.TenantId
+      Payment:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: &id004
+        - IdempotencyKey
+  erp-inventory:
+    read:
+      Return:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id002
+      Shipment:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id003
+  erp-orchestrator:
+    read:
+      Customer:
+        rowFilter: actor.tenantId == row.TenantId
+      SalesOrder:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id001
+      Return:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id002
+      Shipment:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id003
+      Invoice:
+        rowFilter: actor.tenantId == row.TenantId
+      Payment:
+        rowFilter: actor.tenantId == row.TenantId
+        excludeFields: *id004
+  erp-admin:
+    read:
+      Customer:
+        rowFilter: actor.tenantId == row.TenantId
+      SalesOrder:
+        rowFilter: actor.tenantId == row.TenantId
+      Return:
+        rowFilter: actor.tenantId == row.TenantId
+      Shipment:
+        rowFilter: actor.tenantId == row.TenantId
+      Invoice:
+        rowFilter: actor.tenantId == row.TenantId
+      Payment:
+        rowFilter: actor.tenantId == row.TenantId
+  enterprise-admin:
+    read:
+      Customer:
+        rowFilter: actor.tenantId == row.TenantId
+      SalesOrder:
+        rowFilter: actor.tenantId == row.TenantId
+      Return:
+        rowFilter: actor.tenantId == row.TenantId
+      Shipment:
+        rowFilter: actor.tenantId == row.TenantId
+      Invoice:
+        rowFilter: actor.tenantId == row.TenantId
+      Payment:
+        rowFilter: actor.tenantId == row.TenantId

@@ -15,7 +15,7 @@ internal static class FoundgineYamlIncludeResolver
     private const int MaxDepth = 8;
     private const int MaxFiles = 256;
     private const string Http = "foundgine.http";
-    private static readonly string[] ListSections = ["models", "services", "authentication", "workflows", "mappings", "assets"];
+    private static readonly string[] ListSections = ["models", "integrations", "services", "authentication", "workflows", "mappings", "assets"];
 
     public static JsonObject Resolve(string rootPath, Func<string, string?> read)
     {

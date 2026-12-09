@@ -1,0 +1,1188 @@
+{
+  "cases": [
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "with no approval the child runs, then the plan waits without a timeout until the events complete the cash cycle",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Completed",
+              "erpOrderId": "SO-5001",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-1",
+            "version": 1
+          },
+          "at": "wait"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpOrderId": "SO-5001",
+          "reason": "",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "status": "Completed",
+        "waits": [
+          "satisfied:-1"
+        ],
+        "calls": [
+          {
+            "name": "QuoteToOrderWorkflow",
+            "taskQueue": "orchestration",
+            "workflowId": "QuoteToOrder:acme:7",
+            "parentClosePolicy": "terminate"
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "approval not received in 24 hours expires, reports to the CRM and never starts the child",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": true,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Expired",
+          "erpOrderId": "",
+          "reason": "Approval was not received within 24 hours.",
+          "javaWorkflowId": ""
+        },
+        "status": "Expired",
+        "waits": [
+          "timeout:86400000"
+        ],
+        "calls": [
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Approval was not received within 24 hours."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a rejection reports its reason and never starts the child",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": true,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "approval",
+          "payload": {
+            "approved": false,
+            "decidedBy": "boss",
+            "reason": "Over budget."
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Rejected",
+          "erpOrderId": "",
+          "reason": "Over budget.",
+          "javaWorkflowId": ""
+        },
+        "status": "Rejected",
+        "calls": [
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Over budget."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a rejection without a reason names who rejected",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": true,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "approval",
+          "payload": {
+            "approved": false,
+            "decidedBy": "boss",
+            "reason": " "
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Rejected",
+          "erpOrderId": "",
+          "reason": "Quote approval was rejected by boss.",
+          "javaWorkflowId": ""
+        },
+        "calls": [
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Quote approval was rejected by boss."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "the first approval decision wins; a later one is ignored",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": true,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Completed",
+              "erpOrderId": "SO-5001",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "approval",
+          "payload": {
+            "approved": true,
+            "decidedBy": "boss",
+            "reason": ""
+          }
+        },
+        {
+          "name": "approval",
+          "payload": {
+            "approved": false,
+            "decidedBy": "other",
+            "reason": "no"
+          }
+        },
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-1",
+            "version": 1
+          },
+          "at": "wait"
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpOrderId": "SO-5001",
+          "reason": "",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "calls": [
+          {
+            "name": "QuoteToOrderWorkflow",
+            "taskQueue": "orchestration",
+            "workflowId": "QuoteToOrder:acme:7",
+            "parentClosePolicy": "terminate"
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a failed child is reported with its cause and returned as a business result carrying the child's workflow id",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "fail": {
+              "type": "ChildFailed",
+              "reason": "Insufficient stock for SKU-1."
+            }
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "Java ERP order workflow failed: Insufficient stock for SKU-1.",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "status": "Failed",
+        "calls": [
+          {
+            "name": "QuoteToOrderWorkflow",
+            "taskQueue": "orchestration",
+            "workflowId": "QuoteToOrder:acme:7",
+            "parentClosePolicy": "terminate"
+          },
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Java ERP order workflow failed: Insufficient stock for SKU-1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a child that answers Failed is reported with its reason",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Failed",
+              "erpOrderId": "",
+              "reason": "Insufficient stock for SKU-1."
+            }
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "Insufficient stock for SKU-1.",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "calls": [
+          {
+            "name": "QuoteToOrderWorkflow",
+            "taskQueue": "orchestration",
+            "workflowId": "QuoteToOrder:acme:7",
+            "parentClosePolicy": "terminate"
+          },
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Insufficient stock for SKU-1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a permanent CRM refusal does not hide the real outcome",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": true
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Failed",
+              "erpOrderId": "",
+              "reason": "Insufficient stock for SKU-1."
+            }
+          }
+        ],
+        "crm.mark-order-failed": [
+          {
+            "fail": {
+              "type": "CrmConflictException",
+              "reason": "already ordered"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "status": "Failed",
+          "erpOrderId": "",
+          "reason": "Insufficient stock for SKU-1.",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "calls": [
+          {
+            "name": "QuoteToOrderWorkflow",
+            "taskQueue": "orchestration",
+            "workflowId": "QuoteToOrder:acme:7",
+            "parentClosePolicy": "terminate"
+          },
+          {
+            "name": "crm.mark-order-failed",
+            "taskQueue": "crm",
+            "timeoutMs": 30000,
+            "maximumAttempts": 0,
+            "input": {
+              "tenantId": "acme",
+              "quoteId": 7,
+              "reason": "Insufficient stock for SKU-1."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "an invalid contract is rejected up front",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": "Only customer-to-cash contract schema version 1 is supported."
+        }
+      },
+      "activities": {},
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "InvalidCustomerToCashContract",
+          "messageContains": "schema version 1"
+        },
+        "status": "Started",
+        "calls": []
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "an invalid fulfilment event fails the workflow with InvalidFulfilmentEvent",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "ERP fulfilment event tenant/order identity is invalid.",
+            "pending": [
+              {
+                "kind": "shipment",
+                "event": {
+                  "erpShipmentId": "SHP-1",
+                  "version": 1
+                }
+              }
+            ],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": false
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Completed",
+              "erpOrderId": "SO-5001",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-1",
+            "version": 1
+          },
+          "at": "wait"
+        }
+      ],
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "InvalidFulfilmentEvent",
+          "messageContains": "tenant/order identity"
+        },
+        "status": "AwaitingFulfilment"
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "events queued while the child ran are applied without waiting, and every queued event is applied before the plan completes",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "sequence": [
+            [
+              {
+                "kind": "shipment",
+                "event": {
+                  "erpShipmentId": "SHP-1",
+                  "version": 1
+                }
+              }
+            ],
+            [
+              {
+                "kind": "shipment",
+                "event": {
+                  "erpShipmentId": "SHP-1",
+                  "version": 1
+                }
+              },
+              {
+                "kind": "shipment",
+                "event": {
+                  "erpShipmentId": "SHP-1",
+                  "version": 1
+                }
+              }
+            ]
+          ]
+        },
+        "cash.apply": {
+          "sequence": [
+            {
+              "error": "",
+              "pending": [
+                {
+                  "kind": "shipment",
+                  "event": {
+                    "erpShipmentId": "SHP-1",
+                    "version": 1
+                  }
+                }
+              ],
+              "shipments": {},
+              "invoices": {},
+              "payments": {},
+              "complete": true
+            },
+            {
+              "error": "",
+              "pending": [],
+              "shipments": {},
+              "invoices": {},
+              "payments": {},
+              "complete": true
+            }
+          ]
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Completed",
+              "erpOrderId": "SO-5001",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-1",
+            "version": 1
+          }
+        },
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-2",
+            "version": 1
+          }
+        }
+      ],
+      "expect": {
+        "result": {
+          "status": "Completed",
+          "erpOrderId": "SO-5001",
+          "reason": "",
+          "javaWorkflowId": "QuoteToOrder:acme:7"
+        },
+        "waits": []
+      }
+    },
+    {
+      "plan": "CustomerToCashWorkflow",
+      "name": "a plan that never completes stops after 50000 rounds with FulfilmentEventLimit",
+      "input": {
+        "schemaVersion": 1,
+        "tenantId": "acme",
+        "quoteId": 7,
+        "opportunityId": 3,
+        "crmCustomerId": 42,
+        "correlationId": "corr-7",
+        "approvalRequired": false,
+        "quote": {
+          "schemaVersion": 1,
+          "tenantId": "acme",
+          "quoteId": 7,
+          "opportunityId": 3,
+          "crmCustomerId": 42,
+          "erpCustomerId": "ERP-9001",
+          "correlationId": "corr-7",
+          "total": 200.0,
+          "lines": [
+            {
+              "sku": "SKU-1",
+              "description": "Widget",
+              "quantity": 2,
+              "unitPrice": 100.0
+            }
+          ]
+        }
+      },
+      "hooks": {
+        "cash.validateStart": {
+          "returns": ""
+        },
+        "cash.javaWorkflowId": {
+          "returns": "QuoteToOrder:acme:7"
+        },
+        "cash.enqueue": {
+          "returns": [
+            {
+              "kind": "shipment",
+              "event": {
+                "erpShipmentId": "SHP-1",
+                "version": 1
+              }
+            }
+          ]
+        },
+        "cash.apply": {
+          "returns": {
+            "error": "",
+            "pending": [
+              {
+                "kind": "shipment",
+                "event": {
+                  "erpShipmentId": "SHP-1",
+                  "version": 1
+                }
+              }
+            ],
+            "shipments": {},
+            "invoices": {},
+            "payments": {},
+            "complete": false
+          }
+        }
+      },
+      "activities": {
+        "QuoteToOrderWorkflow": [
+          {
+            "result": {
+              "status": "Completed",
+              "erpOrderId": "SO-5001",
+              "reason": ""
+            }
+          }
+        ]
+      },
+      "signals": [
+        {
+          "name": "shipment",
+          "payload": {
+            "erpShipmentId": "SHP-1",
+            "version": 1
+          }
+        }
+      ],
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "FulfilmentEventLimit"
+        }
+      }
+    }
+  ]
+}

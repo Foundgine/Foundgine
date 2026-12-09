@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the YAML-only Advanced Supply Chain sample without .NET or Java.
 
-Validates the merged YAML against the v1 JSON Schema, re-checks the semantic rules the runtime compilers enforce
+Validates the merged YAML against the JSON Schema (models are contracts, integrations bind them), re-checks the semantic rules the runtime compilers enforce
 (relationship targets, join property types, identity, mappings, alias clashes) and confirms database/schema.sql
 declares exactly the tables and columns the YAML maps. It is a drift detector, not a substitute for the compilers'
 own tests. Requires: pip install pyyaml jsonschema
@@ -16,21 +16,26 @@ JOIN_TYPES = {"string", "int32", "int64", "uuid"}
 
 root = yaml.safe_load((SAMPLE / "supply-chain-yaml.yaml").read_text())
 doc = {k: v for k, v in root.items() if k != "include"}
-doc["models"], assets = [], []
+doc["models"], doc["integrations"], assets = [], [], []
 for inc in root["include"]:
     part = yaml.safe_load((SAMPLE / inc).read_text())
     doc["models"] += part.get("models", [])
+    doc["integrations"] += part.get("integrations", [])
     assets += part.get("assets", [])
 
 problems = [f"schema: {e.message[:160]}" for e in jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text())).iter_errors(doc)]
 asset_ids = {a["id"] for a in assets}
+integrations = {i["model"]: i for i in doc["integrations"]}
 by_name = collections.defaultdict(list)
 for m in doc["models"]:
     by_name[m["name"]].append(m)
 
 for m in doc["models"]:
     n, props = m["name"], {p["name"]: p["type"] for p in m["properties"]}
-    db = m["integration"]["db"]
+    if {"classification", "integration", "hooks"} & set(m): problems.append(f"{n}: model carries provider fields; those belong in an integration")
+    bound = integrations.get(f"{n}@{m['version']}")
+    if bound is None or bound["kind"] != "db": problems.append(f"{n}: no db integration"); continue
+    db = bound["db"]
     if db["connectionRef"] not in asset_ids: problems.append(f"{n}: unknown asset")
     if sum(p.get("classification") == "identifier" for p in m["properties"]) != 1: problems.append(f"{n}: needs exactly one identifier")
     if set(db["propertyMappings"]) != set(props): problems.append(f"{n}: propertyMappings do not cover properties")
@@ -50,7 +55,7 @@ for m in doc["models"]:
 # schema.sql must declare exactly the mapped tables and columns (v1 and v2 Product share a table).
 ddl = {m.group(1): set(re.findall(r"^\s{2}(\w+) ", m.group(2), re.M)) - {"PRIMARY"}
        for m in re.finditer(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", (SAMPLE / "database/schema.sql").read_text(), re.S)}
-yaml_tables = {m["integration"]["db"]["table"]: set(m["integration"]["db"]["propertyMappings"].values()) for m in doc["models"]}
+yaml_tables = {i["db"]["table"]: set(i["db"]["propertyMappings"].values()) for i in doc["integrations"] if i["kind"] == "db"}
 if ddl != yaml_tables: problems.append(f"schema.sql differs from YAML mappings: {sorted(set(ddl) ^ set(yaml_tables)) or 'columns differ'}")
 
 print(f"{len(doc['models'])} model documents, {len(by_name)} logical models, {len(yaml_tables)} tables")

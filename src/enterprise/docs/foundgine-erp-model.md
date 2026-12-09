@@ -5,7 +5,7 @@
 | File | Role |
 |---|---|
 | `ErpFoundgineModel` | composes `foundgine/erp.yaml` into the existing semantic metadata registry; fluent semantic blocks retain entity names, field naming and dimensions; `persistence` (tables, columns, lengths, precision, indexes, checks; mirrors Flyway DDL), `identityMaps` and `connection` retain host/JPA mapping ownership. `build()` returns the `MetadataRegistry` |
-| `foundgine/erp.yaml` | YAML-owned entity identities, aliases, direct semantic relationships and provider-neutral PostgreSQL source descriptors; compiled and validated at model construction |
+| `foundgine/erp.yaml` (+ `foundgine/erp/` includes) | YAML-owned entity identities, aliases, direct semantic relationships and provider-neutral PostgreSQL source descriptors; compiled and validated at model construction |
 | `ErpYamlConfiguration` | loads the classpath YAML, compiles the DB integration plan and materializes the semantic overlay |
 | `ErpOrm` | configures the six mapped entities and the Foundgine JPA provider |
 | `ErpAuthorization` | adapter: turns the validated JWT caller into a trusted `AuthorizationIdentity` for the fluent authorization declared in `ErpFoundgineModel` (roles, tenant row filter, relationships, admin-only internal fields) |

@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.function.Function;
 
 /**
@@ -145,16 +146,16 @@ public final class FoundgineYamlConfigurationCompiler {
                         .orElseThrow(() -> new FoundgineYamlConfigurationException(List.of(
                                 "Model '" + entry.getKey() + "' has no version '" + requestedVersion + "'.")));
             }
-            JsonNode integration = chosen.path("integration");
-            JsonNode db = integration.path("db");
-            JsonNode api = integration.path("api");
+            JsonNode source = dataSourceIntegration(root, text(chosen, "name"), text(chosen, "version"));
+            JsonNode db = source == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : source.path("db");
+            JsonNode api = source == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : source.path("api");
             FoundgineYamlActivationPlan.DatabaseBinding database = db.isObject() ? new FoundgineYamlActivationPlan.DatabaseBinding(
                     text(db, "connectionRef"), nullableText(db, "schema"), text(db, "table"),
                     stringList(db.path("key")), stringMap(db.path("propertyMappings"))) : null;
             FoundgineYamlActivationPlan.ApiBinding apiBinding = api.isObject() ? new FoundgineYamlActivationPlan.ApiBinding(
                     text(api, "domainRef"), stringList(api.path("endpointRefs")), nullableText(api, "authenticationRef")) : null;
             selected.add(new FoundgineYamlActivationPlan.ModelBinding(text(chosen, "name"), text(chosen, "version"),
-                    text(chosen, "classification"), database, apiBinding));
+                    source == null ? "workflow" : text(source, "kind"), database, apiBinding));
         }
         if (selectedVersions != null) for (String requestedName : selectedVersions.keySet())
             if (groups.keySet().stream().noneMatch(name -> name.equalsIgnoreCase(requestedName)))
@@ -172,16 +173,41 @@ public final class FoundgineYamlConfigurationCompiler {
                     text(domain, "id"), text(endpoint, "id"), text(endpoint, "method"), text(endpoint, "path")));
         selected.sort(java.util.Comparator.comparing(FoundgineYamlActivationPlan.ModelBinding::name));
         List<FoundgineYamlActivationPlan.HookRequirement> hooks = new ArrayList<>();
-        for (JsonNode model : root.path("models")) {
-            String modelName = text(model, "name"), modelVersion = text(model, "version");
+        // Hooks belong to integrations; report those of every integration bound to a selected model version.
+        for (JsonNode integration : root.path("integrations")) {
+            String target = text(integration, "model");
+            int at = target == null ? -1 : target.indexOf('@');
+            if (at < 0) continue;
+            final String modelName = target.substring(0, at), modelVersion = target.substring(at + 1);
             if (selected.stream().noneMatch(m -> m.name().equals(modelName) && m.version().equals(modelVersion))) continue;
-            for (JsonNode hook : model.path("hooks")) hooks.add(new FoundgineYamlActivationPlan.HookRequirement(
+            for (JsonNode hook : integration.path("hooks")) hooks.add(new FoundgineYamlActivationPlan.HookRequirement(
                     modelName, modelVersion, text(hook, "id"), text(hook, "type"), nullableText(hook, "serviceRef"),
                     nullableText(hook, "endpointRef"), nullableText(hook, "workflowRef")));
         }
         return new FoundgineYamlActivationPlan(text(root.path("domain"), "name"), text(root.path("domain"), "version"),
                 compilation.fingerprint(), selected, services, authentication, endpoints, hooks);
     }
+
+    /** Every integration bound to the model identity {@code name@version}, in document order. */
+    static List<JsonNode> integrationsOf(JsonNode root, String name, String version) {
+        String identity = name + "@" + version;
+        List<JsonNode> result = new ArrayList<>();
+        for (JsonNode integration : root.path("integrations"))
+            if (identity.equals(text(integration, "model"))) result.add(integration);
+        return result;
+    }
+
+    /** The db or api integration of a model, or null for a model bound only to a workflow. */
+    static JsonNode dataSourceIntegration(JsonNode root, String name, String version) {
+        for (JsonNode integration : integrationsOf(root, name, version)) {
+            String kind = text(integration, "kind");
+            if ("db".equals(kind) || "api".equals(kind)) return integration;
+        }
+        return null;
+    }
+
+    private static final Pattern MODEL_REFERENCE = Pattern.compile("[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9][A-Za-z0-9._+-]{0,63}");
+    private static final Pattern INTEGRATION_ID = Pattern.compile("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*");
 
     private static String nullableText(JsonNode node, String field) { return text(node, field); }
     private static List<String> stringList(JsonNode node) {
@@ -248,24 +274,16 @@ public final class FoundgineYamlConfigurationCompiler {
 
         Set<String> identities = new HashSet<>();
         Set<String> modelNames = new HashSet<>();
+        java.util.Map<String, Set<String>> modelOperations = new java.util.LinkedHashMap<>();
         if (models.isArray()) {
             for (JsonNode model : models) {
                 String name = text(model, "name");
                 String version = text(model, "version");
-                String classification = text(model, "classification");
                 if (name == null) { errors.add("Each model requires a name."); continue; }
                 if (version == null) errors.add("Model '" + name + "' requires a version.");
-                if (!"db".equals(classification) && !"api".equals(classification))
-                    errors.add("Model '" + name + "' must declare classification 'db' or 'api'.");
-                String identity = name + "@" + version;
+                String identity = name + "@" + (version == null ? "" : version);
                 if (!identities.add(identity)) errors.add("Duplicate model identity '" + identity + "'.");
                 modelNames.add(name);
-
-                JsonNode integration = model.path("integration");
-                boolean hasDb = integration.path("db").isObject();
-                boolean hasApi = integration.path("api").isObject();
-                if (hasDb == hasApi || ("db".equals(classification) && !hasDb) || ("api".equals(classification) && !hasApi))
-                    errors.add("Model '" + name + "' must declare exactly one source binding matching classification '" + classification + "'.");
 
                 Set<String> properties = new HashSet<>();
                 JsonNode propertyList = model.path("properties");
@@ -275,66 +293,22 @@ public final class FoundgineYamlConfigurationCompiler {
                     else if (!properties.add(propertyName)) errors.add("Model '" + name + "' contains duplicate property '" + propertyName + "'.");
                 }
 
-                if (hasDb) {
-                    JsonNode db = integration.path("db");
-                    requireString(db, "connectionRef", "model '" + name + "'.integration.db", errors);
-                    requireString(db, "table", "model '" + name + "'.integration.db", errors);
-                }
-                if (hasApi) {
-                    JsonNode api = integration.path("api");
-                    requireString(api, "domainRef", "model '" + name + "'.integration.api", errors);
-                    String apiDomainRef = text(api, "domainRef");
-                    if (apiDomainRef != null && !httpDomainIds.contains(apiDomainRef))
-                        errors.add("Model '" + name + "' references unknown HTTP domain '" + apiDomainRef + "'.");
-                    JsonNode refs = api.path("endpointRefs");
-                    if (!refs.isArray() || refs.isEmpty()) errors.add("Model '" + name + "' API source requires endpointRefs.");
-                    else for (JsonNode ref : refs) if (ref.isTextual()) {
-                        if (!endpoints.contains(ref.asText())) errors.add("Model '" + name + "' references unknown HTTP endpoint '" + ref.asText() + "'.");
-                        else if (apiDomainRef != null && endpointDomains.containsKey(ref.asText()) && !apiDomainRef.equals(endpointDomains.get(ref.asText())))
-                            errors.add("Model '" + name + "' endpoint '" + ref.asText() + "' belongs to HTTP domain '" + endpointDomains.get(ref.asText()) + "', not '" + apiDomainRef + "'.");
-                    }
-                    String authRef = text(api, "authenticationRef");
-                    if (authRef != null && !authentication.contains(authRef))
-                        errors.add("Model '" + name + "' references unknown authentication '" + authRef + "'.");
-                }
-
-                JsonNode hooks = model.path("hooks");
-                Set<String> modelHookIds = new HashSet<>();
-                if (hooks.isArray()) for (JsonNode hook : hooks) {
-                    String hookId = text(hook, "id");
-                    if (hookId != null) modelHookIds.add(hookId);
-                }
+                // A model declares what it can do; how it is executed belongs to an integration.
+                Set<String> operationIds = new HashSet<>();
                 JsonNode operations = model.path("operations");
                 if (operations.isArray()) for (JsonNode operation : operations) {
-                    String endpointRef = text(operation, "endpointRef");
-                    if (endpointRef != null && !endpoints.contains(endpointRef))
-                        errors.add("Operation '" + text(operation, "id") + "' references unknown endpoint '" + endpointRef + "'.");
-                    else if (endpointRef != null && hasApi && text(integration.path("api"), "domainRef") != null
-                            && endpointDomains.containsKey(endpointRef)
-                            && !text(integration.path("api"), "domainRef").equals(endpointDomains.get(endpointRef)))
-                        errors.add("Operation '" + text(operation, "id") + "' endpoint '" + endpointRef
-                                + "' belongs to HTTP domain '" + endpointDomains.get(endpointRef) + "', not '"
-                                + text(integration.path("api"), "domainRef") + "'.");
-                    JsonNode hookRefs = operation.path("hookRefs");
-                    if (hookRefs.isArray()) for (JsonNode hookRef : hookRefs)
-                        if (hookRef.isTextual() && !modelHookIds.contains(hookRef.asText()))
-                            errors.add("Operation '" + text(operation, "id") + "' references unknown hook '" + hookRef.asText() + "'.");
+                    String operationId = text(operation, "id");
+                    if (operationId != null && !operationIds.add(operationId))
+                        errors.add("Model '" + identity + "' declares operation '" + operationId + "' more than once.");
+                    JsonNode claims = operation.path("requiredClaims");
+                    if (claims.isArray()) for (JsonNode claim : claims)
+                        if (!claim.isTextual()) errors.add("Operation '" + operationId + "' has an invalid required claim.");
                 }
-
-                if (hooks.isArray()) for (JsonNode hook : hooks) {
-                    String type = text(hook, "type");
-                    String serviceRef = text(hook, "serviceRef");
-                    String endpointRef = text(hook, "endpointRef");
-                    if ("custom".equals(type) && (serviceRef == null || !services.contains(serviceRef)))
-                        errors.add("Custom hook '" + text(hook, "id") + "' must reference a registered service.");
-                    if ("api".equals(type) && (endpointRef == null || !endpoints.contains(endpointRef)))
-                        errors.add("API hook '" + text(hook, "id") + "' must reference a declared endpoint.");
-                    String workflowRef = text(hook, "workflowRef");
-                    if ("workflow".equals(type) && (workflowRef == null || !workflows.contains(workflowRef)))
-                        errors.add("Workflow hook '" + text(hook, "id") + "' must reference a declared workflow.");
-                }
+                modelOperations.putIfAbsent(identity, operationIds);
             }
         }
+
+        validateIntegrations(root, modelOperations, services, authentication, workflows, endpoints, httpDomainIds, endpointDomains, errors);
 
         if (models.isArray()) for (JsonNode model : models) {
             String name = text(model, "name");
@@ -381,7 +355,149 @@ public final class FoundgineYamlConfigurationCompiler {
 
 
     /**
-     * Database assets are optional. Once any is declared, every models[].integration.db.connectionRef
+     * Integrations bind models to providers. Each one names exactly one model identity and owns the source block,
+     * hooks and per-operation execution policy; the model itself stays a pure contract.
+     */
+    private static void validateIntegrations(JsonNode root, java.util.Map<String, Set<String>> modelOperations,
+            Set<String> services, Set<String> authentication, Set<String> workflows, Set<String> endpoints,
+            Set<String> domains, java.util.Map<String, String> endpointDomains, List<String> errors) {
+        Set<String> seenIds = new HashSet<>();
+        java.util.Map<String, List<String>> kindsByModel = new java.util.LinkedHashMap<>();
+        for (String identity : modelOperations.keySet()) kindsByModel.put(identity, new ArrayList<>());
+        for (JsonNode integration : root.path("integrations")) {
+            if (!integration.isObject()) continue;
+            String id = text(integration, "id");
+            String label = id == null ? "<unnamed>" : id;
+            if (id == null) errors.add("Each integration requires an id.");
+            else {
+                if (!seenIds.add(id)) errors.add("Duplicate integration id '" + id + "'.");
+                if (id.length() > 128 || !INTEGRATION_ID.matcher(id).matches())
+                    errors.add("Integration id '" + id + "' must use lowercase letters, digits, '.' and '-'.");
+            }
+            String kind = text(integration, "kind");
+            if (!"db".equals(kind) && !"api".equals(kind) && !"workflow".equals(kind)) {
+                errors.add("Integration '" + label + "' must declare kind 'db', 'api' or 'workflow'.");
+                continue;
+            }
+            if (!integration.path(kind).isObject()) errors.add("Integration '" + label + "' of kind '" + kind + "' requires a '" + kind + "' block.");
+            List<String> stray = new ArrayList<>();
+            for (String other : List.of("db", "api", "workflow")) if (!other.equals(kind) && integration.has(other)) stray.add(other);
+            if (!stray.isEmpty()) errors.add("Integration '" + label + "' of kind '" + kind + "' must not declare " + String.join(", ", stray) + ".");
+
+            String target = text(integration, "model");
+            if (target == null || !MODEL_REFERENCE.matcher(target).matches()) {
+                errors.add("Integration '" + label + "' model must be a 'Name@version' reference.");
+                continue;
+            }
+            Set<String> operationIds = modelOperations.get(target);
+            if (operationIds == null) {
+                errors.add("Integration '" + label + "' references unknown model '" + target + "'.");
+                continue;
+            }
+            kindsByModel.get(target).add(kind);
+
+            JsonNode db = integration.path("db");
+            if (db.isObject()) {
+                requireString(db, "connectionRef", "integration '" + label + "'.db", errors);
+                requireString(db, "table", "integration '" + label + "'.db", errors);
+            }
+            String domainRef = null;
+            JsonNode api = integration.path("api");
+            if (api.isObject()) {
+                requireString(api, "domainRef", "integration '" + label + "'.api", errors);
+                domainRef = text(api, "domainRef");
+                if (domainRef != null && !domains.contains(domainRef))
+                    errors.add("Integration '" + label + "' references unknown HTTP domain '" + domainRef + "'.");
+                JsonNode refs = api.path("endpointRefs");
+                if (!refs.isArray() || refs.isEmpty()) errors.add("Integration '" + label + "' API source requires endpointRefs.");
+                else for (JsonNode ref : refs) if (ref.isTextual()) {
+                    String endpointRef = ref.asText();
+                    if (!endpoints.contains(endpointRef)) errors.add("Integration '" + label + "' references unknown HTTP endpoint '" + endpointRef + "'.");
+                    else if (domainRef != null && endpointDomains.containsKey(endpointRef) && !domainRef.equals(endpointDomains.get(endpointRef)))
+                        errors.add("Integration '" + label + "' endpoint '" + endpointRef + "' belongs to HTTP domain '"
+                                + endpointDomains.get(endpointRef) + "', not '" + domainRef + "'.");
+                }
+                String authRef = text(api, "authenticationRef");
+                if (authRef != null && !authentication.contains(authRef))
+                    errors.add("Integration '" + label + "' references unknown authentication '" + authRef + "'.");
+            }
+            JsonNode workflow = integration.path("workflow");
+            if (workflow.isObject()) {
+                requireString(workflow, "workflowRef", "integration '" + label + "'.workflow", errors);
+                requireString(workflow, "taskQueue", "integration '" + label + "'.workflow", errors);
+                String workflowRef = text(workflow, "workflowRef");
+                if (workflowRef != null && !workflows.contains(workflowRef))
+                    errors.add("Integration '" + label + "' references unknown workflow '" + workflowRef + "'.");
+            }
+
+            Set<String> hookIds = new HashSet<>();
+            JsonNode hooks = integration.path("hooks");
+            if (hooks.isArray()) for (JsonNode hook : hooks) {
+                if (!hook.isObject()) continue;
+                String hookId = text(hook, "id");
+                if (hookId != null && !hookIds.add(hookId))
+                    errors.add("Integration '" + label + "' declares hook '" + hookId + "' more than once.");
+                String hookType = text(hook, "type");
+                String serviceRef = text(hook, "serviceRef");
+                String hookEndpoint = text(hook, "endpointRef");
+                String hookWorkflow = text(hook, "workflowRef");
+                if ("custom".equals(hookType) && serviceRef == null)
+                    errors.add("Custom hook '" + hookId + "' of integration '" + label + "' must reference a registered service.");
+                if ("custom".equals(hookType) && hookEndpoint != null)
+                    errors.add("Custom hook '" + hookId + "' of integration '" + label + "' must not use endpointRef.");
+                if ("api".equals(hookType) && (hookEndpoint == null || !endpoints.contains(hookEndpoint)))
+                    errors.add("API hook '" + hookId + "' of integration '" + label + "' must reference a declared endpoint.");
+                if ("workflow".equals(hookType) && (hookWorkflow == null || !workflows.contains(hookWorkflow)))
+                    errors.add("Workflow hook '" + hookId + "' of integration '" + label + "' must reference a declared workflow.");
+                if (serviceRef != null && !services.contains(serviceRef))
+                    errors.add("Hook '" + hookId + "' of integration '" + label + "' references unknown service '" + serviceRef + "'.");
+                if (!"api".equals(hookType) && hookEndpoint != null && !endpoints.contains(hookEndpoint))
+                    errors.add("Hook '" + hookId + "' of integration '" + label + "' references unknown endpoint '" + hookEndpoint + "'.");
+                if (!"workflow".equals(hookType) && hookWorkflow != null && !workflows.contains(hookWorkflow))
+                    errors.add("Hook '" + hookId + "' of integration '" + label + "' references unknown workflow '" + hookWorkflow + "'.");
+            }
+
+            JsonNode policies = integration.get("operations");
+            if (policies != null && !policies.isNull()) {
+                if (!policies.isObject()) errors.add("Integration '" + label + "' operations must be a mapping of operation id to policy.");
+                else {
+                    final String integrationDomain = domainRef;
+                    policies.fields().forEachRemaining(entry -> {
+                        String operationId = entry.getKey();
+                        JsonNode policy = entry.getValue();
+                        if (!operationIds.contains(operationId))
+                            errors.add("Integration '" + label + "' configures operation '" + operationId + "' which model '" + target + "' does not declare.");
+                        if (!policy.isObject()) { errors.add("Integration '" + label + "' operation '" + operationId + "' must be a mapping."); return; }
+                        String endpointRef = text(policy, "endpointRef");
+                        if (endpointRef != null) {
+                            if (!endpoints.contains(endpointRef))
+                                errors.add("Integration '" + label + "' operation '" + operationId + "' references unknown endpoint '" + endpointRef + "'.");
+                            else if (integrationDomain != null && endpointDomains.containsKey(endpointRef)
+                                    && !integrationDomain.equals(endpointDomains.get(endpointRef)))
+                                errors.add("Integration '" + label + "' operation '" + operationId + "' endpoint '" + endpointRef
+                                        + "' belongs to HTTP domain '" + endpointDomains.get(endpointRef) + "', not '" + integrationDomain + "'.");
+                        }
+                        JsonNode hookRefs = policy.path("hookRefs");
+                        if (hookRefs.isArray()) for (JsonNode hookRef : hookRefs)
+                            if (hookRef.isTextual() && !hookIds.contains(hookRef.asText()))
+                                errors.add("Integration '" + label + "' operation '" + operationId + "' references unknown hook '" + hookRef.asText() + "'.");
+                    });
+                }
+            }
+        }
+
+        for (var entry : kindsByModel.entrySet()) {
+            String identity = entry.getKey();
+            List<String> kinds = entry.getValue();
+            if (kinds.isEmpty()) errors.add("Model '" + identity + "' has no integration.");
+            if (kinds.size() != new HashSet<>(kinds).size()) errors.add("Model '" + identity + "' has more than one integration of the same kind.");
+            if (kinds.stream().filter(x -> x.equals("db") || x.equals("api")).count() > 1)
+                errors.add("Model '" + identity + "' must have at most one data-source integration (db or api).");
+        }
+    }
+
+    /**
+     * Database assets are optional. Once any is declared, every integrations[].db.connectionRef
      * must name one, so a misspelt reference fails at compile time.
      */
     private static void validateAssets(JsonNode root, List<String> errors) {
@@ -401,10 +517,10 @@ public final class FoundgineYamlConfigurationCompiler {
             if (reference == null || !reference.matches("secrets/[A-Za-z0-9._/-]+"))
                 errors.add("Asset '" + id + "' connectionStringRef must be a host-owned reference such as 'secrets/name'.");
         }
-        each(root.path("models"), model -> {
-            String reference = text(model.path("integration").path("db"), "connectionRef");
+        each(root.path("integrations"), integration -> {
+            String reference = text(integration.path("db"), "connectionRef");
             if (reference != null && !ids.contains(reference))
-                errors.add("Model '" + text(model, "name") + "' references unknown asset '" + reference + "'.");
+                errors.add("Integration '" + text(integration, "id") + "' references unknown asset '" + reference + "'.");
         });
     }
 
@@ -413,7 +529,7 @@ public final class FoundgineYamlConfigurationCompiler {
         JsonNode models = root.path("models");
         if (models.isArray()) for (JsonNode model : models) {
             if (!model.isObject()) { errors.add("Each models entry must be an object."); continue; }
-            for (String field : List.of("name", "classification", "version")) requireString(model, field, "models[]", errors);
+            for (String field : List.of("name", "version")) requireString(model, field, "models[]", errors);
             JsonNode properties = model.path("properties");
             if (!properties.isArray()) errors.add("Model '" + text(model, "name") + "' requires a properties array.");
             else for (JsonNode property : properties) {
@@ -423,14 +539,9 @@ public final class FoundgineYamlConfigurationCompiler {
                 String type = text(property, "type");
                 if (type == null || !scalarTypes.contains(type)) errors.add("Property '" + text(property, "name") + "' has an unsupported or missing scalar type '" + type + "'.");
             }
-            if (!model.path("integration").isObject()) errors.add("Model '" + text(model, "name") + "' requires an integration object.");
             each(model.path("operations"), operation -> {
                 requireString(operation, "id", "models[].operations[]", errors);
                 requireString(operation, "type", "models[].operations[]", errors);
-            });
-            each(model.path("hooks"), hook -> {
-                requireString(hook, "id", "models[].hooks[]", errors);
-                requireString(hook, "type", "models[].hooks[]", errors);
             });
             each(model.path("semantic").path("relationships"), relationship -> {
                 requireString(relationship, "name", "models[].semantic.relationships[]", errors);
@@ -467,6 +578,16 @@ public final class FoundgineYamlConfigurationCompiler {
                     errors.add("Alias '" + entry.getKey() + "' on model '" + text(model, "name") + "' is declared in both aliases and aliasWeights.");
                 if (!entry.getValue().isIntegralNumber() || entry.getValue().asInt() < 1 || entry.getValue().asInt() > 100)
                     errors.add("Alias weight for '" + entry.getKey() + "' on model '" + text(model, "name") + "' must be an integer from 1 to 100.");
+            });
+        }
+        JsonNode integrationNodes = root.path("integrations");
+        if (!integrationNodes.isArray()) errors.add("integrations is required and must be a list.");
+        else for (JsonNode integration : integrationNodes) {
+            if (!integration.isObject()) { errors.add("Each integrations entry must be an object."); continue; }
+            for (String field : List.of("id", "kind", "model")) requireString(integration, field, "integrations[]", errors);
+            each(integration.path("hooks"), hook -> {
+                requireString(hook, "id", "integrations[].hooks[]", errors);
+                requireString(hook, "type", "integrations[].hooks[]", errors);
             });
         }
         each(root.path("services"), item -> requireAll(item, List.of("id", "kind", "contract", "contractVersion"), "services[]", errors));
@@ -534,35 +655,46 @@ public final class FoundgineYamlConfigurationCompiler {
     }
 
     private static void validateUnknownFields(JsonNode root, List<String> errors) {
-        check(root, "$", errors, "schemaVersion", "domain", "models", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets");
         each(root.path("assets"), item -> check(item, "assets[]", errors, "id", "kind", "connectionStringRef"));
         check(root.path("domain"), "domain", errors, "name", "namespace", "version", "description");
         JsonNode models = root.path("models");
         if (models.isArray()) for (JsonNode model : models) {
-            check(model, "models[]", errors, "name", "classification", "version", "contractVersion", "description", "properties", "semantic", "integration", "operations", "hooks", "security");
+            check(model, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security");
             each(model.path("properties"), item -> check(item, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic"));
             JsonNode semantic = model.path("semantic");
             check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
             each(semantic.path("relationships"), item -> check(item, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights"));
-            JsonNode integration = model.path("integration");
-            check(integration, "models[].integration", errors, "db", "api");
-            check(integration.path("db"), "models[].integration.db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
-            check(integration.path("api"), "models[].integration.api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
-            each(model.path("operations"), item -> {
-                check(item, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "endpointRef", "hookRefs", "requiredClaims", "timeout", "retry", "idempotencyKey", "pagination");
-                check(item.path("retry"), "models[].operations[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
-                check(item.path("pagination"), "models[].operations[].pagination", errors, "kind", "pageSize", "maxPages", "cursorParameter", "nextCursorPath");
-            });
-            each(model.path("hooks"), item -> {
-                check(item, "models[].hooks[]", errors, "id", "type", "endpointRef", "serviceRef", "workflowRef", "inputContract", "outputContract", "timeout", "retry");
-                check(item.path("retry"), "models[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
-            });
+            each(model.path("operations"), item ->
+                    check(item, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "requiredClaims"));
             JsonNode security = model.path("security");
             check(security, "models[].security", errors, "operations");
             JsonNode securedOperations = security.path("operations");
             if (securedOperations.isObject()) securedOperations.fields().forEachRemaining(entry ->
                     check(entry.getValue(), "models[].security.operations." + entry.getKey(), errors, "requiredClaims", "policyRef", "tenantRequired"));
         }
+        each(root.path("integrations"), integration -> {
+            check(integration, "integrations[]", errors, "id", "kind", "model", "db", "api", "workflow", "operations", "hooks");
+            check(integration.path("db"), "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
+            check(integration.path("api"), "integrations[].api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
+            check(integration.path("workflow"), "integrations[].workflow", errors, "workflowRef", "taskQueue");
+            boolean workflowKind = "workflow".equals(text(integration, "kind"));
+            JsonNode policies = integration.path("operations");
+            if (policies.isObject()) policies.fields().forEachRemaining(entry -> {
+                String policyPath = "integrations[].operations." + entry.getKey();
+                JsonNode policy = entry.getValue();
+                if (workflowKind) check(policy, policyPath, errors, "workflowType", "input", "result", "signals", "timeout", "retry");
+                else {
+                    check(policy, policyPath, errors, "endpointRef", "hookRefs", "timeout", "retry", "idempotencyKey", "pagination");
+                    check(policy.path("pagination"), policyPath + ".pagination", errors, "kind", "pageSize", "maxPages", "cursorParameter", "nextCursorPath");
+                }
+                check(policy.path("retry"), policyPath + ".retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
+            });
+            each(integration.path("hooks"), item -> {
+                check(item, "integrations[].hooks[]", errors, "id", "type", "endpointRef", "serviceRef", "workflowRef", "inputContract", "outputContract", "timeout", "retry");
+                check(item.path("retry"), "integrations[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
+            });
+        });
         each(root.path("services"), item -> check(item, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities"));
         each(root.path("authentication"), item -> check(item, "authentication[]", errors, "id", "type", "credentialRef", "scopes", "providerRef"));
         each(root.path("workflows"), item -> check(item, "workflows[]", errors, "id", "engine", "workflowType", "inputContract", "outputContract", "activityServiceRefs"));

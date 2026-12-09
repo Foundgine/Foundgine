@@ -1,0 +1,47 @@
+# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
+models:
+- name: Quote
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+    semantic: false
+  - name: OpportunityId
+    type: int32
+  - name: CustomerId
+    type: int32
+  - name: Status
+    type: string
+  - name: Total
+    type: decimal
+  - name: SubmittedBy
+    type: string
+  - name: DecidedBy
+    type: string
+  - name: ErpOrderId
+    type: string
+  - name: OrderFailureReason
+    type: string
+  - name: CreatedAt
+    type: datetime
+  - name: CreatedBy
+    type: string
+  - name: UpdatedAt
+    type: datetime
+  - name: UpdatedBy
+    type: string
+  semantic:
+    relationships:
+    - name: lines
+      target: QuoteLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: QuoteId
+    - name: returns
+      target: ReturnRequest
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: QuoteId

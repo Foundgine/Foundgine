@@ -6,7 +6,9 @@
     <RootNamespace>Crm.Api</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Configuration/crm.yaml" />
+    <!-- Root file plus the generated folder it includes; names are fixed so CompileEmbedded resolves the include list. -->
+    <EmbeddedResource Include="Configuration/crm.yaml" LogicalName="Crm.Api.Configuration.crm.yaml" />
+    <EmbeddedResource Include="Configuration/crm/**/*.yaml" LogicalName="Crm.Api.Configuration.crm/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Single Foundgine dependency. Core and Runtime arrive transitively; the EF Core provider, ORM core and both

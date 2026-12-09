@@ -1,6 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### YAML contract: models are contracts, integrations bind them (contract, corpus, tooling and both compilers)
+- A model is a pure contract (properties, semantics, security, operations with contracts and required claims). Integrations are standalone entries (`kind: db | api | workflow`, `model: Name@version`) that own the provider block, hooks and per-operation timeout/retry/endpoint/pagination policy. Integrations never expose routes of their own: a domain API exposes the open intent entry.
+- Schema, fixture manifest (six valid, fourteen invalid fixtures, canonical fingerprints regenerated), both Advanced Supply Chain samples, the split and stitching fixtures and the CRM/ERP generated YAML follow this contract. `compile-enterprise-yaml.py` emits it with canonical type names (`boolean`, `uuid`).
+- Added `tools/yaml-pipeline/yaml_contract.py` (include merge, semantic rules, canonical fingerprint) used by `validate_contract.py` and `check-advanced-yaml-sample.py`. Specification: `docs/architecture/yaml-configuration-v1.md`.
+- The C# and Java YAML compilers now load this shape: `integrations` is a merged list section; models lose `classification`, `integration` and `hooks`; integrations are validated as their own list (kind and payload match, `Name@version` model reference, ids, hooks, per-operation policy, at most one integration per kind and one data-source integration per model); assets are checked through `integrations[].db.connectionRef`; the activation plan derives each model's binding and hooks from its integrations, and `ModelBinding.Classification` is the data-source integration's kind (`workflow` when there is none). The integration compiler reads endpoint, hooks, timeout, retry and idempotency from the data-source integration's `operations` map. Duplicate operation ids within a model are now an error.
+- Verification so far: C# only, in an offline .NET 8 harness (shared fixtures and root fingerprints match the Python reference). The Java patch is type-checked against stub Jackson classes only; the Maven and xunit suites, .NET 10 and JDK 27 builds, and the enterprise hosts have not been run.
+
+### Enterprise: executable workflow plans and a shared interpreter contract (Java; C# and Temporal adapter to follow)
+- Split `crm/definition/workflows.yaml` and `erp/definition/workflows.yaml` into a root file with an ordered `include:` list and one file per workflow, the same layout as `Foundgine.SupplyChain.Advanced.Yaml`. Plans are `schemaVersion: 3` with `generation.mode` `native` or `deferred`.
+- Four plans are now exact and executable (CustomerOnboarding, QuoteToOrder, ReturnProcessing, ReturnResolution): try/catch, detached compensation, best-effort reporting, signals, a 30-day wait, queries. BotNegotiation and CustomerFulfilment were completed afterwards (below); only CustomerToCash stays deferred.
+- Added `docs/workflow-execution-contract.md`, the generator (`planio.py`, `expr.py`, `plan_ir.py`) producing `generated/workflow-ir.v1.json`, and an SDK-free Java interpreter (`com.enterprise.orchestration.plan`) behind a `PlanRuntime` port.
+- Added shared conformance vectors (81 now) (`contracts/workflow-conformance`) run by a deterministic simulator and, under Maven, by `PlanConformanceTest`.
+- BotNegotiation is native: `negotiation.*` hooks bound to `NegotiationRules` by `NegotiationHooks`, with `NegotiationPlanTest` parity scenarios.
+- CustomerFulfilment is native. New IR node `fanOut` (one activity per list item, in parallel, per-item task queue and input, answers stored in item order) and the `item` expression root express a stitch wave whose size is only known at run time. `StitchHooks` binds the `stitch.*` hooks to the foundgine-workflow `StitchSession` (one instance per execution). Plans may now name nested Java types (`CustomerFulfilmentWorkflow.Input`, `StitchSession.StitchedResult`) as input/result. Added 7 `fanOut` and 7 fulfilment conformance vectors and `StitchPlanTest`, which runs the real plan, hooks, library and vocabularies and compares the result with the handwritten loop.
+- Handwritten workflows are unchanged and still registered; no generated Temporal code exists yet.
+
 ## 3.4.7 — December 9, 2026
+
+### Tests: heartbeat lease test no longer depends on runner speed (C#)
+- `MutationRecoveryHeartbeatTests.LeaseIsHeldContinuouslyThroughALongProviderReconciliation` used a 500 ms ownership window with a 100 ms heartbeat, so a stalled CI runner could make the worker assume ownership was lost and leave the record `InProgress`. It now uses a 1.3 s window (1.5 s lease, 200 ms margin) and a 2.5 s reconciliation, still longer than the lease.
 
 ### Supply chain: container base images pinned by digest
 - Pinned every Dockerfile base image (`dotnet/sdk`, `aspnet`, `runtime`, `maven`, `eclipse-temurin`, `alpine`) to its `sha256` digest, keeping the readable tag. The two enterprise Java Dockerfiles no longer take a `JAVA_VERSION` build argument; their Java version is fixed in the `FROM` lines. Dependabot's existing `docker` entries keep the digests current.

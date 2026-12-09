@@ -1,0 +1,10 @@
+# GENERATED from erp/definition/*.yaml. DO NOT EDIT.
+# Binds Shipment@v1 to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: shipment-v1-db
+  kind: db
+  model: Shipment@v1
+  db:
+    connectionRef: erp-postgres
+    schema: public
+    table: erp_shipments

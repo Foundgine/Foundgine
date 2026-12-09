@@ -1,0 +1,11 @@
+# ERP-side integration contract catalogue.
+schemaVersion: 1
+integrations:
+  - name: crm-customer-projection
+    source: CRM.Customer
+    target: ERP.Customer
+    idempotent: true
+  - name: erp-fulfilment-projection
+    source: ERP.SalesOrder
+    target: CRM.Quote
+    events: [Shipment, Invoice, Payment]

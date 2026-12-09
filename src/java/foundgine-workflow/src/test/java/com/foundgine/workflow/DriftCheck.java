@@ -53,7 +53,6 @@ public final class DriftCheck {
 
         var v = byName(vocabulary);
         var c = byName(compiled);
-        for (var name : new TreeSet<>(v.keySet()))
         for (var name : new TreeSet<>(c.keySet()))
             if (!v.containsKey(name)) out.add("entity " + name + ": compiled, not in the vocabulary");
         for (var name : new TreeSet<>(v.keySet())) {

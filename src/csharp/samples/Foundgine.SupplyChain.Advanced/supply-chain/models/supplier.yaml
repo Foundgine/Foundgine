@@ -1,6 +1,5 @@
 models:
 - name: Supplier
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -27,8 +26,3 @@ models:
     aliasWeights:
       Vendor: 95
       Seller: 90
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: suppliers

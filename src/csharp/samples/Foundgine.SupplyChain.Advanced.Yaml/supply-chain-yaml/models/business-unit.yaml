@@ -1,6 +1,5 @@
 models:
 - name: BusinessUnit
-  classification: db
   version: v1
   contractVersion: v1
   description: 'An operating division of a company.'
@@ -35,22 +34,6 @@ models:
       sourceProperty: Id
       targetProperty: BusinessUnitId
       description: 'Customer orders placed with the business unit.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: business_units
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        CompanyId: company_id
-        Name: name
   operations:
   - id: businessunit.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s

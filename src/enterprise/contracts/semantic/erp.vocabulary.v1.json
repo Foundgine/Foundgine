@@ -3,6 +3,7 @@
   "domain": "erp",
   "tenantField": "TenantId",
   "generatedFrom": [
+    "erp/src/main/resources/foundgine/erp.yaml",
     "erp/src/main/java/com/enterprise/erp/foundgine/ErpFoundgineModel.java"
   ],
   "entities": [

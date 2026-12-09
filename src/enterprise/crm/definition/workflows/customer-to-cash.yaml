@@ -1,0 +1,156 @@
+# Native executable plan. Mirrors the handwritten C# CustomerToCashWorkflow (crm/src/Crm.Worker/Workflows/CustomerToCashWorkflow.cs),
+# which stays the registered implementation until the parity gate passes (scripts/workflow-codegen/README.md).
+# One workflow per file; the root file lists them in `include:` (order is part of the fingerprint).
+#
+# The keyed signal state of the C# workflow is held in plan state and changed only by the pure cash.* hooks
+# (temporal/workflows/.../CustomerToCashHooks.java): cash.enqueue buffers a fulfilment event (dropping one without an id or a
+# positive version), cash.apply validates and stores the first buffered event (newest version per entity wins) and says whether
+# the cash cycle is complete. A signal handler therefore only appends to `state.pending`; the plan drains it between waits, so a
+# signal received while the Java child ran is applied as soon as the child is done, exactly as the C# loop does.
+# The C# parent consumes the events only for its completion gate: the CRM projection is done by the Java ErpCrmProjectionWorkflow.
+schemaVersion: 3
+workflows:
+  - name: CustomerToCashWorkflow
+    engine: temporal
+    domain: CRM
+    definitionStatus: declarative
+    implementation: handwritten-parity-required
+    generation: { mode: native }
+    taskQueue: crm-orchestration
+    input: CustomerToCashStart
+    result: CustomerToCashResult
+    status:
+      initial: Started
+      values: [Started, AwaitingApproval, WaitingForErpOrderWorkflow, AwaitingFulfilment, Completed, Expired, Rejected, Failed]
+    state:
+      approvalReceived: false
+      approved: false
+      approvalReason: ""
+      approvalDecidedBy: ""
+      failureReason: ""
+      erpOrderId: ""
+      pending: []
+      shipments: {}
+      invoices: {}
+      payments: {}
+      complete: false
+      rounds: 0
+    hooks: [cash.validateStart, cash.javaWorkflowId, cash.enqueue, cash.apply]
+    retryPolicies:
+      crm: { initialInterval: 1s, backoffCoefficient: 2, maximumInterval: 1m, maximumAttempts: 0, doNotRetry: [CrmNotFoundException, CrmValidationException, CrmConflictException] }
+    queries:
+      status: { type: string, source: workflow.status }
+    signals:
+      approval:
+        input: ApprovalDecision
+        handler:
+          - kind: if
+            cond: "!state.approvalReceived"
+            then:
+              - kind: set
+                state: { approvalReceived: true, approved: "${signal.approved}", approvalReason: "${signal.reason}", approvalDecidedBy: "${signal.decidedBy}" }
+      shipment:
+        input: RecordShipmentInput
+        handler:
+          - { kind: call, hook: cash.enqueue, args: { kind: shipment, event: "${signal}", pending: "${state.pending}" }, into: queuedShipment }
+          - { kind: set, state: { pending: "${steps.queuedShipment}" } }
+      invoice:
+        input: RecordInvoiceInput
+        handler:
+          - { kind: call, hook: cash.enqueue, args: { kind: invoice, event: "${signal}", pending: "${state.pending}" }, into: queuedInvoice }
+          - { kind: set, state: { pending: "${steps.queuedInvoice}" } }
+      payment:
+        input: RecordPaymentInput
+        handler:
+          - { kind: call, hook: cash.enqueue, args: { kind: payment, event: "${signal}", pending: "${state.pending}" }, into: queuedPayment }
+          - { kind: set, state: { pending: "${steps.queuedPayment}" } }
+    procedures:
+      # Best effort: the CRM activity is idempotent and retried without limit, so only a permanent refusal (quote gone, or already
+      # Ordered) is swallowed here; it must not hide the real business outcome behind a failed parent workflow.
+      reportFailure:
+        params: [reason]
+        steps:
+          - kind: activity
+            id: markOrderFailed
+            activity: crm.mark-order-failed
+            taskQueue: crm
+            timeout: 30s
+            retry: crm
+            bestEffort: true
+            input: { tenantId: "${input.tenantId}", quoteId: "${input.quoteId}", reason: "${args.reason}" }
+    steps:
+      - { kind: call, id: validate, hook: cash.validateStart, args: "${input}", into: startError }
+      - kind: if
+        cond: "!blank(steps.startError)"
+        then:
+          - { kind: fail, type: InvalidCustomerToCashContract, nonRetryable: true, message: "${steps.startError}" }
+      - kind: if
+        cond: input.approvalRequired
+        then:
+          - kind: wait
+            id: awaitApproval
+            status: AwaitingApproval
+            condition: state.approvalReceived
+            timeout: 24h
+            onTimeout:
+              - { kind: set, state: { failureReason: "Approval was not received within 24 hours." } }
+              - { kind: invoke, procedure: reportFailure, args: { reason: "${state.failureReason}" } }
+              - { kind: return, status: Expired, value: { status: Expired, erpOrderId: "", reason: "${state.failureReason}", javaWorkflowId: "" } }
+          - kind: if
+            cond: "!state.approved"
+            then:
+              - kind: set
+                state: { failureReason: "${blank(state.approvalReason) ? 'Quote approval was rejected by ' + state.approvalDecidedBy + '.' : state.approvalReason}" }
+              - { kind: invoke, procedure: reportFailure, args: { reason: "${state.failureReason}" } }
+              - { kind: return, status: Rejected, value: { status: Rejected, erpOrderId: "", reason: "${state.failureReason}", javaWorkflowId: "" } }
+      - { kind: call, id: javaId, hook: cash.javaWorkflowId, args: { tenantId: "${input.tenantId}", quoteId: "${input.quoteId}" }, into: javaWorkflowId }
+      - kind: try
+        body:
+          - kind: childWorkflow
+            id: placeErpOrder
+            status: WaitingForErpOrderWorkflow
+            workflow: QuoteToOrderWorkflow
+            taskQueue: orchestration
+            workflowId: "${steps.javaWorkflowId}"
+            parentClosePolicy: terminate
+            idReusePolicy: rejectDuplicate
+            input: "${input.quote}"
+            into: erpResult
+        catch:
+          - { kind: set, state: { failureReason: "${'Java ERP order workflow failed: ' + failure.reason}" } }
+          - { kind: invoke, procedure: reportFailure, args: { reason: "${state.failureReason}" } }
+          - { kind: return, status: Failed, value: { status: Failed, erpOrderId: "", reason: "${state.failureReason}", javaWorkflowId: "${steps.javaWorkflowId}" } }
+      - kind: if
+        cond: "steps.erpResult.status != 'Completed'"
+        then:
+          - { kind: set, state: { failureReason: "${steps.erpResult.reason}" } }
+          - { kind: invoke, procedure: reportFailure, args: { reason: "${state.failureReason}" } }
+          - { kind: return, status: Failed, value: { status: Failed, erpOrderId: "", reason: "${state.failureReason}", javaWorkflowId: "${steps.javaWorkflowId}" } }
+      - { kind: set, state: { erpOrderId: "${steps.erpResult.erpOrderId}" } }
+      # One buffered event per round: events queued while the child ran are applied first without waiting, then the plan waits
+      # (no timeout) for the next one. The plan completes when the queue is drained and the cash cycle is complete.
+      - kind: loop
+        counter: rounds
+        maxIterations: "50000"
+        body:
+          - kind: if
+            cond: size(state.pending) == 0
+            then:
+              - { kind: wait, id: awaitFulfilment, status: AwaitingFulfilment, condition: "size(state.pending) > 0", timeout: none }
+          - kind: call
+            id: applyEvent
+            hook: cash.apply
+            args: { tenantId: "${input.tenantId}", erpOrderId: "${state.erpOrderId}", pending: "${state.pending}", shipments: "${state.shipments}", invoices: "${state.invoices}", payments: "${state.payments}" }
+            into: applied
+          - kind: if
+            cond: "!blank(steps.applied.error)"
+            then:
+              - { kind: fail, type: InvalidFulfilmentEvent, nonRetryable: true, message: "${steps.applied.error}" }
+          - kind: set
+            state: { pending: "${steps.applied.pending}", shipments: "${steps.applied.shipments}", invoices: "${steps.applied.invoices}", payments: "${steps.applied.payments}", complete: "${steps.applied.complete}" }
+          - kind: if
+            cond: "state.complete && size(state.pending) == 0"
+            then:
+              - { kind: return, status: Completed, value: { status: Completed, erpOrderId: "${state.erpOrderId}", reason: "", javaWorkflowId: "${steps.javaWorkflowId}" } }
+        onExhausted:
+          - { kind: fail, type: FulfilmentEventLimit, nonRetryable: true, message: "More than 50000 fulfilment events were applied without completing the cash cycle." }

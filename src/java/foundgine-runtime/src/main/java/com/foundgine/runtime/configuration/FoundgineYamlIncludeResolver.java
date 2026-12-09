@@ -20,7 +20,7 @@ final class FoundgineYamlIncludeResolver {
     private static final int MAX_DEPTH = 8;
     private static final int MAX_FILES = 256;
     private static final List<String> LIST_SECTIONS =
-            List.of("models", "services", "authentication", "workflows", "mappings", "assets");
+            List.of("models", "integrations", "services", "authentication", "workflows", "mappings", "assets");
     private static final String HTTP = "foundgine.http";
 
     private final Function<String, String> source;

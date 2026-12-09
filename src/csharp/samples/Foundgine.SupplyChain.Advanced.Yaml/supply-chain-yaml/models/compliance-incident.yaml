@@ -1,6 +1,5 @@
 models:
 - name: ComplianceIncident
-  classification: db
   version: v1
   contractVersion: v1
   description: 'A compliance incident raised against a supplier.'
@@ -27,24 +26,6 @@ models:
       sourceProperty: SupplierId
       targetProperty: Id
       description: 'Supplier the incident concerns.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: compliance_incidents
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        SupplierId: supplier_id
-        Severity: severity
-        OccurredOn: occurred_on
-        Description: description
   operations:
   - id: complianceincident.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s

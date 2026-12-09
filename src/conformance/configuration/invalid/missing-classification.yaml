@@ -1,6 +1,0 @@
-schemaVersion: 1
-domain: { name: Invalid, namespace: Example.Invalid, version: v1 }
-models:
-  - name: Customer
-    version: v1
-    properties: [{ name: Id, type: uuid }]

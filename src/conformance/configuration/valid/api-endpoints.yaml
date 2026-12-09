@@ -1,26 +1,35 @@
 schemaVersion: 1
-domain: { name: CrmApi, namespace: Example.Crm, version: v1 }
+domain:
+  name: CrmApi
+  namespace: Example.Crm
+  version: v1
 authentication:
-  - { id: crm-oauth, type: oauth2, credentialRef: secrets/crm-oauth }
+- id: crm-oauth
+  type: oauth2
+  credentialRef: secrets/crm-oauth
 models:
-  - name: CrmCustomer
-    classification: api
-    version: v1
-    properties:
-      - { name: Id, type: uuid }
-    integration:
-      api:
-        domainRef: crm
-        endpointRefs: [get-customer]
+- name: CrmCustomer
+  version: v1
+  properties:
+  - name: Id
+    type: uuid
+integrations:
+- id: crm-customer-v1-api
+  kind: api
+  model: CrmCustomer@v1
+  api:
+    domainRef: crm
+    endpointRefs:
+    - get-customer
 extensions:
   foundgine.http:
     domains:
-      - id: crm
-        baseUrlRef: config:crm.base-url
-        authenticationRef: crm-oauth
-        endpoints:
-          - id: get-customer
-            method: GET
-            path: "/customers/{id}"
-            timeout: 30s
-            responseContract: CrmCustomer
+    - id: crm
+      baseUrlRef: config:crm.base-url
+      authenticationRef: crm-oauth
+      endpoints:
+      - id: get-customer
+        method: GET
+        path: /customers/{id}
+        timeout: 30s
+        responseContract: CrmCustomer

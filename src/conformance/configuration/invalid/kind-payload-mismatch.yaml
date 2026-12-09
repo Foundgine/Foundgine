@@ -1,0 +1,15 @@
+schemaVersion: 1
+domain: { name: Invalid, namespace: Example.Invalid, version: v1 }
+models:
+  - name: Customer
+    version: v1
+    properties: [{ name: Id, type: uuid }]
+integrations:
+  - { id: customer-v1-db, kind: db, model: Customer@v1, api: { domainRef: crm, endpointRefs: [get-customer] } }
+extensions:
+  foundgine.http:
+    domains:
+      - id: crm
+        baseUrlRef: config:crm.base-url
+        endpoints:
+          - { id: get-customer, method: GET, path: "/customers/{id}" }

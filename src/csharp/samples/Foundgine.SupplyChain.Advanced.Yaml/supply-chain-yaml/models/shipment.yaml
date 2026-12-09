@@ -1,6 +1,5 @@
 models:
 - name: Shipment
-  classification: db
   version: v1
   contractVersion: v1
   description: 'A delivery of a purchase order.'
@@ -32,25 +31,6 @@ models:
       sourceProperty: PurchaseOrderId
       targetProperty: Id
       description: 'Order being delivered.'
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: shipments
-      key:
-      - id
-      propertyMappings:
-        Id: id
-        PurchaseOrderId: purchase_order_id
-        ExpectedArrival: expected_arrival
-        ActualArrival: actual_arrival
-        Status: status
-        Quantity: quantity
   operations:
   - id: shipment.read
     type: read
-    timeout: 5s
-    retry:
-      maxAttempts: 2
-      initialDelay: 100ms
-      maxDelay: 1s

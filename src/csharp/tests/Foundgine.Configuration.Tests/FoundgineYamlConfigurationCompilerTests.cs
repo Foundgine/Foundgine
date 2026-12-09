@@ -25,34 +25,38 @@ public sealed class FoundgineYamlConfigurationCompilerTests
         Assert.NotNull(FoundgineYamlConfigurationCompiler.Compile(Read(fixture)));
 
     [Theory]
-    [InlineData("invalid/missing-classification.yaml")]
     [InlineData("invalid/conflicting-source.yaml")]
-    [InlineData("invalid/unknown-field.yaml")]
-    [InlineData("invalid/secret-inline.yaml")]
+    [InlineData("invalid/duplicate-integration-id.yaml")]
     [InlineData("invalid/duplicate-version.yaml")]
-    [InlineData("invalid/missing-service.yaml")]
     [InlineData("invalid/invalid-hook.yaml")]
     [InlineData("invalid/invalid-mapping.yaml")]
-    [InlineData("invalid/missing-authentication.yaml")]
+    [InlineData("invalid/kind-payload-mismatch.yaml")]
     [InlineData("invalid/missing-api-base-url-ref.yaml")]
+    [InlineData("invalid/missing-authentication.yaml")]
+    [InlineData("invalid/missing-service.yaml")]
+    [InlineData("invalid/model-without-integration.yaml")]
+    [InlineData("invalid/secret-inline.yaml")]
+    [InlineData("invalid/unknown-field.yaml")]
+    [InlineData("invalid/unknown-model-ref.yaml")]
+    [InlineData("invalid/unknown-operation-policy.yaml")]
     public void RejectsSharedInvalidFixtures(string fixture) =>
         Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlConfigurationCompiler.Compile(Read(fixture)));
 
     [Theory]
-    [InlineData("valid/customer-integration.yaml", "572f78631e3287a41ff21a04dc494bab8f834b972bf9e701bbc8e6affa773eda")]
-    [InlineData("valid/db-entity.yaml", "c97de836b39bc24160f8e88a93c66596c818a0e88cf5ecf467b9b9b56c9a0f38")]
-    [InlineData("valid/api-entity.yaml", "584c8eccbe5888e9ad12190d22f6af09df2c8aaa2840e222e653c79d6318d5dc")]
-    [InlineData("valid/api-endpoints.yaml", "e51714a5a4e605b872b98e32c1c0e17d64d79f013aa652eb18932b529e3a5b91")]
-    [InlineData("valid/services.yaml", "5a1e4868d00339bbacd2b1dc49e5940e09235ac437f064e7afad96dc66b8c5f0")]
-    [InlineData("valid/versioned-customer.yaml", "318f6fb7c8115892626e7e0e308822530da5dc3d04bbe0bc053a11a1edc18b00")]
+    [InlineData("valid/customer-integration.yaml", "5d274e25c10cbdd2784cad3e1d56e632a17cc3a05cc6d72975d47919533e98bb")]
+    [InlineData("valid/db-entity.yaml", "26b12165f80eaf6272b69be645accdbf76c630b5f276e8e0a40aec479353fc5a")]
+    [InlineData("valid/api-entity.yaml", "da6a37978810791ee70a693f90254d5f8230f83d974f16684adf475c7daaecb9")]
+    [InlineData("valid/api-endpoints.yaml", "8eed53033b90fdaac605a04f89a7d8d4593b36947e3375fe9afd468d6c140241")]
+    [InlineData("valid/services.yaml", "4a9c273570a0825aec6e6686eb853fa02fcf34d09a20ec816b724333041e557c")]
+    [InlineData("valid/versioned-customer.yaml", "66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff")]
     public void ProducesSharedCanonicalFingerprints(string fixture, string expected) =>
         Assert.Equal(expected, FoundgineYamlConfigurationCompiler.Compile(Read(fixture)).Fingerprint);
 
     [Fact]
     public void CanonicalFingerprintIgnoresYamlKeyOrderAndComments()
     {
-        const string first = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\nmodels:\n  - name: Customer\n    classification: db\n    version: v1\n    properties: [{name: Id, type: uuid}]\n    integration: {db: {connectionRef: customer-db, table: customer}}\n";
-        const string second = "# order and comments are not semantic\nmodels:\n  - integration: {db: {table: customer, connectionRef: customer-db}}\n    properties: [{type: uuid, name: Id, nullable: false}]\n    contractVersion: v1\n    version: v1\n    classification: db\n    name: Customer\ndomain: {version: v1, namespace: Example.Demo, name: Demo}\nschemaVersion: 1\n";
+        const string first = "schemaVersion: 1\ndomain: {name: Demo, namespace: Example.Demo, version: v1}\nmodels:\n  - name: Customer\n    version: v1\n    properties: [{name: Id, type: uuid}]\nintegrations:\n  - {id: customer-v1-db, kind: db, model: Customer@v1, db: {connectionRef: customer-db, table: customer}}\n";
+        const string second = "# order and comments are not semantic\nintegrations:\n  - model: Customer@v1\n    db: {table: customer, connectionRef: customer-db}\n    kind: db\n    id: customer-v1-db\nmodels:\n  - properties: [{type: uuid, name: Id, nullable: false}]\n    contractVersion: v1\n    version: v1\n    name: Customer\ndomain: {version: v1, namespace: Example.Demo, name: Demo}\nschemaVersion: 1\n";
         Assert.Equal(
             FoundgineYamlConfigurationCompiler.Compile(first).Fingerprint,
             FoundgineYamlConfigurationCompiler.Compile(second).Fingerprint);
@@ -143,13 +147,12 @@ public sealed class FoundgineYamlConfigurationCompilerTests
             domain: { name: IntegrationOnly, namespace: Example.IntegrationOnly, version: v1 }
             models:
               - name: Customer
-                classification: db
                 version: v1
                 properties:
                   - { name: Id, type: uuid, classification: identifier }
                   - { name: ExternalId, type: uuid, semantic: false }
-                integration:
-                  db: { connectionRef: customers, table: customers }
+            integrations:
+              - { id: customer-v1-db, kind: db, model: 'Customer@v1', db: { connectionRef: customers, table: customers } }
             """;
         var compilation = FoundgineYamlConfigurationCompiler.Compile(yaml);
         var model = FoundgineYamlSemanticModelCompiler.Compile(compilation);
@@ -165,13 +168,12 @@ public sealed class FoundgineYamlConfigurationCompilerTests
             domain: { name: AliasWeights, namespace: Example.AliasWeights, version: v1 }
             models:
               - name: Customer
-                classification: db
                 version: v1
                 properties: [{ name: Id, type: uuid }]
                 semantic:
                   aliasWeights: { Client: 0 }
-                integration:
-                  db: { connectionRef: customers, table: customers }
+            integrations:
+              - { id: customer-v1-db, kind: db, model: 'Customer@v1', db: { connectionRef: customers, table: customers } }
             """;
 
         Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlConfigurationCompiler.Compile(yaml));
@@ -203,13 +205,12 @@ public sealed class FoundgineYamlConfigurationCompilerTests
             domain: { name: HostTypes, namespace: Example.HostTypes, version: v1 }
             models:
               - name: Customer
-                classification: db
                 version: v1
                 properties:
                   - name: Id
                     type: uuid
-                integration:
-                  db: { connectionRef: customers, table: customers }
+            integrations:
+              - { id: customer-v1-db, kind: db, model: 'Customer@v1', db: { connectionRef: customers, table: customers } }
             """;
         var compilation = FoundgineYamlConfigurationCompiler.Compile(yaml);
         var model = FoundgineYamlSemanticModelCompiler.Compile(compilation, null,
@@ -310,7 +311,7 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     private static MetadataRegistry RegisterWithTransformMappings(out IntegrationMetadata metadata)
     {
         var yaml = Read("valid/customer-integration.yaml")
-            .Replace("\nservices:\n", "\nservices:\n  - id: lower-case\n    kind: transformation\n    contract: Text\n    contractVersion: v1\n", StringComparison.Ordinal)
+            .Replace("\nservices:\n", "\nservices:\n- id: lower-case\n  kind: transformation\n  contract: Text\n  contractVersion: v1\n", StringComparison.Ordinal)
             .Replace("extensions:\n", "mappings:\n  - id: customer-name\n    kind: response\n    source: crm.Customer.fullName\n    target: Customer.Name\n    required: true\n  - id: customer-email\n    kind: response\n    source: crm.Customer.mail\n    target: Customer.Email\n    transformRef: lower-case\n  - id: customer-id-request\n    kind: request\n    source: Customer.Id\n    target: crm.customerId\n\nextensions:\n", StringComparison.Ordinal);
         var registry = new MetadataRegistry();
         metadata = FoundgineYamlIntegrationCompiler.RegisterMetadata(FoundgineYamlConfigurationCompiler.Compile(yaml), registry);
@@ -346,14 +347,14 @@ public sealed class FoundgineYamlConfigurationCompilerTests
             FoundgineYamlConfigurationCompiler.Compile(yaml), new MetadataRegistry())
             .Models.Single(x => x.Name == "Order").Properties.Single(x => x.Name == "CustomerId").Type);
 
-        const string key = "      - name: CustomerId\n        type: uuid";
+        const string key = "  - name: CustomerId\n    type: uuid";
         Assert.Contains(key, yaml, StringComparison.Ordinal);
-        var mismatched = yaml.Replace(key, "      - name: CustomerId\n        type: string", StringComparison.Ordinal);
+        var mismatched = yaml.Replace(key, "  - name: CustomerId\n    type: string", StringComparison.Ordinal);
         var mismatch = Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlIntegrationCompiler.RegisterMetadata(
             FoundgineYamlConfigurationCompiler.Compile(mismatched), new MetadataRegistry()));
         Assert.Contains(mismatch.Errors, x => x.Contains("incompatible key types", StringComparison.Ordinal));
 
-        var decimalKey = yaml.Replace(key, "      - name: CustomerId\n        type: decimal", StringComparison.Ordinal);
+        var decimalKey = yaml.Replace(key, "  - name: CustomerId\n    type: decimal", StringComparison.Ordinal);
         var nonJoinable = Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlIntegrationCompiler.RegisterMetadata(
             FoundgineYamlConfigurationCompiler.Compile(decimalKey), new MetadataRegistry()));
         Assert.Contains(nonJoinable.Errors, x => x.Contains("join keys must be", StringComparison.Ordinal));

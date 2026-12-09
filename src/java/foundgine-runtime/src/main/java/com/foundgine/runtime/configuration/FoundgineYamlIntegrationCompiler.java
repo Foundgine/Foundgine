@@ -62,8 +62,12 @@ public final class FoundgineYamlIntegrationCompiler {
         for (var modelBinding : activation.models()) {
             JsonNode model = models.get(modelBinding.name() + "\u0000" + modelBinding.version());
             String modelDomain = modelBinding.api() == null ? null : modelBinding.api().domainRef();
+            // The model declares the operation contract; the data-source integration owns how it executes.
+            JsonNode source = FoundgineYamlConfigurationCompiler.dataSourceIntegration(root, modelBinding.name(), modelBinding.version());
+            JsonNode policies = source == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : source.path("operations");
             for (JsonNode operation : model.path("operations")) {
-                String endpointRef = optionalText(operation, "endpointRef");
+                JsonNode policy = policies.path(text(operation, "id"));
+                String endpointRef = optionalText(policy, "endpointRef");
                 if (endpointRef != null && (!endpointOwners.containsKey(endpointRef)
                         || !Objects.equals(endpointOwners.get(endpointRef), modelDomain)
                         || modelBinding.api() == null || !modelBinding.api().endpointRefs().contains(endpointRef)))
@@ -71,9 +75,9 @@ public final class FoundgineYamlIntegrationCompiler {
                             + "' references endpoint '" + endpointRef + "' outside its selected API source binding.");
                 operations.add(new FoundgineYamlIntegrationPlan.OperationBinding(modelBinding.name(), modelBinding.version(),
                         text(operation, "id"), text(operation, "type"), endpointRef,
-                        strings(operation.path("hookRefs")), optionalText(operation, "inputContract"),
+                        strings(policy.path("hookRefs")), optionalText(operation, "inputContract"),
                         optionalText(operation, "outputContract"), strings(operation.path("requiredClaims")),
-                        optionalText(operation, "timeout"), optionalText(operation, "idempotencyKey"), retry(operation.path("retry"))));
+                        optionalText(policy, "timeout"), optionalText(policy, "idempotencyKey"), retry(policy.path("retry"))));
             }
         }
         List<FoundgineYamlIntegrationPlan.Mapping> mappings = compileMappings(root);

@@ -1,0 +1,60 @@
+# Canonical CRM definition. Generated artifacts must not be edited.
+schemaVersion: 1
+# One entry per database. connectionStringRef is a name the host resolves; never put a connection string here.
+assets:
+  - id: crm-sqlserver
+    kind: sqlserver
+    connectionStringRef: secrets/crm-sqlserver
+mappings:
+  Customer:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: customers
+  Contact:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: contacts
+  Opportunity:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: opportunities
+  Quote:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: quotes
+  QuoteLine:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: quote_lines
+  CustomerIntegrationMapping:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: customer_integration_mappings
+  ReturnRequest:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: return_requests
+  ReturnRequestLine:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: return_request_lines
+  Shipment:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: shipments
+  Invoice:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: invoices
+  Payment:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: payments
+  OutboxMessage:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: outbox_messages
+  AdminAuditEntry:
+    connectionRef: crm-sqlserver
+    schema: dbo
+    table: admin_audit

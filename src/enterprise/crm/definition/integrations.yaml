@@ -1,0 +1,13 @@
+# Cross-domain integration contract catalogue.
+schemaVersion: 1
+integrations:
+  - name: customer-onboarding
+    source: CRM.Customer
+    target: ERP.Customer
+    workflow: CustomerOnboardingWorkflow
+    idempotency: [tenantId, crmCustomerId]
+  - name: customer-to-cash
+    source: CRM.Quote
+    target: ERP.SalesOrder
+    workflow: CustomerFulfilmentWorkflow
+    completionRequires: [shipmentDelivered, invoicePaid, paymentReconciled]

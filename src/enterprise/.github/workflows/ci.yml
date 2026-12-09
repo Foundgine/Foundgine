@@ -25,13 +25,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install contract validation dependencies
-        run: pip install jsonschema referencing
+        run: pip install jsonschema referencing PyYAML
 
-      - name: Validate shared contracts
-        run: python3 scripts/validate-contracts.py
+      - name: Compile canonical CRM and ERP YAML definitions
+        run: python3 scripts/compile-enterprise-yaml.py --check
 
-      - name: Check semantic vocabularies and composition
-        run: python3 scripts/semantic-vocabulary.py
+      - name: Validate contracts, YAML vocabularies and composition
+        run: python3 scripts/validate-all.py
 
   crm:
     runs-on: ubuntu-latest
@@ -65,7 +65,7 @@ jobs:
       - name: Checkout Foundgine
         uses: actions/checkout@v4
         with:
-          repository: CristianBarragan/Foundgine
+          repository: Foundgine/Foundgine
           ref: ${{ env.FOUNDGINE_REF }}
           path: foundgine-src
 
@@ -74,10 +74,20 @@ jobs:
         run: |
           bash scripts/pack-foundgine.sh foundgine-src "$FOUNDGINE_VERSION"
 
-      # Restore and run the CRM tests against the locally packed packages.
+      # Build the complete CRM solution first so build failures are visible independently
+      # from test failures. This includes both the API and background worker projects.
+      - name: Build CRM solution
+        run: |
+          dotnet build crm/Crm.slnx \
+            --configuration Release \
+            -p:FoundgineVersion="$FOUNDGINE_VERSION"
+
+      # Run the already-built CRM tests against the locally packed packages.
       - name: Run CRM tests
         run: |
           dotnet test crm/Crm.slnx \
+            --configuration Release \
+            --no-build \
             -p:FoundgineVersion="$FOUNDGINE_VERSION" \
             --logger "trx" \
             --results-directory crm-results
@@ -119,7 +129,7 @@ jobs:
       # Check out the exact same Foundgine revision used by CRM.
       - uses: actions/checkout@v4
         with:
-          repository: CristianBarragan/Foundgine
+          repository: Foundgine/Foundgine
           ref: ${{ env.FOUNDGINE_REF }}
           path: foundgine-src
 
@@ -163,6 +173,64 @@ jobs:
         run: |
           python3 scripts/assert-no-skipped.py erp/target/surefire-reports
 
+  workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 27
+          cache: maven
+
+      # The workflow sample consumes generated C# and JSON metadata compiled from
+      # the YAML-backed CRM and Supply Chain fluent models.
+      - name: Validate and check generated Temporal workflow plans
+        run: |
+          python3 scripts/workflow-codegen/generate.py --check
+          python3 -m unittest discover -s tests/workflow-codegen -v
+
+      - name: Generate workflow metadata
+        run: bash scripts/generate-workflow-metadata.sh
+
+      - name: Build Temporal workflow worker and sample
+        run: |
+          dotnet build foundgine/temporal-adapter-worker/Foundgine.Workflow.Temporal.Worker.csproj \
+            --configuration Release
+
+      - name: Run workflow compiler and stitching checks
+        run: |
+          dotnet run --project foundgine/tests/Foundgine.Workflow.Checks/Foundgine.Workflow.Checks.csproj \
+            --configuration Release
+          dotnet run --project foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj \
+            --configuration Release
+
+      - name: Run Temporal workflow unit tests
+        run: |
+          dotnet test foundgine/tests/Foundgine.Workflow.Temporal.Tests/Foundgine.Workflow.Temporal.Tests.csproj \
+            --configuration Release \
+            --logger "trx" \
+            --results-directory workflow-results
+
+      - name: Reject skipped workflow tests
+        run: python3 scripts/assert-no-skipped.py workflow-results
+
+      # Run the same conformance fixture through the Java and C# implementations,
+      # compare their output, and check generated CRM metadata for drift.
+      - name: Verify cross-language workflow conformance
+        run: bash scripts/workflow-conformance.sh both
+
   orchestration:
     runs-on: ubuntu-latest
 
@@ -172,11 +240,18 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 27
           cache: maven
 
-      - name: Verify Temporal workflows
-        run: mvn -B -f temporal/workflows/pom.xml verify
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and test Temporal orchestration workflows
+        run: mvn -B -f temporal/workflows/pom.xml clean verify
+
+      - name: Reject skipped orchestration tests
+        run: python3 scripts/assert-no-skipped.py temporal/workflows/target/surefire-reports
 
   infra:
     runs-on: ubuntu-latest
@@ -202,3 +277,41 @@ jobs:
             -f infrastructure/docker-compose.demo.yml \
             --profile e2e \
             config -q
+
+  docker-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 27
+          cache: maven
+
+      # The demo image builds consume the exact Foundgine packages used by this enterprise revision.
+      - name: Checkout Foundgine source
+        uses: actions/checkout@v4
+        with:
+          repository: Foundgine/Foundgine
+          ref: ${{ env.FOUNDGINE_REF }}
+          path: foundgine-src
+
+      - name: Build local Foundgine NuGet feed
+        run: bash scripts/pack-foundgine.sh foundgine-src "$FOUNDGINE_VERSION"
+
+      - name: Run healthy and broken E2E runner self-tests
+        run: bash e2e/selftest/run-selftest.sh
+
+      - name: Run real CRM to ERP Temporal demo
+        run: bash scripts/demo.sh

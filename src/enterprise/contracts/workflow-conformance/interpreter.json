@@ -1,0 +1,1541 @@
+{
+  "cases": [
+    {
+      "name": "loop runs the body until it returns, counting from 1",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {
+          "turn": 0
+        },
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "loop",
+            "id": null,
+            "status": null,
+            "when": null,
+            "counter": "turn",
+            "maxIterations": "input.max",
+            "body": [
+              {
+                "kind": "activity",
+                "id": null,
+                "status": null,
+                "when": null,
+                "activity": "a",
+                "taskQueue": "q",
+                "timeoutMs": 1000,
+                "input": {
+                  "n": {
+                    "$expr": "state.turn"
+                  }
+                },
+                "retry": null,
+                "detached": false,
+                "bestEffort": false,
+                "into": "r"
+              },
+              {
+                "kind": "if",
+                "id": null,
+                "status": null,
+                "when": null,
+                "cond": "steps.r.stop",
+                "then": [
+                  {
+                    "kind": "return",
+                    "id": null,
+                    "status": null,
+                    "when": null,
+                    "value": {
+                      "stoppedAt": {
+                        "$expr": "state.turn"
+                      }
+                    }
+                  }
+                ],
+                "else": []
+              }
+            ],
+            "onExhausted": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": "exhausted"
+              }
+            ]
+          }
+        ]
+      },
+      "input": {
+        "max": 5
+      },
+      "activities": {
+        "a": [
+          {
+            "result": {
+              "stop": false
+            }
+          },
+          {
+            "result": {
+              "stop": false
+            }
+          },
+          {
+            "result": {
+              "stop": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "stoppedAt": 3
+        },
+        "calls": [
+          {
+            "input": {
+              "n": 1
+            }
+          },
+          {
+            "input": {
+              "n": 2
+            }
+          },
+          {
+            "input": {
+              "n": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "loop onExhausted runs when the body never returns",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {
+          "turn": 0
+        },
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "loop",
+            "id": null,
+            "status": null,
+            "when": null,
+            "counter": "turn",
+            "maxIterations": "input.max",
+            "body": [
+              {
+                "kind": "activity",
+                "id": null,
+                "status": null,
+                "when": null,
+                "activity": "a",
+                "taskQueue": "q",
+                "timeoutMs": 1000,
+                "input": null,
+                "retry": null,
+                "detached": false,
+                "bestEffort": false,
+                "into": null
+              }
+            ],
+            "onExhausted": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": "exhausted"
+              }
+            ]
+          }
+        ]
+      },
+      "input": {
+        "max": 2
+      },
+      "activities": {
+        "a": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "result": "exhausted",
+        "calls": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "parallel branches all run and share steps",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "parallel",
+            "id": null,
+            "status": null,
+            "when": null,
+            "branches": [
+              [
+                {
+                  "kind": "activity",
+                  "id": null,
+                  "status": null,
+                  "when": null,
+                  "activity": "a",
+                  "taskQueue": "q",
+                  "timeoutMs": 1000,
+                  "input": null,
+                  "retry": null,
+                  "detached": false,
+                  "bestEffort": false,
+                  "into": "x"
+                }
+              ],
+              [
+                {
+                  "kind": "activity",
+                  "id": null,
+                  "status": null,
+                  "when": null,
+                  "activity": "b",
+                  "taskQueue": "q",
+                  "timeoutMs": 1000,
+                  "input": null,
+                  "retry": null,
+                  "detached": false,
+                  "bestEffort": false,
+                  "into": "y"
+                }
+              ]
+            ]
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "x": {
+                "$expr": "steps.x"
+              },
+              "y": {
+                "$expr": "steps.y"
+              }
+            }
+          }
+        ]
+      },
+      "input": null,
+      "activities": {
+        "a": [
+          {
+            "result": 1
+          }
+        ],
+        "b": [
+          {
+            "result": 2
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "x": 1,
+          "y": 2
+        },
+        "calls": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "child workflow passes id and policies and stores its result",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "childWorkflow",
+            "id": null,
+            "status": null,
+            "when": null,
+            "workflow": "Child",
+            "taskQueue": "cq",
+            "workflowId": {
+              "$expr": "'Child:' + input.id"
+            },
+            "input": {
+              "$expr": "input"
+            },
+            "parentClosePolicy": "terminate",
+            "idReusePolicy": "rejectDuplicate",
+            "timeoutMs": null,
+            "into": "c"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "steps.c"
+            }
+          }
+        ]
+      },
+      "input": {
+        "id": "7"
+      },
+      "activities": {
+        "Child": [
+          {
+            "result": {
+              "done": true
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "done": true
+        },
+        "calls": [
+          {
+            "name": "Child",
+            "workflowId": "Child:7",
+            "parentClosePolicy": "terminate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a failing child workflow is caught by try",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "try",
+            "id": null,
+            "status": null,
+            "when": null,
+            "body": [
+              {
+                "kind": "childWorkflow",
+                "id": null,
+                "status": null,
+                "when": null,
+                "workflow": "Child",
+                "taskQueue": "cq",
+                "workflowId": null,
+                "input": null,
+                "parentClosePolicy": "abandon",
+                "idReusePolicy": "allowDuplicate",
+                "timeoutMs": null,
+                "into": null
+              }
+            ],
+            "catch": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": {
+                  "$expr": "failure.type"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "input": null,
+      "activities": {
+        "Child": [
+          {
+            "fail": {
+              "type": "Boom",
+              "reason": "child failed"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": "Boom"
+      }
+    },
+    {
+      "name": "hooks are pure calls whose result is stored",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "call",
+            "id": null,
+            "status": null,
+            "when": null,
+            "hook": "double",
+            "args": {
+              "$expr": "input"
+            },
+            "into": "h"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "steps.h"
+            }
+          }
+        ],
+        "hooks": [
+          "double"
+        ]
+      },
+      "input": 3,
+      "hooks": {
+        "double": {
+          "returns": 6
+        }
+      },
+      "expect": {
+        "result": 6
+      }
+    },
+    {
+      "name": "a hook that is not registered is a plan error",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "call",
+            "id": null,
+            "status": null,
+            "when": null,
+            "hook": "missing",
+            "args": null,
+            "into": null
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": 1
+          }
+        ],
+        "hooks": [
+          "missing"
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "planError",
+          "messageContains": "missing"
+        }
+      }
+    },
+    {
+      "name": "fail is not caught by try",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "try",
+            "id": null,
+            "status": null,
+            "when": null,
+            "body": [
+              {
+                "kind": "fail",
+                "id": null,
+                "status": null,
+                "when": null,
+                "type": "Nope",
+                "message": "no",
+                "nonRetryable": true
+              }
+            ],
+            "catch": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": "caught"
+              }
+            ]
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "application",
+          "type": "Nope",
+          "message": "no"
+        }
+      }
+    },
+    {
+      "name": "failure is only in scope inside catch and is restored after it",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {
+          "seen": null
+        },
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "try",
+            "id": null,
+            "status": null,
+            "when": null,
+            "body": [
+              {
+                "kind": "activity",
+                "id": null,
+                "status": null,
+                "when": null,
+                "activity": "a",
+                "taskQueue": "q",
+                "timeoutMs": 1000,
+                "input": null,
+                "retry": null,
+                "detached": false,
+                "bestEffort": false,
+                "into": null
+              }
+            ],
+            "catch": [
+              {
+                "kind": "set",
+                "id": null,
+                "status": null,
+                "when": null,
+                "state": {
+                  "seen": {
+                    "$expr": "failure.reason"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "seen": {
+                "$expr": "state.seen"
+              },
+              "after": {
+                "$expr": "failure"
+              }
+            }
+          }
+        ]
+      },
+      "input": null,
+      "activities": {
+        "a": [
+          {
+            "fail": {
+              "type": "X",
+              "reason": "oops"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "seen": "oops",
+          "after": null
+        }
+      }
+    },
+    {
+      "name": "a bestEffort activity swallows its failure",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "activity",
+            "id": null,
+            "status": null,
+            "when": null,
+            "activity": "a",
+            "taskQueue": "q",
+            "timeoutMs": 1000,
+            "input": null,
+            "retry": null,
+            "detached": false,
+            "bestEffort": true,
+            "into": null
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": "ok"
+          }
+        ]
+      },
+      "input": null,
+      "activities": {
+        "a": [
+          {
+            "fail": {
+              "type": "X",
+              "reason": "oops"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "name": "when skips a node and its status change",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "activity",
+            "id": null,
+            "status": "Working",
+            "when": "input.run",
+            "activity": "a",
+            "taskQueue": "q",
+            "timeoutMs": 1000,
+            "input": null,
+            "retry": null,
+            "detached": false,
+            "bestEffort": false,
+            "into": null
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": "end"
+          }
+        ]
+      },
+      "input": {
+        "run": false
+      },
+      "expect": {
+        "result": "end",
+        "calls": [],
+        "status": "Started"
+      }
+    },
+    {
+      "name": "setting an undeclared status is a plan error",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "return",
+            "id": null,
+            "status": "Nowhere",
+            "when": null,
+            "value": 1
+          }
+        ]
+      },
+      "input": null,
+      "expect": {
+        "failure": {
+          "kind": "planError",
+          "messageContains": "Nowhere"
+        }
+      }
+    },
+    {
+      "name": "a plan that ends without return is a plan error",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "activity",
+            "id": null,
+            "status": null,
+            "when": null,
+            "activity": "a",
+            "taskQueue": "q",
+            "timeoutMs": 1000,
+            "input": null,
+            "retry": null,
+            "detached": false,
+            "bestEffort": false,
+            "into": null
+          }
+        ]
+      },
+      "input": null,
+      "activities": {
+        "a": [
+          {
+            "result": null
+          }
+        ]
+      },
+      "expect": {
+        "failure": {
+          "kind": "planError",
+          "messageContains": "without a return"
+        }
+      }
+    },
+    {
+      "name": "signals run their handler and update state",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {
+          "n": 0
+        },
+        "procedures": {},
+        "signals": {
+          "bump": {
+            "input": "Contracts.X",
+            "handler": [
+              {
+                "kind": "set",
+                "id": null,
+                "status": null,
+                "when": null,
+                "state": {
+                  "n": {
+                    "$expr": "state.n + 1"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "wait",
+            "id": null,
+            "status": null,
+            "when": null,
+            "condition": "state.n == 2",
+            "timeoutMs": 1000,
+            "onTimeout": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": "late"
+              }
+            ],
+            "into": null
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": "got two"
+          }
+        ]
+      },
+      "input": null,
+      "signals": [
+        {
+          "name": "bump",
+          "at": "start",
+          "payload": null
+        },
+        {
+          "name": "bump",
+          "at": "wait",
+          "payload": null
+        }
+      ],
+      "expect": {
+        "result": "got two",
+        "waits": [
+          "satisfied:1000"
+        ]
+      }
+    },
+    {
+      "name": "fanOut runs one activity per item, each on its own queue with its own input, and stores the answers in item order",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": null,
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": {
+              "fragmentId": {
+                "$expr": "item.id"
+              },
+              "tenant": {
+                "$expr": "input.tenant"
+              }
+            },
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "steps.answers"
+            }
+          }
+        ]
+      },
+      "input": {
+        "tenant": "t1",
+        "items": [
+          {
+            "queue": "crm",
+            "id": "a"
+          },
+          {
+            "queue": "erp",
+            "id": "b"
+          },
+          {
+            "queue": "erp",
+            "id": "c"
+          }
+        ]
+      },
+      "activities": {
+        "read": [
+          {
+            "result": "A"
+          },
+          {
+            "result": "B"
+          },
+          {
+            "result": "C"
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "A",
+          "B",
+          "C"
+        ],
+        "calls": [
+          {
+            "name": "read",
+            "taskQueue": "crm",
+            "input": {
+              "fragmentId": "a",
+              "tenant": "t1"
+            },
+            "timeoutMs": 30000
+          },
+          {
+            "name": "read",
+            "taskQueue": "erp",
+            "input": {
+              "fragmentId": "b",
+              "tenant": "t1"
+            }
+          },
+          {
+            "name": "read",
+            "taskQueue": "erp",
+            "input": {
+              "fragmentId": "c",
+              "tenant": "t1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "fanOut over an empty list makes no call and stores an empty list",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": null,
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": null,
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "steps.answers"
+            }
+          }
+        ]
+      },
+      "input": {
+        "items": []
+      },
+      "activities": {},
+      "expect": {
+        "result": [],
+        "calls": []
+      }
+    },
+    {
+      "name": "fanOut over null is an empty list",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": null,
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": null,
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": {
+              "$expr": "steps.answers"
+            }
+          }
+        ]
+      },
+      "input": {
+        "items": null
+      },
+      "activities": {},
+      "expect": {
+        "result": [],
+        "calls": []
+      }
+    },
+    {
+      "name": "the first failed read fails the plan with its failure type, and a try can catch it",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "try",
+            "id": null,
+            "status": null,
+            "when": null,
+            "body": [
+              {
+                "kind": "fanOut",
+                "id": null,
+                "status": null,
+                "when": null,
+                "items": "input.items",
+                "activity": "read",
+                "taskQueue": {
+                  "$expr": "item.queue"
+                },
+                "timeoutMs": 30000,
+                "input": null,
+                "retry": null,
+                "into": "answers"
+              }
+            ],
+            "catch": [
+              {
+                "kind": "return",
+                "id": null,
+                "status": null,
+                "when": null,
+                "value": {
+                  "caught": {
+                    "$expr": "failure.type"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": "unreachable"
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "queue": "crm",
+            "id": "a"
+          },
+          {
+            "queue": "erp",
+            "id": "b"
+          },
+          {
+            "queue": "erp",
+            "id": "c"
+          }
+        ]
+      },
+      "activities": {
+        "read": [
+          {
+            "result": "A"
+          },
+          {
+            "fail": {
+              "type": "Unauthorized",
+              "reason": "no"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "caught": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "fanOut needs a list of items",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": null,
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": null,
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": 1
+          }
+        ]
+      },
+      "input": {
+        "items": "nope"
+      },
+      "activities": {},
+      "expect": {
+        "failure": {
+          "kind": "planError",
+          "messageContains": "fanOut items must be a list"
+        }
+      }
+    },
+    {
+      "name": "fanOut needs a non-empty task queue for every item",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": null,
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": null,
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": 1
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "queue": ""
+          }
+        ]
+      },
+      "activities": {},
+      "expect": {
+        "failure": {
+          "kind": "planError",
+          "messageContains": "fanOut taskQueue must be a non-empty string"
+        }
+      }
+    },
+    {
+      "name": "fanOut sets its status before it runs",
+      "planInline": {
+        "name": "Synthetic",
+        "status": {
+          "initial": "Started",
+          "values": [
+            "Started",
+            "Working",
+            "Done"
+          ]
+        },
+        "state": {},
+        "procedures": {},
+        "signals": {},
+        "queries": {
+          "status": {
+            "type": "string",
+            "source": "workflow.status"
+          }
+        },
+        "steps": [
+          {
+            "kind": "fanOut",
+            "id": null,
+            "status": "Working",
+            "when": null,
+            "items": "input.items",
+            "activity": "read",
+            "taskQueue": {
+              "$expr": "item.queue"
+            },
+            "timeoutMs": 30000,
+            "input": null,
+            "retry": null,
+            "into": "answers"
+          },
+          {
+            "kind": "return",
+            "id": null,
+            "status": null,
+            "when": null,
+            "value": 1
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "queue": "q"
+          }
+        ]
+      },
+      "activities": {
+        "read": [
+          {
+            "result": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": 1,
+        "status": "Working"
+      }
+    }
+  ]
+}

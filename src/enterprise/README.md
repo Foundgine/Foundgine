@@ -27,51 +27,43 @@ The orchestration module now includes a deterministic L0–L8 semantic grounding
 
 CRM and ERP remain independently deployable applications. Temporal coordinates workflows that span both systems.
 
-## YAML-first semantic configuration
+## YAML-first enterprise definitions
 
-The enterprise sample now uses the Foundgine YAML v1 compiler in both bounded contexts:
+The canonical authoring inputs are `crm/definition/*.yaml` and `erp/definition/*.yaml`. Each domain owns its identity, declared entities/properties, aliases, relationships, persistence descriptors, authorization contract, workflow definitions and integration contracts.
 
-- `crm/src/Crm.Api/Configuration/crm.yaml` declares CRM entity identities, aliases, direct relationships and SQL Server source descriptors.
-- `erp/src/main/resources/foundgine/erp.yaml` declares ERP entity identities, aliases, direct relationships and PostgreSQL source descriptors.
+Run the deterministic compiler:
 
-Each host compiles its YAML document during Foundgine model construction, materializes the semantic overlay, compiles the selected DB integration plan into Core `IntegrationMetadata`, and registers both with the existing `MetadataRegistry`. The two YAML documents remain separate: CRM and ERP do not share a database, model registry, or authorization context.
-The Temporal workflow-metadata generator and compiler checks reference the canonical C# Advanced sample project directly; there is no duplicate `foundgine/samples/SupplyChain` model project. They consume the YAML semantic overlay and `IntegrationMetadata` from that model before projecting workflow-specific domain metadata. Temporal workflow planning remains a separate projection; it does not replace Foundgine execution or merge the CRM/ERP bounded contexts.
+```bash
+python3 -m pip install PyYAML
+python3 scripts/compile-enterprise-yaml.py
+python3 scripts/compile-enterprise-yaml.py --check
+```
 
-YAML now owns weighted entity and relationship aliases, direct semantic relationships, explicit relationship join keys and provider-neutral DB source descriptors. Fluent configuration and host code still own tenant/role authorization, EF Core/JPA physical mappings, database constraints and transactions, Keycloak identity, and Temporal workflow/activity registration. The YAML DB source references are compiled descriptors; they do not replace the host's configured connection pools or activate an independent persistence runtime. This preserves the existing bounded-context execution architecture while making semantic topology declarative.
+The compiler validates every definition file and generates the compatibility YAML consumed by the existing CRM and ERP Foundgine configuration loaders (root files `crm.yaml` and `erp.yaml`, each with an include list and a folder of per-database, per-model and per-integration files). `scripts/workflow-codegen/generate.py` validates the workflow plans and generates `generated/workflow-ir.v1.json`, the IR that the plan interpreter executes.
+
+Generated files are marked as generated and must not be edited directly. CI runs both generators in check mode and rejects drift. Only artifacts that a runtime or test consumes are generated; add a generator output together with its first consumer.
+
+**Migration boundary:** this is an incremental YAML-first migration, not yet a fully generated application. The generated compatibility configuration includes only entities that are semantic in the existing Foundgine model; EF-only/JPA-only and infrastructure entities stay in `entities.yaml` as the persistence inventory. EF/JPA mapping details (keys, columns, indexes, constraints), generated Foundgine model registration, API/service implementations and executable Temporal state-machine handlers are still migration work. The handwritten Temporal workflows remain authoritative until the parity gate in `scripts/workflow-codegen/README.md` passes. See [DEFINITION-ARCHITECTURE.md](DEFINITION-ARCHITECTURE.md) for the authoring layout, invariants and remaining work.
 
 ## Repository structure
 
 ```text
 .
-├── crm/
-│   ├── src/
-│   │   ├── Crm.Api/
-│   │   └── Crm.Worker/
-│   └── tests/
-├── erp/
-│   └── ...
-├── temporal/
-│   └── workflows/
-├── contracts/
-├── e2e/
-│   └── selftest/
-├── scripts/
-├── docs/
-│   ├── implementation-plan.txt
-│   ├── decisions.md
-│   ├── fulfilment.md
-│   ├── quote-to-order.md
-│   ├── customer-to-cash-temporal.md
-│   ├── keycloak.md
-│   ├── mcp.md
-│   ├── bot-negotiation.md
-│   └── foundgine-erp-model.md
-├── docs-site/
+├── crm/                  .NET 10 CRM: definition/ (YAML), src/Crm.Api, src/Crm.Worker, tests/
+├── erp/                  Java ERP: definition/ (YAML), Spring Boot sources, Flyway migrations, tests
+├── temporal/workflows/   Java orchestration workflows, plan interpreter and conformance tests
+├── foundgine/            C# workflow metadata compiler, Temporal adapter and checks
+├── contracts/            JSON schemas, examples, semantic vocabularies, workflow conformance vectors
+├── generated/            workflow-ir.v1.json (generated; do not edit)
+├── infrastructure/       Docker Compose files, Dockerfiles, Keycloak realm, demo seed data
+├── e2e/                  Docker E2E runner and its mock-stack self-tests
+├── scripts/              YAML compiler, workflow codegen, contract validation, demo and check scripts
+├── tests/                Python tests for the workflow codegen
+├── docs/                 Design notes, tutorial and architecture diagrams
+├── DEFINITION-ARCHITECTURE.md
 ├── start.sh
 └── README.md
 ```
-
-The repository also contains checkpoint documentation describing implementation progress and design decisions.
 
 ## Prerequisites
 
@@ -85,6 +77,37 @@ Install the following tools:
 - Git
 
 Docker must be running before starting the infrastructure.
+
+## Contract and E2E verification
+
+Run the shared JSON contract fixtures, YAML-derived CRM/ERP semantic vocabularies, and orchestration composition checks together:
+
+```bash
+python3 -m pip install jsonschema referencing PyYAML
+python3 scripts/validate-all.py
+```
+
+The vocabulary generator reads entity names, aliases, relationships, cardinality and relationship join keys from the two domain YAML files. It retains the host persistence mappings and authorization declarations as the source for mapped fields, keys and readable-field boundaries. To regenerate the published vocabulary files after an intentional YAML or host-metadata change:
+
+```bash
+python3 scripts/semantic-vocabulary.py --write
+python3 scripts/validate-all.py
+```
+
+The Docker E2E runner can be exercised without Docker using its mock-stack self-tests:
+
+```bash
+bash e2e/selftest/run-selftest.sh
+```
+
+For the real CRM → ERP → Temporal journey, prepare the local Foundgine NuGet feed and run:
+
+```bash
+bash scripts/pack-foundgine.sh /path/to/Foundgine 3.4.7
+bash scripts/demo.sh
+```
+
+The `docker-e2e` CI job performs the package preparation, mock self-tests, and real Docker/Temporal demo automatically.
 
 ## Quick start
 

@@ -2,76 +2,58 @@
   "schemaVersion": 1,
   "fixtures": [
     {
-      "path": "valid/customer-integration.yaml",
+      "path": "valid/api-endpoints.yaml",
       "schema": "valid",
       "semantic": "valid",
-      "canonicalFingerprint": "572f78631e3287a41ff21a04dc494bab8f834b972bf9e701bbc8e6affa773eda"
-    },
-    {
-      "path": "valid/db-entity.yaml",
-      "schema": "valid",
-      "semantic": "valid",
-      "canonicalFingerprint": "c97de836b39bc24160f8e88a93c66596c818a0e88cf5ecf467b9b9b56c9a0f38"
+      "canonicalFingerprint": "8eed53033b90fdaac605a04f89a7d8d4593b36947e3375fe9afd468d6c140241"
     },
     {
       "path": "valid/api-entity.yaml",
       "schema": "valid",
       "semantic": "valid",
-      "canonicalFingerprint": "584c8eccbe5888e9ad12190d22f6af09df2c8aaa2840e222e653c79d6318d5dc"
+      "canonicalFingerprint": "da6a37978810791ee70a693f90254d5f8230f83d974f16684adf475c7daaecb9"
     },
     {
-      "path": "valid/api-endpoints.yaml",
+      "path": "valid/customer-integration.yaml",
       "schema": "valid",
       "semantic": "valid",
-      "canonicalFingerprint": "e51714a5a4e605b872b98e32c1c0e17d64d79f013aa652eb18932b529e3a5b91"
+      "canonicalFingerprint": "5d274e25c10cbdd2784cad3e1d56e632a17cc3a05cc6d72975d47919533e98bb"
+    },
+    {
+      "path": "valid/db-entity.yaml",
+      "schema": "valid",
+      "semantic": "valid",
+      "canonicalFingerprint": "26b12165f80eaf6272b69be645accdbf76c630b5f276e8e0a40aec479353fc5a"
     },
     {
       "path": "valid/services.yaml",
       "schema": "valid",
       "semantic": "valid",
-      "canonicalFingerprint": "5a1e4868d00339bbacd2b1dc49e5940e09235ac437f064e7afad96dc66b8c5f0"
+      "canonicalFingerprint": "4a9c273570a0825aec6e6686eb853fa02fcf34d09a20ec816b724333041e557c"
     },
     {
       "path": "valid/versioned-customer.yaml",
       "schema": "valid",
       "semantic": "valid",
-      "canonicalFingerprint": "318f6fb7c8115892626e7e0e308822530da5dc3d04bbe0bc053a11a1edc18b00"
-    },
-    {
-      "path": "invalid/missing-classification.yaml",
-      "schema": "invalid",
-      "semantic": "invalid",
-      "reason": "missing-required-classification"
+      "canonicalFingerprint": "66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff"
     },
     {
       "path": "invalid/conflicting-source.yaml",
-      "schema": "invalid",
-      "semantic": "invalid",
-      "reason": "both-db-and-api-source-bindings"
-    },
-    {
-      "path": "invalid/unknown-field.yaml",
-      "schema": "invalid",
-      "semantic": "invalid",
-      "reason": "unknown-core-property"
-    },
-    {
-      "path": "invalid/secret-inline.yaml",
       "schema": "valid",
       "semantic": "invalid",
-      "reason": "inline-secret-material"
+      "reason": "more-than-one-data-source-integration"
+    },
+    {
+      "path": "invalid/duplicate-integration-id.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "duplicate-integration-id"
     },
     {
       "path": "invalid/duplicate-version.yaml",
       "schema": "valid",
       "semantic": "invalid",
       "reason": "duplicate-entity-identity"
-    },
-    {
-      "path": "invalid/missing-service.yaml",
-      "schema": "valid",
-      "semantic": "invalid",
-      "reason": "unresolved-service-reference"
     },
     {
       "path": "invalid/invalid-hook.yaml",
@@ -86,16 +68,58 @@
       "reason": "unresolved-transformation-service"
     },
     {
-      "path": "invalid/missing-authentication.yaml",
-      "schema": "valid",
+      "path": "invalid/kind-payload-mismatch.yaml",
+      "schema": "invalid",
       "semantic": "invalid",
-      "reason": "unresolved-authentication-reference"
+      "reason": "integration-kind-without-matching-payload"
     },
     {
       "path": "invalid/missing-api-base-url-ref.yaml",
       "schema": "invalid",
       "semantic": "invalid",
       "reason": "missing-host-base-url-reference"
+    },
+    {
+      "path": "invalid/missing-authentication.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "unresolved-authentication-reference"
+    },
+    {
+      "path": "invalid/missing-service.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "unresolved-service-reference"
+    },
+    {
+      "path": "invalid/model-without-integration.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "model-without-integration"
+    },
+    {
+      "path": "invalid/secret-inline.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "inline-secret-material"
+    },
+    {
+      "path": "invalid/unknown-field.yaml",
+      "schema": "invalid",
+      "semantic": "invalid",
+      "reason": "unknown-core-property"
+    },
+    {
+      "path": "invalid/unknown-model-ref.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "integration-references-unknown-model"
+    },
+    {
+      "path": "invalid/unknown-operation-policy.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "integration-configures-undeclared-operation"
     }
   ]
 }

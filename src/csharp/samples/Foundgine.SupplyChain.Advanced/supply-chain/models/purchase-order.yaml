@@ -1,6 +1,5 @@
 models:
 - name: PurchaseOrder
-  classification: db
   version: v1
   contractVersion: v1
   properties:
@@ -34,8 +33,3 @@ models:
       POs: 95
       Buy: 90
       Buys: 85
-  integration:
-    db:
-      connectionRef: supplychain-postgres
-      schema: public
-      table: purchase_orders

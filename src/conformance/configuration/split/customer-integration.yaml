@@ -10,3 +10,5 @@ include:
   - customer-integration/platform.yaml
   - customer-integration/models/customer.yaml
   - customer-integration/models/order.yaml
+  - customer-integration/integrations/customer.yaml
+  - customer-integration/integrations/order.yaml
