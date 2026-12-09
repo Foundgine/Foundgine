@@ -6,6 +6,12 @@ on:
     branches: [main]
     paths:
       - 'src/conformance/configuration/**'
+      - 'src/samples/supply-chain/definitions/**'
+      - 'tools/check-advanced-yaml-sample.py'
+      - 'scripts/generate-supply-chain-authorization.py'
+      - 'scripts/generate-supply-chain-semantic-config.py'
+      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/**'
+      - 'src/java/samples/foundgine-supply-chain-advanced-yaml/**'
       - 'src/csharp/Foundgine.Core/Semantic/Configuration/FoundgineModel.cs'
       - 'src/csharp/Foundgine.Runtime/Authorization/FoundgineAuthorizationConfiguration.cs'
       - 'src/csharp/Foundgine.Workflow.Compilation/WorkflowMetadataCompiler.cs'
@@ -21,29 +27,14 @@ on:
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/jpa/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/postgres/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/resources/db/**'
-      - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/FluentConfigurationCoverageTest.java'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/AdvancedSchemaModelParityTest.java'
-      - 'src/enterprise/crm/src/Crm.Api/Domain/CrmModel.cs'
-      - 'src/enterprise/crm/tests/Crm.Api.Tests/CrmYamlConfigurationTests.cs'
-      - 'src/enterprise/erp/src/main/java/com/enterprise/erp/foundgine/ErpFoundgineModel.java'
-      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml'
-      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/**'
+      - 'src/samples/supply-chain/definitions/supply-chain/advanced.yaml'
+      - 'src/samples/supply-chain/definitions/supply-chain/advanced/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.csproj'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/YamlConfigurationTests.cs'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/SupplyChainYamlConfiguration.java'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/YamlConfigurationTest.java'
-      - 'src/enterprise/crm/src/Crm.Api/Configuration/crm.yaml'
-      - 'src/enterprise/crm/src/Crm.Api/Configuration/crm/**'
-      - 'src/enterprise/crm/src/Crm.Api/Domain/CrmYamlConfiguration.cs'
-      - 'src/enterprise/erp/src/main/resources/foundgine/erp.yaml'
-      - 'src/enterprise/erp/src/main/resources/foundgine/erp/**'
-      - 'src/enterprise/erp/src/main/java/**/ErpYamlConfiguration.java'
-      - 'src/enterprise/erp/src/test/**/ErpFoundgineModelTest.java'
-      - 'src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Program.cs'
-      - 'src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj'
-      - 'src/enterprise/foundgine/tools/GenerateWorkflowMetadata/**'
-      - 'src/enterprise/foundgine/generated/**'
       - 'src/csharp/Foundgine.Runtime/Configuration/FoundgineYaml*.cs'
       - 'src/csharp/tests/Foundgine.Configuration.Tests/FoundgineYaml*.cs'
       - 'src/java/foundgine-runtime/src/main/java/com/foundgine/runtime/configuration/FoundgineYaml*.java'
@@ -54,6 +45,12 @@ on:
     branches: [main]
     paths:
       - 'src/conformance/configuration/**'
+      - 'src/samples/supply-chain/definitions/**'
+      - 'tools/check-advanced-yaml-sample.py'
+      - 'scripts/generate-supply-chain-authorization.py'
+      - 'scripts/generate-supply-chain-semantic-config.py'
+      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/**'
+      - 'src/java/samples/foundgine-supply-chain-advanced-yaml/**'
       - 'src/csharp/Foundgine.Core/Semantic/Configuration/FoundgineModel.cs'
       - 'src/csharp/Foundgine.Runtime/Authorization/FoundgineAuthorizationConfiguration.cs'
       - 'src/csharp/Foundgine.Workflow.Compilation/WorkflowMetadataCompiler.cs'
@@ -69,29 +66,14 @@ on:
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/jpa/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/postgres/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/resources/db/**'
-      - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/FluentConfigurationCoverageTest.java'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/AdvancedSchemaModelParityTest.java'
-      - 'src/enterprise/crm/src/Crm.Api/Domain/CrmModel.cs'
-      - 'src/enterprise/crm/tests/Crm.Api.Tests/CrmYamlConfigurationTests.cs'
-      - 'src/enterprise/erp/src/main/java/com/enterprise/erp/foundgine/ErpFoundgineModel.java'
-      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml'
-      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain/**'
+      - 'src/samples/supply-chain/definitions/supply-chain/advanced.yaml'
+      - 'src/samples/supply-chain/definitions/supply-chain/advanced/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.csproj'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/YamlConfigurationTests.cs'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/SupplyChainYamlConfiguration.java'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/YamlConfigurationTest.java'
-      - 'src/enterprise/crm/src/Crm.Api/Configuration/crm.yaml'
-      - 'src/enterprise/crm/src/Crm.Api/Configuration/crm/**'
-      - 'src/enterprise/crm/src/Crm.Api/Domain/CrmYamlConfiguration.cs'
-      - 'src/enterprise/erp/src/main/resources/foundgine/erp.yaml'
-      - 'src/enterprise/erp/src/main/resources/foundgine/erp/**'
-      - 'src/enterprise/erp/src/main/java/**/ErpYamlConfiguration.java'
-      - 'src/enterprise/erp/src/test/**/ErpFoundgineModelTest.java'
-      - 'src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Program.cs'
-      - 'src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj'
-      - 'src/enterprise/foundgine/tools/GenerateWorkflowMetadata/**'
-      - 'src/enterprise/foundgine/generated/**'
       - 'src/csharp/Foundgine.Runtime/Configuration/FoundgineYaml*.cs'
       - 'src/csharp/tests/Foundgine.Configuration.Tests/FoundgineYaml*.cs'
       - 'src/java/foundgine-runtime/src/main/java/com/foundgine/runtime/configuration/FoundgineYaml*.java'
@@ -117,6 +99,12 @@ jobs:
           python-version: '3.12'
       - name: Install validators
         run: python -m pip install -r tools/yaml-pipeline/requirements.txt
+      - name: Validate shared Advanced Supply Chain YAML sample
+        run: python tools/check-advanced-yaml-sample.py
+      - name: Verify generated Supply Chain semantic metadata is current
+        run: python scripts/generate-supply-chain-semantic-config.py --check
+      - name: Verify generated Supply Chain authorization adapter is current
+        run: python scripts/generate-supply-chain-authorization.py --check
       - name: Validate schema fixtures and manifest coverage
         run: python tools/yaml-pipeline/validate_contract.py
 
@@ -141,14 +129,12 @@ jobs:
           --configuration Release
           --logger "trx;LogFileName=foundgine-yaml-advanced-csharp.trx"
           --results-directory artifacts/yaml-pipeline/csharp
-      - name: Run enterprise workflow YAML model checks
+      - name: Run YAML-only Advanced Supply Chain sample tests
         run: >-
-          dotnet run --project src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj
+          dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj
           --configuration Release
-      - name: Compile and emit workflow metadata from YAML-backed CRM and Supply Chain models
-        run: >-
-          dotnet run --project src/enterprise/foundgine/tools/GenerateWorkflowMetadata/GenerateWorkflowMetadata.csproj
-          --configuration Release -- "$GITHUB_WORKSPACE/artifacts/yaml-pipeline/enterprise-workflow"
+          --logger "trx;LogFileName=foundgine-yaml-only-csharp.trx"
+          --results-directory artifacts/yaml-pipeline/csharp
       - name: Verify test reports
         if: always()
         run: python3 tools/yaml-pipeline/verify_reports.py --csharp artifacts/yaml-pipeline/csharp --java-root /tmp/no-java-reports --only csharp
@@ -175,8 +161,8 @@ jobs:
       - name: Run Java YAML runtime suite
         run: >-
           mvn -f src/java/pom.xml --batch-mode --no-transfer-progress --errors
-          -Drevision=3.4.7 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced -am
-          -Dtest='FoundgineYaml*Test,YamlConfigurationTest'
+          -Drevision=3.4.7 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml -am
+          -Dtest='FoundgineYaml*Test,YamlConfigurationTest,SupplyChainYamlTest'
           -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Verify Java test reports
         if: always()

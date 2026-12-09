@@ -1,0 +1,27 @@
+models:
+- name: ProductComponent
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: ParentProductId
+    type: int32
+    classification: identifier
+  - name: ComponentProductId
+    type: int32
+    semantic: false
+  - name: QuantityPerParent
+    type: decimal
+    capabilities:
+    - Default
+    - Writable
+    constraints:
+    - kind: range
+      minimum: 0
+  semantic:
+    relationships:
+    - name: componentProduct
+      target: Product
+      cardinality: one
+      sourceProperty: ComponentProductId
+      targetProperty: Id
+    fieldNaming: PascalCase

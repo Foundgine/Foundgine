@@ -7,7 +7,14 @@ public final class SupplyChainYamlMain {
     private SupplyChainYamlMain() {}
 
     public static void main(String[] args) {
-        int version = args.length > 0 ? Integer.parseInt(args[0]) : 1;
+        int version = 1;
+        if (args.length > 0) {
+            try {
+                version = Integer.parseInt(args[0]);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Product version must be 1 or 2, got '" + args[0] + "'.", e);
+            }
+        }
         var contract = SupplyChainYamlHost.compile(version);
         System.out.println("Domain       : " + contract.activation().domainName() + " " + contract.activation().domainVersion());
         System.out.println("Fingerprint  : " + contract.compilation().fingerprint());

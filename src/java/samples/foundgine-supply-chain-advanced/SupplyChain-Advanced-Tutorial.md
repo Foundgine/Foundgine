@@ -99,7 +99,7 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 
 | File | Declares |
 |---|---|
-| `SemanticConfigurations` | entity name, aliases, dimensions, events, relationships (`FoundgineModelConfiguration<T>`) |
+| `SupplyChainSemanticConfiguration` (generated) | entity naming, dimensions, event markers and alias thresholds from the shared model YAML (`FoundgineModelRegistrar.semantic`) |
 | `PersistenceConfigurations` | table, key and indexes (`FoundginePersistenceConfiguration<T>`) |
 | `model.identityMaps(...)` | each domain record is its own storage type, so every member maps to the member of the same name (use `FoundgineEntityMap<TModel, TEntity>` only where the names differ) |
 | `SupplyChainConnections` | which keys join each pair of related entities |
@@ -455,4 +455,4 @@ as the next parity work for this module.
 
 ## YAML-first semantic topology
 
-The canonical `src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/supply-chain.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.
+The canonical `src/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/advanced.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.

@@ -81,11 +81,12 @@
         <directory>src/main/resources</directory>
       </resource>
       <resource>
-        <directory>${project.basedir}/../../../csharp/samples/Foundgine.SupplyChain.Advanced</directory>
+        <directory>${project.basedir}/../../../samples/supply-chain/definitions/supply-chain</directory>
         <targetPath>foundgine</targetPath>
         <includes>
-          <include>supply-chain.yaml</include>
-          <include>supply-chain/**/*.yaml</include>
+          <include>advanced.yaml</include>
+          <include>advanced/**/*.yaml</include>
+          <include>assets/**/*.yaml</include>
         </includes>
       </resource>
     </resources>

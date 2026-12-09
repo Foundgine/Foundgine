@@ -1,0 +1,16 @@
+models:
+- name: SupplierSite
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Country
+    type: string
+  semantic:
+    fieldNaming: PascalCase
+    dimensions:
+    - Country
+    dimensionNames:
+      Country: country

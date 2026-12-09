@@ -1,8 +1,0 @@
-# Canonical ERP-owned Temporal workflow plans (root file). See crm/definition/workflows.yaml for the conventions.
-# Existing Java handlers remain the parity oracle until the parity gate passes.
-schemaVersion: 3
-domain: ERP
-include:
-  - workflows/quote-to-order.yaml
-  - workflows/return-processing.yaml
-  - workflows/return-resolution.yaml

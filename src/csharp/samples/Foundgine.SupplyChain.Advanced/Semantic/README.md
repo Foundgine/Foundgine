@@ -9,7 +9,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. The YAML contract at `../supply-chain.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties and the provider-neutral DB source inventory. The YAML compiler materializes a semantic overlay and composes it into the ordinary metadata registry. Fluent configuration remains for dimensions, field aliases, constraints, capabilities, logical traversals, host authorization, persistence mappings and identity maps. The same attribute generates `SupplyChainAuthorization` and typed navigation such as `SupplyChainSemanticModel.Relationship("Supplier", "incidents")`.
+`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. The YAML contract at `../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties and the provider-neutral DB source inventory. The YAML compiler materializes a semantic overlay and composes it into the ordinary metadata registry. The YAML semantic compiler materializes field aliases, constraints, capabilities and direct relationships; `SupplyChainSemanticConfiguration.g.cs` is generated from the same YAML for typed dimensions, event markers and alias thresholds. Handwritten configuration retains logical traversals, persistence mappings, identity maps and host-only connections. The same attribute generates `SupplyChainAuthorization` and typed navigation such as `SupplyChainSemanticModel.Relationship("Supplier", "incidents")`.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -24,17 +24,14 @@ The second traversal is intentionally adversarial: capability discovery must sup
 
 ## YAML-first semantic topology
 
-`../supply-chain.yaml` is the shared contract for the 17 logical
+`../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml` is the shared contract for the 17 logical
 entities, their entity aliases, direct relationships and DB source declarations. The
 C# host supplies CLR identity-type bindings for its value-object keys (for example
 `ProductId`) before the YAML semantic overlay is composed into `MetadataRegistry`.
 Product v1/v2 is selected explicitly from the YAML document, including the `Goods`
 alias only in v2.
 
-Fluent configuration is deliberately retained for capabilities not yet expressible
-in YAML v1: dimensions, event declarations, field aliases, field constraints,
-capabilities, logical multi-hop traversals, authorization, physical persistence
-mapping and host identity maps. There is no second runtime or duplicated execution
+The YAML model files now own dimensions, event declarations, field aliases and weights, field constraints and capabilities. A generated typed adapter projects dimensions, events and alias thresholds into `Foundgine.Core.Semantic`; logical multi-hop traversals, authorization, physical persistence mapping and host identity maps remain in their respective host configuration layers. There is no second runtime or duplicated execution
 engine: both inputs compose into the existing Foundgine metadata/semantic pipeline.
 
 The model-independent `SemanticModelBuilder` API remains covered separately by a

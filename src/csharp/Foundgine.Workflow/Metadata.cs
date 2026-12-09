@@ -4,7 +4,7 @@ public enum Cardinality { One, Many }
 
 public sealed record WorkflowAlias(string Alias, int Weight);
 
-/// <summary>A relationship of one entity. The two fields are null when the source of the metadata (a published vocabulary) does not state them; the composition's links then carry the join.</summary>
+/// <summary>A relationship of one entity. The join fields are null only when an endpoint is not published as readable to orchestration.</summary>
 public sealed record WorkflowRelationship(string Name, string Target, string? SourceField, string? TargetField, Cardinality Cardinality);
 
 /// <summary>A claim scope the owning domain will enforce on reads of the entity: the claim narrows <c>Field</c>.</summary>
@@ -24,3 +24,13 @@ public sealed record WorkflowDomainMetadata(string Domain, string TaskQueue, str
 public sealed record WorkflowLink(
     string Name, string FromDomain, string FromEntity, string FromField,
     string ToDomain, string ToEntity, string ToField, Cardinality Cardinality);
+
+/// <summary>A declarative read fragment from the semantic composition contract.</summary>
+public sealed record WorkflowPlanFragment(
+    string Id, string Domain, string Entity, IReadOnlyList<string> Select, IReadOnlyList<string> After,
+    string? Link, IReadOnlyDictionary<string, object?> Filters, int Take);
+
+/// <summary>A named cross-domain concept that can be compiled into an ExecutionGraph.</summary>
+public sealed record WorkflowConceptDefinition(
+    string Name, string SubjectDomain, string SubjectEntity, string SubjectField, string SelectedBy,
+    IReadOnlyList<WorkflowPlanFragment> Fragments);

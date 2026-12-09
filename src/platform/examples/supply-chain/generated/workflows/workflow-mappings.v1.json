@@ -1,0 +1,214 @@
+{
+  "entries": {
+    "supplier-risk-review": {
+      "description": "Supplier with its certifications, incidents, purchase orders, order lines and shipments.",
+      "input": {
+        "name": "supplier-risk-review-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {
+          "fulfilment review": 90,
+          "supplier compliance": 95,
+          "supplier risk assessment": 100
+        },
+        "examples": [
+          "Assess supplier compliance and fulfilment exposure.",
+          "Review a supplier risk using certifications, incidents, purchase orders and shipments."
+        ],
+        "terms": [
+          "fulfilment review",
+          "supplier compliance",
+          "supplier risk assessment"
+        ]
+      },
+      "requiredClaims": [
+        "supplychain.read"
+      ],
+      "steps": [
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [],
+          "capability": "query",
+          "id": "supplier",
+          "inputBindings": {
+            "Name": "supplierName"
+          },
+          "integration": "supplier-v1-db",
+          "joinFields": [
+            "Id"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.Supplier@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "select": [
+            "Country",
+            "Id",
+            "Name"
+          ]
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "supplier"
+          ],
+          "capability": "query",
+          "id": "certifications",
+          "integration": "supplier-certification-v1-db",
+          "joinFields": [
+            "SupplierId"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.SupplierCertification@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "select": [
+            "Id"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "SupplierId",
+            "from": "supplier",
+            "parentProperty": "Id",
+            "relationship": "certifications"
+          }
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "supplier"
+          ],
+          "capability": "query",
+          "id": "incidents",
+          "integration": "compliance-incident-v1-db",
+          "joinFields": [
+            "SupplierId"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.ComplianceIncident@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "select": [
+            "Id",
+            "OccurredOn"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "SupplierId",
+            "from": "supplier",
+            "parentProperty": "Id",
+            "relationship": "incidents"
+          }
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "supplier"
+          ],
+          "capability": "query",
+          "id": "purchase-orders",
+          "integration": "purchase-order-v1-db",
+          "joinFields": [
+            "Id",
+            "SupplierId"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "select": [
+            "ExpectedArrival",
+            "Id"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "SupplierId",
+            "from": "supplier",
+            "parentProperty": "Id",
+            "relationship": "purchaseOrders"
+          }
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "purchase-orders"
+          ],
+          "capability": "query",
+          "id": "order-lines",
+          "integration": "purchase-order-line-v1-db",
+          "joinFields": [
+            "PurchaseOrderId"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "select": [
+            "Id"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "PurchaseOrderId",
+            "from": "purchase-orders",
+            "parentProperty": "Id",
+            "relationship": "lines"
+          }
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "purchase-orders"
+          ],
+          "capability": "query",
+          "id": "shipments",
+          "integration": "shipment-v1-db",
+          "joinFields": [
+            "PurchaseOrderId"
+          ],
+          "model": "Foundgine.Samples.SupplyChain.Shipment@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "supplychain.logistics.read",
+            "supplychain.read"
+          ],
+          "select": [
+            "Id"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "PurchaseOrderId",
+            "from": "purchase-orders",
+            "parentProperty": "Id",
+            "relationship": "shipments"
+          }
+        }
+      ],
+      "waves": [
+        [
+          "supplier"
+        ],
+        [
+          "certifications",
+          "incidents",
+          "purchase-orders"
+        ],
+        [
+          "order-lines",
+          "shipments"
+        ]
+      ]
+    }
+  }
+}

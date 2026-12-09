@@ -1,0 +1,36 @@
+{
+  "entries": {
+    "product-knowledge": {
+      "authorization": {
+        "beforeAiContext": true,
+        "enforceSourcePermissions": true,
+        "requiredClaims": [
+          "catalog.read"
+        ],
+        "tenantScoped": true
+      },
+      "composition": "hybrid",
+      "deduplication": true,
+      "grounding": "product-knowledge",
+      "output": {
+        "includeRelationships": true,
+        "includeRelevance": true,
+        "includeSources": true
+      },
+      "sources": [
+        "product-graph",
+        "product-lexical",
+        "product-vectors"
+      ],
+      "strategies": [
+        "lexical",
+        "vector",
+        "hybrid",
+        "graph",
+        "structured"
+      ],
+      "topK": 10,
+      "version": "1.0.0"
+    }
+  }
+}

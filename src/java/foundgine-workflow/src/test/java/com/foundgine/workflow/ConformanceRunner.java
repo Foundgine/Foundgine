@@ -21,6 +21,8 @@ public final class ConformanceRunner {
 
         for (var c : cases(root, "planCases")) check("plan: ", c, () -> planCase(model, c));
         for (var c : cases(root, "stitchCases")) check("stitch: ", c, () -> stitchCase(model, c));
+        for (var c : cases(root, "evidenceCases")) check("evidence: ", c, () -> evidenceCase(model, c));
+        for (var c : cases(root, "evidenceVerifyCases")) check("evidence verify: ", c, () -> StitchEvidence.verify(c.get("document")));
         for (var c : cases(root, "modelCases")) check("model: ", c, () -> modelCase(c));
         for (var c : cases(root, "vocabularyCases")) check("vocabulary: ", c, () -> vocabularyCase(c));
 
@@ -136,6 +138,33 @@ public final class ConformanceRunner {
             rv.put("truncated", result.truncated());
             out.put("result", rv);
         } catch (StitchingException e) { out.put("error", e.getMessage()); }
+        return out;
+    }
+
+    // ---- evidence: the same run as a stitch, then the log it left and what the verifier says about it ----
+    private static Object evidenceCase(WorkflowModel model, Map<String, Object> c) {
+        var out = new LinkedHashMap<String, Object>();
+        var responses = list(c.get("responses"));
+        var session = new StitchSession(model, build(model, map(c.get("plan"))));
+        try {
+            for (int round = 0; ; round++) {
+                var next = session.next();
+                if (next.isEmpty() || round >= responses.size()) break;
+                for (var r : list(responses.get(round))) {
+                    var resp = map(r);
+                    var nodeId = (String) resp.get("nodeId");
+                    var readId = resp.containsKey("read") ? (String) resp.get("read") : nodeId;
+                    var read = next.stream().filter(x -> x.nodeId().equals(readId)).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("Fixture answers unknown read " + readId));
+                    if (resp.containsKey("fail")) session.readFailed(read, (String) resp.get("fail"));
+                    else session.accept(read, new DomainReadResponse(nodeId, rows(resp)));
+                }
+            }
+            session.result();
+        } catch (StitchingException e) { out.put("error", e.getMessage()); }
+        var doc = session.evidence().toValue();
+        out.put("evidence", doc);
+        out.put("problems", StitchEvidence.verify(Json.parse(Json.canonical(doc))));
         return out;
     }
 

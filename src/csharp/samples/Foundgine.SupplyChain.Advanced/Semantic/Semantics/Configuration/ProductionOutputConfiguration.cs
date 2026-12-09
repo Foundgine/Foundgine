@@ -7,7 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class ProductionOutputConfiguration
 {
     public static FoundgineModelBuilder ConfigureProductionOutput(this FoundgineModelBuilder model) => model
-        .Semantic<ProductionOutput>(s => s.IsEvent())
         .Persistence<ProductionOutput>(p => p.ToTable("production_outputs"))
         .IdentityMap<ProductionOutput>();
 }

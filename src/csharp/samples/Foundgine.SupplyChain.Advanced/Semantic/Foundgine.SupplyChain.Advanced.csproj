@@ -6,8 +6,8 @@
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../supply-chain.yaml" Link="Configuration/supply-chain.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain.yaml" />
-    <EmbeddedResource Include="../supply-chain/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.supply-chain/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.advanced.yaml" />
+    <EmbeddedResource Include="../../../../samples/supply-chain/definitions/supply-chain/**/*.yaml" Exclude="../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- These directories contain separate projects. Keep their source

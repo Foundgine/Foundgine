@@ -9,8 +9,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The whole contract is YAML, embedded so the host needs no files at run time. -->
-    <EmbeddedResource Include="supply-chain-yaml.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.supply-chain-yaml.yaml" />
-    <EmbeddedResource Include="supply-chain-yaml/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.supply-chain-yaml/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/yaml-only.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only.yaml" />
+    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/yaml-only/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/assets/supplychain-postgres.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.assets/supplychain-postgres.yaml" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />

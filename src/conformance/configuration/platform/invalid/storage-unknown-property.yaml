@@ -1,0 +1,105 @@
+# A column facet names a property the model does not declare.
+# Derived from valid/platform-poc.yaml; expected semantic error [storage-unknown-property].
+schemaVersion: 1
+domain: {name: SupplyChainPoc, namespace: Example.SupplyChain, version: v1}
+assets:
+- {id: businessunit-postgres, kind: postgres, connectionStringRef: secrets/businessunit-postgres}
+- {id: warehouse-postgres, kind: postgres, connectionStringRef: secrets/warehouse-postgres}
+- {id: warehouse-profile-postgres, kind: postgres, connectionStringRef: secrets/warehouse-profile-postgres}
+services:
+- id: businessunit-api
+  persistence: {asset: businessunit-postgres, dbContext: BusinessUnitDbContext}
+  owns: [BusinessUnit@v1]
+  events: {topic: foundgine.api.businessunit-api.events, publishing: transactional-outbox}
+  runtimeTopic: foundgine.api.businessunit-api.runtime
+- id: warehouse-api
+  persistence: {asset: warehouse-postgres, dbContext: WarehouseDbContext}
+  owns: [Warehouse@v1]
+  events: {topic: foundgine.api.warehouse-api.events, publishing: transactional-outbox}
+  runtimeTopic: foundgine.api.warehouse-api.runtime
+- id: warehouse-profile-api
+  persistence: {asset: warehouse-profile-postgres, dbContext: WarehouseProfileDbContext}
+  owns: [WarehouseProfile@v1]
+  events: {topic: foundgine.api.warehouse-profile-api.events, publishing: transactional-outbox}
+  runtimeTopic: foundgine.api.warehouse-profile-api.runtime
+  subscriptions:
+  - {model: Warehouse@v1, from: warehouse-api, consumerGroup: warehouse-profile-api}
+  - {model: BusinessUnit@v1, from: businessunit-api, consumerGroup: warehouse-profile-api}
+  composition:
+    model: WarehouseProfile@v1
+    initialLoad: snapshot
+    incremental: events
+    deletionPropagation: true
+    reconciliation: {enabled: true, interval: 15m}
+  cache: {provider: redis, strategy: refresh-after-commit, key: 'foundgine:cache:{service}:{model}:{id}'}
+models:
+- name: BusinessUnit
+  version: v1
+  type: atomic
+  ownership: {service: businessunit-api}
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: CompanyId, type: int32}
+  - {name: Name, type: string}
+- name: Warehouse
+  version: v1
+  type: atomic
+  ownership: {service: warehouse-api}
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: BusinessUnitId, type: int32, references: BusinessUnit@v1}
+  - {name: Name, type: string}
+- name: WarehouseProfile
+  version: v1
+  type: composite
+  ownership: {service: warehouse-profile-api}
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: WarehouseName, type: string}
+  - {name: BusinessUnitName, type: string}
+integrations:
+- id: business-unit-v1-db
+  kind: db
+  model: BusinessUnit@v1
+  db:
+    connectionRef: businessunit-postgres
+    schema: public
+    table: business_units
+    key: [Id]
+    identity: {strategy: identity-map, scope: unit-of-work}
+    columns:
+      Id: {name: id, valueGeneration: identity}
+      CompanyId: {name: company_id, required: true}
+      Name: {name: name, maxLength: 200, required: true}
+    concurrency: {property: Version, column: row_version}
+    indexes:
+    - name: ix_business_units_company_id
+      properties: [CompanyId]
+- id: warehouse-v1-db
+  kind: db
+  model: Warehouse@v1
+  db:
+    connectionRef: warehouse-postgres
+    schema: public
+    table: warehouses
+    key: [Id]
+    columns:
+      Id: {name: id, valueGeneration: identity}
+      BusinessUnitId: {name: business_unit_id, required: true}
+      Name: {name: name, maxLength: 200, required: true}
+      Nope: {name: nope}
+    indexes:
+    - name: ix_warehouses_business_unit_id
+      properties: [BusinessUnitId]
+- id: warehouse-profile-v1-db
+  kind: db
+  model: WarehouseProfile@v1
+  db:
+    connectionRef: warehouse-profile-postgres
+    schema: public
+    table: warehouse_profiles
+    key: [Id]
+    columns:
+      Id: {name: id}
+      WarehouseName: {name: warehouse_name, maxLength: 200}
+      BusinessUnitName: {name: business_unit_name, maxLength: 200}

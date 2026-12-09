@@ -1,0 +1,49 @@
+# Fully YAML-driven Advanced Supply Chain contract.
+# Models (contracts: fields, aliases, relationships, dimensions, measures, operations, read-security) and
+# integrations (DB bindings and per-operation policy) are declared here; the host code only loads and compiles them.
+# Layout: assets/<database>.yaml, models/<model>[.vN].yaml (contract), integrations/<model>[.vN].yaml (binding).
+# To add a model: create its model file and its integration file, then add both to the include list. Order is part of the fingerprint.
+schemaVersion: 1
+domain:
+  name: SupplyChainAdvancedYaml
+  namespace: Foundgine.Samples.SupplyChain.Yaml
+  version: 1.0.0
+  description: Advanced supply chain domain declared entirely in YAML.
+include:
+- assets/supplychain-postgres.yaml
+- yaml-only/models/company.yaml
+- yaml-only/models/business-unit.yaml
+- yaml-only/models/warehouse.yaml
+- yaml-only/models/supplier.yaml
+- yaml-only/models/supplier-site.yaml
+- yaml-only/models/supplier-certification.yaml
+- yaml-only/models/compliance-incident.yaml
+- yaml-only/models/product.v1.yaml
+- yaml-only/models/product.v2.yaml
+- yaml-only/models/product-component.yaml
+- yaml-only/models/purchase-order.yaml
+- yaml-only/models/purchase-order-line.yaml
+- yaml-only/models/shipment.yaml
+- yaml-only/models/inventory-lot.yaml
+- yaml-only/models/customer-order.yaml
+- yaml-only/models/customer-order-line.yaml
+- yaml-only/models/inventory-movement.yaml
+- yaml-only/models/production-output.yaml
+- yaml-only/integrations/company.yaml
+- yaml-only/integrations/business-unit.yaml
+- yaml-only/integrations/warehouse.yaml
+- yaml-only/integrations/supplier.yaml
+- yaml-only/integrations/supplier-site.yaml
+- yaml-only/integrations/supplier-certification.yaml
+- yaml-only/integrations/compliance-incident.yaml
+- yaml-only/integrations/product.v1.yaml
+- yaml-only/integrations/product.v2.yaml
+- yaml-only/integrations/product-component.yaml
+- yaml-only/integrations/purchase-order.yaml
+- yaml-only/integrations/purchase-order-line.yaml
+- yaml-only/integrations/shipment.yaml
+- yaml-only/integrations/inventory-lot.yaml
+- yaml-only/integrations/customer-order.yaml
+- yaml-only/integrations/customer-order-line.yaml
+- yaml-only/integrations/inventory-movement.yaml
+- yaml-only/integrations/production-output.yaml

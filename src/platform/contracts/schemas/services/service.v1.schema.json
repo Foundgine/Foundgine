@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/services/service.v1.schema.json",
+  "title": "Service",
+  "description": "Reusable business capability implemented by host logic or a compiled Workflow. A Service is not a protocol endpoint or a second workflow engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Service"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "intent",
+        "capabilities",
+        "implementation"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "integration": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,127}$"
+        },
+        "intent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "examples"
+          ],
+          "properties": {
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              },
+              "minItems": 1,
+              "maxItems": 32,
+              "uniqueItems": true
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "uniqueItems": true
+            },
+            "aliasWeights": {
+              "$ref": "../models/model.v1.schema.json#/$defs/aliasWeights"
+            }
+          }
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "../common/common.v1.schema.json#/$defs/slug"
+            },
+            "version": {
+              "$ref": "../common/common.v1.schema.json#/$defs/semver"
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "../common/common.v1.schema.json#/$defs/slug"
+            },
+            "version": {
+              "$ref": "../common/common.v1.schema.json#/$defs/semver"
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+          },
+          "uniqueItems": true
+        },
+        "implementation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "handler"
+              ],
+              "properties": {
+                "type": {
+                  "const": "host"
+                },
+                "handler": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_.+`]{0,255}$"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "workflow"
+              ],
+              "properties": {
+                "type": {
+                  "const": "workflow"
+                },
+                "workflow": {
+                  "$ref": "../common/common.v1.schema.json#/$defs/slug"
+                }
+              }
+            }
+          ]
+        },
+        "requiredClaims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

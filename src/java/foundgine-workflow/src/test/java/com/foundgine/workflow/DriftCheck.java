@@ -10,8 +10,10 @@ import java.util.*;
  * Compares one domain as the Java adapter reads it (the published vocabulary) with the same domain as the C# compiler
  * produced it (a generated {@code *.workflow-model.v1.json}). Only what planning and stitching depend on is compared:
  * the domain's task queue and tenant field, and for each entity its readability, key, readable fields and internal
- * fields (as sets; order is not meaningful). Aliases, relationships and scopes are out of scope because the vocabulary
- * format does not carry them in the same shape.
+ * fields, and its relationships (name, target, join fields and cardinality), all as sets; order is not meaningful. The model
+ * digest hashes the whole model, so a relationship declared only in the YAML and missing from the compiled model makes the
+ * Java and C# stitch-evidence logs differ even though planning would not notice. Aliases and scopes are out of scope because
+ * the vocabulary format does not carry them in the same shape.
  *
  * <p>{@code DriftCheck <domain> <vocabulary.json> <workflow-model.json>}: prints "no drift" and exits 0, or one line per
  * difference and exits 1.
@@ -63,6 +65,7 @@ public final class DriftCheck {
             if (!a.key().equals(b.key())) out.add("entity " + name + ": key vocabulary '" + a.key() + "', compiled '" + b.key() + "'");
             setDifference(out, name, "fields", a.fields(), b.fields());
             setDifference(out, name, "internal fields", a.internalFields(), b.internalFields());
+            setDifference(out, name, "relationships", relationships(a), relationships(b));
         }
         return out;
     }
@@ -71,6 +74,13 @@ public final class DriftCheck {
         var m = new LinkedHashMap<String, WorkflowEntity>();
         for (var e : d.entities()) m.put(e.name(), e);
         return m;
+    }
+
+    private static List<String> relationships(WorkflowEntity e) {
+        var out = new ArrayList<String>();
+        for (var r : e.relationships())
+            out.add(r.name() + " -> " + r.target() + " (" + r.sourceField() + " = " + r.targetField() + ", " + r.cardinality() + ")");
+        return out;
     }
 
     private static void setDifference(List<String> out, String entity, String what, List<String> vocabulary, List<String> compiled) {

@@ -1,0 +1,60 @@
+{
+  "domain": "Example.Integration",
+  "entities": [
+    {
+      "aliases": [
+        {
+          "alias": "AccountHolder",
+          "weight": 80
+        },
+        {
+          "alias": "Client",
+          "weight": 80
+        }
+      ],
+      "description": "Customer record from the CRM API",
+      "fields": [
+        "Id",
+        "Name"
+      ],
+      "internalFields": [
+        "Email"
+      ],
+      "key": null,
+      "name": "Customer",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "Orders",
+          "target": "Order",
+          "targetDomain": "Example.Integration",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "fields": [
+        "CustomerId",
+        "Id",
+        "Total"
+      ],
+      "internalFields": [],
+      "key": null,
+      "name": "Order",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Example.Integration.Customer@v1",
+    "Example.Integration.Order@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

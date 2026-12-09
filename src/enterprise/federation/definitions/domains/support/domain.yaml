@@ -1,0 +1,47 @@
+# Support owns tickets and requesters. A requester's AccountNumber is its anchor to the enterprise customer.
+schemaVersion: 1
+domain:
+  name: support
+  namespace: Foundgine.Federation.Support
+  version: 1.0.0
+  description: Tickets, severities and requesters.
+capabilities:
+- name: FindOpenTickets
+  version: v1
+  kind: filter
+  model: Ticket
+  description: Requesters with tickets still open or pending.
+  aliases:
+  - { value: open support issues, weight: 1.0 }
+  - { value: open tickets, weight: 1.0 }
+  - { value: unresolved cases, weight: 1.0 }
+  - { value: unresolved issues, weight: 1.0 }
+  - { value: open cases, weight: 1.0 }
+  - { value: problems, weight: 0.6 }
+  intentExamples: [requesters with open tickets]
+  requiredClaims: [support.read]
+  where:
+  - { property: Status, op: in, values: [open, pending] }
+  identity: requester.AccountNumber
+  measures:
+  - { name: OpenTicketCount, count: true }
+  - { name: OpenTicketSubjects, collect: Subject }
+- name: FindSeriousTickets
+  version: v1
+  kind: filter
+  model: Ticket
+  description: Requesters with high or critical severity tickets still open.
+  aliases:
+  - { value: serious support problems, weight: 1.0 }
+  - { value: serious support issues, weight: 1.0 }
+  - { value: critical tickets, weight: 1.0 }
+  - { value: high severity tickets, weight: 1.0 }
+  - { value: escalations, weight: 0.8 }
+  intentExamples: [requesters with critical tickets]
+  requiredClaims: [support.read]
+  where:
+  - { property: Status, op: in, values: [open, pending] }
+  - { property: Severity, op: in, values: [high, critical] }
+  identity: requester.AccountNumber
+  measures:
+  - { name: SeriousTicketCount, count: true }

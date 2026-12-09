@@ -187,6 +187,7 @@ jobs:
             "lib/net10.0/Foundgine.Providers.Orm.dll"
             "lib/net10.0/Foundgine.Providers.EntityFrameworkCore.dll"
             "lib/net10.0/Foundgine.Providers.Redis.dll"
+            "lib/net10.0/Foundgine.Providers.Kafka.dll"
             "lib/net10.0/Foundgine.Providers.AgentFramework.dll"
             "lib/net10.0/Foundgine.Providers.PostgresVector.dll"
             "lib/net10.0/Foundgine.Providers.Elasticsearch.dll"
@@ -215,6 +216,7 @@ jobs:
             'Foundgine.Providers.AgentFramework.dll' \
             'Foundgine.Providers.Elasticsearch.dll' \
             'Foundgine.Providers.EntityFrameworkCore.dll' \
+            'Foundgine.Providers.Kafka.dll' \
             'Foundgine.Providers.Orm.dll' \
             'Foundgine.Providers.PostgresVector.dll' \
             'Foundgine.Providers.Redis.dll' \
@@ -1671,6 +1673,7 @@ jobs:
             "lib/net10.0/Foundgine.Providers.Orm.dll"
             "lib/net10.0/Foundgine.Providers.EntityFrameworkCore.dll"
             "lib/net10.0/Foundgine.Providers.Redis.dll"
+            "lib/net10.0/Foundgine.Providers.Kafka.dll"
             "lib/net10.0/Foundgine.Providers.AgentFramework.dll"
             "lib/net10.0/Foundgine.Providers.PostgresVector.dll"
             "lib/net10.0/Foundgine.Providers.Elasticsearch.dll"

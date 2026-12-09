@@ -1,6 +1,0 @@
-# GENERATED from crm/definition/*.yaml. DO NOT EDIT.
-# One file per database. Integrations point here with db.connectionRef.
-assets:
-- id: crm-sqlserver
-  kind: sqlserver
-  connectionStringRef: secrets/crm-sqlserver

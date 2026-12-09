@@ -196,3 +196,21 @@ src/csharp/benchmarks/**/reports/
 *.bak
 *.orig
 *.rej
+
+# Deterministic platform compiler outputs are source-controlled conformance artifacts.
+!src/platform/examples/**/generated/
+!src/platform/examples/**/generated/**/*.json
+
+# The Customer360 federation's generated sync plan, migrations, topics, connectors and platform artifacts are
+# source-controlled; federation-sync.yml fails when they differ from a fresh sync_codegen.py generation.
+!src/enterprise/federation/generated/
+!src/enterprise/federation/generated/**
+
+# =========================
+# Python
+# =========================
+
+# Bytecode written by the platform compiler, its tests and the tools/ scripts. Must stay out of
+# repo-index.json: CI checks out clean, so a .pyc listed there makes the index permanently stale.
+__pycache__/
+*.pyc

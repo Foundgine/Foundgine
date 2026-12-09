@@ -1,0 +1,15 @@
+# Change capture of the federation's services: Debezium reads each service's transactional outbox table and routes the rows to
+# the service's events topic (services.yaml `events.topic`); the platform schema keeps `publishing: transactional-outbox`, so
+# Debezium is the relay of the outbox, not a second publishing mode. Consumers (the customer-health-api inbox) read those topics.
+# The outbox tables are created by the generated migrations (../generated/db/<service>/); the Debezium connector configs are
+# generated under ../generated/debezium/. Where Kafka Connect is not deployed, sync.yaml's outbox poller relays the same rows.
+# The federation-specific checks live in
+# tools/platform_check.py (capture_errors) and the Java loader (CaptureRules); the shared platform schema is untouched.
+schemaVersion: 1
+capture:
+  engine: debezium
+  services:
+  - { service: crm-api, outboxTable: crm_outbox }
+  - { service: finance-api, outboxTable: finance_outbox }
+  - { service: support-api, outboxTable: support_outbox }
+  - { service: customer-health-api, outboxTable: customer_health_outbox }

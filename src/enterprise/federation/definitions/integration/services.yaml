@@ -1,0 +1,63 @@
+# Platform services of the federation, in the declarative model platform shape
+# (docs/architecture/yaml-configuration-platform.md). Each domain is an ATOMIC owner: it owns its models and its own
+# database. The customer-health workflow owns no data; it is a query-time composition and declares no projection.
+# Each asset is a real database: the tables come from the domains' `kind: db` integrations (domains/<n>/integration.yaml,
+# integration/customer-health-db.yaml) and are created by the generated migrations under ../generated/db/<service>/.
+# connectionStringRef is resolved by the host (FOUNDGINE_SECRET_<NAME>); never a connection string here.
+# Checked by tools/platform_check.py against the repository's Python reference validator (tools/yaml-pipeline).
+assets:
+- { id: crm-postgres, kind: postgres, connectionStringRef: secrets/crm-postgres }
+- { id: finance-postgres, kind: postgres, connectionStringRef: secrets/finance-postgres }
+- { id: support-postgres, kind: postgres, connectionStringRef: secrets/support-postgres }
+- { id: customer-health-postgres, kind: postgres, connectionStringRef: secrets/customer-health-postgres }
+services:
+- id: crm-api
+  persistence: { asset: crm-postgres, dbContext: CrmDbContext }
+  owns: [Customer@v1]
+  events: { topic: foundgine.api.crm-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.crm-api.runtime
+- id: finance-api
+  persistence: { asset: finance-postgres, dbContext: FinanceDbContext }
+  owns: [BillingAccount@v1, Invoice@v1]
+  events: { topic: foundgine.api.finance-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.finance-api.runtime
+- id: support-api
+  persistence: { asset: support-postgres, dbContext: SupportDbContext }
+  owns: [Requester@v1, Ticket@v1]
+  events: { topic: foundgine.api.support-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.support-api.runtime
+- id: customer-health-api
+  persistence: { asset: customer-health-postgres, dbContext: CustomerHealthDbContext, inbox: { table: customer_health_inbox } }
+  owns: [CustomerHealth@v1]
+  events: { topic: foundgine.api.customer-health-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.customer-health-api.runtime
+  subscriptions:
+  - { model: Customer@v1, from: crm-api, consumerGroup: customer-health-api }
+  - { model: BillingAccount@v1, from: finance-api, consumerGroup: customer-health-api }
+  - { model: Requester@v1, from: support-api, consumerGroup: customer-health-api }
+  - { model: Ticket@v1, from: support-api, consumerGroup: customer-health-api }   # aggregated into OpenTickets (sync.yaml)
+  composition:
+    model: CustomerHealth@v1
+    initialLoad: snapshot
+    incremental: events
+    deletionPropagation: true
+    reconciliation: { enabled: true, interval: 15m }
+    completeness: { timeout: 10m, onTimeout: mark-incomplete }
+    parts:
+    - { model: Customer@v1, joinProperty: CustomerNumber }
+    - { model: BillingAccount@v1, joinProperty: CustomerNumber }
+    - { model: Requester@v1, joinProperty: AccountNumber, required: false }
+models:
+# Composite projection owned by customer-health-api: built from the atomic models through Kafka events and an inbox, never
+# by copying a model between services. The first insert waits for the required parts (Customer, BillingAccount); an existing
+# row is updated immediately. OpenTickets is aggregated from Ticket events (integration/sync.yaml).
+- name: CustomerHealth
+  version: v1
+  type: composite
+  ownership: { service: customer-health-api }
+  properties:
+  - { name: CustomerNumber, type: string, classification: identifier }
+  - { name: Name, type: string }
+  - { name: Segment, type: string }
+  - { name: Currency, type: string }
+  - { name: OpenTickets, type: int32 }

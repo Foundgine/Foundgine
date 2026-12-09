@@ -7,6 +7,9 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
+    <!-- GHSA-jhxf-6qff-p2jg (CVE-2026-128145, high): Microsoft.Bcl.Cryptography 10.0.0-10.0.15 is flagged and arrives
+         transitively with JwtBearer 10.0.14. Pinned to the patched 10.0.16; remove when the upstream packages move. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="HotChocolate.AspNetCore" Version="16.7.3" />

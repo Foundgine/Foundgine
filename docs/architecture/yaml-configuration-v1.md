@@ -39,9 +39,10 @@ Optional collections:
 - `workflows`: references to workflow engines and workflow types.
 - `mappings`: declarative mapping references.
 - `assets`: host-owned database references.
+- `authorization`: an optional host-owned authorization declaration (actor claim bindings, default-deny role grants, row filters, claim scopes, field/relationship grants and capability evidence).
 - `extensions`: namespaced adapter-owned configuration. Extensions must not redefine core fields.
 
-`include` merges list sections (`models`, `integrations`, `services`, `authentication`, `workflows`, `mappings`, `assets`) in file order; order is part of the fingerprint. Unknown fields are rejected by the core schema. Namespaced extension data is permitted only under `extensions` and is validated by its owning adapter.
+`include` merges list sections (`models`, `integrations`, `services`, `authentication`, `workflows`, `mappings`, `assets`) in file order; order is part of the fingerprint. A single `authorization` mapping may also be supplied by an include; duplicate authorization declarations are rejected. Unknown fields are rejected by the core schema. Namespaced extension data is permitted only under `extensions` and is validated by its owning adapter.
 
 ## 4. Models are contracts; integrations bind them
 
@@ -69,7 +70,7 @@ Rules, enforced by schema and semantic validation:
 
 Each semantic entity requires one identity property. Resolve it in this order: the sole property marked `classification: identifier`; otherwise a property named `Id` (case-insensitive); otherwise, for a DB integration, the sole logical property mapped to a declared DB key column. Ambiguous or missing identity declarations fail compilation. The resolved property is represented by Foundgine's existing `SemanticFieldIdentity` and stable `FieldId`.
 
-`semantic` may contain a description, aliases, relationships, dimensions, measures, and capabilities. Relationship targets and referenced properties must resolve during semantic validation. `cardinality` is `one` or `many`.
+`semantic` may contain a description, aliases, relationships, dimensions, dimension-name mappings, measures, capabilities, field naming (`AsDeclared` or `PascalCase`), a minimum alias evidence weight, and an event marker with an optional `occurredAt` property. A property may declare `required`, field aliases (plain `aliases` or weighted `aliasWeights`), field capabilities (including `Default`), and provider-neutral constraints (`pattern`, `range`, `temporal`, `currency`, `countryCode`). Required reference fields are represented as non-null semantic fields. Relationship targets and referenced properties must resolve during semantic validation. `cardinality` is `one` or `many`.
 
 ## 6. Integration kinds
 
@@ -80,6 +81,15 @@ Each semantic entity requires one identity property. Resolve it in this order: t
 ### api
 
 `api` requires `domainRef` and one or more `endpointRefs`. `authenticationRef` is a reference, not literal credentials. API domain and endpoint declarations are adapter-owned and live under `extensions.foundgine.http`. Each HTTP domain requires a `baseUrlRef` that points to a host-owned configuration value; it is never a literal URL or secret. An endpoint has a stable `id`, HTTP `method` (`GET`, `POST`, `PUT`, `PATCH`, or `DELETE`), a relative path template beginning with exactly one `/`, optional string-valued query/header templates, request/response contract references, pagination, timeout, retry, and idempotency configuration. Endpoint ids are globally unique, and an endpoint used by an integration must belong to that integration's domain.
+
+### Federation declarations
+
+Cross-domain ownership and identity stitching are declared in the application configuration under `extensions.foundgine.federation`. The extension is provider-neutral: it declares domain ids and the model versions each domain owns, canonical identities and their domain/model/version/property anchors, and cross-domain relationships. It contains no endpoint URLs, credentials, runtime instances, caller tokens, or application workflow implementation.
+
+The generic Runtime federation compiler consumes the already compiled YAML v1 document and produces a fingerprinted `FoundgineYamlFederationPlan`. It validates that every model version has exactly one owner, every identity anchor points to a property on a model owned by that domain, every identity has an anchor in its owner domain and spans at least two domains, and every relationship target is owned by its declared domain. Federation declarations are part of the same root configuration fingerprint. Domain vocabulary and model contracts remain in their owning included files; host adapters remain host-owned.
+
+The shared conformance fixture `configuration/valid/federation.yaml` is the minimal cross-language example. C# and Java expose equivalent `FoundgineYamlFederationCompiler` and plan contracts. Federation workflows may also be declared in this extension: their intent, subject, participating domains, execution policy and output projection compile into provider-neutral workflow requirements. The existing Temporal extension remains responsible for durable execution; the federation compiler does not implement workflow activities.
+
 
 ### workflow
 
@@ -168,6 +178,6 @@ The schema, fixtures, samples, enterprise generator and the Python reference (`t
 
 ## Mapping and security boundary
 
-Mapping declarations compile into provider-neutral integration metadata. Duplicate mapping identities and ambiguous property/cross-entity targets are rejected. Transformations are referenced by stable host service IDs; YAML cannot instantiate transformation code. Authentication and required-claim declarations are descriptive requirements, not authority grants. The existing Foundgine authorization path remains authoritative.
+Mapping declarations compile into provider-neutral integration metadata. Duplicate mapping identities and ambiguous property/cross-entity targets are rejected. Transformations are referenced by stable host service IDs; YAML cannot instantiate transformation code. Authentication and required-claim declarations are descriptive requirements, not authority grants. The optional `authorization` section is a host-owned policy declaration: a host must validate and compile it into the existing Foundgine authorization path. Merely loading YAML never creates an authenticated actor or grants authority. The Advanced C# sample generates its fluent authorization adapter from `src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml`; its model-to-entity connection authorization and trusted identity projection remain host-owned.
 
 Entity aliases may be declared as plain `aliases` or as `aliasWeights` entries with evidence weights from 1–100. The compiler preserves those weights in the ordinary semantic model.

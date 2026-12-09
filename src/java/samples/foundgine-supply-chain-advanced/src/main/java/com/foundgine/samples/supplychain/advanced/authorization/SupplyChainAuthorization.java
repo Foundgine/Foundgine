@@ -13,15 +13,15 @@ import com.foundgine.samples.supplychain.advanced.semantics.SupplyChainSemanticM
 import java.util.*;
 
 /**
- * Runtime adapter for the canonical fluent authorization declaration in {@link SupplyChainFoundgineModel}.
+ * Runtime adapter for the YAML-generated authorization declaration registered by {@link SupplyChainFoundgineModel}.
  * The only policy logic retained here is request-specific narrowing for validated warehouse allow-lists
  * and read-only callers; role, entity, field, relationship and named-capability grants live in the model.
  */
 public final class SupplyChainAuthorization {
     private static final String TENANT_CLAIM = "tenant_id";
-    private static final FoundgineAuthorizationModel FLUENT_MODEL =
+    private static final FoundgineAuthorizationModel DECLARED_MODEL =
             FoundgineAuthorization.buildAuthorization(new SupplyChainFoundgineModel());
-    private static final ClientClaimsValidator.Schema CLIENT_CLAIMS_SCHEMA = SupplyChainClaimConfiguration.build(FLUENT_MODEL);
+    private static final ClientClaimsValidator.Schema CLIENT_CLAIMS_SCHEMA = SupplyChainClaimConfiguration.build(DECLARED_MODEL);
 
     /** Claim schema compiled from the same fluent declarations used to generate authorization. */
     public static ClientClaimsValidator.Schema clientClaimsSchema() { return CLIENT_CLAIMS_SCHEMA; }
@@ -92,9 +92,9 @@ public final class SupplyChainAuthorization {
     private static ISemanticAuthorizationPolicy createPolicy(
             Role role, Map<String, String> claims, Set<Integer> warehouseScope, boolean readOnly) {
         AuthorizationIdentity identity = new AuthorizationIdentity(true, Set.of(role.name()), Map.copyOf(claims));
-        ISemanticAuthorizationPolicy declared = FLUENT_MODEL.createPolicy(() -> identity);
+        ISemanticAuthorizationPolicy declared = DECLARED_MODEL.createPolicy(() -> identity);
         ISemanticAuthorizationPolicy commands = COMMAND_MODEL.createPolicy(() -> identity);
-        return new FluentPolicyAdapter(declared, commands, warehouseScope, readOnly);
+        return new PolicyAdapter(declared, commands, warehouseScope, readOnly);
     }
 
     private static Map<String, String> normalizeClaims(Map<String, String> source) {
@@ -126,13 +126,13 @@ public final class SupplyChainAuthorization {
         return SupplyChainSemanticModel.relationship(entity, relationship);
     }
 
-    private static final class FluentPolicyAdapter implements ISemanticAuthorizationPolicy {
+    private static final class PolicyAdapter implements ISemanticAuthorizationPolicy {
         private final ISemanticAuthorizationPolicy inner;
         private final ISemanticAuthorizationPolicy commands;
         private final Set<Integer> warehouseScope;
         private final boolean readOnly;
 
-        private FluentPolicyAdapter(
+        private PolicyAdapter(
                 ISemanticAuthorizationPolicy inner, ISemanticAuthorizationPolicy commands,
                 Set<Integer> warehouseScope, boolean readOnly) {
             this.inner = Objects.requireNonNull(inner);

@@ -94,7 +94,10 @@ public static class FoundgineYamlConfigurationCompiler
         var normalized = Normalize(document);
         var canonical = Canonicalize(normalized);
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
-        return new FoundgineYamlCompilation(normalized, canonical, fingerprint);
+        var compilation = new FoundgineYamlCompilation(normalized, canonical, fingerprint);
+        if (normalized["extensions"]?["foundgine.federation"] is not null)
+            _ = FoundgineYamlFederationCompiler.Compile(compilation);
+        return compilation;
     }
 
     /// <summary>Builds a host activation plan after selecting exactly one version of each logical model.</summary>
@@ -244,6 +247,7 @@ public static class FoundgineYamlConfigurationCompiler
 
         var models = root["models"] as JsonArray;
         if (models is null || models.Count == 0) errors.Add("models must contain at least one model.");
+        ValidateAuthorization(root["authorization"] as JsonObject, models, errors);
         var services = Index(root["services"] as JsonArray, "service", errors);
         var authentication = Index(root["authentication"] as JsonArray, "authentication", errors);
         var workflows = Index(root["workflows"] as JsonArray, "workflow", errors);
@@ -399,6 +403,7 @@ public static class FoundgineYamlConfigurationCompiler
             {
                 RequireString(db, "connectionRef", $"integration '{label}'.db", errors);
                 RequireString(db, "table", $"integration '{label}'.db", errors);
+                ValidateDbStorage(db, label, modelOperations.Keys, errors);
             }
             string? domainRef = null;
             if (integration["api"] is JsonObject api)
@@ -516,6 +521,36 @@ public static class FoundgineYamlConfigurationCompiler
                 RequireString(property, "name", "models[].properties[]", errors);
                 if (property.ContainsKey("semantic") && (property["semantic"] is not JsonValue semanticFlag || !semanticFlag.TryGetValue<bool>(out _)))
                     errors.Add($"Property '{String(property["name"])}' on model '{String(obj["name"])}' semantic must be a boolean.");
+                if (property.ContainsKey("required") && (property["required"] is not JsonValue requiredFlag || !requiredFlag.TryGetValue<bool>(out _)))
+                    errors.Add($"Property '{String(property["name"])}' on model '{String(obj["name"])}' required must be a boolean.");
+                if (property["capabilities"] is JsonArray capabilities)
+                {
+                    var allowed = new HashSet<string>(new[] { "Default", "Filterable", "Sortable", "Selectable", "Aggregatable", "Writable", "Computed", "Sensitive", "Deprecated" }, StringComparer.OrdinalIgnoreCase);
+                    foreach (var capability in capabilities.Select(String))
+                        if (capability is null || !allowed.Contains(capability)) errors.Add($"Property '{String(property["name"])}' on model '{String(obj["name"])}' has unknown capability '{capability}'.");
+                }
+                else if (property.ContainsKey("capabilities")) errors.Add($"Property '{String(property["name"])}' capabilities must be a list.");
+                var propertyAliases = (property["aliases"] as JsonArray ?? []).Select(String).Where(x => x is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (property.ContainsKey("aliasWeights") && property["aliasWeights"] is not JsonObject)
+                    errors.Add($"Property '{String(property["name"])}' aliasWeights must be an object.");
+                if (property["aliasWeights"] is JsonObject propertyAliasWeights)
+                    foreach (var (alias, value) in propertyAliasWeights)
+                    {
+                        if (propertyAliases.Contains(alias)) errors.Add($"Field alias '{alias}' on '{String(obj["name"])}.{String(property["name"])}' is declared in both aliases and aliasWeights.");
+                        if (value is not JsonValue weightNode || !weightNode.TryGetValue<int>(out var weight) || weight is < 1 or > 100)
+                            errors.Add($"Field alias weight for '{alias}' on '{String(obj["name"])}.{String(property["name"])}' must be an integer from 1 to 100.");
+                    }
+                if (property["constraints"] is JsonArray constraints)
+                {
+                    foreach (var constraint in constraints.OfType<JsonObject>())
+                    {
+                        var kind = String(constraint["kind"]);
+                        if (kind is not ("pattern" or "range" or "temporal" or "currency" or "countryCode")) errors.Add($"Property '{String(property["name"])}' has unsupported constraint kind '{kind}'.");
+                        if (kind == "pattern" && String(constraint["value"]) is null) errors.Add($"Pattern constraint on '{String(property["name"])}' requires value.");
+                        if (kind == "range" && constraint["minimum"] is null && constraint["maximum"] is null) errors.Add($"Range constraint on '{String(property["name"])}' requires minimum or maximum.");
+                    }
+                }
+                else if (property.ContainsKey("constraints")) errors.Add($"Property '{String(property["name"])}' constraints must be a list.");
                 var type = String(property["type"]);
                 if (type is null || !scalarTypes.Contains(type)) errors.Add($"Property '{String(property["name"])}' has an unsupported or missing scalar type '{type}'.");
             }
@@ -546,6 +581,33 @@ public static class FoundgineYamlConfigurationCompiler
                     }
             }
             var semantic = obj["semantic"] as JsonObject;
+            if (semantic?["dimensions"] is JsonArray dimensions)
+            {
+                var propertyNames = (obj["properties"] as JsonArray ?? []).OfType<JsonObject>().Select(x => String(x["name"])!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var dimension in dimensions.Select(String))
+                    if (dimension is null || !propertyNames.Contains(dimension)) errors.Add($"Model '{String(obj["name"])}' declares unknown semantic dimension '{dimension}'.");
+            }
+            else if (semantic?.ContainsKey("dimensions") == true) errors.Add($"Model '{String(obj["name"])}' semantic.dimensions must be a list.");
+            if (semantic?["dimensionNames"] is JsonObject dimensionNames)
+            {
+                foreach (var (member, dimensionName) in dimensionNames)
+                {
+                    if (!((semantic["dimensions"] as JsonArray ?? []).Select(String).Contains(member, StringComparer.OrdinalIgnoreCase)))
+                        errors.Add($"Model '{String(obj["name"])}' dimensionNames references '{member}', which is not listed in dimensions.");
+                    if (String(dimensionName) is null) errors.Add($"Model '{String(obj["name"])}' dimensionNames.{member} must be a non-empty string.");
+                }
+            }
+            else if (semantic?.ContainsKey("dimensionNames") == true) errors.Add($"Model '{String(obj["name"])}' semantic.dimensionNames must be an object.");
+            if (semantic?["fieldNaming"] is JsonValue fieldNaming && String(fieldNaming) is { } naming && naming is not ("AsDeclared" or "PascalCase"))
+                errors.Add($"Model '{String(obj["name"])}' has unsupported semantic.fieldNaming '{naming}'.");
+            if (semantic?["minimumAliasWeight"] is JsonValue minimumWeightNode && (!minimumWeightNode.TryGetValue<int>(out var minimumWeight) || minimumWeight is < 1 or > 100))
+                errors.Add($"Model '{String(obj["name"])}' semantic.minimumAliasWeight must be an integer from 1 to 100.");
+            if (semantic?["event"] is JsonObject eventDefinition && eventDefinition["occurredAt"] is JsonValue occurredAtNode)
+            {
+                var occurredAt = String(occurredAtNode);
+                var names = (obj["properties"] as JsonArray ?? []).OfType<JsonObject>().Select(x => String(x["name"])).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (occurredAt is null || !names.Contains(occurredAt)) errors.Add($"Model '{String(obj["name"])}' event occurredAt references unknown property '{occurredAt}'.");
+            }
             var plainAliases = (semantic?["aliases"] as JsonArray ?? []).Select(String).Where(x => x is not null).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (semantic?.ContainsKey("aliasWeights") == true && semantic["aliasWeights"] is not JsonObject)
                 errors.Add($"Model '{String(obj["name"])}' semantic.aliasWeights must be an object.");
@@ -630,18 +692,103 @@ public static class FoundgineYamlConfigurationCompiler
         }
     }
 
+    private static void ValidateAuthorization(JsonObject? authorization, JsonArray? models, List<string> errors)
+    {
+        if (authorization is null) return;
+        if (Int(authorization["schemaVersion"]) != 1) errors.Add("authorization.schemaVersion must be 1.");
+        var actor = authorization["actor"] as JsonObject;
+        if (actor is null) errors.Add("authorization.actor is required.");
+        else
+        {
+            RequireString(actor, "type", "authorization.actor", errors);
+            if (actor["claims"] is JsonObject claims)
+            {
+                foreach (var (member, claim) in claims)
+                    if (string.IsNullOrWhiteSpace(member) || String(claim) is null)
+                        errors.Add("authorization.actor.claims must map actor members to claim names.");
+            }
+            else errors.Add("authorization.actor.claims must be an object.");
+        }
+        if (String(authorization["default"]) is { } defaultPolicy && defaultPolicy != "deny")
+            errors.Add("authorization.default must be 'deny'.");
+        if (authorization["claimScopes"] is JsonArray scopes)
+            foreach (var scope in scopes.OfType<JsonObject>())
+            {
+                RequireString(scope, "entity", "authorization.claimScopes[]", errors);
+                RequireString(scope, "claim", "authorization.claimScopes[]", errors);
+                RequireString(scope, "member", "authorization.claimScopes[]", errors);
+                var entity = String(scope["entity"]);
+                if (entity is not null && !(models ?? []).OfType<JsonObject>().Any(x => string.Equals(String(x["name"]), entity, StringComparison.OrdinalIgnoreCase)))
+                    errors.Add($"Authorization claim scope references unknown entity '{entity}'.");
+            }
+        else if (authorization.ContainsKey("claimScopes")) errors.Add("authorization.claimScopes must be a list.");
+        var roles = authorization["roles"] as JsonObject;
+        if (roles is null || roles.Count == 0) { errors.Add("authorization.roles must be a non-empty mapping."); return; }
+        var knownEntities = (models ?? []).OfType<JsonObject>().Select(x => String(x["name"])!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (roleName, roleNode) in roles)
+        {
+            if (roleNode is not JsonObject role) { errors.Add($"Authorization role '{roleName}' must be an object."); continue; }
+            foreach (var section in new[] { "read", "create", "update", "delete" })
+            {
+                if (role[section] is JsonObject entityRules)
+                {
+                    foreach (var (entityName, ruleNode) in entityRules)
+                    {
+                        if (!knownEntities.Contains(entityName)) errors.Add($"Authorization role '{roleName}' references unknown entity '{entityName}'.");
+                        if (ruleNode is not JsonObject) errors.Add($"Authorization role '{roleName}' {section}.{entityName} must be an object.");
+                    }
+                }
+                else if (role[section] is JsonArray entityList)
+                {
+                    foreach (var entityName in entityList.Select(String))
+                        if (entityName is null || !knownEntities.Contains(entityName)) errors.Add($"Authorization role '{roleName}' {section} references unknown entity '{entityName}'.");
+                }
+                else if (role.ContainsKey(section)) errors.Add($"Authorization role '{roleName}' {section} must be a mapping or list.");
+            }
+            foreach (var section in new[] { "relationshipRead", "relationshipWrite", "fieldWrite", "capabilities" })
+                if (role.ContainsKey(section) && role[section] is not JsonObject) errors.Add($"Authorization role '{roleName}' {section} must be a mapping.");
+        }
+    }
+
     private static void ValidateUnknownFields(JsonObject root, List<string> errors)
     {
-        Check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        Check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets", "authorization");
         foreach (var asset in root["assets"] as JsonArray ?? [])
             Check(asset as JsonObject, "assets[]", errors, "id", "kind", "connectionStringRef");
         Check(root["domain"] as JsonObject, "domain", errors, "name", "namespace", "version", "description");
+        var authorization = root["authorization"] as JsonObject;
+        Check(authorization, "authorization", errors, "schemaVersion", "actor", "default", "readOnlyWhen", "claimScopes", "claimValidation", "roles");
+        Check(authorization?["actor"] as JsonObject, "authorization.actor", errors, "type", "claims");
+        Check(authorization?["readOnlyWhen"] as JsonObject, "authorization.readOnlyWhen", errors, "scope");
+        Check(authorization?["claimValidation"] as JsonObject, "authorization.claimValidation", errors, "reservedIdentity", "hostileClaims", "validators", "evidenceExpiry");
+        var claimValidators = authorization?["claimValidation"]?["validators"] as JsonObject;
+        Check(claimValidators, "authorization.claimValidation.validators", errors, "scope", "max_rows", "not_after");
+        Check(claimValidators?["scope"] as JsonObject, "authorization.claimValidation.validators.scope", errors, "type", "oneOf");
+        Check(claimValidators?["max_rows"] as JsonObject, "authorization.claimValidation.validators.max_rows", errors, "type", "minimum", "maximum");
+        Check(claimValidators?["not_after"] as JsonObject, "authorization.claimValidation.validators.not_after", errors, "type");
+        Check(authorization?["claimValidation"]?["evidenceExpiry"] as JsonObject, "authorization.claimValidation.evidenceExpiry", errors, "claim", "maximumAgeDays");
+        foreach (var scope in authorization?["claimScopes"] as JsonArray ?? []) Check(scope as JsonObject, "authorization.claimScopes[]", errors, "entity", "claim", "member");
+        if (authorization?["roles"] is JsonObject authorizationRoles)
+            foreach (var (roleName, roleNode) in authorizationRoles)
+            {
+                var role = roleNode as JsonObject;
+                Check(role, $"authorization.roles.{roleName}", errors, "read", "create", "update", "delete", "relationshipRead", "relationshipWrite", "fieldWrite", "capabilities");
+                foreach (var section in new[] { "read", "create", "update", "delete" })
+                    if (role?[section] is JsonObject grants)
+                        foreach (var (entityName, grant) in grants)
+                            Check(grant as JsonObject, $"authorization.roles.{roleName}.{section}.{entityName}", errors, "rowFilter", "excludeFields");
+            }
         foreach (var item in root["models"] as JsonArray ?? [])
         {
             Check(item as JsonObject, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security");
-            foreach (var property in item?["properties"] as JsonArray ?? []) Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic");
+            foreach (var property in item?["properties"] as JsonArray ?? [])
+            {
+                Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "required", "description", "format", "itemType", "default", "classification", "semantic", "aliases", "aliasWeights", "capabilities", "constraints");
+                foreach (var constraint in property?["constraints"] as JsonArray ?? [])
+                    Check(constraint as JsonObject, "models[].properties[].constraints[]", errors, "kind", "value", "minimum", "maximum");
+            }
             var semantic = item?["semantic"] as JsonObject;
-            Check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
+            Check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "dimensionNames", "measures", "capabilities", "fieldNaming", "minimumAliasWeight", "event");
             foreach (var relation in semantic?["relationships"] as JsonArray ?? []) Check(relation as JsonObject, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights");
             foreach (var operation in item?["operations"] as JsonArray ?? [])
                 Check(operation as JsonObject, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "requiredClaims");
@@ -654,7 +801,16 @@ public static class FoundgineYamlConfigurationCompiler
         {
             var integration = item as JsonObject;
             Check(integration, "integrations[]", errors, "id", "kind", "model", "db", "api", "workflow", "operations", "hooks");
-            Check(integration?["db"] as JsonObject, "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
+            var dbNode = integration?["db"] as JsonObject;
+            Check(dbNode, "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings",
+                "keyType", "valueGeneration", "columns", "indexes", "foreignKeys", "checks");
+            Check(dbNode?["keyType"] as JsonObject, "integrations[].db.keyType", errors, "name", "underlying");
+            if (dbNode?["columns"] is JsonObject storageColumns)
+                foreach (var column in storageColumns)
+                    Check(column.Value as JsonObject, $"integrations[].db.columns.{column.Key}", errors, "maxLength", "precision", "scale", "required", "columnType");
+            foreach (var index in dbNode?["indexes"] as JsonArray ?? []) Check(index as JsonObject, "integrations[].db.indexes[]", errors, "name", "properties", "unique");
+            foreach (var foreignKey in dbNode?["foreignKeys"] as JsonArray ?? []) Check(foreignKey as JsonObject, "integrations[].db.foreignKeys[]", errors, "name", "properties", "references", "onDelete");
+            foreach (var check in dbNode?["checks"] as JsonArray ?? []) Check(check as JsonObject, "integrations[].db.checks[]", errors, "name", "sql");
             Check(integration?["api"] as JsonObject, "integrations[].api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
             Check(integration?["workflow"] as JsonObject, "integrations[].workflow", errors, "workflowRef", "taskQueue");
             var workflowKind = String(integration?["kind"]) == "workflow";
@@ -727,6 +883,68 @@ public static class FoundgineYamlConfigurationCompiler
             }
         else if (node is JsonArray array)
             for (var i = 0; i < array.Count; i++) ValidateNoInlineSecrets(array[i], $"{path}[{i}]", errors);
+    }
+
+    private static readonly HashSet<string> KeyUnderlyingTypes = new(StringComparer.Ordinal) { "int32", "int64", "string", "uuid" };
+    private static readonly HashSet<string> DeleteBehaviors = new(StringComparer.Ordinal) { "restrict", "cascade", "setNull", "noAction" };
+
+    // Storage facts consumed by the EF Core / JPA scaffolding generators. All optional; shape-checked here,
+    // property names are checked by the generators against the entity type.
+    private static void ValidateDbStorage(JsonObject db, string label, IEnumerable<string> models, List<string> errors)
+    {
+        var path = $"Integration '{label}' db";
+        if (db["keyType"] is JsonNode keyTypeNode)
+        {
+            if (keyTypeNode is not JsonObject keyType || String(keyType["name"]) is not { Length: > 0 })
+                errors.Add($"{path}.keyType requires a name.");
+            else if (String(keyType["underlying"]) is not { } underlying || !KeyUnderlyingTypes.Contains(underlying))
+                errors.Add($"{path}.keyType.underlying must be one of int32, int64, string, uuid.");
+        }
+        if (db["valueGeneration"] is JsonNode generation && String(generation) is not ("identity" or "none"))
+            errors.Add($"{path}.valueGeneration must be 'identity' or 'none'.");
+        if (db["columns"] is JsonNode columnsNode)
+        {
+            if (columnsNode is not JsonObject columns) errors.Add($"{path}.columns must be a map of property name to column facets.");
+            else foreach (var (property, facetsNode) in columns)
+            {
+                if (facetsNode is not JsonObject facets) { errors.Add($"{path}.columns.{property} must be a map."); continue; }
+                foreach (var facet in new[] { "maxLength", "precision", "scale" })
+                    if (facets[facet] is JsonNode n && (n is not JsonValue v || !v.TryGetValue<int>(out var number) || number < (facet == "scale" ? 0 : 1)))
+                        errors.Add($"{path}.columns.{property}.{facet} must be a {(facet == "scale" ? "non-negative" : "positive")} integer.");
+                if (facets["scale"] is not null && facets["precision"] is null) errors.Add($"{path}.columns.{property}.scale requires precision.");
+                if (facets["required"] is JsonNode r && (r is not JsonValue rv || !rv.TryGetValue<bool>(out _)))
+                    errors.Add($"{path}.columns.{property}.required must be a boolean.");
+            }
+        }
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        void UniqueName(JsonObject item, string kind)
+        {
+            if (String(item["name"]) is { } name && !names.Add(name)) errors.Add($"{path} declares {kind} name '{name}' more than once.");
+        }
+        static bool HasProperties(JsonObject item) =>
+            item["properties"] is JsonArray props && props.Count > 0 && props.All(x => String(x) is { Length: > 0 });
+        foreach (var index in (db["indexes"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (!HasProperties(index)) errors.Add($"{path} index requires a non-empty properties list.");
+            if (index["unique"] is JsonNode u && (u is not JsonValue uv || !uv.TryGetValue<bool>(out _))) errors.Add($"{path} index unique must be a boolean.");
+            UniqueName(index, "index");
+        }
+        var known = models.ToHashSet(StringComparer.Ordinal);
+        foreach (var foreignKey in (db["foreignKeys"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (!HasProperties(foreignKey)) errors.Add($"{path} foreign key requires a non-empty properties list.");
+            var reference = String(foreignKey["references"]);
+            if (reference is null || !ModelReference.IsMatch(reference)) errors.Add($"{path} foreign key references must be a 'Name@version' reference.");
+            else if (!known.Contains(reference)) errors.Add($"{path} foreign key references unknown model '{reference}'.");
+            if (foreignKey["onDelete"] is JsonNode d && (String(d) is not { } behavior || !DeleteBehaviors.Contains(behavior)))
+                errors.Add($"{path} foreign key onDelete must be one of restrict, cascade, setNull, noAction.");
+            UniqueName(foreignKey, "foreign key");
+        }
+        foreach (var check in (db["checks"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (String(check["name"]) is not { Length: > 0 } || String(check["sql"]) is not { Length: > 0 }) errors.Add($"{path} check requires name and sql.");
+            UniqueName(check, "check");
+        }
     }
 
     private static void RequireString(JsonObject obj, string key, string path, List<string> errors)

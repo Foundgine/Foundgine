@@ -1,0 +1,49 @@
+apiVersion: foundgine.io/v1
+kind: Composition
+metadata:
+  name: supply-chain
+  version: 1.0.0
+spec:
+  domains:
+    - { name: supply-chain, modelDomain: Foundgine.Samples.SupplyChain, taskQueue: supply-chain }
+  links:
+    - { name: supplier-purchase-orders, from: { domain: supply-chain, entity: Supplier }, relationship: purchaseOrders }
+    - { name: supplier-certifications, from: { domain: supply-chain, entity: Supplier }, relationship: certifications }
+    - { name: purchase-order-lines, from: { domain: supply-chain, entity: PurchaseOrder }, relationship: lines }
+    - { name: purchase-order-shipments, from: { domain: supply-chain, entity: PurchaseOrder }, relationship: shipments }
+    - { name: line-purchase-order, from: { domain: supply-chain, entity: PurchaseOrderLine }, relationship: purchaseOrder }
+    - { name: product-components, from: { domain: supply-chain, entity: Product, version: v2 }, relationship: components }
+  concepts:
+    - name: supplier-fulfilment
+      note: Open purchase orders of one supplier with their lines and shipments, at most 50 orders.
+      subject: { domain: supply-chain, entity: Supplier, field: Id, selectedBy: Id }
+      anchors:
+        - { domain: supply-chain, entity: PurchaseOrder }
+        - { domain: supply-chain, entity: Shipment }
+      fragments:
+        - { id: supplier, domain: supply-chain, entity: Supplier, select: [Id], take: 1 }
+        - { id: certifications, domain: supply-chain, entity: SupplierCertification, select: [Id], after: [supplier],
+            link: supplier-certifications, bind: single, take: 20 }
+        - { id: orders, domain: supply-chain, entity: PurchaseOrder, select: [Id], after: [supplier],
+            link: supplier-purchase-orders, bind: single, take: 50 }
+        - { id: lines, domain: supply-chain, entity: PurchaseOrderLine, select: [Id], after: [orders],
+            link: purchase-order-lines, bind: map, take: 100 }
+        - { id: shipments, domain: supply-chain, entity: Shipment, select: [Id], after: [orders],
+            link: purchase-order-shipments, bind: map, take: 100 }
+    - name: line-trace
+      note: One order line with the purchase order it belongs to. The join key PurchaseOrderId is internal.
+      subject: { domain: supply-chain, entity: PurchaseOrderLine, field: Id, selectedBy: Id }
+      anchors:
+        - { domain: supply-chain, entity: PurchaseOrder }
+      fragments:
+        - { id: line, domain: supply-chain, entity: PurchaseOrderLine, select: [Id], take: 1 }
+        - { id: order, domain: supply-chain, entity: PurchaseOrder, select: [Id], after: [line],
+            link: line-purchase-order, bind: single, take: 1 }
+    - name: product-structure
+      subject: { domain: supply-chain, entity: Product, version: v2, field: Id, selectedBy: Id }
+      anchors:
+        - { domain: supply-chain, entity: ProductComponent }
+      fragments:
+        - { id: product, domain: supply-chain, entity: Product, version: v2, select: [Id], take: 1 }
+        - { id: components, domain: supply-chain, entity: ProductComponent, select: [ParentProductId], after: [product],
+            link: product-components, bind: single, take: 50 }

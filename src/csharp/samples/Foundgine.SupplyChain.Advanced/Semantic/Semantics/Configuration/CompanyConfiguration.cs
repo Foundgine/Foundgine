@@ -7,7 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class CompanyConfiguration
 {
     public static FoundgineModelBuilder ConfigureCompany(this FoundgineModelBuilder model) => model
-        .Semantic<Company>(s => s.HasDimension(x => x.TenantId).As("tenant"))
         .Persistence<Company>(p => p.ToTable("companies"))
         .IdentityMap<Company>();
 }

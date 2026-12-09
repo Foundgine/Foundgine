@@ -1,7 +1,10 @@
 using Foundgine.SupplyChain.Advanced.Yaml;
 
 // Thin host: load the YAML contract, compile it, print what it declares.
-var version = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 1;
+// Product contract version: 1 (default) or 2. A non-numeric argument is an error, not a silent fallback.
+var version = args.Length == 0 ? 1
+    : int.TryParse(args[0], out var parsed) ? parsed
+    : throw new ArgumentException($"Product version must be 1 or 2, got '{args[0]}'.");
 var contract = SupplyChainYamlHost.Compile(version);
 
 Console.WriteLine($"Domain       : {contract.Activation.DomainName} {contract.Activation.DomainVersion}");

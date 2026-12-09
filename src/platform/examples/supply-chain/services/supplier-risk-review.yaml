@@ -1,0 +1,20 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: supplier-risk-review
+  version: 1.0.0
+spec:
+  description: Review a supplier's certifications, compliance incidents, purchase orders, order lines and shipments.
+  intent:
+    examples:
+      - Assess the risk of supplier Northwind Components.
+      - Review a supplier's compliance and fulfilment risk.
+      - Show me the purchase orders and shipment status for a supplier.
+    terms: [supplier risk, compliance review, fulfilment risk]
+  input: { name: supplier-risk-review-request, version: 1.0.0 }
+  output: { name: supplier-risk-review-result, version: 1.0.0 }
+  capabilities: [query]
+  requiredClaims: [supplychain.read]
+  implementation:
+    type: workflow
+    workflow: supplier-risk-review

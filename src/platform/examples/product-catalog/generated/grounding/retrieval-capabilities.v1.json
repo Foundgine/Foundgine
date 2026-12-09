@@ -1,0 +1,16 @@
+{
+  "entries": {
+    "product-knowledge": {
+      "product-graph": [
+        "graph_search"
+      ],
+      "product-lexical": [
+        "lexical_search"
+      ],
+      "product-vectors": [
+        "structured_query",
+        "vector_search"
+      ]
+    }
+  }
+}

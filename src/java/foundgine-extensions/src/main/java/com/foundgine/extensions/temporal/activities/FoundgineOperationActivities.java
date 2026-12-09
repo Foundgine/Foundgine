@@ -39,7 +39,7 @@ public final class FoundgineOperationActivities {
             securityScope.set(first, () -> securityFactory.create(request.tenantId(), request.initiator(), token));
             var context = new FoundgineOperationContext(request.tenantId(), request.initiator(), request.correlationId(),
                     request.payloadJson(), request.outputs(), info.workflowId() + ":" + info.activityId(),
-                    request.compensation(), info.attempt());
+                    request.compensation(), info.attempt(), request.integration());
             return operation.execute(context, token);
         } catch (FoundgineActivityFailureException | CancellationException ex) {
             throw ex;

@@ -1,0 +1,18 @@
+# Schema-valid storage facts that fail semantic validation: the foreign key targets an undeclared model.
+schemaVersion: 1
+domain: {name: Ordering, namespace: Example.Ordering, version: v1}
+models:
+- name: Order
+  version: v1
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: CustomerId, type: int32}
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: ordering-db
+    table: orders
+    foreignKeys:
+    - {properties: [CustomerId], references: Customer@v1}

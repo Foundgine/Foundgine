@@ -1,0 +1,35 @@
+# Reference integration 22.1: Product Database (PostgreSQL over the PostgreSQL wire protocol).
+apiVersion: foundgine.io/v1
+kind: Integration
+metadata:
+  name: product-database
+  version: 1.0.0
+spec:
+  integrationKind: database
+  model: Catalog.Product@v1
+  protocol: { name: postgresql-wire, version: "3.0" }
+  provider: { name: postgresql, version: "16" }
+  capabilities: [query, mutation, transaction]
+  authenticationRef: basic
+  connection:
+    secretRef: secrets/catalog/postgres
+    target: catalog.products
+  propertyMappings:
+    - sourceProperty: Id
+      target: { type: column, name: product_id }
+    - sourceProperty: Sku
+      target: { type: column, name: sku }
+      validation:
+        maxLength: 24
+      transform:
+        trim: true
+        normalize: NFC
+        case: upper
+      description: Product SKU mapping
+    - sourceProperty: Name
+      target: { type: column, name: product_name }
+      transform: { trim: true }
+    - sourceProperty: Description
+      target: { type: column, name: description }
+    - sourceProperty: Price
+      target: { type: column, name: unit_price }

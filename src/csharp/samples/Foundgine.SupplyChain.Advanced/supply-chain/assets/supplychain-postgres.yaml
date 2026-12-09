@@ -1,6 +1,0 @@
-# One file per database. Integrations point here with db.connectionRef.
-# connectionStringRef is a name the host resolves; never put a connection string here.
-assets:
-- id: supplychain-postgres
-  kind: postgres
-  connectionStringRef: secrets/supplychain-postgres

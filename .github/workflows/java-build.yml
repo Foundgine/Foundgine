@@ -95,6 +95,15 @@ jobs:
             -DskipTests \
             clean package
 
+      - name: Execute workflow regressions against platform-generated plans
+        run: |
+          set -euo pipefail
+          WORKFLOW_CP="src/java/foundgine-workflow/target/classes:src/java/foundgine-workflow/target/test-classes"
+          PLAN="src/platform/examples/supply-chain/generated/workflows/workflow-mappings.v1.json"
+          test -s "$PLAN"
+          java -cp "$WORKFLOW_CP" com.foundgine.workflow.CompiledSemanticWorkflowTest "$PLAN"
+          java -cp "$WORKFLOW_CP" com.foundgine.workflow.IntentDomainMetadataGroundingTest
+
 
   # ------------------------------------------------------------
   # 2. Security and penetration tests

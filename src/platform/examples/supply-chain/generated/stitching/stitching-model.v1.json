@@ -1,0 +1,835 @@
+{
+  "entries": {
+    "supply-chain": {
+      "composition": {
+        "concepts": [
+          {
+            "anchors": [
+              {
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+                "orFields": []
+              },
+              {
+                "entity": "Foundgine.Samples.SupplyChain.Shipment@v1",
+                "orFields": []
+              }
+            ],
+            "fragments": [
+              {
+                "after": [],
+                "entity": "Foundgine.Samples.SupplyChain.Supplier@v1",
+                "filters": {},
+                "id": "supplier",
+                "select": [
+                  "Id"
+                ],
+                "take": 1,
+                "wave": 0
+              },
+              {
+                "after": [
+                  "supplier"
+                ],
+                "bind": "single",
+                "entity": "Foundgine.Samples.SupplyChain.SupplierCertification@v1",
+                "filters": {},
+                "id": "certifications",
+                "join": {
+                  "childProperty": "SupplierId",
+                  "internal": false,
+                  "parentProperty": "Id",
+                  "parentPropertyReadable": true
+                },
+                "link": "supplier-certifications",
+                "parent": "supplier",
+                "select": [
+                  "Id"
+                ],
+                "take": 20,
+                "wave": 1
+              },
+              {
+                "after": [
+                  "supplier"
+                ],
+                "bind": "single",
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+                "filters": {},
+                "id": "orders",
+                "join": {
+                  "childProperty": "SupplierId",
+                  "internal": false,
+                  "parentProperty": "Id",
+                  "parentPropertyReadable": true
+                },
+                "link": "supplier-purchase-orders",
+                "parent": "supplier",
+                "select": [
+                  "Id"
+                ],
+                "take": 50,
+                "wave": 1
+              },
+              {
+                "after": [
+                  "orders"
+                ],
+                "bind": "map",
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+                "filters": {},
+                "id": "lines",
+                "join": {
+                  "childProperty": "PurchaseOrderId",
+                  "internal": false,
+                  "parentProperty": "Id",
+                  "parentPropertyReadable": true
+                },
+                "link": "purchase-order-lines",
+                "parent": "orders",
+                "select": [
+                  "Id"
+                ],
+                "take": 100,
+                "wave": 2
+              },
+              {
+                "after": [
+                  "orders"
+                ],
+                "bind": "map",
+                "entity": "Foundgine.Samples.SupplyChain.Shipment@v1",
+                "filters": {},
+                "id": "shipments",
+                "join": {
+                  "childProperty": "PurchaseOrderId",
+                  "internal": false,
+                  "parentProperty": "Id",
+                  "parentPropertyReadable": true
+                },
+                "link": "purchase-order-shipments",
+                "parent": "orders",
+                "select": [
+                  "Id"
+                ],
+                "take": 100,
+                "wave": 2
+              }
+            ],
+            "name": "supplier-fulfilment",
+            "note": "Open purchase orders of one supplier with their lines and shipments, at most 50 orders.",
+            "subject": {
+              "entity": "Foundgine.Samples.SupplyChain.Supplier@v1",
+              "field": "Id",
+              "selectedBy": "Id"
+            },
+            "waves": [
+              [
+                "supplier"
+              ],
+              [
+                "certifications",
+                "orders"
+              ],
+              [
+                "lines",
+                "shipments"
+              ]
+            ]
+          },
+          {
+            "anchors": [
+              {
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+                "orFields": []
+              }
+            ],
+            "fragments": [
+              {
+                "after": [],
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+                "filters": {},
+                "id": "line",
+                "select": [
+                  "Id"
+                ],
+                "take": 1,
+                "wave": 0
+              },
+              {
+                "after": [
+                  "line"
+                ],
+                "bind": "single",
+                "entity": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+                "filters": {},
+                "id": "order",
+                "join": {
+                  "childProperty": "Id",
+                  "internal": true,
+                  "parentProperty": "PurchaseOrderId",
+                  "parentPropertyReadable": false
+                },
+                "link": "line-purchase-order",
+                "parent": "line",
+                "select": [
+                  "Id"
+                ],
+                "take": 1,
+                "wave": 1
+              }
+            ],
+            "name": "line-trace",
+            "note": "One order line with the purchase order it belongs to. The join key PurchaseOrderId is internal.",
+            "subject": {
+              "entity": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+              "field": "Id",
+              "selectedBy": "Id"
+            },
+            "waves": [
+              [
+                "line"
+              ],
+              [
+                "order"
+              ]
+            ]
+          },
+          {
+            "anchors": [
+              {
+                "entity": "Foundgine.Samples.SupplyChain.ProductComponent@v1",
+                "orFields": []
+              }
+            ],
+            "fragments": [
+              {
+                "after": [],
+                "entity": "Foundgine.Samples.SupplyChain.Product@v2",
+                "filters": {},
+                "id": "product",
+                "select": [
+                  "Id"
+                ],
+                "take": 1,
+                "wave": 0
+              },
+              {
+                "after": [
+                  "product"
+                ],
+                "bind": "single",
+                "entity": "Foundgine.Samples.SupplyChain.ProductComponent@v1",
+                "filters": {},
+                "id": "components",
+                "join": {
+                  "childProperty": "ParentProductId",
+                  "internal": false,
+                  "parentProperty": "Id",
+                  "parentPropertyReadable": true
+                },
+                "link": "product-components",
+                "parent": "product",
+                "select": [
+                  "ParentProductId"
+                ],
+                "take": 50,
+                "wave": 1
+              }
+            ],
+            "name": "product-structure",
+            "subject": {
+              "entity": "Foundgine.Samples.SupplyChain.Product@v2",
+              "field": "Id",
+              "selectedBy": "Id"
+            },
+            "waves": [
+              [
+                "product"
+              ],
+              [
+                "components"
+              ]
+            ]
+          }
+        ],
+        "domains": {
+          "supply-chain": {
+            "modelDomain": "Foundgine.Samples.SupplyChain",
+            "taskQueue": "supply-chain"
+          }
+        },
+        "limits": {
+          "defaultTake": 100,
+          "maxFragments": 8,
+          "maxListValues": 50
+        },
+        "links": [
+          {
+            "cardinality": "one",
+            "from": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+            "name": "line-purchase-order",
+            "relationship": "purchaseOrder",
+            "sourceProperty": "PurchaseOrderId",
+            "targetProperty": "Id",
+            "to": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1"
+          },
+          {
+            "cardinality": "many",
+            "from": "Foundgine.Samples.SupplyChain.Product@v2",
+            "name": "product-components",
+            "relationship": "components",
+            "sourceProperty": "Id",
+            "targetProperty": "ParentProductId",
+            "to": "Foundgine.Samples.SupplyChain.ProductComponent@v1"
+          },
+          {
+            "cardinality": "many",
+            "from": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+            "name": "purchase-order-lines",
+            "relationship": "lines",
+            "sourceProperty": "Id",
+            "targetProperty": "PurchaseOrderId",
+            "to": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1"
+          },
+          {
+            "cardinality": "many",
+            "from": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+            "name": "purchase-order-shipments",
+            "relationship": "shipments",
+            "sourceProperty": "Id",
+            "targetProperty": "PurchaseOrderId",
+            "to": "Foundgine.Samples.SupplyChain.Shipment@v1"
+          },
+          {
+            "cardinality": "many",
+            "from": "Foundgine.Samples.SupplyChain.Supplier@v1",
+            "name": "supplier-certifications",
+            "relationship": "certifications",
+            "sourceProperty": "Id",
+            "targetProperty": "SupplierId",
+            "to": "Foundgine.Samples.SupplyChain.SupplierCertification@v1"
+          },
+          {
+            "cardinality": "many",
+            "from": "Foundgine.Samples.SupplyChain.Supplier@v1",
+            "name": "supplier-purchase-orders",
+            "relationship": "purchaseOrders",
+            "sourceProperty": "Id",
+            "targetProperty": "SupplierId",
+            "to": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1"
+          }
+        ]
+      },
+      "fingerprint": "66dedd02ac23f9786b9511297ed561d08e83f23b7e9b534688f0398d9009c664",
+      "schema": "foundgine.stitching-model.v1",
+      "vocabularies": {
+        "Foundgine.Samples.SupplyChain": {
+          "domain": "Foundgine.Samples.SupplyChain",
+          "entities": [
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "CompanyId"
+              ],
+              "key": "Id",
+              "name": "BusinessUnit",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id",
+                "TenantId"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "Company",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id",
+                "OccurredOn"
+              ],
+              "internalFields": [
+                "SupplierId"
+              ],
+              "key": "Id",
+              "name": "ComplianceIncident",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "CustomerOrder",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "lines",
+                  "target": "CustomerOrderLine",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "CustomerOrderId"
+              ],
+              "key": "Id",
+              "name": "CustomerOrderLine",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "WarehouseId"
+              ],
+              "key": "Id",
+              "name": "InventoryLot",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "warehouse",
+                  "target": "Warehouse",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id",
+                "OccurredAt"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "InventoryMovement",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [
+                {
+                  "alias": "Item",
+                  "weight": 80
+                },
+                {
+                  "alias": "Item2",
+                  "weight": 80
+                }
+              ],
+              "fields": [
+                "Category",
+                "Id",
+                "Name",
+                "SafetyStock",
+                "Sku"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "Product",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "components",
+                  "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "purchaseOrderLines",
+                  "target": "PurchaseOrderLine",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "usedInComponents",
+                  "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [
+                {
+                  "alias": "Goods",
+                  "weight": 80
+                },
+                {
+                  "alias": "Item",
+                  "weight": 80
+                },
+                {
+                  "alias": "Item2",
+                  "weight": 80
+                }
+              ],
+              "fields": [
+                "Category",
+                "Id",
+                "Name",
+                "SafetyStock",
+                "Sku"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "Product",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "components",
+                  "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "purchaseOrderLines",
+                  "target": "PurchaseOrderLine",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "usedInComponents",
+                  "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v2"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "ParentProductId",
+                "QuantityPerParent"
+              ],
+              "internalFields": [
+                "ComponentProductId"
+              ],
+              "key": "ParentProductId",
+              "name": "ProductComponent",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "componentProduct",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "ProductionOutput",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [
+                {
+                  "alias": "Buy",
+                  "weight": 90
+                },
+                {
+                  "alias": "Buys",
+                  "weight": 85
+                },
+                {
+                  "alias": "PO",
+                  "weight": 100
+                },
+                {
+                  "alias": "POs",
+                  "weight": 95
+                }
+              ],
+              "fields": [
+                "ExpectedArrival",
+                "Id"
+              ],
+              "internalFields": [
+                "SupplierId"
+              ],
+              "key": "Id",
+              "name": "PurchaseOrder",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "lines",
+                  "target": "PurchaseOrderLine",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "shipments",
+                  "target": "Shipment",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [
+                    {
+                      "alias": "vendor",
+                      "weight": 85
+                    }
+                  ],
+                  "cardinality": "ONE",
+                  "name": "supplier",
+                  "target": "Supplier",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "ProductId",
+                "PurchaseOrderId"
+              ],
+              "key": "Id",
+              "name": "PurchaseOrderLine",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "purchaseOrder",
+                  "target": "PurchaseOrder",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "PurchaseOrderId"
+              ],
+              "key": "Id",
+              "name": "Shipment",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [
+                {
+                  "alias": "Seller",
+                  "weight": 90
+                },
+                {
+                  "alias": "Vendor",
+                  "weight": 95
+                }
+              ],
+              "fields": [
+                "Country",
+                "Id",
+                "Name"
+              ],
+              "internalFields": [
+                "TenantId"
+              ],
+              "key": "Id",
+              "name": "Supplier",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "certifications",
+                  "target": "SupplierCertification",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "incidents",
+                  "target": "ComplianceIncident",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "purchaseOrders",
+                  "target": "PurchaseOrder",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id"
+              ],
+              "internalFields": [
+                "SupplierId"
+              ],
+              "key": "Id",
+              "name": "SupplierCertification",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Country",
+                "Id"
+              ],
+              "internalFields": [],
+              "key": "Id",
+              "name": "SupplierSite",
+              "readable": true,
+              "relationships": [],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "fields": [
+                "Id",
+                "TenantId"
+              ],
+              "internalFields": [
+                "BusinessUnitId"
+              ],
+              "key": "Id",
+              "name": "Warehouse",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "businessUnit",
+                  "target": "BusinessUnit",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "inventory",
+                  "target": "InventoryLot",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            }
+          ],
+          "generatedFrom": [
+            "Foundgine.Samples.SupplyChain.BusinessUnit@v1",
+            "Foundgine.Samples.SupplyChain.Company@v1",
+            "Foundgine.Samples.SupplyChain.ComplianceIncident@v1",
+            "Foundgine.Samples.SupplyChain.CustomerOrder@v1",
+            "Foundgine.Samples.SupplyChain.CustomerOrderLine@v1",
+            "Foundgine.Samples.SupplyChain.InventoryLot@v1",
+            "Foundgine.Samples.SupplyChain.InventoryMovement@v1",
+            "Foundgine.Samples.SupplyChain.Product@v1",
+            "Foundgine.Samples.SupplyChain.Product@v2",
+            "Foundgine.Samples.SupplyChain.ProductComponent@v1",
+            "Foundgine.Samples.SupplyChain.ProductionOutput@v1",
+            "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+            "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+            "Foundgine.Samples.SupplyChain.Shipment@v1",
+            "Foundgine.Samples.SupplyChain.Supplier@v1",
+            "Foundgine.Samples.SupplyChain.SupplierCertification@v1",
+            "Foundgine.Samples.SupplyChain.SupplierSite@v1",
+            "Foundgine.Samples.SupplyChain.Warehouse@v1"
+          ],
+          "schema": "foundgine.semantic-vocabulary.v1"
+        }
+      }
+    }
+  }
+}

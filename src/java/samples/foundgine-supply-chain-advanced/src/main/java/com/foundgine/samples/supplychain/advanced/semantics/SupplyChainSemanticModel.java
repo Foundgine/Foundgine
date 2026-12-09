@@ -29,9 +29,9 @@ public final class SupplyChainSemanticModel {
     }
 
     /**
-     * The model of the given Product contract version (1 or 2). Structure is shared; the Product overlay is declared
-     * in the fluent model ({@code ProductConfiguration}) and travels with the metadata, so {@code fromMetadata}
-     * applies it. Register each version under its own label with {@code FoundgineOptions.addModel}.
+     * The model of the given Product contract version (1 or 2). Product field aliases, capabilities and constraints
+     * are compiled from the selected shared YAML version and travel with the metadata, so {@code fromMetadata}
+     * applies them. Register each version under its own label with {@code FoundgineOptions.addModel}.
      */
     public static SemanticModel build(int version) {
         var metadata = version == 1 ? Metadata : new SupplyChainFoundgineModel(version).build();

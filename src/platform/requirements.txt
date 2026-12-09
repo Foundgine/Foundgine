@@ -1,0 +1,2 @@
+# Runtime and test dependency for the deterministic YAML compiler.
+PyYAML>=6.0.2,<7

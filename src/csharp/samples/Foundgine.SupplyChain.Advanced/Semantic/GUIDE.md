@@ -16,7 +16,7 @@ in `SupplyChainSemanticModel`.
 
 ### Semantics = what it means
 
-`SupplyChainSemanticModel` is generated from the existing metadata registry with a YAML semantic overlay. `../supply-chain.yaml` owns entity aliases, direct relationships and the DB source inventory. Fluent declarations retain field aliases, dimensions, constraints, capabilities, logical traversals, authorization, physical persistence mappings and identity maps.
+`SupplyChainSemanticModel` is generated from the existing metadata registry with a YAML semantic overlay. `../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml` owns entity aliases, direct relationships and the DB source inventory. Fluent declarations retain field aliases, dimensions, constraints, capabilities, logical traversals, authorization, physical persistence mappings and identity maps.
 
 ### Authorization = what may be exercised
 

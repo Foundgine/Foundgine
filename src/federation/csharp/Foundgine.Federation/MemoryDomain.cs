@@ -1,0 +1,86 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Foundgine.Federation;
+
+/// <summary>One grouped result row: the shared identity plus measure values (a string, or a sorted list of strings for "collect").</summary>
+public sealed record DomainRow(string Identity, IReadOnlyList<KeyValuePair<string, object?>> Values);
+public sealed record DomainResponse(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRow> Rows);
+
+public sealed class DeniedException(string message) : Exception(message);
+
+/// <summary>
+/// In-memory provider for one domain, driven only by that domain's YAML. It enforces the capability's required
+/// claims itself, so a domain stays its own security boundary even when the orchestrator already checked.
+/// Mirrors the Java <c>MemoryDomain</c> class.
+/// </summary>
+public sealed partial class MemoryDomain(FederationDomain domain)
+{
+    [GeneratedRegex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex IsoDate();
+
+    public FederationDomain Definition => domain;
+
+    public DomainResponse Execute(string capabilityName, IReadOnlyList<string>? identities, string? asOf, IReadOnlySet<string>? callerClaims)
+    {
+        var capability = domain.Capability(capabilityName)
+            ?? throw new ArgumentException($"Unknown capability {domain.Name}.{capabilityName}");
+        if (callerClaims is null || !capability.RequiredClaims.All(callerClaims.Contains))
+            throw new DeniedException($"Caller lacks the claims required by {domain.Name}.{capabilityName}.");
+        if (asOf is null || !IsoDate().IsMatch(asOf)) throw new ArgumentException("asOf must be an ISO date");
+        var model = domain.Model(capability.Model)!;
+        var filter = identities is null ? null : new HashSet<string>(identities, StringComparer.Ordinal);
+        var groups = new SortedDictionary<string, List<IReadOnlyDictionary<string, string?>>>(StringComparer.Ordinal);
+        if (domain.Data.TryGetValue(model.Name, out var source))
+            foreach (var row in source)
+            {
+                if (!capability.Where.All(p => Matches(p, row.GetValueOrDefault(p.Property), asOf))) continue;
+                var identity = Identity(model, row, capability.Identity);
+                if (identity is null || (filter is not null && !filter.Contains(identity))) continue;
+                if (!groups.TryGetValue(identity, out var list)) groups[identity] = list = [];
+                list.Add(row);
+            }
+        var rows = new List<DomainRow>();
+        foreach (var (identity, grouped) in groups)
+            rows.Add(new DomainRow(identity, capability.Measures.Select(m => KeyValuePair.Create(m.Name, Measure(m, grouped))).ToArray()));
+        return new DomainResponse(domain.Name, capability.Name, domain.Fingerprint, rows);
+    }
+
+    private string? Identity(FederationModel model, IReadOnlyDictionary<string, string?> row, string path)
+    {
+        var parts = path.Split('.');
+        if (parts.Length == 1) return row.GetValueOrDefault(parts[0]);
+        var rel = model.Relationship(parts[0])!;
+        var key = row.GetValueOrDefault(rel.SourceProperty);
+        if (domain.Data.TryGetValue(rel.Target, out var targets))
+            foreach (var target in targets)
+                if (key is not null && key == target.GetValueOrDefault(rel.TargetProperty)) return target.GetValueOrDefault(parts[1]);
+        return null;
+    }
+
+    private static bool Matches(FederationPredicate p, string? actual, string asOf)
+    {
+        if (actual is null) return false;
+        var expected = p.Value == "$asOf" ? asOf : p.Value;
+        return p.Op switch
+        {
+            "eq" => actual == expected,
+            "ne" => actual != expected,
+            "in" => p.Values.Contains(actual),
+            "before" => string.CompareOrdinal(actual, expected) < 0,
+            "after" => string.CompareOrdinal(actual, expected) > 0,
+            _ => throw new InvalidOperationException(p.Op),
+        };
+    }
+
+    private static object? Measure(FederationMeasure m, List<IReadOnlyDictionary<string, string?>> rows) => m.Kind switch
+    {
+        "value" => rows[0].GetValueOrDefault(m.Property!),
+        "count" => rows.Count.ToString(CultureInfo.InvariantCulture),
+        // decimal keeps the scale of its operands, like Java's BigDecimal.add, so "1200.00" + "800.00" is "2000.00".
+        "sum" => rows.Select(r => decimal.Parse(r[m.Property!]!, NumberStyles.Number, CultureInfo.InvariantCulture))
+            .Aggregate(0m, (a, b) => a + b).ToString(CultureInfo.InvariantCulture),
+        "collect" => rows.Select(r => r[m.Property!]!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+        _ => throw new InvalidOperationException(m.Kind),
+    };
+}

@@ -1,0 +1,878 @@
+{
+  "entries": {
+    "Foundgine.Samples.SupplyChain": {
+      "domain": "Foundgine.Samples.SupplyChain",
+      "evidence": [
+        {
+          "fields": [
+            {
+              "name": "warehouseCode",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "productSkus",
+              "required": true,
+              "type": "array"
+            },
+            {
+              "name": "targetCoverageDays",
+              "nullable": true,
+              "required": false,
+              "type": "int32"
+            }
+          ],
+          "name": "inventory-replenishment-request",
+          "version": "1.0.0"
+        },
+        {
+          "fields": [
+            {
+              "name": "replenishmentRequired",
+              "required": true,
+              "type": "boolean"
+            },
+            {
+              "name": "purchaseOrderId",
+              "nullable": true,
+              "required": false,
+              "type": "uuid"
+            },
+            {
+              "name": "requestedUnits",
+              "required": true,
+              "type": "int32"
+            },
+            {
+              "name": "status",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "name": "inventory-replenishment-result",
+          "version": "1.0.0"
+        },
+        {
+          "fields": [
+            {
+              "name": "supplierName",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "name": "supplier-risk-review-request",
+          "version": "1.0.0"
+        },
+        {
+          "fields": [
+            {
+              "name": "supplierName",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "riskScore",
+              "nullable": true,
+              "required": false,
+              "type": "decimal"
+            },
+            {
+              "name": "purchaseOrderCount",
+              "required": true,
+              "type": "int32"
+            },
+            {
+              "name": "openIncidentCount",
+              "required": true,
+              "type": "int32"
+            }
+          ],
+          "name": "supplier-risk-review-result",
+          "version": "1.0.0"
+        }
+      ],
+      "fingerprint": "d820c5cad68478525fda4433166824a155ca5b1653ccd238a06c9d183062ed36",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "business-unit-v1-db"
+          ],
+          "name": "BusinessUnit",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "company-v1-db"
+          ],
+          "name": "Company",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OccurredOn",
+              "semantic": true,
+              "type": "date"
+            }
+          ],
+          "integrations": [
+            "compliance-incident-v1-db"
+          ],
+          "name": "ComplianceIncident",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "customer-order-v1-db"
+          ],
+          "name": "CustomerOrder",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "lines",
+              "target": "CustomerOrderLine@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "customer-order-line-v1-db"
+          ],
+          "name": "CustomerOrderLine",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "inventory-lot-v1-db"
+          ],
+          "name": "InventoryLot",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "warehouse",
+              "target": "Warehouse@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OccurredAt",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "inventory-movement-v1-db"
+          ],
+          "name": "InventoryMovement",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Item",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Item2",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Category",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SafetyStock",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-v1-db"
+          ],
+          "name": "Product",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "components",
+              "target": "ProductComponent@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "purchaseOrderLines",
+              "target": "PurchaseOrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "usedInComponents",
+              "target": "ProductComponent@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Goods",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Item",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Item2",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Category",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SafetyStock",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-v2-db"
+          ],
+          "name": "Product",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "components",
+              "target": "ProductComponent@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "purchaseOrderLines",
+              "target": "PurchaseOrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "usedInComponents",
+              "target": "ProductComponent@v1"
+            }
+          ],
+          "version": "v2"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "ParentProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "QuantityPerParent",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "product-component-v1-db"
+          ],
+          "name": "ProductComponent",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "componentProduct",
+              "target": "Product@v2"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "production-output-v1-db"
+          ],
+          "name": "ProductionOutput",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Buy",
+              "weight": 0.9,
+              "weightPercent": 90
+            },
+            {
+              "value": "Buys",
+              "weight": 0.85,
+              "weightPercent": 85
+            },
+            {
+              "value": "PO",
+              "weight": 1.0,
+              "weightPercent": 100
+            },
+            {
+              "value": "POs",
+              "weight": 0.95,
+              "weightPercent": 95
+            }
+          ],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "ExpectedArrival",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "purchase-order-v1-db"
+          ],
+          "name": "PurchaseOrder",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "lines",
+              "target": "PurchaseOrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "shipments",
+              "target": "Shipment@v1"
+            },
+            {
+              "aliases": [
+                {
+                  "value": "vendor",
+                  "weight": 0.85,
+                  "weightPercent": 85
+                }
+              ],
+              "cardinality": "one",
+              "name": "supplier",
+              "target": "Supplier@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "purchase-order-line-v1-db"
+          ],
+          "name": "PurchaseOrderLine",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "purchaseOrder",
+              "target": "PurchaseOrder@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "shipment-v1-db"
+          ],
+          "name": "Shipment",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Seller",
+              "weight": 0.9,
+              "weightPercent": 90
+            },
+            {
+              "value": "Vendor",
+              "weight": 0.95,
+              "weightPercent": 95
+            }
+          ],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Country",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "supplier-v1-db"
+          ],
+          "name": "Supplier",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "certifications",
+              "target": "SupplierCertification@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "incidents",
+              "target": "ComplianceIncident@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "purchaseOrders",
+              "target": "PurchaseOrder@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "supplier-certification-v1-db"
+          ],
+          "name": "SupplierCertification",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Country",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "supplier-site-v1-db"
+          ],
+          "name": "SupplierSite",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "warehouse-v1-db"
+          ],
+          "name": "Warehouse",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "businessUnit",
+              "target": "BusinessUnit@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "inventory",
+              "target": "InventoryLot@v1"
+            }
+          ],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [
+        {
+          "aliases": [
+            {
+              "value": "inventory recovery",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "reorder",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "replenishment",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "capabilities": [
+            "mutation",
+            "query",
+            "transaction"
+          ],
+          "description": "Calculate replenishment needs and coordinate the business process for restoring inventory to target levels.",
+          "implementation": {
+            "type": "host"
+          },
+          "input": {
+            "name": "inventory-replenishment-request",
+            "version": "1.0.0"
+          },
+          "intentExamples": [
+            "Reorder inventory for the warehouse based on current demand.",
+            "Replenish products that are below safety stock.",
+            "Restore stock levels for products that need replenishment."
+          ],
+          "name": "inventory-replenishment",
+          "output": {
+            "name": "inventory-replenishment-result",
+            "version": "1.0.0"
+          },
+          "requiredClaims": [
+            "supplychain.inventory.replenish"
+          ],
+          "version": "1.0.0"
+        },
+        {
+          "aliases": [
+            {
+              "value": "compliance review",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "fulfilment risk",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "supplier risk",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "capabilities": [
+            "query"
+          ],
+          "description": "Review a supplier's certifications, compliance incidents, purchase orders, order lines and shipments.",
+          "implementation": {
+            "type": "workflow",
+            "workflow": "supplier-risk-review"
+          },
+          "input": {
+            "name": "supplier-risk-review-request",
+            "version": "1.0.0"
+          },
+          "intentExamples": [
+            "Assess the risk of supplier Northwind Components.",
+            "Review a supplier's compliance and fulfilment risk.",
+            "Show me the purchase orders and shipment status for a supplier."
+          ],
+          "name": "supplier-risk-review",
+          "output": {
+            "name": "supplier-risk-review-result",
+            "version": "1.0.0"
+          },
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "version": "1.0.0"
+        }
+      ],
+      "subworkflows": [
+        {
+          "aliases": [
+            {
+              "value": "fulfilment review",
+              "weight": 0.9,
+              "weightPercent": 90
+            },
+            {
+              "value": "supplier compliance",
+              "weight": 0.95,
+              "weightPercent": 95
+            },
+            {
+              "value": "supplier risk assessment",
+              "weight": 1.0,
+              "weightPercent": 100
+            }
+          ],
+          "capabilities": [
+            "query"
+          ],
+          "description": "Supplier with its certifications, incidents, purchase orders, order lines and shipments.",
+          "intentExamples": [
+            "Assess supplier compliance and fulfilment exposure.",
+            "Review a supplier risk using certifications, incidents, purchase orders and shipments."
+          ],
+          "models": [
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "ComplianceIncident",
+              "step": "incidents",
+              "version": "v1"
+            },
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "PurchaseOrder",
+              "step": "purchase-orders",
+              "version": "v1"
+            },
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "PurchaseOrderLine",
+              "step": "order-lines",
+              "version": "v1"
+            },
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "Shipment",
+              "step": "shipments",
+              "version": "v1"
+            },
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "Supplier",
+              "step": "supplier",
+              "version": "v1"
+            },
+            {
+              "domain": "Foundgine.Samples.SupplyChain",
+              "name": "SupplierCertification",
+              "step": "certifications",
+              "version": "v1"
+            }
+          ],
+          "name": "supplier-risk-review",
+          "requiredClaims": [
+            "supplychain.read"
+          ],
+          "services": [
+            "supplier-risk-review"
+          ],
+          "version": "1.0.0"
+        }
+      ]
+    }
+  }
+}

@@ -13,6 +13,7 @@ import com.foundgine.core.semantic.security.warrants.SecurityWarrant;
 import com.foundgine.core.semantic.security.warrants.SecurityWarrantConstraints;
 import com.foundgine.extensions.temporal.activities.FoundgineNonRetryableOperationException;
 import com.foundgine.extensions.temporal.activities.FoundgineOperationActivities;
+import com.foundgine.extensions.temporal.activities.FoundgineDomainMetadataDiscovery;
 import com.foundgine.extensions.temporal.activities.FoundgineOperationContext;
 import com.foundgine.extensions.temporal.activities.IFoundgineTemporalOperation;
 import com.foundgine.extensions.temporal.configuration.FoundgineTemporalOptions;
@@ -23,6 +24,7 @@ import com.foundgine.extensions.temporal.contracts.FoundgineProcessDefinition;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessState;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessStep;
 import com.foundgine.extensions.temporal.hosting.FoundgineProcessCatalog;
+import com.foundgine.extensions.temporal.hosting.FoundgineDomainMetadataCatalog;
 import com.foundgine.extensions.temporal.hosting.FoundgineWorkflowStartRequest;
 import com.foundgine.extensions.temporal.hosting.FoundgineWorkflowStarter;
 import com.foundgine.extensions.temporal.hosting.FoundgineWorkflowStatus;
@@ -31,6 +33,8 @@ import com.foundgine.extensions.temporal.messaging.FoundgineTemporalOutboxPublis
 import com.foundgine.providers.outbox.FoundgineOutboxMessage;
 import java.time.Duration;
 import java.time.Instant;
+import java.net.URI;
+import com.foundgine.workflow.IntentDomainMetadata;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -104,6 +108,97 @@ class FoundgineTemporalWorkflowTest {
             Thread.sleep(5);
         }
         throw new AssertionError("workflow never reached an approval gate");
+    }
+
+    @Test
+    void discoversAndPinsDomainMetadataBeforeExecutingProcessSteps() throws Exception {
+        operations.add(op("create-order", c -> "SO-1"));
+        options.activityMaximumAttempts = 2;
+        options.activityInitialRetryInterval = Duration.ofMillis(1);
+        options.activityMaximumRetryInterval = Duration.ofMillis(2);
+        options.activityStartToCloseTimeout = Duration.ofSeconds(5);
+        catalog.add(new FoundgineProcessDefinition("order", List.of(new FoundgineProcessStep("create", "create-order"))));
+        activities = new FoundgineOperationActivities(operations, (tenant, initiator, token) -> {
+            factoryCalls.incrementAndGet();
+            var warrant = SecurityWarrant.ofDefaults(UUID.randomUUID().toString(), "issuer", initiator, "foundgine",
+                    List.of(), SecurityWarrantConstraints.UNRESTRICTED, Instant.now(), Instant.now().plusSeconds(60),
+                    "nonce", "key", null, new byte[0]);
+            return new SecurityExecutionContext(warrant, initiator, "foundgine", tenant, tenant);
+        });
+        var domains = new FoundgineDomainMetadataCatalog().add("ERP", URI.create("https://erp.example/"));
+        var document = new IntentDomainMetadata.Document(IntentDomainMetadata.SCHEMA, "ERP", "1.0.0", "a".repeat(64),
+                List.of(), List.of(), List.of(), List.of(), List.of());
+        var discovery = new FoundgineDomainMetadataDiscovery(domains, uri -> document);
+        engine = new InProcessFoundgineWorkflowEngine(activities, discovery);
+        starter = new FoundgineWorkflowStarter(engine, catalog, options);
+
+        var id = begin("metadata-1");
+        assertEquals(FoundgineWorkflowStatus.COMPLETED, finish(id));
+        assertEquals(1, engine.result(id).domainMetadata().size());
+        assertEquals("ERP", engine.result(id).domainMetadata().get(0).domain());
+        assertEquals("a".repeat(64), engine.result(id).domainMetadata().get(0).fingerprint());
+    }
+
+    @Test
+    void integrationActivitiesMustReturnEnvelopeBoundToDiscoveredFingerprint() throws Exception {
+        options.activityMaximumAttempts = 1;
+        options.activityInitialRetryInterval = Duration.ofMillis(1);
+        options.activityMaximumRetryInterval = Duration.ofMillis(2);
+        options.activityStartToCloseTimeout = Duration.ofSeconds(5);
+        catalog.add(new FoundgineProcessDefinition("order", List.of(
+                new FoundgineProcessStep("create", "create-order", null, false, null, "erp-orders"))));
+        var document = new IntentDomainMetadata.Document(IntentDomainMetadata.SCHEMA, "ERP", "1.0.0", "b".repeat(64),
+                List.of(), List.of(), List.of(), List.of(), List.of());
+        var envelope = IntentDomainMetadata.activityEnvelope("erp-orders", document, List.of(), List.of(), List.of(),
+                java.util.Map.of("orderNumber", "SO-2"), null);
+        operations.add(new IFoundgineTemporalOperation() {
+            @Override public String name() { return "create-order"; }
+            @Override public FoundgineOperationResult execute(FoundgineOperationContext context, CancellationToken token) {
+                assertEquals("erp-orders", context.integration());
+                return new FoundgineOperationResult("{\"orderNumber\":\"SO-2\"}", envelope);
+            }
+        });
+        activities = new FoundgineOperationActivities(operations, (tenant, initiator, token) -> {
+            factoryCalls.incrementAndGet();
+            var warrant = SecurityWarrant.ofDefaults(UUID.randomUUID().toString(), "issuer", initiator, "foundgine",
+                    List.of(), SecurityWarrantConstraints.UNRESTRICTED, Instant.now(), Instant.now().plusSeconds(60),
+                    "nonce", "key", null, new byte[0]);
+            return new SecurityExecutionContext(warrant, initiator, "foundgine", tenant, tenant);
+        });
+        var domains = new FoundgineDomainMetadataCatalog().add("ERP", URI.create("https://erp.example/"));
+        engine = new InProcessFoundgineWorkflowEngine(activities,
+                new FoundgineDomainMetadataDiscovery(domains, uri -> document));
+        starter = new FoundgineWorkflowStarter(engine, catalog, options);
+
+        var id = begin("envelope-1");
+        assertEquals(FoundgineWorkflowStatus.COMPLETED, finish(id));
+        assertEquals("ERP", engine.result(id).domainMetadata().get(0).domain());
+    }
+
+    @Test
+    void integrationActivityWithoutEnvelopeFailsClosed() throws Exception {
+        options.activityMaximumAttempts = 1;
+        options.activityInitialRetryInterval = Duration.ofMillis(1);
+        options.activityMaximumRetryInterval = Duration.ofMillis(2);
+        options.activityStartToCloseTimeout = Duration.ofSeconds(5);
+        catalog.add(new FoundgineProcessDefinition("order", List.of(
+                new FoundgineProcessStep("create", "create-order", null, false, null, "erp-orders"))));
+        operations.add(op("create-order", c -> "SO-3"));
+        activities = new FoundgineOperationActivities(operations, (tenant, initiator, token) -> {
+            var warrant = SecurityWarrant.ofDefaults(UUID.randomUUID().toString(), "issuer", initiator, "foundgine",
+                    List.of(), SecurityWarrantConstraints.UNRESTRICTED, Instant.now(), Instant.now().plusSeconds(60),
+                    "nonce", "key", null, new byte[0]);
+            return new SecurityExecutionContext(warrant, initiator, "foundgine", tenant, tenant);
+        });
+        var document = new IntentDomainMetadata.Document(IntentDomainMetadata.SCHEMA, "ERP", "1.0.0", "c".repeat(64),
+                List.of(), List.of(), List.of(), List.of(), List.of());
+        var domains = new FoundgineDomainMetadataCatalog().add("ERP", URI.create("https://erp.example/"));
+        engine = new InProcessFoundgineWorkflowEngine(activities,
+                new FoundgineDomainMetadataDiscovery(domains, uri -> document));
+        starter = new FoundgineWorkflowStarter(engine, catalog, options);
+
+        var id = begin("envelope-missing-1");
+        assertEquals(FoundgineWorkflowStatus.FAILED, finish(id));
     }
 
     @Test

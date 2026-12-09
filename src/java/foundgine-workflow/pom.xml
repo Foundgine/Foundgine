@@ -4,9 +4,13 @@
   <modelVersion>4.0.0</modelVersion>
   <!-- What a Temporal workflow worker references: metadata, composition, planning and stitching. No dependencies at all.
        The Java implementation for src/csharp/Foundgine.Workflow; both run conformance/workflow-stitching.v1.json. -->
-  <groupId>io.foundgine</groupId>
+  <parent>
+    <groupId>io.foundgine</groupId>
+    <artifactId>foundgine-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
   <artifactId>foundgine-workflow</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>

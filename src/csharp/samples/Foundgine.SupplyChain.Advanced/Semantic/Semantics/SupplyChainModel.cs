@@ -7,9 +7,9 @@ using Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 namespace Foundgine.SupplyChain.Advanced.Semantics;
 
 /// <summary>
-/// Single registration point for the Supply Chain model. Each entity's semantic configuration, persistence
-/// configuration, entity-specific authorization and identity entity map live in <c>Configuration/&lt;Entity&gt;Configuration.cs</c>;
-/// this class composes the entities, connections and shared authorization configuration. <c>Build()</c> validates the whole set and
+/// Single registration point for the Supply Chain model. YAML owns semantic contracts and authorization;
+/// generated typed metadata adapters project dimensions/events/alias thresholds, while entity configuration files
+/// retain persistence mappings and identity maps. This class composes connections and the shared policy. <c>Build()</c> validates the whole set and
 /// produces the metadata registry the rest of the sample consumes.
 /// </summary>
 [FoundgineGeneratedFacade]
@@ -41,19 +41,22 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
             .ConfigureProductionOutput()
             .ConfigureComplianceIncident();
 
+        // Typed semantic metadata (dimensions, event markers and alias thresholds) is generated from model YAML.
+        model.ConfigureSupplyChainSemanticMetadata();
+
         // Relationships to physical keys
         model.Configure<SupplyChainConnections>();
 
         // Model-to-entity connections with field maps and authorization
         model.Configure<SupplyChainModelConnections>();
 
-        // Shared role grants and actor claims are composed from fluent configuration. Entity scope claims
-        // are declared beside their entities. The generated facade is derived from the complete configuration.
+        // Shared role grants, actor claims, claim scopes, field/relationship grants and capability evidence
+        // are generated from src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
         model.ConfigureSupplyChainAuthorization();
 
-        // YAML is authoritative for entity aliases and direct semantic relationships. The fluent
-        // declarations above remain responsible for host authorization, field constraints/capabilities,
-        // physical persistence mappings and CLR identity maps.
+        // YAML is authoritative for entity aliases, direct semantic relationships and field-level semantic contracts.
+        // The generated typed adapter supplies dimensions, event markers and alias thresholds; handwritten host
+        // configuration remains responsible for physical persistence mappings, CLR identity maps and traversals.
         var yaml = SupplyChainYamlConfiguration.Compile(Version);
         model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
         model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);

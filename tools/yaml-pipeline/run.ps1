@@ -31,13 +31,11 @@ dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Fou
   --logger 'trx;LogFileName=foundgine-yaml-advanced-csharp.trx' `
   --results-directory "$Results/csharp"
 if ($LASTEXITCODE -ne 0) { throw 'C# Advanced Supply Chain YAML tests failed.' }
-dotnet run --project src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj `
-  --configuration Release
-if ($LASTEXITCODE -ne 0) { throw 'Enterprise workflow YAML model checks failed.' }
-$WorkflowOutput = Join-Path $Results 'enterprise-workflow'
-dotnet run --project src/enterprise/foundgine/tools/GenerateWorkflowMetadata/GenerateWorkflowMetadata.csproj `
-  --configuration Release -- $WorkflowOutput
-if ($LASTEXITCODE -ne 0) { throw 'YAML-backed enterprise workflow metadata generation failed.' }
+dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj `
+  --configuration Release `
+  --logger 'trx;LogFileName=foundgine-yaml-only-csharp.trx' `
+  --results-directory "$Results/csharp"
+if ($LASTEXITCODE -ne 0) { throw 'C# YAML-only Advanced Supply Chain tests failed.' }
 
 $javaVersion = (java -XshowSettings:properties -version 2>&1 | Select-String 'java.specification.version').ToString().Split('=')[-1].Trim()
 if ($javaVersion -ne '27') { throw "Java 27 is required; found $javaVersion." }

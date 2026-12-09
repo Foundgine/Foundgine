@@ -1,6 +1,6 @@
 # Implementation plan: YAML v1 contract in the C# and Java cores
 
-Status: checkpoint 5. **C# done and verified offline. Java patched and type-checked against stubs only; no Java test has run.**
+Status: YAML v1 core checkpoint 7; checkpoints 16–20 add generated CRM persistence, ERP JPA mappings, and YAML-generated Advanced Supply Chain semantic/authorization adapters (see OUTSTANDING-WORK.md). SDK-dependent application builds remain unverified in the current sandbox. **YAML v1: C# and Java both verified (see section 8). Stitch evidence: library, fixture, both languages and the open-intent workflow done; Temporal workflow tests written but not run (no Temporal SDK offline).**
 Contract sources of truth: `docs/architecture/yaml-configuration-v1.md`, `src/conformance/configuration/schema/foundgine.schema.json`,
 `tools/yaml-pipeline/yaml_contract.py`, `src/conformance/configuration/fixture-manifest.json`.
 
@@ -54,3 +54,55 @@ Checkpoint 5 has not been re-run: the Java edit is only syntax-checked, the C# e
 
 ## 7. Remaining steps
 Run `mvn test` (JDK 27) for foundgine-runtime and `dotnet test` (.NET 10) locally; fix whatever the real Jackson and test runs show, since the Java side has not executed. Then regenerate the index if files changed (`python tools/generate-repo-index.py`).
+
+## 6. Stitching evidence (checkpoint 6, in progress)
+`foundgine.stitch-evidence.v1`: a hash-chained, value-free event log that a `StitchSession` records as it runs
+(`planned`, `issued`, `skipped`, `answered`, `rejected`, `completed`), plus `StitchEvidence.verify` for stored copies.
+- Java: `foundgine-workflow/.../StitchEvidence.java`, wired into `StitchSession`; `ConformanceRunner` runs `evidenceCases`
+  and `evidenceVerifyCases`. Verified: 80 passed, 0 failed (fixture + both real vocabularies), compiled with JDK 21.
+- Independent reference: `src/enterprise/scripts/stitch_evidence_reference.py check` (own canonical JSON, chain, verifier;
+  re-derives model, intent, rows and result digests from the stitch cases): 35 checked, 0 failed.
+- Fixture: `workflow-stitching.v1.json` gains 12 evidence cases (one per stitch case) and 23 verify cases (tampered logs).
+- C#: `Foundgine.Workflow/StitchEvidence.cs`, wired into `StitchSession` (`Evidence` property); the conformance runner runs
+  both new case lists. Written to mirror the Java line by line but NOT compiled or run: no .NET SDK in this environment.
+  First thing to do with an SDK: `scripts/workflow-conformance.sh` (Java, Python reference, C#, then a diff).
+- `scripts/workflow-conformance.sh` now also runs the Python reference. Doc: `src/enterprise/docs/stitch-evidence.md`.
+
+### 6b. Evidence in the Temporal workflows (checkpoint 6, increment 2)
+- `CustomerFulfilmentWorkflow` (Java and C#): `stitchEvidence` query; host-side refusals recorded via
+  `StitchSession.rejectAnswer` (new public method, both languages); `StitchHooks` gains a `stitch.evidence` hook.
+- Bug fixed in both handwritten workflows: when the last answer leaves every remaining child without parent keys, `next()`
+  skips them and returns an empty wave with the session complete; the workflows threw `StitchStalled` instead of returning.
+  The empty-ERP-customer test (both languages) covers it. The YAML plan path was already correct.
+- Workflow tests (Java `CustomerFulfilmentWorkflowTest`, C# `CustomerFulfilmentWorkflowTests`) query and verify the log:
+  event order, status, and that no row value, key or tenant appears in it.
+- NOT run here: no Temporal SDK jars or .NET SDK offline. The library and fixture remain verified (Java 80/0, Python 35/0).
+- Next: evidence for `OpenIntentStitchWorkflow`; a replay test
+  (`WorkflowReplayer`) asserting an identical head from a recorded history.
+
+### 6c. Failed reads (checkpoint 6, increment 3)
+- New event `failed` {nodeId, errorType}; status order `completed` > `failed` > `rejected` > `running`. `StitchSession.readFailed`
+  / `ReadFailed` (Java, C#) records it and makes the session refuse a later answer for that read. Verifier: failed without being
+  issued, after being answered, twice; answered after it failed.
+- Fixture: 3 evidence cases (denied root read, child read fails, answer for a failed read refused) and 5 verify cases.
+  Runners accept `{"nodeId", "fail": "<type>"}` responses. Verified: Java 88/0 (fixture + vocabularies), Python 43/0.
+- Workflows (Java, C#) record every failed read of a wave, then fail as before; denied-read tests assert status `failed`,
+  `errorType`, and that the failure message is absent. C# adapter gains the missing `using Temporalio.Exceptions;`.
+- Still not compiled/run here (no network): C# library and runner, both Temporal adapters and their tests.
+- Open: YAML-plan path does not record activity failures; `OpenIntentStitchWorkflow` uses IntentStitcher, not StitchSession.
+
+## 8. Checkpoint 7: real-library verification and open-intent evidence
+Verified in a sandbox with real libraries (JDK 21, Jackson 2.14, JUnit 5.10 console launcher, .NET 8 SDK; no Maven run, no NuGet):
+- Java `foundgine-runtime`: all 614 main sources compile; 521/521 tests pass, including the YAML v1 compiler, the shared fixtures and the
+  stitching E2E. The test resources are `src/conformance/configuration` (as in the POM). `FileMutationExecutionLedgerProcessTest` needs
+  a real `java.class.path` (launch with `-cp ... ConsoleLauncher`, not `-jar`).
+- C# `Foundgine.Core` + `Foundgine.Runtime` + YamlDotNet 16.3.0 built from source on net8 (shims for DI, `System.Threading.Lock`,
+  `Convert.ToHexStringLower`; the repo targets net10): 6/6 valid fixtures match the manifest fingerprints, 14/14 invalid fixtures are
+  rejected, CRM `66f02508...` and ERP `f2b524d8...` equal the Python reference. xunit was not run.
+- C# `Foundgine.Workflow` (including `StitchEvidence.cs`) builds with no errors or warnings. The C# conformance runner and the Java runner print
+  identical output: 88 passed, 0 failed, 43 evidence cases checked.
+- New: `IntentStitchEvidence` (`foundgine.intent-stitch-evidence.v1`) for `OpenIntentStitchWorkflow`, a `stitchEvidence` query, and tests.
+  `IntentStitchEvidenceTest` (14 tests, pure) ran and passes. The workflow and its test (evidence for success, denial, rejection, empty fan-out,
+  and a `WorkflowReplayer` replay that compares the replayed head with the original) were only type-checked against hand-written Temporal stubs.
+Still not run: the real xunit and Maven suites, .NET 10 / JDK 27, anything needing the Temporal SDKs (all workflow tests), CRM/ERP host tests.
+The YAML-plan path still does not record activity failures (the interpreter fails the workflow before a hook runs).

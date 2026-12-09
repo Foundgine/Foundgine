@@ -1,0 +1,37 @@
+# CRM owns customers, segments and churn risk. It knows nothing about invoices or tickets.
+schemaVersion: 1
+domain:
+  name: crm
+  namespace: Foundgine.Federation.Crm
+  version: 1.0.0
+  description: Customers, accounts, segments and churn risk.
+capabilities:
+- name: ListCustomers
+  version: v1
+  kind: entity
+  model: Customer
+  description: Every customer with name and segment.
+  requiredClaims: [crm.read]
+  identity: CustomerNumber
+  measures:
+  - { name: Name, value: Name }
+  - { name: Segment, value: Segment }
+- name: FindAtRiskCustomers
+  version: v1
+  kind: filter
+  model: Customer
+  description: Customers classified with high churn risk.
+  aliases:
+  - { value: at risk of churn, weight: 1.0 }
+  - { value: churn risk, weight: 1.0 }
+  - { value: likely to churn, weight: 0.9 }
+  - { value: likely to leave, weight: 0.9 }
+  - { value: at risk, weight: 0.8 }
+  - { value: problems, weight: 0.6 }
+  intentExamples: [customers at risk of churn]
+  requiredClaims: [crm.read]
+  where:
+  - { property: ChurnRisk, op: eq, value: high }
+  identity: CustomerNumber
+  measures:
+  - { name: ChurnRisk, value: ChurnRisk }

@@ -1,0 +1,98 @@
+namespace Foundgine.Federation;
+
+public sealed record OutcomeRow(IReadOnlyList<KeyValuePair<string, object?>> Fields)
+{
+    public object? Get(string name) => Fields.FirstOrDefault(f => f.Key == name).Value;
+}
+
+public sealed record FederationOutcome(string Status, string Message, FederatedPlan? Plan, IReadOnlyList<OutcomeRow> Rows, IReadOnlyList<string> Diagnostics)
+{
+    public IReadOnlyList<string> Domains =>
+        Plan is null ? [] : Plan.Steps.Select(s => s.Domain).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+}
+
+/// <summary>
+/// Unified intent orchestrator: discovers available domains (pinned fingerprints), plans, pre-checks authorization
+/// for every step before any domain is called, executes the steps through each domain's own boundary, and composes
+/// the result on the shared identity. Mirrors the Java <c>Orchestrator</c> class.
+/// </summary>
+public sealed class Orchestrator(FederationDefinition federation, IEnumerable<IDomainEndpoint> endpointList)
+{
+    private readonly IReadOnlyDictionary<string, IDomainEndpoint> endpoints = DomainEndpoints.ByDomain(endpointList);
+
+    /// <summary>Discovery: a domain is available only if it answers and its live fingerprint equals the pinned definition.</summary>
+    public HashSet<string> Discover(List<string> diagnostics)
+    {
+        var available = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var d in federation.Domains)
+        {
+            if (!endpoints.TryGetValue(d.Name, out var endpoint)) { diagnostics.Add(d.Name + ": no endpoint"); continue; }
+            try
+            {
+                var live = endpoint.Fingerprint();
+                if (string.Equals(d.Fingerprint, live, StringComparison.OrdinalIgnoreCase)) available.Add(d.Name);
+                else diagnostics.Add(d.Name + ": metadata fingerprint mismatch");
+            }
+            catch (Exception e)
+            {
+                diagnostics.Add($"{d.Name}: unavailable ({e.Message})");
+            }
+        }
+        return available;
+    }
+
+    public FederationOutcome Ask(string workflowName, string intent, string? bearerToken, string asOf)
+    {
+        var diagnostics = new List<string>();
+        var workflow = federation.Workflow(workflowName) ?? throw new ArgumentException("Unknown workflow " + workflowName);
+        var plan = FederatedPlanner.Plan(federation, workflow, intent, Discover(diagnostics));
+        if (!plan.Planned) return new FederationOutcome(plan.Status, plan.Message, plan, [], diagnostics);
+
+        // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
+        var caller = bearerToken is null ? null : federation.CallerByToken(bearerToken);
+        var claims = caller is null ? new HashSet<string>() : new HashSet<string>(caller.Claims, StringComparer.Ordinal);
+        var denied = plan.Steps.Where(s => !s.RequiredClaims.All(claims.Contains)).Select(s => s.Domain + "." + s.Capability).ToArray();
+        if (denied.Length > 0)
+            return new FederationOutcome("DENIED", $"The caller is not authorized for: {string.Join(", ", denied)}.", plan, [], diagnostics);
+
+        var values = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal); // identity -> "domain.capability.measure" -> value
+        IReadOnlyList<string>? universe = null;
+        var matched = new List<HashSet<string>>();
+        try
+        {
+            foreach (var step in plan.Steps)
+            {
+                var response = endpoints[step.Domain].Execute(step.Capability, universe, asOf, bearerToken);
+                if (!string.Equals(response.Fingerprint, step.MetadataFingerprint, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(step.Domain + " answered with different metadata than the plan pinned");
+                var ids = new List<string>();
+                foreach (var row in response.Rows)
+                {
+                    if (!ids.Contains(row.Identity)) ids.Add(row.Identity);
+                    if (!values.TryGetValue(row.Identity, out var target)) values[row.Identity] = target = new Dictionary<string, object?>(StringComparer.Ordinal);
+                    foreach (var (k, v) in row.Values) target[step.Domain + "." + step.Capability + "." + k] = v;
+                }
+                if (universe is null) universe = ids.ToArray(); else matched.Add(new HashSet<string>(ids, StringComparer.Ordinal));
+            }
+        }
+        catch (DeniedException e)
+        {
+            return new FederationOutcome("DENIED", e.Message, plan, [], diagnostics);
+        }
+        var ran = plan.Steps.Select(s => s.Domain + "." + s.Capability).ToHashSet(StringComparer.Ordinal);
+        var rows = new List<OutcomeRow>();
+        foreach (var identity in universe!.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            if (!matched.All(s => s.Contains(identity))) continue;
+            var fields = new List<KeyValuePair<string, object?>>();
+            foreach (var field in workflow.Fields)
+            {
+                if (field.From == "identity") { fields.Add(KeyValuePair.Create<string, object?>(field.Name, identity)); continue; }
+                var source = field.From[..field.From.LastIndexOf('.')];
+                if (ran.Contains(source)) fields.Add(KeyValuePair.Create(field.Name, values[identity].GetValueOrDefault(field.From)));
+            }
+            rows.Add(new OutcomeRow(fields));
+        }
+        return new FederationOutcome("COMPLETED", $"{rows.Count} {workflow.OutputEntity} row(s).", plan, rows, diagnostics);
+    }
+}

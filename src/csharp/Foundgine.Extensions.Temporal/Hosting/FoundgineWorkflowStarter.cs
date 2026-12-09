@@ -30,6 +30,31 @@ public sealed class FoundgineProcessCatalog
     public IReadOnlyCollection<string> Names => _definitions.Keys;
 }
 
+
+/// <summary>Host-owned domain API registration. Endpoint addresses are never accepted from an intent request.</summary>
+public sealed record FoundgineDomainApiRegistration(string Domain, Uri BaseAddress);
+
+/// <summary>Configured domain APIs used by the Temporal discovery activity.</summary>
+public sealed class FoundgineDomainMetadataCatalog
+{
+    private readonly Dictionary<string, FoundgineDomainApiRegistration> _domains = new(StringComparer.OrdinalIgnoreCase);
+
+    public FoundgineDomainMetadataCatalog Add(string domain, Uri baseAddress)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(domain);
+        ArgumentNullException.ThrowIfNull(baseAddress);
+        if (!baseAddress.IsAbsoluteUri || (baseAddress.Scheme != Uri.UriSchemeHttps && baseAddress.Scheme != Uri.UriSchemeHttp) ||
+            !string.IsNullOrEmpty(baseAddress.UserInfo))
+            throw new ArgumentException("Domain API base address must be an absolute HTTP(S) URI without embedded credentials.", nameof(baseAddress));
+        if (!_domains.TryAdd(domain, new FoundgineDomainApiRegistration(domain, baseAddress)))
+            throw new ArgumentException($"Domain API '{domain}' is already registered.", nameof(domain));
+        return this;
+    }
+
+    public IReadOnlyList<FoundgineDomainApiRegistration> Registrations =>
+        _domains.Values.OrderBy(x => x.Domain, StringComparer.Ordinal).ToArray();
+}
+
 public sealed record FoundgineWorkflowStartRequest(
     string TenantId,
     string Initiator,

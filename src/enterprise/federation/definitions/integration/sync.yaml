@@ -1,0 +1,24 @@
+# Federation sync runtime: how the declared events (services.yaml) travel and how the CustomerHealth projection is derived.
+# Federation-specific like capture.yaml; checked by src/federation/tools/platform_check.py (sync_errors) and compiled into
+# generated/sync-plan.v1.json by src/federation/tools/sync_codegen.py.
+schemaVersion: 1
+sync:
+  transport:
+    engine: kafka
+    bootstrapServersRef: secrets/kafka-bootstrap   # resolved by the host (FOUNDGINE_SECRET_KAFKA_BOOTSTRAP); never a literal here
+    partitions: 3
+    replicationFactor: 1
+    partitionKey: aggregate-id                     # one aggregate's events stay ordered on one partition
+  # Production relay is Debezium (capture.yaml); connector configs are generated. The poller relays the same outbox rows where
+  # Kafka Connect is not deployed (local development, tests). Both read the outbox table; never run both against one database.
+  relay: { mode: outbox-poller, batchSize: 100, interval: 500ms }
+  consumers: { maxAttempts: 5, deadLetterSuffix: .dlq }
+  projections:
+  - model: CustomerHealth@v1
+    # Plain properties are copied by name from the parts (in part order). Aggregates are computed over subscribed rows that
+    # are not parts because there are many per composite (tickets per customer).
+    aggregates:
+    - property: OpenTickets
+      count: Ticket@v1
+      joinProperty: RequesterAccount
+      where: { property: Status, in: [open, pending] }

@@ -1,0 +1,18 @@
+# A column facet the contract does not define is rejected (typo of maxLength).
+schemaVersion: 1
+domain: {name: Ordering, namespace: Example.Ordering, version: v1}
+models:
+- name: Order
+  version: v1
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Reference, type: string}
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: ordering-db
+    table: orders
+    columns:
+      Reference: {maxLenght: 40}

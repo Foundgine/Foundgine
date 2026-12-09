@@ -1,0 +1,60 @@
+# Storage facts on a db integration: consumed by the EF Core / JPA scaffolding generators.
+schemaVersion: 1
+domain:
+  name: Ordering
+  namespace: Example.Ordering
+  version: v1
+models:
+- name: Customer
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Name
+    type: string
+- name: Order
+  version: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+  - name: Total
+    type: decimal
+integrations:
+- id: customer-v1-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: ordering-db
+    schema: public
+    table: customers
+    key: [id]
+    propertyMappings: {Id: id, Name: name}
+    keyType: {name: CustomerId, underlying: int32}
+    valueGeneration: identity
+    columns:
+      Name: {maxLength: 200, required: true}
+    indexes:
+    - {name: ux_customers_name, properties: [Name], unique: true}
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: ordering-db
+    schema: public
+    table: orders
+    key: [id]
+    propertyMappings: {Id: id, CustomerId: customer_id, Total: total}
+    keyType: {name: OrderId, underlying: int32}
+    valueGeneration: identity
+    columns:
+      Total: {precision: 14, scale: 2}
+    indexes:
+    - {name: ix_orders_customer, properties: [CustomerId]}
+    foreignKeys:
+    - {name: fk_orders_customer, properties: [CustomerId], references: Customer@v1, onDelete: restrict}
+    checks:
+    - {name: ck_orders_total, sql: total >= 0}

@@ -1,0 +1,47 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: supplier-risk-review-request
+  version: 1.0.0
+spec:
+  description: Input required to identify the supplier for a risk review.
+  fields:
+    - { name: supplierName, type: string, required: true }
+---
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: supplier-risk-review-result
+  version: 1.0.0
+spec:
+  description: Supplier risk review summary.
+  fields:
+    - { name: supplierName, type: string, required: true }
+    - { name: riskScore, type: decimal, required: false, nullable: true }
+    - { name: purchaseOrderCount, type: int32, required: true }
+    - { name: openIncidentCount, type: int32, required: true }
+---
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: inventory-replenishment-request
+  version: 1.0.0
+spec:
+  description: Input constraints for inventory replenishment.
+  fields:
+    - { name: warehouseCode, type: string, required: true }
+    - { name: productSkus, type: array, required: true }
+    - { name: targetCoverageDays, type: int32, required: false, nullable: true }
+---
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: inventory-replenishment-result
+  version: 1.0.0
+spec:
+  description: Result of the replenishment decision and any created purchase order.
+  fields:
+    - { name: replenishmentRequired, type: boolean, required: true }
+    - { name: purchaseOrderId, type: uuid, required: false, nullable: true }
+    - { name: requestedUnits, type: int32, required: true }
+    - { name: status, type: string, required: true }

@@ -27,6 +27,18 @@ A process is a `FoundgineProcessDefinition`: ordered steps, each a named `IFound
 compensation and an optional approval gate. `FoundgineProcessWorkflow` runs any definition. Clients pick a process by
 name; they cannot submit operations.
 
+A grounded `WorkflowIntentComposer.Plan` can be adapted with `FoundgineTemporalPlanMapper`. The mapper requires a
+host-owned `IFoundgineTemporalPlanBindingResolver`; each grounded subworkflow must be explicitly mapped to a registered
+Temporal operation (and, where needed, compensation operation, approval gate and integration). It never derives an
+operation name from a model, service or subworkflow name. Grounded provenance—domain, subworkflow/version, business
+service, dependencies, capabilities, required claims and metadata fingerprint—is carried into the activity context.
+The plan's domain metadata snapshots are pinned on the process definition and rechecked against worker discovery before
+any step executes; stale plans fail closed. The overload accepting `FoundgineYamlFederatedWorkflow` also retains the
+compiled workflow declaration—including participating domains, execution/combine policy, subject identity/capability,
+step limit and output projection—in the process and activity context. The Temporal engine does not interpret or apply
+that business projection itself; the host's registered operations remain responsible for producing authorized outputs.
+The application host owns the resolver and operation registrations.
+
 ## Security notes
 
 - Workflow input carries tenant and initiator ids only, never warrants. The worker re-mints authority through
@@ -56,3 +68,16 @@ The repository currently contains integration sketches under `samples/Foundgine.
 
 `AddFoundgineKeycloakWarrants(...).UseForTemporalWorker()` supplies the worker's `IFoundgineTemporalSecurityContextFactory`, and
 `AddFoundgineKeycloak(...).AddRolePolicy("workflow-approver", ...)` protects the approval endpoint. See `Keycloak/README.md`, including the Keycloak Admin operations for customer onboarding (`AddKeycloakAdminOperations()`).
+
+
+## Workflow domain metadata discovery
+
+Register each domain API on the worker host. These addresses are trusted host configuration; they are never accepted from an Open Intent request:
+
+```csharp
+services.AddFoundgineTemporalWorker()
+    .AddDomainApi("CRM", new Uri("https://crm.internal/"))
+    .AddDomainApi("ERP", new Uri("https://erp.internal/"));
+```
+
+At workflow start, `foundgine.domain-metadata.discover` retrieves the catalogues and records their immutable snapshots in Temporal history. An integration-backed `FoundgineProcessStep` declares its `Integration` identifier. Its operation must return `FoundgineOperationResult` with an `ActivityMetadataEnvelope` created against the discovered domain snapshot. The workflow validates the envelope, fingerprint, metadata version and every referenced contract before accepting the activity result.

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Foundgine.Core.Execution;
+using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Runtime.Configuration;
@@ -17,6 +18,7 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     [Theory]
     [InlineData("valid/customer-integration.yaml")]
     [InlineData("valid/db-entity.yaml")]
+    [InlineData("valid/db-storage.yaml")]
     [InlineData("valid/api-entity.yaml")]
     [InlineData("valid/api-endpoints.yaml")]
     [InlineData("valid/services.yaml")]
@@ -29,6 +31,7 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     [InlineData("invalid/duplicate-integration-id.yaml")]
     [InlineData("invalid/duplicate-version.yaml")]
     [InlineData("invalid/invalid-hook.yaml")]
+    [InlineData("invalid/invalid-db-storage.yaml")]
     [InlineData("invalid/invalid-mapping.yaml")]
     [InlineData("invalid/kind-payload-mismatch.yaml")]
     [InlineData("invalid/missing-api-base-url-ref.yaml")]
@@ -36,6 +39,7 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     [InlineData("invalid/missing-service.yaml")]
     [InlineData("invalid/model-without-integration.yaml")]
     [InlineData("invalid/secret-inline.yaml")]
+    [InlineData("invalid/unknown-db-storage-facet.yaml")]
     [InlineData("invalid/unknown-field.yaml")]
     [InlineData("invalid/unknown-model-ref.yaml")]
     [InlineData("invalid/unknown-operation-policy.yaml")]
@@ -45,12 +49,47 @@ public sealed class FoundgineYamlConfigurationCompilerTests
     [Theory]
     [InlineData("valid/customer-integration.yaml", "5d274e25c10cbdd2784cad3e1d56e632a17cc3a05cc6d72975d47919533e98bb")]
     [InlineData("valid/db-entity.yaml", "26b12165f80eaf6272b69be645accdbf76c630b5f276e8e0a40aec479353fc5a")]
+    [InlineData("valid/db-storage.yaml", "af4039c0c569417a405b9abda6b15e956ce36add3bfd00410a25a346d40a1952")]
     [InlineData("valid/api-entity.yaml", "da6a37978810791ee70a693f90254d5f8230f83d974f16684adf475c7daaecb9")]
     [InlineData("valid/api-endpoints.yaml", "8eed53033b90fdaac605a04f89a7d8d4593b36947e3375fe9afd468d6c140241")]
     [InlineData("valid/services.yaml", "4a9c273570a0825aec6e6686eb853fa02fcf34d09a20ec816b724333041e557c")]
     [InlineData("valid/versioned-customer.yaml", "66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff")]
     public void ProducesSharedCanonicalFingerprints(string fixture, string expected) =>
         Assert.Equal(expected, FoundgineYamlConfigurationCompiler.Compile(Read(fixture)).Fingerprint);
+
+    [Fact]
+    public void FederationCompilerResolvesDomainOwnershipIdentityAnchorsAndRelationships()
+    {
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(Read("valid/federation.yaml"));
+        var plan = FoundgineYamlFederationCompiler.Compile(compilation);
+        Assert.Equal(2, plan.Domains.Count);
+        Assert.Single(plan.Identities);
+        Assert.Equal(2, plan.Identities[0].Anchors.Count);
+        Assert.Equal("BillingAccount", Assert.Single(plan.Relationships).Model);
+        Assert.Equal("customer-health", Assert.Single(plan.Workflows).Name);
+        Assert.Equal(2, plan.Workflows[0].OutputFields.Count);
+        Assert.Equal(compilation.Fingerprint, plan.ConfigurationFingerprint);
+    }
+
+    [Fact]
+    public void FederationExecutionPlanReusesExistingIntegrationBindings()
+    {
+        var compilation = FoundgineYamlConfigurationCompiler.Compile(Read("valid/federation.yaml"));
+        var plan = FoundgineYamlFederationCompiler.CompileExecutionPlan(compilation);
+        var finance = Assert.Single(plan.Domains, x => x.Id == "finance");
+        var billing = Assert.Single(finance.Models);
+        Assert.Equal("BillingAccount", billing.Name);
+        Assert.Equal("db", billing.SourceKind);
+        Assert.Single(plan.Integrations.DatabaseSources, x => x.ModelName == "BillingAccount");
+    }
+
+    [Fact]
+    public void FederationCompilerRejectsAnAnchorToAnUnownedModel()
+    {
+        var yaml = Read("valid/federation.yaml").Replace("domain: finance, model: BillingAccount", "domain: crm, model: BillingAccount");
+        var error = Assert.Throws<FoundgineYamlConfigurationException>(() => FoundgineYamlConfigurationCompiler.Compile(yaml));
+        Assert.Contains("does not match declared model ownership", string.Join(" ", error.Errors));
+    }
 
     [Fact]
     public void CanonicalFingerprintIgnoresYamlKeyOrderAndComments()
@@ -195,6 +234,43 @@ public sealed class FoundgineYamlConfigurationCompilerTests
         var reclassified = FoundgineYamlConfigurationCompiler.Compile(
             Read("valid/customer-integration.yaml").Replace("classification: personal", "classification: internal"));
         Assert.NotEqual(model.ContractFingerprint, FoundgineYamlSemanticModelCompiler.Compile(reclassified).ContractFingerprint);
+    }
+
+    [Fact]
+    public void SemanticModelCompilerMaterializesYamlFieldAliasesCapabilitiesAndConstraints()
+    {
+        var yaml = """
+            schemaVersion: 1
+            domain: { name: ProductContract, namespace: Example.Product, version: v2 }
+            models:
+              - name: Product
+                version: v2
+                properties:
+                  - { name: Id, type: int32, classification: identifier }
+                  - name: Sku
+                    type: string
+                    required: true
+                    aliases: [PartNumber]
+                    constraints:
+                      - { kind: pattern, value: '^[A-Z0-9-]{3,64}$' }
+                  - name: SafetyStock
+                    type: decimal
+                    capabilities: [Filterable, Sortable, Selectable, Aggregatable, Writable]
+                    constraints:
+                      - { kind: range, minimum: 0, maximum: 100000 }
+                semantic: { aliases: [Goods] }
+            integrations:
+              - { id: product-v2-db, kind: db, model: 'Product@v2', db: { connectionRef: products, table: products } }
+            """;
+        var model = FoundgineYamlSemanticModelCompiler.Compile(FoundgineYamlConfigurationCompiler.Compile(yaml));
+        var product = Assert.Single(model.Entities);
+        var sku = product.Fields.Single(x => x.Name == "Sku");
+        Assert.False(sku.IsNullable);
+        Assert.Contains(sku.EffectiveAliases, x => x.Name == "PartNumber");
+        Assert.Contains(sku.EffectiveConstraints, x => x.Kind == SemanticConstraintKind.Pattern && x.Value == "^[A-Z0-9-]{3,64}$");
+        var safetyStock = product.Fields.Single(x => x.Name == "SafetyStock");
+        Assert.Equal(SemanticFieldCapabilities.Default | SemanticFieldCapabilities.Writable, safetyStock.Capabilities);
+        Assert.Contains(safetyStock.EffectiveConstraints, x => x.Kind == SemanticConstraintKind.Range && x.Minimum == 0m && x.Maximum == 100000m);
     }
 
     [Fact]

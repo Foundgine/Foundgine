@@ -142,6 +142,7 @@ jobs:
 
     env:
       ERP_TEST_JDBC: jdbc:postgresql://localhost:5432/erp?user=erp&password=erp_dev_pw
+      FOUNDGINE_POSTGRES_DSN: host=localhost port=5432 dbname=erp user=erp password=erp_dev_pw
 
     steps:
       - uses: actions/checkout@v4
@@ -199,6 +200,13 @@ jobs:
         run: |
           python3 scripts/assert-no-skipped.py erp/target/surefire-reports
 
+      # Compare the actual migrated PostgreSQL schema with the YAML-derived model.
+      - name: Verify ERP PostgreSQL schema drift
+        run: |
+          python -m pip install 'psycopg[binary]'
+          python3 scripts/introspect-database.py --domain erp --output erp-schema.actual.json
+          python3 scripts/verify-schema-drift.py erp-schema.actual.json
+
   workflow:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -251,6 +259,11 @@ jobs:
       # compare their output, and check generated CRM metadata for drift.
       - name: Verify cross-language workflow conformance
         run: bash scripts/workflow-conformance.sh both
+
+      # The native YAML plans: 100 interpreter vectors in Java and C#, and the stitch-evidence vectors (Java generates, C# must
+      # reproduce every evidence log byte for byte).
+      - name: Verify native plan conformance and stitch evidence
+        run: bash scripts/plan-conformance.sh
 
   orchestration:
     runs-on: ubuntu-latest

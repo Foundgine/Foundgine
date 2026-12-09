@@ -4,6 +4,8 @@ import com.foundgine.extensions.temporal.activities.FoundgineActivityFailureExce
 import com.foundgine.extensions.temporal.contracts.FoundgineActivityPolicy;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationRequest;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationResult;
+import com.foundgine.workflow.IntentDomainMetadata;
+import java.util.List;
 import java.time.Duration;
 import java.util.function.BooleanSupplier;
 
@@ -13,6 +15,12 @@ import java.util.function.BooleanSupplier;
  * and {@code WaitConditionAsync}). Workflow code stays deterministic: no I/O, no clocks, no service calls.
  */
 public interface IFoundgineProcessWorkflowContext {
+    /**
+     * Discovers host-configured domain metadata through an activity boundary. Implementations must record the
+     * returned snapshot in workflow history; this method must never perform network I/O in replay-sensitive code.
+     */
+    List<IntentDomainMetadata.Document> discoverDomainMetadata(FoundgineActivityPolicy policy);
+
     /**
      * Executes the operation activity with the retry and timeout rules of the policy.
      *

@@ -1,0 +1,34 @@
+{
+  "edges": [
+    {
+      "cardinality": "many",
+      "from": "Example.Integration.Customer@v1",
+      "inverse": null,
+      "name": "Orders",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerId",
+      "to": "Example.Integration.Order@v1",
+      "type": "uuid"
+    }
+  ],
+  "nodes": {
+    "Catalog.Product@v1": {
+      "domain": "Catalog",
+      "name": "Product",
+      "source": "src/platform/examples/product-catalog/models/product.yaml",
+      "version": "v1"
+    },
+    "Example.Integration.Customer@v1": {
+      "domain": "Example.Integration",
+      "name": "Customer",
+      "source": "src/conformance/configuration/valid/customer-integration.yaml",
+      "version": "v1"
+    },
+    "Example.Integration.Order@v1": {
+      "domain": "Example.Integration",
+      "name": "Order",
+      "source": "src/conformance/configuration/valid/customer-integration.yaml",
+      "version": "v1"
+    }
+  }
+}

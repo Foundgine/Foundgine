@@ -17,7 +17,7 @@ import java.util.Map;
  * existing Foundgine compilers to materialize it, and registers the results in the ordinary MetadataRegistry.
  */
 public final class SupplyChainYamlHost {
-    private static final String RESOURCE = "/foundgine/supply-chain-yaml.yaml";
+    private static final String RESOURCE = "/foundgine/yaml-only.yaml";
 
     private SupplyChainYamlHost() {}
 

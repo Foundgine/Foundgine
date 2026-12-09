@@ -37,6 +37,12 @@ public sealed class StitchSession(WorkflowModel model, ExecutionGraph graph)
     private readonly Dictionary<string, List<IReadOnlyDictionary<string, object?>>> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DomainRead> _issued = new(StringComparer.Ordinal);
     private readonly List<string> _truncated = [];
+    /// <summary>Per node, the number of parent keys a cardinality-ONE read was bound to (absent when keys were dropped or the link is MANY).</summary>
+    private readonly Dictionary<string, int> _exactOneKeys = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
+
+    /// <summary>The hash-chained log of what this session has done so far; persist <see cref="StitchEvidence.ToValue"/>.</summary>
+    public StitchEvidence Evidence { get; } = new(model, graph);
 
     public bool IsComplete => _rows.Count == graph.Nodes.Count;
 
@@ -47,16 +53,24 @@ public sealed class StitchSession(WorkflowModel model, ExecutionGraph graph)
         {
             if (_rows.ContainsKey(node.Id) || _issued.ContainsKey(node.Id)) continue;
             IReadOnlyList<KeyValuePair<string, object>> where = node.Where;
+            int boundKeys = 0, dropped = 0;
+            object[]? boundValues = null;
             if (node.ParentId is not null)
             {
                 if (!_rows.TryGetValue(node.ParentId, out var parentRows)) continue;
-                var keys = parentRows.Select(r => r[node.Link!.FromField]).Where(v => v is not null).Select(v => v!)
-                    .DistinctBy(Normalize).Take(ExecutionGraph.MaxIn).ToArray();
-                if (keys.Length == 0) { _rows[node.Id] = []; continue; } // nothing to join: no read
+                var distinct = parentRows.Select(r => r[node.Link!.FromField]).Where(v => v is not null).Select(v => v!)
+                    .DistinctBy(Normalize).ToArray();
+                var keys = distinct.Take(ExecutionGraph.MaxIn).ToArray();
+                if (keys.Length == 0) { _rows[node.Id] = []; Evidence.Skipped(node); continue; } // nothing to join: no read
+                boundKeys = keys.Length;
+                dropped = distinct.Length - keys.Length; // counted, never recorded as values
+                boundValues = keys;
                 where = [.. node.Where, new KeyValuePair<string, object>(node.Link!.ToField, keys.Length == 1 ? keys[0] : keys)];
             }
             var read = new DomainRead(node.Id, node.Domain, model.Domain(node.Domain).TaskQueue, node.Entity.Name, node.Select, where, node.Take);
+            if (node.Link is { Cardinality: Cardinality.One } && dropped == 0) _exactOneKeys[node.Id] = boundKeys;
             _issued[node.Id] = read;
+            Evidence.Issued(read, node, boundKeys, dropped, boundValues);
             reads.Add(read);
         }
         return reads;
@@ -64,9 +78,23 @@ public sealed class StitchSession(WorkflowModel model, ExecutionGraph graph)
 
     public void Accept(DomainRead read, DomainReadResponse response)
     {
+        try
+        {
+            AcceptChecked(read, response);
+        }
+        catch (StitchingException e)
+        {
+            Evidence.Rejected(read?.NodeId, e.Message);
+            throw;
+        }
+    }
+
+    private void AcceptChecked(DomainRead read, DomainReadResponse response)
+    {
         if (!_issued.TryGetValue(read.NodeId, out var issued) || !ReferenceEquals(issued, read))
             throw new StitchingException($"Read {read.NodeId} was not issued by this session.");
         if (_rows.ContainsKey(read.NodeId)) throw new StitchingException($"Read {read.NodeId} was answered twice.");
+        if (_failed.Contains(read.NodeId)) throw new StitchingException($"Read {read.NodeId} failed and cannot be answered.");
         if (!string.Equals(response.NodeId, read.NodeId, StringComparison.Ordinal))
             throw new StitchingException($"Response for {response.NodeId} given to read {read.NodeId}.");
         var what = $"{read.Domain}.{read.Entity} ({read.NodeId})";
@@ -75,14 +103,44 @@ public sealed class StitchSession(WorkflowModel model, ExecutionGraph graph)
             foreach (var field in read.Select)
                 if (!row.ContainsKey(field)) throw new StitchingException($"{what}: a row lacks the selected field '{field}'.");
         _rows[read.NodeId] = [.. response.Rows];
-        if (response.Rows.Count >= read.Take) _truncated.Add(read.NodeId);
+        // A full read may be missing rows, except a cardinality-ONE read that came back with exactly one row per bound key.
+        var full = response.Rows.Count >= read.Take
+            && !(_exactOneKeys.TryGetValue(read.NodeId, out var exact) && exact == response.Rows.Count);
+        if (full) _truncated.Add(read.NodeId);
+        Evidence.Answered(read, response.Rows, full);
+    }
+
+    /// <summary>
+    /// Records that the host refused an answer before it could reach <see cref="Accept"/> (for example the domain answered
+    /// without a rows list) and returns the exception to throw. The session is unchanged apart from the evidence.
+    /// </summary>
+    public StitchingException RejectAnswer(DomainRead read, string reason)
+    {
+        Evidence.Rejected(read.NodeId, reason);
+        return new StitchingException(reason);
+    }
+
+    /// <summary>
+    /// Records that a read's activity failed (denied, timed out, retries exhausted). <paramref name="errorType"/> is the
+    /// failure's type, such as <c>Unauthorized</c>; never pass its message, which may carry values. The read stays unanswered,
+    /// so the stitch cannot complete; the session refuses a later answer for it.
+    /// </summary>
+    public void ReadFailed(DomainRead read, string errorType)
+    {
+        if (!_issued.TryGetValue(read.NodeId, out var issued) || !ReferenceEquals(issued, read))
+            throw new StitchingException($"Read {read.NodeId} was not issued by this session.");
+        if (_rows.ContainsKey(read.NodeId)) throw new StitchingException($"Read {read.NodeId} was already answered.");
+        if (!_failed.Add(read.NodeId)) throw new StitchingException($"Read {read.NodeId} already failed.");
+        Evidence.Failed(read.NodeId, errorType);
     }
 
     public StitchedResult Result()
     {
         if (!IsComplete) throw new StitchingException("Not every read has been answered.");
         var root = graph.Root;
-        return new StitchedResult(_rows[root.Id].Select(r => Assemble(root, r)).ToArray(), _truncated.ToArray());
+        var result = new StitchedResult(_rows[root.Id].Select(r => Assemble(root, r)).ToArray(), _truncated.ToArray());
+        Evidence.Completed(result);
+        return result;
     }
 
     private IReadOnlyDictionary<string, object?> Assemble(GraphNode node, IReadOnlyDictionary<string, object?> row)

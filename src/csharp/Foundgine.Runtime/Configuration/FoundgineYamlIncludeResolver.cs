@@ -64,6 +64,11 @@ internal static class FoundgineYamlIncludeResolver
             if (name == "include") continue;
             if (ListSections.Contains(name)) Append(target, name, node, path);
             else if (name == "extensions") MergeExtensions(target, node, path);
+            else if (name == "authorization")
+            {
+                if (target.ContainsKey(name)) throw Error($"{path}: authorization is already declared.");
+                target[name] = node?.DeepClone();
+            }
             else throw Error($"{path}: '{name}' is only allowed in the root file.");
         }
     }

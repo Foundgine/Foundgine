@@ -1,8 +1,10 @@
 using Foundgine.Extensions.Temporal.Activities;
 using Foundgine.Extensions.Temporal.Contracts;
+using Foundgine.Workflow;
 using Temporalio.Common;
 using Temporalio.Exceptions;
 using Temporalio.Workflows;
+using TemporalWorkflow = Temporalio.Workflows.Workflow;
 
 namespace Foundgine.Extensions.Temporal.Workflows;
 
@@ -22,10 +24,14 @@ public sealed class FoundgineProcessWorkflow
     private string? _currentStep;
     private string? _pendingApproval;
     private string? _failure;
+    private IntentDomainMetadata[] _domainMetadata = Array.Empty<IntentDomainMetadata>();
 
     [WorkflowQuery("status")]
     public FoundgineProcessStatus GetStatus() =>
-        new(_process, _state, _currentStep, _completed.ToArray(), _compensated.ToArray(), _pendingApproval, _failure);
+        new(_process, _state, _currentStep, _completed.ToArray(), _compensated.ToArray(), _pendingApproval, _failure, MetadataStatus());
+
+    [WorkflowQuery("domainMetadata")]
+    public IReadOnlyList<FoundgineDomainMetadataStatus> GetDomainMetadata() => MetadataStatus();
 
     [WorkflowSignal("decision")]
     public Task DecideAsync(FoundgineApprovalDecision decision)
@@ -44,6 +50,13 @@ public sealed class FoundgineProcessWorkflow
 
         try
         {
+            // Network I/O happens in an activity. The returned immutable snapshot is recorded in workflow history.
+            _domainMetadata = await TemporalWorkflow.ExecuteActivityAsync<IntentDomainMetadata[]>(
+                FoundgineDomainMetadataDiscoveryActivity.ActivityName,
+                Array.Empty<object>(),
+                Options(input.ActivityPolicy, TemporalWorkflow.CancellationToken));
+            ValidateExpectedMetadata(input.Definition.ExpectedDomainMetadata);
+
             foreach (var step in input.Definition.Steps)
             {
                 _currentStep = step.Name;
@@ -55,11 +68,11 @@ public sealed class FoundgineProcessWorkflow
                     bool decided;
                     if (step.ApprovalTimeout is { } timeout)
                     {
-                        decided = await Workflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name), timeout);
+                        decided = await TemporalWorkflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name), timeout);
                     }
                     else
                     {
-                        await Workflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name));
+                        await TemporalWorkflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name));
                         decided = true;
                     }
                     _pendingApproval = null;
@@ -69,15 +82,16 @@ public sealed class FoundgineProcessWorkflow
                         _failure = decided ? _decisions[step.Name].Reason ?? "Rejected." : "Approval timed out.";
                         await CompensateAsync(input, executed, outputs);
                         _state = FoundgineProcessState.Rejected;
-                        return new(FoundgineProcessState.Rejected, outputs, _failure);
+                        return new(FoundgineProcessState.Rejected, outputs, _failure, MetadataStatus());
                     }
                     _state = FoundgineProcessState.Running;
                 }
 
-                var result = await Workflow.ExecuteActivityAsync<FoundgineOperationResult>(
+                var result = await TemporalWorkflow.ExecuteActivityAsync<FoundgineOperationResult>(
                     FoundgineOperationActivities.ActivityName,
-                    [Request(input, step.Operation, outputs, compensation: false)],
-                    Options(input.ActivityPolicy, Workflow.CancellationToken));
+                    [Request(input, step.Operation, outputs, compensation: false, integration: step.Integration, grounding: step.Grounding)],
+                    Options(input.ActivityPolicy, TemporalWorkflow.CancellationToken));
+                ValidateActivityMetadata(step, result);
                 outputs[step.Name] = result.OutputJson;
                 executed.Add(step);
                 _completed.Add(step.Name);
@@ -85,7 +99,7 @@ public sealed class FoundgineProcessWorkflow
 
             _currentStep = null;
             _state = FoundgineProcessState.Completed;
-            return new(FoundgineProcessState.Completed, outputs);
+            return new(FoundgineProcessState.Completed, outputs, DomainMetadata: MetadataStatus());
         }
         catch (Exception ex) when (TemporalException.IsCanceledException(ex))
         {
@@ -97,6 +111,13 @@ public sealed class FoundgineProcessWorkflow
         catch (ActivityFailureException ex)
         {
             _failure = ex.InnerException?.Message ?? ex.Message;
+            await CompensateAsync(input, executed, outputs);
+            _state = FoundgineProcessState.Failed;
+            throw new ApplicationFailureException(_failure, ex, errorType: "ProcessFailed", nonRetryable: true);
+        }
+        catch (ApplicationFailureException ex)
+        {
+            _failure = ex.Message;
             await CompensateAsync(input, executed, outputs);
             _state = FoundgineProcessState.Failed;
             throw new ApplicationFailureException(_failure, ex, errorType: "ProcessFailed", nonRetryable: true);
@@ -115,23 +136,73 @@ public sealed class FoundgineProcessWorkflow
             try
             {
                 // CancellationToken.None: compensation must still run when the workflow itself was cancelled.
-                await Workflow.ExecuteActivityAsync<FoundgineOperationResult>(
+                var compensationResult = await TemporalWorkflow.ExecuteActivityAsync<FoundgineOperationResult>(
                     FoundgineOperationActivities.ActivityName,
-                    [Request(input, step.CompensationOperation, outputs, compensation: true)],
+                    [Request(input, step.CompensationOperation, outputs, compensation: true, integration: step.Integration, grounding: step.Grounding)],
                     Options(input.ActivityPolicy, CancellationToken.None));
+                ValidateActivityMetadata(step, compensationResult);
                 _compensated.Add(step.Name);
             }
             catch (ActivityFailureException)
             {
                 // Keep unwinding remaining steps; the process still ends Failed/Cancelled with the cause recorded.
             }
+            catch (ApplicationFailureException)
+            {
+                // A stale or malformed compensation envelope must not prevent later compensations from running.
+            }
+        }
+    }
+
+    private void ValidateExpectedMetadata(IReadOnlyList<FoundgineDomainMetadataStatus>? expected)
+    {
+        if (expected is null) return;
+        foreach (var item in expected)
+        {
+            var actual = _domainMetadata.FirstOrDefault(x => string.Equals(x.Domain, item.Domain, StringComparison.OrdinalIgnoreCase));
+            if (actual is null || !string.Equals(actual.MetadataVersion, item.MetadataVersion, StringComparison.Ordinal) ||
+                !string.Equals(actual.Fingerprint, item.Fingerprint, StringComparison.Ordinal))
+                throw new ApplicationFailureException(
+                    $"Domain metadata for '{item.Domain}' changed after intent compilation; the workflow plan is stale.",
+                    errorType: "WorkflowPlanMetadataStale", nonRetryable: true);
+        }
+    }
+
+    private IReadOnlyList<FoundgineDomainMetadataStatus> MetadataStatus() =>
+        _domainMetadata.Select(x => new FoundgineDomainMetadataStatus(x.Domain, x.MetadataVersion, x.Fingerprint)).ToArray();
+
+    private void ValidateActivityMetadata(FoundgineProcessStep step, FoundgineOperationResult result)
+    {
+        if (string.IsNullOrWhiteSpace(step.Integration)) return;
+        var envelope = result.Metadata ?? throw new ApplicationFailureException(
+            $"Integration activity '{step.Name}' did not return its intent domain metadata envelope.",
+            errorType: "ActivityMetadataMissing", nonRetryable: true);
+        if (step.Grounding is { } grounding &&
+            !string.Equals(grounding.Domain, envelope.Domain, StringComparison.OrdinalIgnoreCase))
+            throw new ApplicationFailureException(
+                $"Integration activity '{step.Name}' returned metadata for a domain other than its grounded owner.",
+                errorType: "ActivityMetadataDomainMismatch", nonRetryable: true);
+        var snapshot = _domainMetadata.FirstOrDefault(x => string.Equals(x.Domain, envelope.Domain, StringComparison.OrdinalIgnoreCase));
+        if (snapshot is null)
+            throw new ApplicationFailureException($"Integration activity '{step.Name}' returned metadata for an undiscovered domain.",
+                errorType: "ActivityMetadataDomainUnknown", nonRetryable: true);
+        try
+        {
+            ActivityMetadataEnvelopeFactory.Validate(envelope, snapshot, step.Integration!);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ApplicationFailureException($"Integration activity '{step.Name}' returned metadata outside the pinned workflow snapshot.",
+                ex, errorType: "ActivityMetadataInvalid", nonRetryable: true);
         }
     }
 
     private static FoundgineOperationRequest Request(
-        FoundgineProcessInput input, string operation, IReadOnlyDictionary<string, string?> outputs, bool compensation) =>
+        FoundgineProcessInput input, string operation, IReadOnlyDictionary<string, string?> outputs, bool compensation,
+        string? integration, FoundgineGroundedStepContext? grounding = null) =>
         new(operation, input.TenantId, input.Initiator, input.CorrelationId, input.PayloadJson,
-            new Dictionary<string, string?>(outputs, StringComparer.Ordinal), compensation);
+            new Dictionary<string, string?>(outputs, StringComparer.Ordinal), compensation, integration, grounding,
+            input.Definition.Federation);
 
     private static ActivityOptions Options(FoundgineActivityPolicy policy, CancellationToken cancellationToken) => new()
     {

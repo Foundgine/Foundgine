@@ -1,0 +1,88 @@
+name: Declarative platform compiler
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "src/platform/**"
+      - "src/conformance/configuration/**"
+      - "src/samples/supply-chain/definitions/supply-chain/advanced.yaml"
+      - "src/samples/supply-chain/definitions/supply-chain/advanced/**"
+      - ".github/workflows/platform-build.yml"
+  pull_request:
+    paths:
+      - "src/platform/**"
+      - "src/conformance/configuration/**"
+      - "src/samples/supply-chain/definitions/supply-chain/advanced.yaml"
+      - "src/samples/supply-chain/definitions/supply-chain/advanced/**"
+      - ".github/workflows/platform-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    name: Compile contracts and verify generated artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: src/platform/requirements.txt
+
+      - name: Install compiler dependency
+        run: python -m pip install -r src/platform/requirements.txt
+
+      - name: Check deterministic generated artifacts
+        run: sh src/platform/run.sh --compile-only
+
+  tests:
+    name: Platform tests (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - test_cli_and_import
+          - test_contracts
+          - test_determinism
+          - test_domain_metadata
+          - test_enterprise_bridge
+          - test_grounding
+          - test_mapping
+          - test_registry
+          - test_resolution
+          - test_semantics
+          - test_services
+          - test_stitching_runtime
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: src/platform/requirements.txt
+
+      - name: Install compiler dependency
+        run: python -m pip install -r src/platform/requirements.txt
+
+      - name: Run isolated test module
+        env:
+          PYTHONPATH: src/platform/tests:src/platform/compiler
+        run: python -m unittest ${{ matrix.module }}

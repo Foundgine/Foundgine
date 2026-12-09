@@ -1,0 +1,55 @@
+schemaVersion: 1
+domain: { name: FederationDemo, namespace: Example.Federation, version: v1 }
+models:
+  - name: Customer
+    version: v1
+    properties:
+      - { name: Id, type: uuid, classification: identifier }
+      - { name: CustomerNumber, type: string }
+  - name: BillingAccount
+    version: v1
+    properties:
+      - { name: Id, type: uuid, classification: identifier }
+      - { name: CustomerNumber, type: string }
+integrations:
+  - id: customer-db
+    kind: db
+    model: Customer@v1
+    db: { connectionRef: customer-db, table: customers }
+  - id: billing-db
+    kind: db
+    model: BillingAccount@v1
+    db: { connectionRef: billing-db, table: billing_accounts }
+extensions:
+  foundgine.federation:
+    domains:
+      - id: crm
+        models: [{ name: Customer, version: v1 }]
+      - id: finance
+        models: [{ name: BillingAccount, version: v1 }]
+    identities:
+      - name: Customer
+        canonical: enterprise.Customer
+        owner: crm
+        anchors:
+          - { domain: crm, model: Customer, version: v1, property: CustomerNumber }
+          - { domain: finance, model: BillingAccount, version: v1, property: CustomerNumber }
+    relationships:
+      - name: customerBillingAccount
+        identity: Customer
+        target: { domain: finance, model: BillingAccount, version: v1 }
+        cardinality: one
+    workflows:
+      - name: customer-health
+        version: v1
+        intent:
+          name: identify_customer_health
+          description: Identify customer health across CRM and Finance.
+        subject: { identity: Customer, domain: crm, capability: ListCustomers }
+        domains: [crm, finance]
+        execution: { mode: derived, combine: intersect, maxSteps: 8 }
+        output:
+          entity: CustomerHealth
+          fields:
+            - { name: CustomerNumber, from: identity }
+            - { name: OutstandingBalance, from: finance.FindOutstandingBalances.OutstandingBalance }

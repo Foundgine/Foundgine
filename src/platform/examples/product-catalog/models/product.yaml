@@ -1,0 +1,42 @@
+# Logical model: the source of truth for Product. Integrations may tighten these constraints, never weaken them.
+apiVersion: foundgine.io/v1
+kind: Model
+metadata:
+  name: catalog-product-v1
+  version: 1.0.0
+spec:
+  domain: Catalog
+  name: Product
+  version: v1
+  identity: [Id]
+  properties:
+    - name: Id
+      type: uuid
+      required: true
+    - name: Sku
+      type: string
+      required: true
+      validation:
+        pattern: '^[A-Z0-9-]{3,32}$'
+        minLength: 3
+        maxLength: 32
+    - name: Name
+      type: string
+      required: true
+      validation:
+        maxLength: 200
+    - name: Description
+      type: string
+      required: false
+      nullable: true
+    - name: Price
+      type: decimal
+      required: false
+      nullable: true
+      validation:
+        minimum: 0
+    - name: Embedding
+      type: vector
+      required: false
+      nullable: true
+      dimensions: 1536

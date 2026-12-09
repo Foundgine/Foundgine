@@ -1,0 +1,48 @@
+# Canonical Foundgine.Runtime configuration for the federated Customer360 semantic model.
+# Domain-local models remain owned by their source domains; this root composes their contracts
+# for cross-domain semantic discovery without copying domain vocabulary into the integration layer.
+schemaVersion: 1
+domain:
+  name: Customer360
+  namespace: Foundgine.Enterprise.Customer360
+  version: 1.0.0
+  description: Federated CRM, Finance and Support semantic model.
+include:
+- domains/crm/model.yaml
+- domains/finance/model.yaml
+- domains/support/model.yaml
+- domains/crm/integration.yaml
+- domains/finance/integration.yaml
+- domains/support/integration.yaml
+- integration/services.yaml
+- integration/customer-health-db.yaml
+workflows:
+- id: customer-health
+  engine: temporal
+  workflowType: foundgine.process
+  activityServiceRefs: [customer-health-api]
+integrations:
+- id: customer360-customer
+  kind: workflow
+  model: Customer@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
+- id: customer360-billing-account
+  kind: workflow
+  model: BillingAccount@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
+- id: customer360-invoice
+  kind: workflow
+  model: Invoice@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
+- id: customer360-requester
+  kind: workflow
+  model: Requester@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
+- id: customer360-ticket
+  kind: workflow
+  model: Ticket@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
+- id: customer360-customer-health
+  kind: workflow
+  model: CustomerHealth@v1
+  workflow: { workflowRef: customer-health, taskQueue: customer-health }
