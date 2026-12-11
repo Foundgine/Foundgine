@@ -1,0 +1,148 @@
+{
+  "entries": {
+    "inventory-replenishment": {
+      "capabilities": [
+        "mutation",
+        "query",
+        "transaction"
+      ],
+      "description": "Calculate replenishment needs and coordinate the business process for restoring inventory to target levels.",
+      "domain": "Foundgine.Samples.SupplyChain",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Services.InventoryReplenishmentService",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "warehouseCode",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "productSkus",
+            "required": true,
+            "type": "array"
+          },
+          {
+            "name": "targetCoverageDays",
+            "nullable": true,
+            "required": false,
+            "type": "int32"
+          }
+        ],
+        "name": "inventory-replenishment-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Replenish products that are below safety stock.",
+          "Reorder inventory for the warehouse based on current demand.",
+          "Restore stock levels for products that need replenishment."
+        ],
+        "terms": [
+          "inventory recovery",
+          "reorder",
+          "replenishment"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "replenishmentRequired",
+            "required": true,
+            "type": "boolean"
+          },
+          {
+            "name": "purchaseOrderId",
+            "nullable": true,
+            "required": false,
+            "type": "uuid"
+          },
+          {
+            "name": "requestedUnits",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "status",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "inventory-replenishment-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "supplychain.inventory.replenish"
+      ],
+      "version": "1.0.0"
+    },
+    "supplier-risk-review": {
+      "capabilities": [
+        "query"
+      ],
+      "description": "Review a supplier's certifications, compliance incidents, purchase orders, order lines and shipments.",
+      "implementation": {
+        "type": "workflow",
+        "workflow": "supplier-risk-review"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "supplier-risk-review-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Assess the risk of supplier Northwind Components.",
+          "Review a supplier's compliance and fulfilment risk.",
+          "Show me the purchase orders and shipment status for a supplier."
+        ],
+        "terms": [
+          "compliance review",
+          "fulfilment risk",
+          "supplier risk"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "riskScore",
+            "nullable": true,
+            "required": false,
+            "type": "decimal"
+          },
+          {
+            "name": "purchaseOrderCount",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "openIncidentCount",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "supplier-risk-review-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "supplychain.read"
+      ],
+      "version": "1.0.0"
+    }
+  }
+}

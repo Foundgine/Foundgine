@@ -1,0 +1,53 @@
+{
+  "entries": {
+    "product-knowledge": [
+      {
+        "adapter": "foundgine-postgresql-age",
+        "adapterVersion": "0.1.0",
+        "capabilities": [
+          "graph_search"
+        ],
+        "extensions": [
+          "apache-age"
+        ],
+        "integration": "product-graph",
+        "name": "product-graph",
+        "protocol": "postgresql-wire",
+        "provider": "postgresql",
+        "secretRef": "secrets/catalog/postgres",
+        "target": "catalog_graph"
+      },
+      {
+        "adapter": "foundgine-elasticsearch",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "lexical_search"
+        ],
+        "extensions": [],
+        "integration": "product-search",
+        "name": "product-lexical",
+        "protocol": "elasticsearch-rest",
+        "provider": "elasticsearch",
+        "secretRef": "secrets/catalog/elasticsearch",
+        "target": "products-v1"
+      },
+      {
+        "adapter": "foundgine-pgvector",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "structured_query",
+          "vector_search"
+        ],
+        "extensions": [
+          "pgvector"
+        ],
+        "integration": "product-vectors",
+        "name": "product-vectors",
+        "protocol": "postgresql-wire",
+        "provider": "postgresql",
+        "secretRef": "secrets/catalog/postgres",
+        "target": "catalog.product_embeddings"
+      }
+    ]
+  }
+}

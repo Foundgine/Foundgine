@@ -1,0 +1,85 @@
+{
+  "entries": {
+    "product-knowledge": [
+      {
+        "enforceSourcePermissions": true,
+        "order": 0,
+        "requiredClaims": [
+          "catalog.read"
+        ],
+        "step": "authorize",
+        "tenantScoped": true
+      },
+      {
+        "adapter": "foundgine-elasticsearch",
+        "capability": "lexical_search",
+        "order": 1,
+        "provider": "elasticsearch",
+        "source": "product-lexical",
+        "step": "retrieve",
+        "strategy": "lexical",
+        "topK": 10
+      },
+      {
+        "adapter": "foundgine-pgvector",
+        "capability": "vector_search",
+        "order": 2,
+        "provider": "postgresql",
+        "source": "product-vectors",
+        "step": "retrieve",
+        "strategy": "vector",
+        "topK": 10
+      },
+      {
+        "adapter": "foundgine-postgresql-age",
+        "capability": "graph_search",
+        "order": 3,
+        "provider": "postgresql",
+        "source": "product-graph",
+        "step": "retrieve",
+        "strategy": "graph",
+        "topK": 10
+      },
+      {
+        "adapter": "foundgine-pgvector",
+        "capability": "structured_query",
+        "order": 4,
+        "provider": "postgresql",
+        "source": "product-vectors",
+        "step": "retrieve",
+        "strategy": "structured",
+        "topK": 10
+      },
+      {
+        "order": 5,
+        "scoreNormalization": "none",
+        "step": "normalize"
+      },
+      {
+        "key": "entity",
+        "order": 6,
+        "step": "deduplicate"
+      },
+      {
+        "algorithm": "reciprocal_rank_fusion",
+        "order": 7,
+        "step": "rank",
+        "topK": 10
+      },
+      {
+        "order": 8,
+        "step": "resolveRelationships"
+      },
+      {
+        "order": 9,
+        "step": "provenance"
+      },
+      {
+        "includeRelevance": true,
+        "includeSources": true,
+        "order": 10,
+        "step": "assemble"
+      }
+    ]
+  }
+}

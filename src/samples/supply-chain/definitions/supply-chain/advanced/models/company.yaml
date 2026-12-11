@@ -1,0 +1,16 @@
+models:
+- name: Company
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+  semantic:
+    fieldNaming: PascalCase
+    dimensions:
+    - TenantId
+    dimensionNames:
+      TenantId: tenant

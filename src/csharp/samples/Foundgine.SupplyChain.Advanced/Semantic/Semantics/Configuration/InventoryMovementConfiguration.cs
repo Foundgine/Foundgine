@@ -7,7 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class InventoryMovementConfiguration
 {
     public static FoundgineModelBuilder ConfigureInventoryMovement(this FoundgineModelBuilder model) => model
-        .Semantic<InventoryMovement>(s => s.IsEvent(x => x.OccurredAt))
         .Persistence<InventoryMovement>(p =>
         {
             p.ToTable("inventory_movements");

@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/common/common.v1.schema.json",
+  "title": "Foundgine platform contract: shared definitions",
+  "description": "Definitions reused by every platform contract kind. Every contract is apiVersion + kind + metadata + spec; unknown fields are rejected at every closed boundary.",
+  "$defs": {
+    "apiVersion": {
+      "const": "foundgine.io/v1"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+      "description": "Lower-case registry identifier."
+    },
+    "capabilityId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,63}$"
+    },
+    "interfaceName": {
+      "type": "string",
+      "pattern": "^I[A-Z][A-Za-z0-9]{2,63}$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "versionToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[0-9A-Za-z.+-]+$",
+      "description": "Opaque external version (provider or protocol version), matched exactly."
+    },
+    "modelRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.]*@[A-Za-z0-9._-]+$",
+      "description": "Model identity Name@version, optionally namespaced: domain.Name@version."
+    },
+    "secretRef": {
+      "type": "string",
+      "pattern": "^(secrets|env|vault|keyvault|aws-sm|gcp-sm)[:/][A-Za-z0-9._/-]{1,200}$",
+      "description": "Host-owned secret reference. Credential material is never allowed inline."
+    },
+    "lifecycle": {
+      "enum": [
+        "experimental",
+        "preview",
+        "stable",
+        "deprecated",
+        "retired"
+      ]
+    },
+    "tier": {
+      "enum": [
+        "official",
+        "certified",
+        "custom"
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "labels": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[a-z0-9./-]{1,63}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      }
+    },
+    "versionedRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "version": {
+          "$ref": "#/$defs/versionToken"
+        }
+      }
+    },
+    "versionSupport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "versions"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/versionToken"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "conformance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suites",
+        "status"
+      ],
+      "properties": {
+        "suites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "enum": [
+            "not-run",
+            "passed",
+            "failed"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "integer",
+              "boolean"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "mappingTarget": {
+      "enum": [
+        "column",
+        "requestField",
+        "responseField",
+        "messageField",
+        "fileColumn",
+        "objectProperty",
+        "indexField",
+        "vectorMetadata",
+        "graphProperty",
+        "modelProperty"
+      ]
+    },
+    "typeName": {
+      "enum": [
+        "string",
+        "boolean",
+        "int32",
+        "int64",
+        "decimal",
+        "float32",
+        "float64",
+        "uuid",
+        "date",
+        "time",
+        "datetime",
+        "binary",
+        "object",
+        "array",
+        "vector"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "identifier",
+        "sensitive",
+        "personal",
+        "internal",
+        "public"
+      ]
+    }
+  }
+}

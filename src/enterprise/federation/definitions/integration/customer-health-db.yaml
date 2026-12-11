@@ -1,0 +1,17 @@
+# The CustomerHealth composite is a locally persisted projection in the customer-health-api database. It is written only by the
+# projection consumer from the subscribed events (services.yaml), never by copying another service's tables.
+integrations:
+- id: customer-health-projection-db
+  kind: db
+  model: CustomerHealth@v1
+  db:
+    connectionRef: customer-health-postgres
+    schema: customer_health
+    table: customer_health
+    key: [CustomerNumber]
+    columns:
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      Name: { name: name, maxLength: 200 }
+      Segment: { name: segment, maxLength: 32 }
+      Currency: { name: currency, maxLength: 3 }
+      OpenTickets: { name: open_tickets, required: true }

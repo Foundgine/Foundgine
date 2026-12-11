@@ -5,7 +5,7 @@ using Foundgine.SupplyChain.Advanced.Domain;
 
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 
-/// <summary>Loads the YAML-owned entity identities, aliases, relationships and source inventory.</summary>
+/// <summary>Loads YAML-owned semantic fields, aliases, relationships, authorization contract and source inventory.</summary>
 internal sealed record SupplyChainYamlContract(SemanticModel SemanticModel, IntegrationMetadata IntegrationMetadata);
 
 internal static class SupplyChainYamlConfiguration
@@ -28,7 +28,10 @@ internal static class SupplyChainYamlConfiguration
         ["CustomerOrderLine.Id"] = typeof(CustomerOrderLineId),
         ["InventoryMovement.Id"] = typeof(int),
         ["ProductionOutput.Id"] = typeof(int),
-        ["ComplianceIncident.Id"] = typeof(int)
+        ["ComplianceIncident.Id"] = typeof(int),
+        ["InventoryMovement.OccurredAt"] = typeof(DateTimeOffset),
+        ["ComplianceIncident.OccurredOn"] = typeof(DateOnly),
+        ["PurchaseOrder.ExpectedArrival"] = typeof(DateOnly)
     };
 
     public static SupplyChainYamlContract Compile(int productVersion)
@@ -36,7 +39,7 @@ internal static class SupplyChainYamlConfiguration
         if (productVersion is not (1 or 2))
             throw new ArgumentOutOfRangeException(nameof(productVersion), productVersion, "Supported Product contract versions are 1 and 2.");
         var compilation = FoundgineYamlConfigurationCompiler.CompileEmbedded(
-            typeof(SupplyChainYamlConfiguration).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "supply-chain.yaml");
+            typeof(SupplyChainYamlConfiguration).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "advanced.yaml");
         var selectedVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["Product"] = $"v{productVersion}"

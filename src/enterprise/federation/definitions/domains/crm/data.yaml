@@ -1,0 +1,9 @@
+# In-memory provider rows for the demo. Not part of the domain metadata fingerprint.
+data:
+  Customer:
+  - { Id: '1', CustomerNumber: CUST-1001, Name: Aroha Logistics, Segment: enterprise, ChurnRisk: high }
+  - { Id: '2', CustomerNumber: CUST-1002, Name: Kauri Foods, Segment: smb, ChurnRisk: high }
+  - { Id: '3', CustomerNumber: CUST-1003, Name: Tui Health, Segment: enterprise, ChurnRisk: low }
+  - { Id: '4', CustomerNumber: CUST-1004, Name: Pohutukawa Retail, Segment: mid-market, ChurnRisk: medium }
+  - { Id: '5', CustomerNumber: CUST-1005, Name: Harbour Freight, Segment: smb, ChurnRisk: high }
+  - { Id: '6', CustomerNumber: CUST-1006, Name: Ruru Software, Segment: mid-market, ChurnRisk: low }

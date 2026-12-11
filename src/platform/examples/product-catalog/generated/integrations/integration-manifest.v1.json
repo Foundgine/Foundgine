@@ -1,0 +1,479 @@
+{
+  "entries": {
+    "customer-database": {
+      "authenticationRef": "basic",
+      "connection": {
+        "secretRef": "secrets/crm/postgres",
+        "target": "crm.customers",
+        "tenantScoped": true
+      },
+      "integration": "customer-database",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": true,
+          "required": false,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "customer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "full_name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Example.Integration.Customer@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-database": {
+      "authenticationRef": "basic",
+      "connection": {
+        "secretRef": "secrets/catalog/postgres",
+        "target": "catalog.products",
+        "tenantScoped": true
+      },
+      "integration": "product-database",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": true,
+          "required": false,
+          "sourceProperty": "Description",
+          "target": {
+            "name": "description",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 200
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "product_name",
+            "type": "column"
+          },
+          "transform": {
+            "trim": true
+          },
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "minimum": 0
+          },
+          "nullable": true,
+          "required": false,
+          "sourceProperty": "Price",
+          "target": {
+            "name": "unit_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {
+            "maxLength": 24
+          },
+          "modelValidation": {
+            "maxLength": 32,
+            "minLength": 3,
+            "pattern": "^[A-Z0-9-]{3,32}$"
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {
+            "case": "upper",
+            "normalize": "NFC",
+            "trim": true
+          },
+          "type": "string"
+        }
+      ],
+      "model": "Catalog.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "mutation",
+          "query",
+          "transaction"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-graph": {
+      "authenticationRef": "basic",
+      "connection": {
+        "secretRef": "secrets/catalog/postgres",
+        "target": "catalog_graph",
+        "tenantScoped": true
+      },
+      "integration": "product-graph",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IFoundgineAdapter",
+        "IGraphRetrievalAdapter",
+        "IGroundingAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "product_id",
+            "type": "graphProperty"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 200
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "graphProperty"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 32,
+            "minLength": 3,
+            "pattern": "^[A-Z0-9-]{3,32}$"
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "graphProperty"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Catalog.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql-age",
+        "adapterVersion": "0.1.0",
+        "capabilities": [
+          "graph_search"
+        ],
+        "extensions": [
+          "apache-age"
+        ],
+        "kind": "grounding",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-search": {
+      "authenticationRef": "api-key",
+      "connection": {
+        "secretRef": "secrets/catalog/elasticsearch",
+        "target": "products-v1",
+        "tenantScoped": true
+      },
+      "integration": "product-search",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IFoundgineAdapter",
+        "ILexicalRetrievalAdapter",
+        "ISearchAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": true,
+          "required": false,
+          "sourceProperty": "Description",
+          "target": {
+            "name": "description",
+            "type": "indexField"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "indexField"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 200
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "indexField"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 32,
+            "minLength": 3,
+            "pattern": "^[A-Z0-9-]{3,32}$"
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "indexField"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Catalog.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-elasticsearch",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "index",
+          "lexical_search",
+          "search_query"
+        ],
+        "extensions": [],
+        "kind": "search",
+        "protocol": "elasticsearch-rest",
+        "protocolVersion": "8",
+        "provider": "elasticsearch",
+        "providerVersion": "8"
+      },
+      "validationMode": "strict"
+    },
+    "product-vectors": {
+      "authenticationRef": "basic",
+      "connection": {
+        "secretRef": "secrets/catalog/postgres",
+        "target": "catalog.product_embeddings",
+        "tenantScoped": true
+      },
+      "integration": "product-vectors",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IFoundgineAdapter",
+        "IGroundingAdapter",
+        "IStructuredRetrievalAdapter",
+        "IVectorRetrievalAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": true,
+          "required": false,
+          "sourceProperty": "Embedding",
+          "target": {
+            "name": "embedding",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "vector"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 200
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "product_name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {
+            "maxLength": 32,
+            "minLength": 3,
+            "pattern": "^[A-Z0-9-]{3,32}$"
+          },
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Catalog.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-pgvector",
+        "adapterVersion": "3.4.7",
+        "capabilities": [
+          "structured_query",
+          "vector_search"
+        ],
+        "extensions": [
+          "pgvector"
+        ],
+        "kind": "grounding",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    }
+  }
+}

@@ -12,15 +12,20 @@ import java.time.Duration;
  * @param approvalTimeout optional maximum wait for approval (null waits indefinitely); on expiry the process is rejected
  */
 public record FoundgineProcessStep(String name, String operation, String compensationOperation,
-        boolean requiresApproval, Duration approvalTimeout) {
+        boolean requiresApproval, Duration approvalTimeout, String integration) {
     public FoundgineProcessStep {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Step name is required.");
         if (operation == null || operation.isBlank()) throw new IllegalArgumentException("Step operation is required.");
     }
 
-    public FoundgineProcessStep(String name, String operation) { this(name, operation, null, false, null); }
+    public FoundgineProcessStep(String name, String operation) { this(name, operation, null, false, null, null); }
+
+    public FoundgineProcessStep(String name, String operation, String compensationOperation,
+            boolean requiresApproval, Duration approvalTimeout) {
+        this(name, operation, compensationOperation, requiresApproval, approvalTimeout, null);
+    }
 
     public FoundgineProcessStep(String name, String operation, String compensationOperation) {
-        this(name, operation, compensationOperation, false, null);
+        this(name, operation, compensationOperation, false, null, null);
     }
 }

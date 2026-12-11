@@ -1,0 +1,22 @@
+# Thin integration contract. It does not repeat any domain vocabulary.
+# It declares the shared identity and where each domain anchors it, plus the cross-domain relationships.
+# Every domain capability that takes part in composition must resolve its identity to one of these anchors.
+identities:
+- name: Customer
+  canonical: enterprise.Customer
+  owner: crm
+  anchors:
+  - { domain: crm, model: Customer, property: CustomerNumber }
+  - { domain: finance, model: BillingAccount, property: CustomerNumber }
+  - { domain: support, model: Requester, property: AccountNumber }
+relationships:
+- name: customerInvoices
+  identity: Customer
+  target: { domain: finance, model: Invoice }
+  cardinality: many
+  description: Invoices billed to the customer through its billing account.
+- name: customerTickets
+  identity: Customer
+  target: { domain: support, model: Ticket }
+  cardinality: many
+  description: Support tickets raised by the customer as requester.

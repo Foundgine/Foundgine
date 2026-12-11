@@ -11,6 +11,10 @@ Both Runtime compiler implementations consume these exact fixtures. Do not maint
 
 The canonical fingerprint is SHA-256 over compact UTF-8 JSON after recursively sorting object keys, preserving array order, and applying the declared defaults (`nullable: false`, `contractVersion: version`). YAML comments, whitespace and mapping-key order do not affect it.
 
+## Platform corpus (declarative model platform)
+
+`platform/` holds fixtures for the platform extension of the same `schemaVersion: 1` contract, with its own `platform/fixture-manifest.json`. Unlike the base manifest, every invalid entry carries a `reason` that is a stable error code, and `tools/yaml-pipeline/validate_contract.py` checks that the reference reports exactly that code. Only the Python reference consumes it today; the C# and Java compilers adopt it when they implement the extension. Specification: `docs/architecture/yaml-configuration-platform.md`.
+
 ## DB/API integration compilation
 
 `FoundgineYamlIntegrationCompiler` compiles the integrations bound to selected model versions into the same host-neutral DB/API integration plan in C# and Java. The plan carries source references, endpoint definitions, operation contracts, claims and execution policy metadata. It deliberately does not resolve secrets, open database connections or issue HTTP requests; those responsibilities remain with host-owned configuration and the existing authorized execution path.

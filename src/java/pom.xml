@@ -74,6 +74,9 @@
     <!-- Spring Boot and LangChain4j adapters are compiled into foundgine-providers. -->
     <!-- Compile-time metadata generator (Java implementation for Foundgine.Providers.Aot.Generator). -->
     <module>foundgine-aot-generator</module>
+    <module>foundgine-workflow</module>
+    <module>../federation/java</module>
+    <module>foundgine-workflow-runtime</module>
     <module>foundgine-extensions</module>
     <module>security/foundgine-redteam</module>
     <!-- Keep the annotation-processor consumer in the same reactor as its

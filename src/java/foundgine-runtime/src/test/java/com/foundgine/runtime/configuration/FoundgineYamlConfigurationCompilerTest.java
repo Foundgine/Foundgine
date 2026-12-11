@@ -16,6 +16,7 @@ class FoundgineYamlConfigurationCompilerTest {
         for (String fixture : List.of(
                 "valid/customer-integration.yaml",
                 "valid/db-entity.yaml",
+                "valid/db-storage.yaml",
                 "valid/api-entity.yaml",
                 "valid/api-endpoints.yaml",
                 "valid/services.yaml",
@@ -31,6 +32,7 @@ class FoundgineYamlConfigurationCompilerTest {
                 "invalid/duplicate-integration-id.yaml",
                 "invalid/duplicate-version.yaml",
                 "invalid/invalid-hook.yaml",
+                "invalid/invalid-db-storage.yaml",
                 "invalid/invalid-mapping.yaml",
                 "invalid/kind-payload-mismatch.yaml",
                 "invalid/missing-api-base-url-ref.yaml",
@@ -38,6 +40,7 @@ class FoundgineYamlConfigurationCompilerTest {
                 "invalid/missing-service.yaml",
                 "invalid/model-without-integration.yaml",
                 "invalid/secret-inline.yaml",
+                "invalid/unknown-db-storage-facet.yaml",
                 "invalid/unknown-field.yaml",
                 "invalid/unknown-model-ref.yaml",
                 "invalid/unknown-operation-policy.yaml")) {
@@ -50,10 +53,43 @@ class FoundgineYamlConfigurationCompilerTest {
     void producesSharedCanonicalFingerprints() throws IOException {
         assertEquals("5d274e25c10cbdd2784cad3e1d56e632a17cc3a05cc6d72975d47919533e98bb", compile("valid/customer-integration.yaml").fingerprint());
         assertEquals("26b12165f80eaf6272b69be645accdbf76c630b5f276e8e0a40aec479353fc5a", compile("valid/db-entity.yaml").fingerprint());
+        assertEquals("af4039c0c569417a405b9abda6b15e956ce36add3bfd00410a25a346d40a1952", compile("valid/db-storage.yaml").fingerprint());
         assertEquals("da6a37978810791ee70a693f90254d5f8230f83d974f16684adf475c7daaecb9", compile("valid/api-entity.yaml").fingerprint());
         assertEquals("8eed53033b90fdaac605a04f89a7d8d4593b36947e3375fe9afd468d6c140241", compile("valid/api-endpoints.yaml").fingerprint());
         assertEquals("4a9c273570a0825aec6e6686eb853fa02fcf34d09a20ec816b724333041e557c", compile("valid/services.yaml").fingerprint());
         assertEquals("66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff", compile("valid/versioned-customer.yaml").fingerprint());
+    }
+
+    @Test
+    void federationCompilerResolvesDomainOwnershipIdentityAnchorsAndRelationships() throws IOException {
+        var compilation = compile("valid/federation.yaml");
+        var plan = FoundgineYamlFederationCompiler.compile(compilation);
+        assertEquals(2, plan.domains().size());
+        assertEquals(1, plan.identities().size());
+        assertEquals(2, plan.identities().get(0).anchors().size());
+        assertEquals("BillingAccount", plan.relationships().get(0).model());
+        assertEquals("customer-health", plan.workflows().get(0).name());
+        assertEquals(2, plan.workflows().get(0).outputFields().size());
+        assertEquals(compilation.fingerprint(), plan.configurationFingerprint());
+    }
+
+    @Test
+    void federationExecutionPlanReusesExistingIntegrationBindings() throws IOException {
+        var compilation = compile("valid/federation.yaml");
+        var plan = FoundgineYamlFederationCompiler.compileExecutionPlan(compilation, null);
+        var finance = plan.domains().stream().filter(x -> x.id().equals("finance")).findFirst().orElseThrow();
+        var billing = finance.models().get(0);
+        assertEquals("BillingAccount", billing.name());
+        assertEquals("db", billing.sourceKind());
+        assertEquals(1, plan.integrations().databaseSources().stream().filter(x -> x.modelName().equals("BillingAccount")).count());
+    }
+
+    @Test
+    void federationCompilerRejectsAnAnchorToAnUnownedModel() throws IOException {
+        String yaml = read("valid/federation.yaml").replace("domain: finance, model: BillingAccount", "domain: crm, model: BillingAccount");
+        var error = assertThrows(FoundgineYamlConfigurationException.class,
+                () -> FoundgineYamlConfigurationCompiler.compile(yaml));
+        assertTrue(String.join(" ", error.errors()).contains("does not match declared model ownership"));
     }
 
     @Test

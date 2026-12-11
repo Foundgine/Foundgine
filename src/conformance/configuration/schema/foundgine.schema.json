@@ -105,11 +105,50 @@
               }
             }
           }
+        },
+        "foundgine.federation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "domains",
+            "identities",
+            "relationships"
+          ],
+          "properties": {
+            "domains": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/federationDomain"
+              }
+            },
+            "identities": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/federatedIdentity"
+              }
+            },
+            "relationships": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/federatedRelationship"
+              }
+            },
+            "workflows": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/federationWorkflow"
+              }
+            }
+          }
         }
       },
       "additionalProperties": {
         "type": "object"
       }
+    },
+    "authorization": {
+      "$ref": "#/$defs/authorization"
     }
   },
   "$defs": {
@@ -222,6 +261,55 @@
           "type": "boolean",
           "default": true,
           "description": "When false, keep the property in integration metadata but do not materialize it as a YAML semantic field overlay."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Default",
+              "Filterable",
+              "Sortable",
+              "Selectable",
+              "Aggregatable",
+              "Writable",
+              "Computed",
+              "Sensitive",
+              "Deprecated"
+            ]
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/semanticConstraint"
+          }
+        },
+        "aliasWeights": {
+          "type": "object",
+          "description": "Optional evidence weights for field aliases. Weights are inclusive 1-100.",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "references": {
+          "$ref": "#/$defs/modelRef",
+          "description": "This property holds the identifier of the referenced model."
         }
       }
     },
@@ -327,6 +415,35 @@
             "minimum": 1,
             "maximum": 100
           }
+        },
+        "dimensionNames": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "fieldNaming": {
+          "enum": [
+            "AsDeclared",
+            "PascalCase"
+          ]
+        },
+        "minimumAliasWeight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "occurredAt": {
+              "$ref": "#/$defs/name"
+            }
+          }
         }
       }
     },
@@ -359,6 +476,200 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "keyType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "underlying"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "underlying": {
+              "enum": [
+                "int32",
+                "int64",
+                "string",
+                "uuid"
+              ]
+            }
+          }
+        },
+        "valueGeneration": {
+          "enum": [
+            "identity",
+            "none"
+          ]
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "maxLength": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "precision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "scale": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "columnType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Physical column name."
+              },
+              "valueGeneration": {
+                "enum": [
+                  "identity",
+                  "none"
+                ]
+              }
+            },
+            "dependentRequired": {
+              "scale": [
+                "precision"
+              ]
+            }
+          }
+        },
+        "indexes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "properties"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "properties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "unique": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "foreignKeys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "properties",
+              "references"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "properties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "references": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"
+              },
+              "onDelete": {
+                "enum": [
+                  "restrict",
+                  "cascade",
+                  "setNull",
+                  "noAction"
+                ]
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sql"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sql": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "identity-map"
+              ]
+            },
+            "scope": {
+              "enum": [
+                "unit-of-work"
+              ]
+            }
+          }
+        },
+        "concurrency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "property"
+          ],
+          "properties": {
+            "property": {
+              "type": "string",
+              "minLength": 1
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": "Optimistic concurrency token; required for sync version checks."
         }
       }
     },
@@ -707,49 +1018,26 @@
         },
         "security": {
           "$ref": "#/$defs/security"
-        }
-      }
-    },
-    "service": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "kind",
-        "contract",
-        "contractVersion"
-      ],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/id"
         },
-        "kind": {
+        "type": {
           "enum": [
-            "custom-operation",
-            "transformation",
-            "integration-adapter",
-            "security",
-            "workflow"
-          ]
+            "atomic",
+            "composite"
+          ],
+          "description": "atomic = locally owned entity; composite = locally persisted projection of models other services own."
         },
-        "contract": {
-          "$ref": "#/$defs/name"
-        },
-        "contractVersion": {
-          "$ref": "#/$defs/version"
-        },
-        "inputContract": {
-          "type": "string"
-        },
-        "outputContract": {
-          "type": "string"
-        },
-        "capabilities": {
-          "type": "array",
-          "items": {
-            "type": "string"
+        "ownership": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "service"
+          ],
+          "properties": {
+            "service": {
+              "$ref": "#/$defs/id"
+            }
           },
-          "uniqueItems": true
+          "description": "The one service that owns this model."
         }
       }
     },
@@ -1064,6 +1352,855 @@
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
       "description": "Model identity Name@version."
+    },
+    "semanticConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "pattern",
+            "range",
+            "temporal",
+            "currency",
+            "countryCode"
+          ]
+        },
+        "value": {
+          "type": "string"
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "actor",
+        "roles"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "actor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "claims"
+          ],
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/name"
+            },
+            "claims": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          }
+        },
+        "default": {
+          "const": "deny"
+        },
+        "readOnlyWhen": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "claimScopes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entity",
+              "claim",
+              "member"
+            ],
+            "properties": {
+              "entity": {
+                "$ref": "#/$defs/name"
+              },
+              "claim": {
+                "$ref": "#/$defs/name"
+              },
+              "member": {
+                "$ref": "#/$defs/name"
+              }
+            }
+          }
+        },
+        "claimValidation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reservedIdentity": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              }
+            },
+            "hostileClaims": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              }
+            },
+            "validators": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "const": "string"
+                    },
+                    "oneOf": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "max_rows": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "const": "integer"
+                    },
+                    "minimum": {
+                      "type": "integer"
+                    },
+                    "maximum": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "not_after": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "const": "iso8601"
+                    }
+                  }
+                }
+              }
+            },
+            "evidenceExpiry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "claim",
+                "maximumAgeDays"
+              ],
+              "properties": {
+                "claim": {
+                  "$ref": "#/$defs/name"
+                },
+                "maximumAgeDays": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/authorizationRole"
+          }
+        }
+      }
+    },
+    "authorizationRole": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/authorizationReadRule"
+          }
+        },
+        "create": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "update": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "delete": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "relationshipRead": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        "relationshipWrite": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        "fieldWrite": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "authorizationReadRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rowFilter": {
+          "type": "string"
+        },
+        "excludeFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "operationService": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "contract",
+        "contractVersion"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "custom-operation",
+            "transformation",
+            "integration-adapter",
+            "security",
+            "workflow"
+          ]
+        },
+        "contract": {
+          "$ref": "#/$defs/name"
+        },
+        "contractVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "inputContract": {
+          "type": "string"
+        },
+        "outputContract": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "platformService": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "persistence",
+        "owns"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "persistence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asset",
+            "dbContext"
+          ],
+          "properties": {
+            "asset": {
+              "$ref": "#/$defs/id"
+            },
+            "dbContext": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*$"
+            },
+            "inbox": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "table"
+              ],
+              "properties": {
+                "table": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "owns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/modelRef"
+          },
+          "uniqueItems": true
+        },
+        "events": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "topic",
+            "publishing"
+          ],
+          "properties": {
+            "topic": {
+              "type": "string",
+              "minLength": 1
+            },
+            "publishing": {
+              "enum": [
+                "transactional-outbox"
+              ]
+            }
+          }
+        },
+        "runtimeTopic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "from",
+              "consumerGroup"
+            ],
+            "properties": {
+              "model": {
+                "$ref": "#/$defs/modelRef"
+              },
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "consumerGroup": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        },
+        "composition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model",
+            "initialLoad",
+            "incremental"
+          ],
+          "properties": {
+            "model": {
+              "$ref": "#/$defs/modelRef"
+            },
+            "initialLoad": {
+              "enum": [
+                "snapshot"
+              ]
+            },
+            "incremental": {
+              "enum": [
+                "events"
+              ]
+            },
+            "deletionPropagation": {
+              "type": "boolean"
+            },
+            "reconciliation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "interval": {
+                  "$ref": "#/$defs/duration"
+                }
+              }
+            },
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "model"
+                ],
+                "properties": {
+                  "model": {
+                    "$ref": "#/$defs/modelRef"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "joinProperty": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "via": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "part",
+                      "property"
+                    ],
+                    "properties": {
+                      "part": {
+                        "$ref": "#/$defs/modelRef"
+                      },
+                      "property": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "joinProperty"
+                    ],
+                    "not": {
+                      "required": [
+                        "via"
+                      ]
+                    }
+                  },
+                  {
+                    "required": [
+                      "via"
+                    ],
+                    "not": {
+                      "required": [
+                        "joinProperty"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            "completeness": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "timeout",
+                "onTimeout"
+              ],
+              "properties": {
+                "timeout": {
+                  "$ref": "#/$defs/duration"
+                },
+                "onTimeout": {
+                  "enum": [
+                    "mark-incomplete",
+                    "discard"
+                  ]
+                }
+              }
+            }
+          },
+          "dependentRequired": {
+            "parts": [
+              "completeness"
+            ]
+          }
+        },
+        "cache": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "strategy",
+            "key"
+          ],
+          "properties": {
+            "provider": {
+              "enum": [
+                "redis"
+              ]
+            },
+            "strategy": {
+              "enum": [
+                "refresh-after-commit",
+                "invalidate-after-commit"
+              ]
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "description": "A deployable service that owns models, persists them in one DbContext and publishes/consumes their events."
+    },
+    "service": {
+      "if": {
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/operationService"
+      },
+      "else": {
+        "$ref": "#/$defs/platformService"
+      }
+    },
+    "modelReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        }
+      }
+    },
+    "federationDomain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "models"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/modelReference"
+          }
+        }
+      }
+    },
+    "identityAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "model",
+        "version",
+        "property"
+      ],
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/id"
+        },
+        "model": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "property": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "federatedIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "canonical",
+        "owner",
+        "anchors"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "canonical": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/$defs/id"
+        },
+        "anchors": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/identityAnchor"
+          }
+        }
+      }
+    },
+    "federatedRelationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "identity",
+        "target",
+        "cardinality"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "identity": {
+          "$ref": "#/$defs/name"
+        },
+        "target": {
+          "$ref": "#/$defs/federatedTarget"
+        },
+        "cardinality": {
+          "enum": [
+            "one",
+            "many"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "federatedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain",
+        "model",
+        "version"
+      ],
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/id"
+        },
+        "model": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        }
+      }
+    },
+    "federationWorkflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "intent",
+        "subject",
+        "domains",
+        "execution",
+        "output"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "intent": {
+          "$ref": "#/$defs/federationIntent"
+        },
+        "subject": {
+          "$ref": "#/$defs/federationSubject"
+        },
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "execution": {
+          "$ref": "#/$defs/federationExecution"
+        },
+        "output": {
+          "$ref": "#/$defs/federationOutput"
+        }
+      }
+    },
+    "federationIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "federationSubject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "domain",
+        "capability"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/name"
+        },
+        "domain": {
+          "$ref": "#/$defs/id"
+        },
+        "capability": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "federationExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "combine",
+        "maxSteps"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "derived",
+            "explicit"
+          ]
+        },
+        "combine": {
+          "enum": [
+            "intersect",
+            "union",
+            "merge"
+          ]
+        },
+        "maxSteps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    },
+    "federationOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "fields"
+      ],
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/name"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/federationOutputField"
+          }
+        }
+      }
+    },
+    "federationOutputField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "from"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

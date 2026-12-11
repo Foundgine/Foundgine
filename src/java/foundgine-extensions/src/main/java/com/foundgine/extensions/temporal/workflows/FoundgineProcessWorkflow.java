@@ -3,11 +3,14 @@ package com.foundgine.extensions.temporal.workflows;
 import com.foundgine.extensions.temporal.activities.FoundgineActivityFailureException;
 import com.foundgine.extensions.temporal.contracts.FoundgineApprovalDecision;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationRequest;
+import com.foundgine.extensions.temporal.contracts.FoundgineOperationResult;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessInput;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessResult;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessState;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessStatus;
 import com.foundgine.extensions.temporal.contracts.FoundgineProcessStep;
+import com.foundgine.extensions.temporal.contracts.FoundgineDomainMetadataStatus;
+import com.foundgine.workflow.IntentDomainMetadata;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -29,10 +32,11 @@ public final class FoundgineProcessWorkflow {
     private String currentStep;
     private String pendingApproval;
     private String failure;
+    private List<IntentDomainMetadata.Document> domainMetadata = List.of();
 
     /** Query {@code status}. */
     public synchronized FoundgineProcessStatus getStatus() {
-        return new FoundgineProcessStatus(process, state, currentStep, completed, compensated, pendingApproval, failure);
+        return new FoundgineProcessStatus(process, state, currentStep, completed, compensated, pendingApproval, failure, metadataStatus());
     }
 
     /** Signal {@code decision}. The first decision per step wins; duplicate signals are ignored so retries are harmless. */
@@ -53,6 +57,8 @@ public final class FoundgineProcessWorkflow {
         var outputs = new LinkedHashMap<String, String>();
         var executed = new ArrayList<FoundgineProcessStep>();
         try {
+            // Network discovery is delegated to the activity context; the returned snapshot is persisted in history.
+            synchronized (this) { domainMetadata = List.copyOf(ctx.discoverDomainMetadata(input.activityPolicy())); }
             for (var step : input.definition().steps()) {
                 synchronized (this) { currentStep = step.name(); }
 
@@ -70,19 +76,20 @@ public final class FoundgineProcessWorkflow {
                         setFailure(reason);
                         compensate(input, executed, outputs, ctx);
                         setState(FoundgineProcessState.REJECTED);
-                        return new FoundgineProcessResult(FoundgineProcessState.REJECTED, outputs, reason);
+                        return new FoundgineProcessResult(FoundgineProcessState.REJECTED, outputs, reason, metadataStatus());
                     }
                     setState(FoundgineProcessState.RUNNING);
                 }
 
-                var result = ctx.executeActivity(request(input, step.operation(), outputs, false),
+                var result = ctx.executeActivity(request(input, step.operation(), outputs, false, step.integration()),
                         input.activityPolicy(), true);
+                validateActivityMetadata(step, result);
                 outputs.put(step.name(), result.outputJson());
                 executed.add(step);
                 synchronized (this) { completed.add(step.name()); }
             }
             synchronized (this) { currentStep = null; state = FoundgineProcessState.COMPLETED; }
-            return new FoundgineProcessResult(FoundgineProcessState.COMPLETED, outputs);
+            return new FoundgineProcessResult(FoundgineProcessState.COMPLETED, outputs, null, metadataStatus());
         } catch (FoundgineWorkflowCancelledException ex) {
             setFailure("Cancelled.");
             compensate(input, executed, outputs, ctx);
@@ -106,8 +113,9 @@ public final class FoundgineProcessWorkflow {
             if (step.compensationOperation() == null) continue;
             try {
                 // not cancellable: compensation must still run when the workflow itself was cancelled
-                ctx.executeActivity(request(input, step.compensationOperation(), outputs, true),
+                var compensationResult = ctx.executeActivity(request(input, step.compensationOperation(), outputs, true, step.integration()),
                         input.activityPolicy(), false);
+                validateActivityMetadata(step, compensationResult);
                 synchronized (this) { compensated.add(step.name()); }
             } catch (FoundgineActivityFailureException ignored) {
                 // keep unwinding the remaining steps; the process still ends Failed/Cancelled with the cause recorded
@@ -115,9 +123,32 @@ public final class FoundgineProcessWorkflow {
         }
     }
 
+    private synchronized List<FoundgineDomainMetadataStatus> metadataStatus() {
+        return domainMetadata.stream().map(x -> new FoundgineDomainMetadataStatus(
+                x.domain(), x.metadataVersion(), x.fingerprint())).toList();
+    }
+
+    private void validateActivityMetadata(FoundgineProcessStep step, FoundgineOperationResult result) {
+        if (step.integration() == null || step.integration().isBlank()) return;
+        var envelope = result.metadata();
+        if (envelope == null)
+            throw new FoundgineActivityFailureException("Integration activity '" + step.name()
+                    + "' did not return its intent domain metadata envelope.", null, "ActivityMetadataMissing", true);
+        var snapshot = domainMetadata.stream().filter(x -> x.domain().equalsIgnoreCase(envelope.domain())).findFirst().orElse(null);
+        if (snapshot == null)
+            throw new FoundgineActivityFailureException("Integration activity '" + step.name()
+                    + "' returned metadata for an undiscovered domain.", null, "ActivityMetadataDomainUnknown", true);
+        try {
+            IntentDomainMetadata.validateActivityEnvelope(envelope, snapshot, step.integration());
+        } catch (IllegalArgumentException ex) {
+            throw new FoundgineActivityFailureException("Integration activity '" + step.name()
+                    + "' returned metadata outside the pinned workflow snapshot.", ex, "ActivityMetadataInvalid", true);
+        }
+    }
+
     private static FoundgineOperationRequest request(FoundgineProcessInput input, String operation,
-            Map<String, String> outputs, boolean compensation) {
+            Map<String, String> outputs, boolean compensation, String integration) {
         return new FoundgineOperationRequest(operation, input.tenantId(), input.initiator(), input.correlationId(),
-                input.payloadJson(), outputs, compensation);
+                input.payloadJson(), outputs, compensation, integration);
     }
 }

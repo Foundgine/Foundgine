@@ -1,0 +1,13 @@
+models:
+- name: SupplierCertification
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: SupplierId
+    type: int32
+    semantic: false
+  semantic:
+    fieldNaming: PascalCase

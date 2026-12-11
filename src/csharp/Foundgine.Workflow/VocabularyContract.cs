@@ -27,8 +27,8 @@ public static class VocabularyContract
             var relationships = Arr(e, "relationships").Select(r =>
             {
                 var m = Obj(r, "A relationship");
-                return new WorkflowRelationship(Str(m, "name"), Str(m, "target"), null, null,
-                    m.GetValueOrDefault("cardinality") is "MANY" ? Cardinality.Many : Cardinality.One);
+                return new WorkflowRelationship(Str(m, "name"), Str(m, "target"), NullableStr(m, "sourceField"), NullableStr(m, "targetField"),
+                    ReadCardinality(m.GetValueOrDefault("cardinality")));
             }).ToArray();
             entities.Add(new WorkflowEntity(
                 Str(e, "name"), Bool(e, "readable"), Str(e, "key"),
@@ -37,4 +37,11 @@ public static class VocabularyContract
 
         return new WorkflowDomainMetadata(domain, domain, Str(root, "tenantField"), entities);
     }
+
+    private static Cardinality ReadCardinality(object? value) => value switch
+    {
+        "MANY" => Cardinality.Many,
+        "ONE" => Cardinality.One,
+        _ => throw new StitchingException("Cardinality must be \"ONE\" or \"MANY\".")
+    };
 }

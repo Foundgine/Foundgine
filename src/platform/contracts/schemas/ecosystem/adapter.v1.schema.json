@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
+  "title": "Adapter",
+  "description": "Executable integration implementation (spec 7). Resolution identity: kind + protocol + protocolVersion + provider + providerVersion + adapter + adapterVersion + capabilities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Adapter"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrationKinds",
+        "provider",
+        "protocol",
+        "interfaces",
+        "capabilities",
+        "lifecycle",
+        "conformance"
+      ],
+      "properties": {
+        "integrationKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "provider": {
+          "$ref": "../common/common.v1.schema.json#/$defs/versionSupport"
+        },
+        "protocol": {
+          "$ref": "../common/common.v1.schema.json#/$defs/versionSupport"
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/interfaceName"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+              },
+              "requiresExtensions": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/common.v1.schema.json#/$defs/slug"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "lifecycle": {
+          "$ref": "../common/common.v1.schema.json#/$defs/lifecycle"
+        },
+        "tier": {
+          "$ref": "../common/common.v1.schema.json#/$defs/tier"
+        },
+        "conformance": {
+          "$ref": "../common/common.v1.schema.json#/$defs/conformance"
+        },
+        "implementations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "java": {
+              "type": "string"
+            },
+            "csharp": {
+              "type": "string"
+            },
+            "python": {
+              "type": "string"
+            },
+            "typescript": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

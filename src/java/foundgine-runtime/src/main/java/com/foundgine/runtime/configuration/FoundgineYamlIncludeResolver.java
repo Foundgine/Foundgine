@@ -76,6 +76,10 @@ final class FoundgineYamlIncludeResolver {
             if (name.equals("include")) continue;
             if (LIST_SECTIONS.contains(name)) append(target, name, fragment.get(name), path);
             else if (name.equals("extensions")) mergeExtensions(target, fragment.get(name), path);
+            else if (name.equals("authorization")) {
+                if (target.has(name)) throw error(path + ": authorization is already declared.");
+                target.set(name, fragment.get(name).deepCopy());
+            }
             else throw error(path + ": '" + name + "' is only allowed in the root file.");
         }
     }

@@ -7,8 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class PurchaseOrderLineConfiguration
 {
     public static FoundgineModelBuilder ConfigurePurchaseOrderLine(this FoundgineModelBuilder model) => model
-        .Semantic<PurchaseOrderLine>(s => s
-            .HasRelationship(x => x.PurchaseOrder).To<PurchaseOrder>().Named("purchaseOrder"))
         .Persistence<PurchaseOrderLine>(p =>
         {
             p.ToTable("purchase_order_lines");

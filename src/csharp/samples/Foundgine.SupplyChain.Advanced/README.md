@@ -12,7 +12,7 @@ A reproducible end-to-end supply-chain reference application exercising the Foun
 
 ## Canonical YAML contract
 
-The shared contract is visible at the sample root: [`supply-chain.yaml`](./supply-chain.yaml). It is the **single source file** used by both Advanced implementations. C# embeds it directly; Java's Maven resource configuration maps this same file to `/foundgine/supply-chain.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
+The shared contract is visible at the sample root: [`advanced.yaml`](../../../samples/supply-chain/definitions/supply-chain/advanced.yaml). It is the **shared root contract**, with included model, integration, authorization and asset YAML fragments, used by both Advanced implementations. C# embeds the shared tree; Java's Maven resource configuration maps this same file to `/foundgine/advanced.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
 
 The contract owns the 17 semantic entities, weighted entity/relationship aliases, direct relationships, explicit join keys, Product v1/v2 selection and provider-neutral source table inventory. C# and Java keep idiomatic fluent configuration for host identity types, field refinements, persistence constraints, authorization and provider-specific execution. Both persistence mappings are checked against the YAML table inventory.
 

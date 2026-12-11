@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Authors>Foundgine</Authors>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageId>Foundgine.Providers.Kafka</PackageId>
+    <Description>Change data capture sync for Foundgine models over Kafka, using Debezium only: the PostgreSQL source connector publishes the mapped entity tables, the Debezium JDBC sink applies them to subscriber entity tables, and a generated per-table version guard keeps replays and reordering from overwriting newer rows. No outbox table and no Kafka client library in-process.</Description>
+    <PackageTags>providers;kafka;debezium;cdc;sync;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RootNamespace>Foundgine.Providers.Kafka</RootNamespace>
+    <AssemblyName>Foundgine.Providers.Kafka</AssemblyName>
+    <!-- Bundled into the Foundgine.Providers package by Foundgine.Providers.Package; not published on its own. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <None Include="README.md" Pack="true" PackagePath="README.md" Condition="Exists('README.md')" />
+    <None Include="../../../LICENSE" Pack="true" PackagePath="LICENSE" />
+    <ProjectReference Include="../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+    <ProjectReference Include="../Foundgine.Providers/Foundgine.Providers.csproj" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Foundgine.Kafka.Tests" />
+  </ItemGroup>
+</Project>

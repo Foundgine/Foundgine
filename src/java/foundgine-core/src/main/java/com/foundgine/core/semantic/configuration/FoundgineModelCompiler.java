@@ -489,29 +489,34 @@ final class FoundgineModelCompiler {
                                         + "'.");
                 });
 
+        CompositeKeyLowering composite =
+                lowerCompositeKey(entityLabel, persistence, persistence.key != null ? persistence.key : conventionKey, columns);
+
         CompiledEntity compiled = new CompiledEntity(map.entityType, entityName, entityId);
         List<ColumnMetadata> columnMetadata = new ArrayList<>();
         for (ColumnDefinition column : columns) {
             ColumnId columnId = ColumnId.create(storageName, column.effectiveColumnName());
             compiled.columns.put(column.member.name(), columnId);
             compiled.columnTypes.put(column.member.name(), column.member.type());
+            boolean surrogate = composite != null && composite.isSurrogate(column);
             columnMetadata.add(
                     new ColumnMetadata(
                             columnId,
                             column.effectiveColumnName(),
                             null,
                             column.maxLength,
-                            column.required,
+                            column.required || surrogate,
                             column.member.type(),
                             column.sqlType,
                             column.precision,
                             column.scale,
                             column.defaultExpression,
-                            column.identityGeneration));
+                            surrogate ? composite.identityGeneration() : column.identityGeneration));
         }
 
         Set<String> indexedMembers = new HashSet<>();
         for (List<MemberRef> index : persistence.indexes) indexedMembers.add(index.get(0).name());
+        if (persistence.compositeKey != null) indexedMembers.add(persistence.compositeKey.get(0).name());
 
         Map<String, String> physicalByMember = new LinkedHashMap<>();
         for (ColumnDefinition column : columns)
@@ -528,6 +533,7 @@ final class FoundgineModelCompiler {
                             : (options.unique() ? "ux_" : "ix_") + tableName + "_" + String.join("_", indexColumns);
             indexMetadata.add(new IndexMetadata(indexName, indexColumns, options.unique(), options.method(), options.operatorClass()));
         }
+        addCompositeKeyIndex(persistence, physicalByMember, tableName, indexMetadata);
 
         List<FieldMetadata> fields = new ArrayList<>();
         Map<String, FieldMetadata> fieldByMember = new LinkedHashMap<>();
@@ -560,7 +566,8 @@ final class FoundgineModelCompiler {
         ColumnReference primaryKey = null;
         MemberRef keyMember = persistence.key != null ? persistence.key : conventionKey;
         if (keyMember == null) {
-            errors.add(entityLabel + ": no key declared; call hasKey(Entity::getId) or map a member named id.");
+            if (persistence.compositeKey == null) // the composite-key lowering already reported the missing surrogate
+                errors.add(entityLabel + ": no key declared; call hasKey(Entity::getId) or map a member named id.");
         } else {
             ColumnId keyColumn = compiled.columns.get(keyMember.name());
             primaryKey = new ColumnReference(entityId, keyColumn);
@@ -615,18 +622,27 @@ final class FoundgineModelCompiler {
             if (members.size() > 1) errors.add(entityName + ": members " + join(members) + " share the column name '" + name + "'.");
         });
 
+        MemberRef keyMember = persistence.key;
+        if (keyMember == null && persistence.compositeKey != null)
+            for (ColumnDefinition column : columns)
+                if (column.member.name().equals("id")) keyMember = column.member;
+        CompositeKeyLowering composite = lowerCompositeKey(entityName, persistence, keyMember, columns);
+
         Map<String, String> physicalByMember = new LinkedHashMap<>();
         List<ColumnMetadata> metadata = new ArrayList<>();
         for (ColumnDefinition column : columns) {
             String name = column.effectiveColumnName();
             physicalByMember.put(column.member.name(), name);
+            boolean surrogate = composite != null && composite.isSurrogate(column);
             metadata.add(new ColumnMetadata(ColumnId.create(storageName, name), name, null,
-                    column.maxLength, column.required, column.member.type(), column.sqlType,
-                    column.precision, column.scale, column.defaultExpression, column.identityGeneration));
+                    column.maxLength, column.required || surrogate, column.member.type(), column.sqlType,
+                    column.precision, column.scale, column.defaultExpression,
+                    surrogate ? composite.identityGeneration() : column.identityGeneration));
         }
         String keyColumn = null;
-        if (persistence.key == null) errors.add(entityName + ": no key declared; call hasKey(...).");
-        else keyColumn = physicalByMember.get(persistence.key.name());
+        if (keyMember == null) {
+            if (persistence.compositeKey == null) errors.add(entityName + ": no key declared; call hasKey(...).");
+        } else keyColumn = physicalByMember.get(keyMember.name());
         ColumnReference primaryKey = keyColumn == null ? null : new ColumnReference(entityId, ColumnId.create(storageName, keyColumn));
 
         String tableName = storageName.substring(storageName.lastIndexOf('.') + 1);
@@ -638,6 +654,7 @@ final class FoundgineModelCompiler {
                     : (options.unique() ? "ux_" : "ix_") + tableName + "_" + String.join("_", indexColumns);
             indexes.add(new IndexMetadata(indexName, indexColumns, options.unique(), options.method(), options.operatorClass()));
         }
+        addCompositeKeyIndex(persistence, physicalByMember, tableName, indexes);
         List<ForeignKeyMetadata> foreignKeys = persistence.foreignKeys.stream()
                 .map(fk -> new ForeignKeyMetadata(fk.name(), fk.columns().stream().map(m -> physicalByMember.get(m.name())).toList(),
                         fk.referencedTable(), fk.referencedColumns(), fk.onDelete(), fk.onUpdate())).toList();
@@ -645,6 +662,72 @@ final class FoundgineModelCompiler {
                 .map(c -> new CheckConstraintMetadata(c.name(), c.expression())).toList();
         entities.add(new EntityMetadata(entityId, entityName, metadata, storageName, List.of(), primaryKey,
                 persistence.entityType, false, null, null, indexes, foreignKeys, checks, List.copyOf(persistence.extensions)));
+    }
+
+    // ---- composite keys -----------------------------------------------------------------
+    //
+    // Foundgine entities have one key column. A composite key (usually the foreign keys of a stitching model,
+    // which are the keys of the models it stitches) is lowered to an identity surrogate primary key plus a unique
+    // index over the composite members. The persistence definition itself is never mutated.
+
+    /** The surrogate key member chosen for a composite key and the identity generation its column gets. */
+    private record CompositeKeyLowering(MemberRef surrogate, String identityGeneration) {
+        boolean isSurrogate(ColumnDefinition column) {
+            return column.member.name().equals(surrogate.name());
+        }
+    }
+
+    private static final Set<Class<?>> INTEGRAL_KEY_TYPES =
+            Set.of(int.class, Integer.class, long.class, Long.class, short.class, Short.class);
+
+    /** Returns null when the storage type has no composite key or the lowering failed (errors are recorded). */
+    private CompositeKeyLowering lowerCompositeKey(
+            String entityLabel, PersistenceDefinition persistence, MemberRef surrogate, List<ColumnDefinition> columns) {
+        List<MemberRef> composite = persistence.compositeKey;
+        if (composite == null) return null;
+        List<String> names = composite.stream().map(MemberRef::name).toList();
+        String described = "composite key (" + String.join(", ", names) + ")";
+        if (surrogate == null) {
+            errors.add(entityLabel + ": " + described + " needs an identity surrogate key; map an integral member named id"
+                    + " or call hasKey(...) with it. Foundgine stores a composite key as an identity primary key plus a"
+                    + " unique index over the composite members.");
+            return null;
+        }
+        if (names.contains(surrogate.name())) {
+            errors.add(entityLabel + ": surrogate key member '" + surrogate.name() + "' cannot also be part of the "
+                    + described + ".");
+            return null;
+        }
+        ColumnDefinition column = null;
+        for (ColumnDefinition candidate : columns)
+            if (candidate.member.name().equals(surrogate.name())) column = candidate;
+        if (column != null && column.identityGeneration != null)
+            return new CompositeKeyLowering(surrogate, column.identityGeneration);
+        if (column != null && column.defaultExpression != null) {
+            errors.add(entityLabel + ": surrogate key member '" + surrogate.name() + "' of the " + described
+                    + " has a default expression; an identity column cannot also have a default.");
+            return null;
+        }
+        boolean customType = column != null && column.sqlType != null;
+        if (!customType && !INTEGRAL_KEY_TYPES.contains(surrogate.type())) {
+            errors.add(entityLabel + ": surrogate key member '" + surrogate.name() + "' of the " + described + " is "
+                    + surrogate.type().getSimpleName() + "; an identity key must be int, long or short.");
+            return null;
+        }
+        return new CompositeKeyLowering(surrogate, "BY_DEFAULT");
+    }
+
+    /** Adds the unique index over the composite key members unless a unique index on the same columns exists. */
+    private static void addCompositeKeyIndex(
+            PersistenceDefinition persistence, Map<String, String> physicalByMember, String tableName,
+            List<IndexMetadata> indexes) {
+        if (persistence.compositeKey == null) return;
+        List<String> columns = new ArrayList<>();
+        for (MemberRef member : persistence.compositeKey) columns.add(physicalByMember.get(member.name()));
+        for (IndexMetadata existing : indexes)
+            if (existing.unique() && existing.columns().size() == columns.size()
+                    && new HashSet<>(existing.columns()).equals(new HashSet<>(columns))) return;
+        indexes.add(new IndexMetadata("ux_" + tableName + "_" + String.join("_", columns), columns, true));
     }
 
     private static void ensureColumn(List<ColumnDefinition> columns, MemberRef member) {

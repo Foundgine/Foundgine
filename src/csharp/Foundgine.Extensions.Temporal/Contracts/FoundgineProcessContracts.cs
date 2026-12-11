@@ -1,4 +1,5 @@
 using Foundgine.Extensions.Temporal.Activities;
+using Foundgine.Workflow;
 
 namespace Foundgine.Extensions.Temporal.Contracts;
 
@@ -9,15 +10,53 @@ namespace Foundgine.Extensions.Temporal.Contracts;
 /// <param name="RequiresApproval">Pause before the step until an approval signal arrives.</param>
 /// <param name="ApprovalTimeout">Optional maximum duration to wait for approval. The workflow should follow its
 /// configured timeout policy if approval is not received within this duration.</param>
+/// <param name="Integration">Integration workflow.</param>
+/// <param name="Grounding">Grounded semantic provenance for the step, carried from the validated intent plan; null for ungrounded steps.</param>
 public sealed record FoundgineProcessStep(
     string Name,
     string Operation,
     string? CompensationOperation = null,
     bool RequiresApproval = false,
-    TimeSpan? ApprovalTimeout = null);
+    TimeSpan? ApprovalTimeout = null,
+    string? Integration = null,
+    FoundgineGroundedStepContext? Grounding = null);
+
+/// <summary>Grounded semantic provenance carried from the validated intent plan into the activity.</summary>
+public sealed record FoundgineGroundedStepContext(
+    string Domain,
+    string Kind,
+    string Capability,
+    string Version,
+    string? BusinessService,
+    IReadOnlyList<string> DependsOn,
+    IReadOnlyList<string> Capabilities,
+    IReadOnlyList<string> RequiredClaims,
+    string MetadataFingerprint);
 
 /// <summary>Server-side definition. Clients choose a process by name and never submit operations.</summary>
-public sealed record FoundgineProcessDefinition(string Name, IReadOnlyList<FoundgineProcessStep> Steps);
+public sealed record FoundgineProcessDefinition(
+    string Name,
+    IReadOnlyList<FoundgineProcessStep> Steps,
+    IReadOnlyList<FoundgineDomainMetadataStatus>? ExpectedDomainMetadata = null,
+    FoundgineFederatedWorkflowContext? Federation = null);
+
+/// <summary>Application workflow declaration retained as data; Temporal does not interpret business fields.</summary>
+public sealed record FoundgineFederatedWorkflowContext(
+    string Name,
+    string Version,
+    string IntentName,
+    string IntentDescription,
+    string SubjectIdentity,
+    string SubjectDomain,
+    string SubjectCapability,
+    IReadOnlyList<string> Domains,
+    string ExecutionMode,
+    string Combine,
+    int MaxSteps,
+    string OutputEntity,
+    IReadOnlyList<FoundgineFederatedOutputField> OutputFields);
+
+public sealed record FoundgineFederatedOutputField(string Name, string From);
 
 /// <summary>Activity retry/timeout policy captured at start so workflow code stays deterministic across deploys.</summary>
 public sealed record FoundgineActivityPolicy(
@@ -33,10 +72,13 @@ public sealed record FoundgineProcessInput(
     string? CorrelationId = null,
     Guid? SourceMessageId = null);
 
+public sealed record FoundgineDomainMetadataStatus(string Domain, string MetadataVersion, string Fingerprint);
+
 public sealed record FoundgineProcessResult(
     string Outcome,
     IReadOnlyDictionary<string, string?> Outputs,
-    string? Failure = null);
+    string? Failure = null,
+    IReadOnlyList<FoundgineDomainMetadataStatus>? DomainMetadata = null);
 
 public sealed record FoundgineProcessStatus(
     string Process,
@@ -45,7 +87,8 @@ public sealed record FoundgineProcessStatus(
     IReadOnlyList<string> CompletedSteps,
     IReadOnlyList<string> CompensatedSteps,
     string? PendingApprovalStep,
-    string? Failure);
+    string? Failure,
+    IReadOnlyList<FoundgineDomainMetadataStatus>? DomainMetadata = null);
 
 public sealed record FoundgineApprovalDecision(string Step, bool Approved, string? Reason = null, string? DecidedBy = null);
 
@@ -67,6 +110,9 @@ public sealed record FoundgineOperationRequest(
     string? CorrelationId,
     string PayloadJson,
     IReadOnlyDictionary<string, string?> Outputs,
-    bool Compensation);
+    bool Compensation,
+    string? Integration = null,
+    FoundgineGroundedStepContext? Grounding = null,
+    FoundgineFederatedWorkflowContext? Federation = null);
 
-public sealed record FoundgineOperationResult(string? OutputJson = null);
+public sealed record FoundgineOperationResult(string? OutputJson = null, ActivityMetadataEnvelope? Metadata = null);

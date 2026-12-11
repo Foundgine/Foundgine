@@ -1,0 +1,87 @@
+{
+  "entries": {
+    "inventory-replenishment-request@1.0.0": {
+      "description": "Input constraints for inventory replenishment.",
+      "fields": [
+        {
+          "name": "warehouseCode",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "productSkus",
+          "required": true,
+          "type": "array"
+        },
+        {
+          "name": "targetCoverageDays",
+          "nullable": true,
+          "required": false,
+          "type": "int32"
+        }
+      ]
+    },
+    "inventory-replenishment-result@1.0.0": {
+      "description": "Result of the replenishment decision and any created purchase order.",
+      "fields": [
+        {
+          "name": "replenishmentRequired",
+          "required": true,
+          "type": "boolean"
+        },
+        {
+          "name": "purchaseOrderId",
+          "nullable": true,
+          "required": false,
+          "type": "uuid"
+        },
+        {
+          "name": "requestedUnits",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "supplier-risk-review-request@1.0.0": {
+      "description": "Input required to identify the supplier for a risk review.",
+      "fields": [
+        {
+          "name": "supplierName",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "supplier-risk-review-result@1.0.0": {
+      "description": "Supplier risk review summary.",
+      "fields": [
+        {
+          "name": "supplierName",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "riskScore",
+          "nullable": true,
+          "required": false,
+          "type": "decimal"
+        },
+        {
+          "name": "purchaseOrderCount",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "openIncidentCount",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    }
+  }
+}

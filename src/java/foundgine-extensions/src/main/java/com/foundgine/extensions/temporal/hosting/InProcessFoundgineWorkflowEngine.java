@@ -4,6 +4,8 @@ import com.foundgine.core.execution.CancellationTokenSource;
 import com.foundgine.extensions.temporal.activities.FoundgineActivityFailureException;
 import com.foundgine.extensions.temporal.activities.FoundgineActivityInfo;
 import com.foundgine.extensions.temporal.activities.FoundgineOperationActivities;
+import com.foundgine.extensions.temporal.activities.FoundgineDomainMetadataDiscovery;
+import com.foundgine.workflow.IntentDomainMetadata;
 import com.foundgine.extensions.temporal.contracts.FoundgineActivityPolicy;
 import com.foundgine.extensions.temporal.contracts.FoundgineApprovalDecision;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationRequest;
@@ -15,6 +17,7 @@ import com.foundgine.extensions.temporal.workflows.FoundgineProcessWorkflow;
 import com.foundgine.extensions.temporal.workflows.FoundgineWorkflowCancelledException;
 import com.foundgine.extensions.temporal.workflows.IFoundgineProcessWorkflowContext;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
@@ -36,6 +39,7 @@ import java.util.function.BooleanSupplier;
  */
 public final class InProcessFoundgineWorkflowEngine implements IFoundgineWorkflowClient, AutoCloseable {
     private final FoundgineOperationActivities activities;
+    private final FoundgineDomainMetadataDiscovery metadataDiscovery;
     private final ExecutorService executor = Executors.newCachedThreadPool(r -> {
         var t = new Thread(r, "foundgine-workflow");
         t.setDaemon(true);
@@ -44,7 +48,13 @@ public final class InProcessFoundgineWorkflowEngine implements IFoundgineWorkflo
     private final Map<String, Run> runs = new ConcurrentHashMap<>();
 
     public InProcessFoundgineWorkflowEngine(FoundgineOperationActivities activities) {
+        this(activities, null);
+    }
+
+    public InProcessFoundgineWorkflowEngine(FoundgineOperationActivities activities,
+            FoundgineDomainMetadataDiscovery metadataDiscovery) {
         this.activities = Objects.requireNonNull(activities, "activities");
+        this.metadataDiscovery = metadataDiscovery;
     }
 
     @Override
@@ -142,6 +152,29 @@ public final class InProcessFoundgineWorkflowEngine implements IFoundgineWorkflo
                 }
                 return status;
             }
+        }
+
+        @Override
+        public List<IntentDomainMetadata.Document> discoverDomainMetadata(
+                com.foundgine.extensions.temporal.contracts.FoundgineActivityPolicy policy) {
+            if (metadataDiscovery == null) return List.of();
+            // Discovery is an activity boundary with bounded retries, mirroring operation activity policy.
+            RuntimeException last = null;
+            for (int attempt = 1; attempt <= policy.maximumAttempts(); attempt++) {
+                if (cancelled) throw new FoundgineWorkflowCancelledException();
+                try {
+                    return metadataDiscovery.discover();
+                } catch (FoundgineActivityFailureException ex) {
+                    if (ex.nonRetryable()) throw ex;
+                    last = ex;
+                    if (attempt < policy.maximumAttempts()) backoff(policy, attempt, true);
+                } catch (RuntimeException ex) {
+                    last = ex;
+                    if (attempt < policy.maximumAttempts()) backoff(policy, attempt, true);
+                }
+            }
+            throw new FoundgineActivityFailureException(last == null ? "Domain metadata discovery failed." : last.getMessage(),
+                    last, "DomainMetadataDiscoveryFailed", true);
         }
 
         @Override

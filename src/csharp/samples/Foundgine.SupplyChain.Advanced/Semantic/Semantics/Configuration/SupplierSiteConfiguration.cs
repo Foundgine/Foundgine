@@ -7,7 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class SupplierSiteConfiguration
 {
     public static FoundgineModelBuilder ConfigureSupplierSite(this FoundgineModelBuilder model) => model
-        .Semantic<SupplierSite>(s => s.HasDimension(x => x.Country).As("country"))
         .Persistence<SupplierSite>(p =>
         {
             p.ToTable("supplier_sites");

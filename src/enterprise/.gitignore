@@ -1,8 +1,0 @@
-bin/
-obj/
-target/
-.idea/
-.vs/
-*.user
-.env
-node_modules/

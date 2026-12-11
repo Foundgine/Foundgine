@@ -1,0 +1,21 @@
+{
+  "groups": [
+    {
+      "id": "Example.Integration.Customer@v1.Id",
+      "members": [
+        {
+          "model": "Example.Integration.Customer@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Example.Integration.Order@v1",
+          "property": "CustomerId"
+        }
+      ],
+      "relationships": [
+        "Example.Integration.Customer@v1.Orders"
+      ],
+      "type": "uuid"
+    }
+  ]
+}

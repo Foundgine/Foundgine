@@ -72,7 +72,7 @@ public final class FoundgineYamlConfigurationCompiler {
         });
     }
 
-    /** Compiles a classpath resource such as {@code /foundgine/supply-chain.yaml} and its includes. */
+    /** Compiles a classpath resource such as {@code /foundgine/config.yaml} and its includes. */
     public static FoundgineYamlCompilation compileResource(Class<?> anchor, String resource) {
         Objects.requireNonNull(anchor, "anchor");
         if (resource == null || !resource.startsWith("/"))
@@ -116,7 +116,10 @@ public final class FoundgineYamlConfigurationCompiler {
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Unable to canonicalize validated configuration.", exception);
         }
-        return new FoundgineYamlCompilation(normalized, canonical, sha256(canonical));
+        FoundgineYamlCompilation compilation = new FoundgineYamlCompilation(normalized, canonical, sha256(canonical));
+        if (normalized.path("extensions").has("foundgine.federation"))
+            FoundgineYamlFederationCompiler.compile(compilation);
+        return compilation;
     }
 
     /** Builds a host activation plan after selecting exactly one version of each logical model. */
@@ -162,7 +165,7 @@ public final class FoundgineYamlConfigurationCompiler {
                 throw new FoundgineYamlConfigurationException(List.of(
                         "Selected version references unknown model '" + requestedName + "'."));
         List<FoundgineYamlActivationPlan.ServiceRequirement> services = new ArrayList<>();
-        for (JsonNode item : root.path("services")) services.add(new FoundgineYamlActivationPlan.ServiceRequirement(
+        for (JsonNode item : root.path("services")) if (item.has("kind")) services.add(new FoundgineYamlActivationPlan.ServiceRequirement(
                 text(item, "id"), text(item, "kind"), text(item, "contract"), text(item, "contractVersion")));
         List<FoundgineYamlActivationPlan.AuthenticationRequirement> authentication = new ArrayList<>();
         for (JsonNode item : root.path("authentication")) authentication.add(new FoundgineYamlActivationPlan.AuthenticationRequirement(
@@ -349,6 +352,7 @@ public final class FoundgineYamlConfigurationCompiler {
         validateWorkflowServices(root.path("workflows"), services, errors);
         validateCredentialReferences(root.path("authentication"), errors);
         validateNoInlineSecrets(root, "$", errors);
+        FoundgineYamlPlatformValidator.validate(root, errors);
         return errors;
     }
 
@@ -400,6 +404,7 @@ public final class FoundgineYamlConfigurationCompiler {
             if (db.isObject()) {
                 requireString(db, "connectionRef", "integration '" + label + "'.db", errors);
                 requireString(db, "table", "integration '" + label + "'.db", errors);
+                validateDbStorage(db, label, modelOperations.keySet(), errors);
             }
             String domainRef = null;
             JsonNode api = integration.path("api");
@@ -538,6 +543,15 @@ public final class FoundgineYamlConfigurationCompiler {
                     errors.add("Property '" + text(property, "name") + "' on model '" + text(model, "name") + "' semantic must be a boolean.");
                 String type = text(property, "type");
                 if (type == null || !scalarTypes.contains(type)) errors.add("Property '" + text(property, "name") + "' has an unsupported or missing scalar type '" + type + "'.");
+                Set<String> propertyAliases = new HashSet<>();
+                JsonNode plainPropertyAliases = property.path("aliases");
+                if (plainPropertyAliases.isArray()) plainPropertyAliases.forEach(alias -> { if (alias.isTextual()) propertyAliases.add(alias.asText().toLowerCase(Locale.ROOT)); });
+                JsonNode fieldAliasWeights = property.path("aliasWeights");
+                if (property.has("aliasWeights") && !fieldAliasWeights.isObject()) errors.add("Property '" + text(property, "name") + "' aliasWeights must be an object.");
+                if (fieldAliasWeights.isObject()) fieldAliasWeights.fields().forEachRemaining(entry -> {
+                    if (propertyAliases.contains(entry.getKey().toLowerCase(Locale.ROOT))) errors.add("Field alias '" + entry.getKey() + "' on '" + text(model, "name") + "." + text(property, "name") + "' is declared in both aliases and aliasWeights.");
+                    if (!entry.getValue().isIntegralNumber() || entry.getValue().asInt() < 1 || entry.getValue().asInt() > 100) errors.add("Field alias weight for '" + entry.getKey() + "' on '" + text(model, "name") + "." + text(property, "name") + "' must be an integer from 1 to 100.");
+                });
             }
             each(model.path("operations"), operation -> {
                 requireString(operation, "id", "models[].operations[]", errors);
@@ -565,6 +579,24 @@ public final class FoundgineYamlConfigurationCompiler {
                 });
             });
             JsonNode semantic = model.path("semantic");
+            String fieldNaming = text(semantic, "fieldNaming");
+            if (fieldNaming != null && !Set.of("AsDeclared", "PascalCase").contains(fieldNaming)) errors.add("Model '" + text(model, "name") + "' has unsupported semantic.fieldNaming '" + fieldNaming + "'.");
+            JsonNode minimumWeight = semantic.path("minimumAliasWeight");
+            if (!minimumWeight.isMissingNode() && (!minimumWeight.isIntegralNumber() || minimumWeight.asInt() < 1 || minimumWeight.asInt() > 100)) errors.add("Model '" + text(model, "name") + "' semantic.minimumAliasWeight must be an integer from 1 to 100.");
+            JsonNode dimensions = semantic.path("dimensions");
+            if (dimensions.isArray()) for (JsonNode dimension : dimensions) if (!dimension.isTextual() || !containsProperty(model, dimension.asText())) errors.add("Model '" + text(model, "name") + "' declares unknown semantic dimension '" + dimension.asText() + "'.");
+            JsonNode dimensionNames = semantic.path("dimensionNames");
+            if (dimensionNames.isObject()) dimensionNames.fields().forEachRemaining(entry -> {
+                boolean listed = false;
+                if (dimensions.isArray()) for (JsonNode dimension : dimensions) if (dimension.asText().equalsIgnoreCase(entry.getKey())) listed = true;
+                if (!listed) errors.add("Model '" + text(model, "name") + "' dimensionNames references '" + entry.getKey() + "', which is not listed in dimensions.");
+                if (!entry.getValue().isTextual() || entry.getValue().asText().isBlank()) errors.add("Model '" + text(model, "name") + "' dimensionNames." + entry.getKey() + " must be a non-empty string.");
+            });
+            JsonNode event = semantic.path("event");
+            if (event.isObject() && event.has("occurredAt")) {
+                String occurredAt = text(event, "occurredAt");
+                if (occurredAt == null || !containsProperty(model, occurredAt)) errors.add("Model '" + text(model, "name") + "' event occurredAt references unknown property '" + occurredAt + "'.");
+            }
             Set<String> plainAliases = new HashSet<>();
             JsonNode aliases = semantic.path("aliases");
             if (aliases.isArray()) aliases.forEach(alias -> {
@@ -590,7 +622,10 @@ public final class FoundgineYamlConfigurationCompiler {
                 requireString(hook, "type", "integrations[].hooks[]", errors);
             });
         }
-        each(root.path("services"), item -> requireAll(item, List.of("id", "kind", "contract", "contractVersion"), "services[]", errors));
+        each(root.path("services"), item -> {
+            if (item.has("kind")) requireAll(item, List.of("id", "kind", "contract", "contractVersion"), "services[]", errors);
+            else requireString(item, "id", "services[]", errors);
+        });
         each(root.path("authentication"), item -> requireAll(item, List.of("id", "type", "credentialRef"), "authentication[]", errors));
         each(root.path("workflows"), item -> requireAll(item, List.of("id", "engine", "workflowType"), "workflows[]", errors));
         each(root.path("mappings"), item -> requireAll(item, List.of("id", "kind", "source", "target"), "mappings[]", errors));
@@ -655,15 +690,38 @@ public final class FoundgineYamlConfigurationCompiler {
     }
 
     private static void validateUnknownFields(JsonNode root, List<String> errors) {
-        check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets");
+        check(root, "$", errors, "schemaVersion", "domain", "models", "integrations", "services", "authentication", "workflows", "mappings", "extensions", "assets", "authorization");
+        JsonNode authorization = root.path("authorization");
+        check(authorization, "authorization", errors, "schemaVersion", "actor", "default", "readOnlyWhen", "claimScopes", "claimValidation", "roles");
+        check(authorization.path("actor"), "authorization.actor", errors, "type", "claims");
+        check(authorization.path("readOnlyWhen"), "authorization.readOnlyWhen", errors, "scope");
+        check(authorization.path("claimValidation"), "authorization.claimValidation", errors, "reservedIdentity", "hostileClaims", "validators", "evidenceExpiry");
+        JsonNode validators = authorization.path("claimValidation").path("validators");
+        check(validators, "authorization.claimValidation.validators", errors, "scope", "max_rows", "not_after");
+        check(validators.path("scope"), "authorization.claimValidation.validators.scope", errors, "type", "oneOf");
+        check(validators.path("max_rows"), "authorization.claimValidation.validators.max_rows", errors, "type", "minimum", "maximum");
+        check(validators.path("not_after"), "authorization.claimValidation.validators.not_after", errors, "type");
+        check(authorization.path("claimValidation").path("evidenceExpiry"), "authorization.claimValidation.evidenceExpiry", errors, "claim", "maximumAgeDays");
+        each(authorization.path("claimScopes"), scope -> check(scope, "authorization.claimScopes[]", errors, "entity", "claim", "member"));
+        JsonNode roles = authorization.path("roles");
+        if (roles.isObject()) roles.fields().forEachRemaining(entry -> {
+            JsonNode role = entry.getValue();
+            String rolePath = "authorization.roles." + entry.getKey();
+            check(role, rolePath, errors, "read", "create", "update", "delete", "relationshipRead", "relationshipWrite", "fieldWrite", "capabilities");
+            for (String section : List.of("read", "create", "update", "delete")) {
+                JsonNode grants = role.path(section);
+                if (grants.isObject()) grants.fields().forEachRemaining(grant -> check(grant.getValue(), rolePath + "." + section + "." + grant.getKey(), errors, "rowFilter", "excludeFields"));
+            }
+        });
         each(root.path("assets"), item -> check(item, "assets[]", errors, "id", "kind", "connectionStringRef"));
         check(root.path("domain"), "domain", errors, "name", "namespace", "version", "description");
         JsonNode models = root.path("models");
         if (models.isArray()) for (JsonNode model : models) {
-            check(model, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security");
-            each(model.path("properties"), item -> check(item, "models[].properties[]", errors, "name", "type", "nullable", "description", "format", "itemType", "default", "classification", "semantic"));
+            check(model, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security", "type", "ownership");
+            check(model.path("ownership"), "models[].ownership", errors, "service");
+            each(model.path("properties"), item -> check(item, "models[].properties[]", errors, "name", "type", "nullable", "required", "description", "format", "itemType", "default", "classification", "semantic", "aliases", "aliasWeights", "capabilities", "constraints", "references"));
             JsonNode semantic = model.path("semantic");
-            check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "measures", "capabilities");
+            check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "dimensionNames", "measures", "capabilities", "fieldNaming", "minimumAliasWeight", "event");
             each(semantic.path("relationships"), item -> check(item, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights"));
             each(model.path("operations"), item ->
                     check(item, "models[].operations[]", errors, "id", "type", "inputContract", "outputContract", "requiredClaims"));
@@ -675,7 +733,18 @@ public final class FoundgineYamlConfigurationCompiler {
         }
         each(root.path("integrations"), integration -> {
             check(integration, "integrations[]", errors, "id", "kind", "model", "db", "api", "workflow", "operations", "hooks");
-            check(integration.path("db"), "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings");
+            JsonNode dbNode = integration.path("db");
+            check(dbNode, "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings",
+                    "keyType", "valueGeneration", "columns", "indexes", "foreignKeys", "checks", "identity", "concurrency");
+            check(dbNode.path("identity"), "integrations[].db.identity", errors, "strategy", "scope");
+            check(dbNode.path("concurrency"), "integrations[].db.concurrency", errors, "property", "column");
+            check(dbNode.path("keyType"), "integrations[].db.keyType", errors, "name", "underlying");
+            JsonNode storageColumns = dbNode.path("columns");
+            if (storageColumns.isObject()) storageColumns.fields().forEachRemaining(entry ->
+                    check(entry.getValue(), "integrations[].db.columns." + entry.getKey(), errors, "maxLength", "precision", "scale", "required", "columnType", "name", "valueGeneration"));
+            each(dbNode.path("indexes"), index -> check(index, "integrations[].db.indexes[]", errors, "name", "properties", "unique"));
+            each(dbNode.path("foreignKeys"), foreignKey -> check(foreignKey, "integrations[].db.foreignKeys[]", errors, "name", "properties", "references", "onDelete"));
+            each(dbNode.path("checks"), check -> check(check, "integrations[].db.checks[]", errors, "name", "sql"));
             check(integration.path("api"), "integrations[].api", errors, "domainRef", "endpointRefs", "baseUrlRef", "authenticationRef");
             check(integration.path("workflow"), "integrations[].workflow", errors, "workflowRef", "taskQueue");
             boolean workflowKind = "workflow".equals(text(integration, "kind"));
@@ -695,7 +764,24 @@ public final class FoundgineYamlConfigurationCompiler {
                 check(item.path("retry"), "integrations[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
             });
         });
-        each(root.path("services"), item -> check(item, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities"));
+        each(root.path("services"), item -> {
+            if (item.has("kind")) check(item, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities");
+            else {
+                check(item, "services[]", errors, FoundgineYamlPlatformValidator.PLATFORM_SERVICE_FIELDS);
+                check(item.path("persistence"), "services[].persistence", errors, "asset", "dbContext", "inbox");
+                check(item.path("persistence").path("inbox"), "services[].persistence.inbox", errors, "table");
+                check(item.path("events"), "services[].events", errors, "topic", "publishing");
+                each(item.path("subscriptions"), sub -> check(sub, "services[].subscriptions[]", errors, "model", "from", "consumerGroup"));
+                check(item.path("composition"), "services[].composition", errors, "model", "initialLoad", "incremental", "deletionPropagation", "reconciliation", "parts", "completeness");
+                check(item.path("composition").path("completeness"), "services[].composition.completeness", errors, "timeout", "onTimeout");
+                each(item.path("composition").path("parts"), part -> {
+                    check(part, "services[].composition.parts[]", errors, "model", "required", "joinProperty", "via");
+                    check(part.path("via"), "services[].composition.parts[].via", errors, "part", "property");
+                });
+                check(item.path("composition").path("reconciliation"), "services[].composition.reconciliation", errors, "enabled", "interval");
+                check(item.path("cache"), "services[].cache", errors, "provider", "strategy", "key");
+            }
+        });
         each(root.path("authentication"), item -> check(item, "authentication[]", errors, "id", "type", "credentialRef", "scopes", "providerRef"));
         each(root.path("workflows"), item -> check(item, "workflows[]", errors, "id", "engine", "workflowType", "inputContract", "outputContract", "activityServiceRefs"));
         each(root.path("mappings"), item -> check(item, "mappings[]", errors, "id", "kind", "source", "target", "transformRef", "required"));
@@ -752,6 +838,77 @@ public final class FoundgineYamlConfigurationCompiler {
             }
         } else if (node.isArray()) {
             for (int i = 0; i < node.size(); i++) validateNoInlineSecrets(node.get(i), path + "[" + i + "]", errors);
+        }
+    }
+
+    private static final Set<String> KEY_UNDERLYING_TYPES = Set.of("int32", "int64", "string", "uuid");
+    private static final Set<String> DELETE_BEHAVIORS = Set.of("restrict", "cascade", "setNull", "noAction");
+
+    // Storage facts consumed by the EF Core / JPA scaffolding generators. All optional; shape-checked here,
+    // property names are checked by the generators against the entity type. Same rules and messages as C#.
+    private static void validateDbStorage(JsonNode db, String label, Set<String> models, List<String> errors) {
+        String path = "Integration '" + label + "' db";
+        if (db.has("keyType")) {
+            JsonNode keyType = db.path("keyType");
+            if (!keyType.isObject() || text(keyType, "name") == null) errors.add(path + ".keyType requires a name.");
+            else if (text(keyType, "underlying") == null || !KEY_UNDERLYING_TYPES.contains(text(keyType, "underlying")))
+                errors.add(path + ".keyType.underlying must be one of int32, int64, string, uuid.");
+        }
+        if (db.has("valueGeneration")) {
+            String generation = text(db, "valueGeneration");
+            if (!"identity".equals(generation) && !"none".equals(generation)) errors.add(path + ".valueGeneration must be 'identity' or 'none'.");
+        }
+        if (db.has("columns")) {
+            JsonNode columns = db.path("columns");
+            if (!columns.isObject()) errors.add(path + ".columns must be a map of property name to column facets.");
+            else columns.fields().forEachRemaining(entry -> {
+                String property = entry.getKey();
+                JsonNode facets = entry.getValue();
+                if (!facets.isObject()) { errors.add(path + ".columns." + property + " must be a map."); return; }
+                for (String facet : List.of("maxLength", "precision", "scale")) {
+                    if (!facets.has(facet)) continue;
+                    JsonNode n = facets.path(facet);
+                    int minimum = "scale".equals(facet) ? 0 : 1;
+                    if (!n.isIntegralNumber() || n.asInt() < minimum)
+                        errors.add(path + ".columns." + property + "." + facet + " must be a " + ("scale".equals(facet) ? "non-negative" : "positive") + " integer.");
+                }
+                if (facets.has("scale") && !facets.has("precision")) errors.add(path + ".columns." + property + ".scale requires precision.");
+                if (facets.has("required") && !facets.path("required").isBoolean()) errors.add(path + ".columns." + property + ".required must be a boolean.");
+            });
+        }
+        Set<String> names = new HashSet<>();
+        java.util.function.BiConsumer<JsonNode, String> uniqueName = (item, kind) -> {
+            String name = text(item, "name");
+            if (name != null && !names.add(name)) errors.add(path + " declares " + kind + " name '" + name + "' more than once.");
+        };
+        java.util.function.Predicate<JsonNode> hasProperties = item -> {
+            JsonNode props = item.path("properties");
+            if (!props.isArray() || props.isEmpty()) return false;
+            for (JsonNode p : props) if (!p.isTextual() || p.asText().isBlank()) return false;
+            return true;
+        };
+        for (JsonNode index : db.path("indexes")) {
+            if (!index.isObject()) continue;
+            if (!hasProperties.test(index)) errors.add(path + " index requires a non-empty properties list.");
+            if (index.has("unique") && !index.path("unique").isBoolean()) errors.add(path + " index unique must be a boolean.");
+            uniqueName.accept(index, "index");
+        }
+        for (JsonNode foreignKey : db.path("foreignKeys")) {
+            if (!foreignKey.isObject()) continue;
+            if (!hasProperties.test(foreignKey)) errors.add(path + " foreign key requires a non-empty properties list.");
+            String reference = text(foreignKey, "references");
+            if (reference == null || !MODEL_REFERENCE.matcher(reference).matches()) errors.add(path + " foreign key references must be a 'Name@version' reference.");
+            else if (!models.contains(reference)) errors.add(path + " foreign key references unknown model '" + reference + "'.");
+            if (foreignKey.has("onDelete")) {
+                String behavior = text(foreignKey, "onDelete");
+                if (behavior == null || !DELETE_BEHAVIORS.contains(behavior)) errors.add(path + " foreign key onDelete must be one of restrict, cascade, setNull, noAction.");
+            }
+            uniqueName.accept(foreignKey, "foreign key");
+        }
+        for (JsonNode check : db.path("checks")) {
+            if (!check.isObject()) continue;
+            if (text(check, "name") == null || text(check, "sql") == null) errors.add(path + " check requires name and sql.");
+            uniqueName.accept(check, "check");
         }
     }
 

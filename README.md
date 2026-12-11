@@ -153,6 +153,7 @@ Comparisons are workload-specific. Foundgine does not claim to replace every ORM
 | Client SDKs | [TypeScript, Python and WebAssembly](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/client-sdks.md) |
 | Packages | [Package guide](https://github.com/Foundgine/Foundgine/blob/main/docs-site/packages) |
 | Testing and evidence | [Testing](https://github.com/Foundgine/Foundgine/blob/main/docs/TESTING.md) · [Benchmarks](https://foundgine.io/agent-benchmark/) · [PenTest](https://foundgine.io/samples/pentest/) |
+| Declarative platform compiler | [Platform contracts, registries, compiler and generated workflow plans](https://github.com/Foundgine/Foundgine/blob/main/src/platform/README.md) · [Workflow domain metadata](https://github.com/Foundgine/Foundgine/blob/main/src/platform/WORKFLOW-DOMAIN-METADATA.md) |
 | Website | [Foundgine documentation site](https://foundgine.io/) |
  
 ## Development
@@ -160,6 +161,7 @@ Comparisons are workload-specific. Foundgine does not claim to replace every ORM
 ```
 cd src/csharp && dotnet build Foundgine.sln && dotnet test Foundgine.sln
 cd src/java && mvn -U clean verify -Dgpg.skip=true
+python3 -m pip install -r src/platform/requirements.txt && sh src/platform/run.sh
 ```
  
 See [testing](https://github.com/Foundgine/Foundgine/blob/main/docs/TESTING.md), [PostgreSQL E2E](https://github.com/Foundgine/Foundgine/blob/main/docs/POSTGRES-E2E.md) and [changelog](https://github.com/Foundgine/Foundgine/blob/main/CHANGELOG.md) for prerequisites and verification details.

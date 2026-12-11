@@ -83,23 +83,6 @@ def main():
     if args.only in ("all", "java"):
         java_patterns = [str(Path(args.java_root) / "**/target/surefire-reports/TEST-*{cls}.xml")]
         if check(java_patterns, JAVA_CLASSES, "Java"): failed = True
-    if args.only == "all":
-        generated = Path(args.csharp).parent / "enterprise-workflow" / "foundgine" / "generated"
-        for name in ("CrmWorkflowMetadata.g.cs", "SupplyChainWorkflowMetadata.g.cs"):
-            path = generated / name
-            if not path.is_file() or not path.read_text(encoding="utf-8").strip():
-                print(f"FAIL workflow metadata: missing or empty {path}")
-                failed = True
-            else:
-                print(f"Workflow metadata emitted: {name}")
-        for name in ("crm.workflow-model.v1.json", "supply-chain.workflow-model.v1.json"):
-            path = generated / name
-            try:
-                json.loads(path.read_text(encoding="utf-8"))
-                print(f"Workflow JSON valid: {name}")
-            except Exception as exc:
-                print(f"FAIL workflow JSON {name}: {exc}")
-                failed = True
     return 1 if failed else 0
 
 if __name__ == "__main__": raise SystemExit(main())

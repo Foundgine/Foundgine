@@ -1,0 +1,11 @@
+{
+  "entries": {
+    "product-knowledge": {
+      "algorithm": "reciprocal_rank_fusion",
+      "parameters": {
+        "k": 60
+      },
+      "scoreNormalization": "none"
+    }
+  }
+}

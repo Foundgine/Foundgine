@@ -1,6 +1,7 @@
 package com.foundgine.workflow;
 
 import java.util.List;
+import java.util.Map;
 
 /** The metadata records, one to one with Metadata.cs. */
 public final class Metadata {
@@ -24,4 +25,12 @@ public final class Metadata {
     /** A join between two entities, across or inside a domain: {@code fromField} of a parent row selects the rows whose {@code toField} equals it. */
     public record WorkflowLink(String name, String fromDomain, String fromEntity, String fromField,
                                String toDomain, String toEntity, String toField, Cardinality cardinality) {}
+
+    /** A declarative read fragment from the semantic composition contract. */
+    public record WorkflowPlanFragment(String id, String domain, String entity, List<String> select,
+                                       List<String> after, String link, Map<String, Object> filters, int take) {}
+
+    /** A named cross-domain concept that can be compiled into an ExecutionGraph. */
+    public record WorkflowConceptDefinition(String name, String subjectDomain, String subjectEntity,
+                                            String subjectField, String selectedBy, List<WorkflowPlanFragment> fragments) {}
 }

@@ -1,0 +1,21 @@
+# Reference integration 22.1: Product Search (Elasticsearch, lexical).
+apiVersion: foundgine.io/v1
+kind: Integration
+metadata:
+  name: product-search
+  version: 1.0.0
+spec:
+  integrationKind: search
+  model: Catalog.Product@v1
+  protocol: { name: elasticsearch-rest, version: "8" }
+  provider: { name: elasticsearch, version: "8" }
+  capabilities: [index, search_query, lexical_search]
+  authenticationRef: api-key
+  connection:
+    secretRef: secrets/catalog/elasticsearch
+    target: products-v1
+  propertyMappings:
+    Id: id
+    Sku: sku
+    Name: name
+    Description: description

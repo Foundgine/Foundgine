@@ -12,16 +12,18 @@ namespace Foundgine.Extensions.Temporal.Hosting;
 /// <summary>Fluent registration surface returned by AddFoundgineTemporal / AddFoundgineTemporalWorker.</summary>
 public sealed class FoundgineTemporalBuilder
 {
-    internal FoundgineTemporalBuilder(IServiceCollection services, FoundgineTemporalOptions options, FoundgineProcessCatalog catalog)
+    internal FoundgineTemporalBuilder(IServiceCollection services, FoundgineTemporalOptions options, FoundgineProcessCatalog catalog, FoundgineDomainMetadataCatalog domainMetadata)
     {
         Services = services;
         Options = options;
         Catalog = catalog;
+        DomainMetadata = domainMetadata;
     }
 
     public IServiceCollection Services { get; }
     public FoundgineTemporalOptions Options { get; }
     public FoundgineProcessCatalog Catalog { get; }
+    public FoundgineDomainMetadataCatalog DomainMetadata { get; }
 
     /// <summary>Registers a business operation (scoped per activity attempt). Worker hosts only need this.</summary>
     public FoundgineTemporalBuilder AddOperation<TOperation>() where TOperation : class, IFoundgineTemporalOperation
@@ -34,6 +36,13 @@ public sealed class FoundgineTemporalBuilder
     public FoundgineTemporalBuilder AddProcess(FoundgineProcessDefinition definition)
     {
         Catalog.Add(definition);
+        return this;
+    }
+
+    /// <summary>Registers a domain API for workflow-level semantic metadata discovery. This is host configuration, not caller input.</summary>
+    public FoundgineTemporalBuilder AddDomainApi(string domain, Uri baseAddress)
+    {
+        DomainMetadata.Add(domain, baseAddress);
         return this;
     }
 

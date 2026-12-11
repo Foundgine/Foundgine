@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic;
@@ -60,13 +61,22 @@ public static class FoundgineYamlSemanticModelCompiler
                     var type = hostPropertyTypes is not null && hostPropertyTypes.TryGetValue(typeKey, out var hostType)
                         ? hostType
                         : ClrType(Text(property["type"]));
-                    var capabilities = SemanticFieldCapabilities.Default;
+                    var capabilities = ParseCapabilities(property["capabilities"], binding.Name, name);
                     bool? nullable = property["nullable"] is JsonValue nullableNode
                         ? nullableNode.GetValue<bool>()
-                        : false;
+                        : property["required"] is JsonValue requiredNode
+                            ? !requiredNode.GetValue<bool>()
+                            : false;
                     var classification = property["classification"]?.GetValue<string>();
-                    entity.Field(FieldId.Create(binding.Name, name), name, type,
-                        SemanticType.FromClrType(type), capabilities, nullable, classification);
+                    var fieldId = FieldId.Create(binding.Name, name);
+                    entity.Field(fieldId, name, type, SemanticType.FromClrType(type), capabilities, nullable, classification);
+                    foreach (var alias in Strings(property["aliases"])) entity.FieldAlias(fieldId, alias);
+                    if (property["aliasWeights"] is JsonObject weightedFieldAliases)
+                        foreach (var (alias, weightNode) in weightedFieldAliases)
+                            entity.FieldAlias(fieldId, alias, weightNode?.GetValue<int>()
+                                ?? throw new FoundgineYamlConfigurationException([$"Field alias weight for '{alias}' on '{binding.Name}.{name}' is missing."]));
+                    foreach (var constraint in (property["constraints"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+                        entity.Constraint(fieldId, ParseConstraint(constraint, binding.Name, name));
                 }
 
                 foreach (var relationship in (semantic?["relationships"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
@@ -140,6 +150,42 @@ public static class FoundgineYamlSemanticModelCompiler
         throw new FoundgineYamlConfigurationException([
             $"Model '{binding.Name}' version '{binding.Version}' must identify one property using classification: identifier, the conventional Id name, or a DB key mapping."]);
     }
+
+
+    private static SemanticFieldCapabilities ParseCapabilities(JsonNode? node, string entity, string field)
+    {
+        if (node is null) return SemanticFieldCapabilities.Default;
+        var names = Strings(node).ToArray();
+        if (names.Length == 0)
+            throw new FoundgineYamlConfigurationException([$"Capabilities for '{entity}.{field}' must be a non-empty list."]);
+        var result = SemanticFieldCapabilities.None;
+        foreach (var name in names)
+        {
+            if (!Enum.TryParse<SemanticFieldCapabilities>(name, ignoreCase: true, out var capability)
+                || !Enum.IsDefined(capability))
+                throw new FoundgineYamlConfigurationException([$"Unsupported semantic capability '{name}' on '{entity}.{field}'."]);
+            result |= capability;
+        }
+        return result;
+    }
+
+    private static SemanticConstraint ParseConstraint(JsonObject node, string entity, string field)
+    {
+        var kind = Text(node["kind"]);
+        return kind switch
+        {
+            "pattern" => SemanticConstraint.Pattern(Text(node["value"])),
+            "range" => SemanticConstraint.Range(Decimal(node["minimum"]), Decimal(node["maximum"])),
+            "temporal" => SemanticConstraint.Temporal(Text(node["value"])),
+            "currency" => SemanticConstraint.Currency(Text(node["value"])),
+            "countryCode" => SemanticConstraint.CountryCode(Text(node["value"])),
+            _ => throw new FoundgineYamlConfigurationException([$"Unsupported semantic constraint '{kind}' on '{entity}.{field}'."])
+        };
+    }
+
+    private static decimal? Decimal(JsonNode? node) => node is null
+        ? null
+        : decimal.Parse(node.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture);
 
     private static Type ClrType(string type) => type switch
     {

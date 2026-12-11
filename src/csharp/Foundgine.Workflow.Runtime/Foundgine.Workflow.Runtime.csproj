@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Binds compiled YAML workflow steps (Foundgine.Workflow) to the real Foundgine semantic execution pipeline
+       (Foundgine.Runtime: ReadIntent -> SemanticRequest -> authorization -> planning -> provider adapters).
+       Referenced by domain workers only; Foundgine.Workflow itself stays free of Core/Runtime dependencies. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+    <ProjectReference Include="../Foundgine.Workflow/Foundgine.Workflow.csproj" />
+  </ItemGroup>
+</Project>

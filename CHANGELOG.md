@@ -2,6 +2,114 @@
 
 ## Unreleased
 
+### CI fixes (federation-sync checkpoint 10)
+- Advanced Supply Chain sample (C#): every test failed in the `SupplyChainSemanticModel` type initializer because the YAML overlay declared `BusinessUnit.CompanyId` as `int32` while the host model uses the `CompanyId` value object. `CompanyId` is a join/dimension key like `Warehouse.BusinessUnitId`, so it is now `semantic: false` in `advanced/models/business-unit.yaml`; the host-discovered field (and its dimension) is unchanged.
+- Advanced Supply Chain sample (Java): `YamlSemanticConfigurationCoverageTest.purchaseOrderFieldAliasesAreWeightedInYaml` looked for a `PurchaseOrder.SupplierId` semantic field, which `semantic: false` deliberately excludes. The test now asserts the weighted `vendor` alias on the `supplier` relationship (same as the C# `YamlConfigurationTests`), and the ignored property-level `aliasWeights` on `SupplierId` was removed from `advanced/models/purchase-order.yaml`.
+- C# build workflow: the `Foundgine.Providers` package check now expects `Foundgine.Providers.Kafka.dll` (bundled since the Debezium/Kafka sync provider was added) in both the build and the publish validation.
+
+### Generated files guard replaces the Repomix workflow
+- Removed `.github/workflows/repomix.yml`, which regenerated `docs-site/repomix/`, the sitemap dates, `repo-index.json` and `REPO-MAP.md` on main and pushed (or opened a pull request) with `GITHUB_TOKEN`.
+- New `.github/workflows/generated-files-guard.yml` (check name `Generated files are current`) runs `tools/pack-repomix.py --check` and `tools/generate-repo-index.py --check` on every pull request, merge group and push to main, with no path filter. A pull request that leaves either output stale fails. To fix it, run `python tools/pack-repomix.py && python tools/generate-repo-index.py` and commit the result. Add the check as required in the main branch protection to make it block merging.
+- Sitemap `lastmod` dates of the bundles are no longer bumped automatically.
+- Removed `.github/workflows/auto-migrations.yml` (Auto-generate migrations). `tools/migrations/auto-migrate.sh` stays for local use.
+- Federation compiler (C# and Java): `extensions.foundgine.federation.workflows` was parsed and validated but missing from the allowed top-level fields, so any federation document with workflows failed with `Unknown field`. Fixed in both; the shared `valid/federation.yaml` fixture now compiles. Also fixed the C# build errors (missing `Grounding` param doc, duplicate `advanced.yaml` embed, xUnit analyzer errors) behind the YAML pipeline failure.
+- C# solution: `Foundgine.Workflow` and `Foundgine.Workflow.Runtime` were referenced by `Foundgine.Extensions.Temporal` and `Foundgine.E2E.Tests` but missing from `src/csharp/Foundgine.sln`, so a Visual Studio solution build never produced their reference assemblies (`CS0006`). Added both. `ProductConfiguration.ConfigureProductContract` in the Advanced Supply Chain sample was declared without `this` but called as an extension method (`CS1061`); fixed.
+- YAML Configuration Pipeline: dropped the enterprise CRM/ERP/workflow-metadata paths, steps and sample configs that no longer exist in this repository (the pipeline failed on the missing `crm.yaml`), and added the YAML-only Advanced sample tests to `run.sh` and `run.ps1`.
+
+### Federated intent orchestration (`src/federation`, C# and Java)
+- New C# library and CLI (`Foundgine.Federation`) and Java module (`foundgine-federation`, registered in the reactor) that plan one natural-language intent across independently owned domains (crm, finance, support), authorize each step against the caller's claims, and combine results by shared identity. Built on `Foundgine.Workflow` / `foundgine-workflow` grounding and composition; no third-party packages (the YAML reader is built in).
+- Security: a request with a missing clause separator dropped all but one condition before planning, so a caller without the finance claim could get `COMPLETED` for a request that mentioned overdue invoices (the correct result is `DENIED`). Line breaks are now clause separators, and a clause that splits into two strong, different capabilities is rejected as `NEEDS_CLARIFICATION`. Regression scenarios: `line-break-separates-clauses`, `line-break-restricted-domain`, `missing-separator-needs-clarification`, `missing-separator-restricted-domain`. The missing-separator guard is a heuristic (thresholds in `Planner.SPLIT_MINIMUM_SCORE`) and does not catch a condition that is one token or scores below 0.35.
+- Security: bearer tokens are compared in constant time (`MessageDigest.isEqual`, `CryptographicOperations.FixedTimeEquals`).
+- YAML reader (both languages): an escaped backslash before `n`, `\t` and unknown escapes decode or fail correctly, a quote inside a comment no longer opens a string, a UTF-8 byte-order mark is ignored, and nesting deeper than 64 levels is rejected instead of overflowing the stack.
+- Declarative model platform reuse: federation models declare `type` and `ownership.service`, and `definitions/integration/services.yaml` declares the owning platform services: one per domain with `events` (outbox topic) and `runtimeTopic`, plus a `customer-health-api` composite service with an inbox, subscriptions to the three domains and an inbox-gated composition (parts Customer and BillingAccount required, Requester optional) of the composite model `CustomerHealth@v1`. Declared only: there is no database, outbox, Kafka or Debezium wiring and nothing consumes the events. `src/federation/tools/platform_check.py` validates them with the reference `tools/yaml-pipeline/yaml_contract.py` (`platform_errors`) and requires the exact reason codes for 32 negative cases. The Java loader (`PlatformRules.java`) enforces the same rules (all of `platform_errors` except the db-integration rules) with the same reason codes, message text and order, driven by `services:` in `enterprise.yaml`, and `tools/platform_diff.py` compares its output with the Python reference over 32 cases (0 differences). Change capture is declared in `definitions/integration/capture.yaml`: Debezium relays each service's transactional outbox table (the platform schema keeps `publishing: transactional-outbox`, so the shared schema is untouched), checked by federation-specific rules (`capture_errors` in `platform_check.py`, `CaptureRules.java`, 6 more negative cases, 32 in all with 0 differences between Python and Java). The C# loader has the matching `PlatformRules.cs` and `CaptureRules.cs` but they are UNCOMPILED (no .NET SDK in the sandbox) and not yet verified by the harness.
+- Verified (Java 21 `javac`, .NET 10 SDK): both build with 0 warnings; 15 conformance scenarios pass in both with identical summaries; `tools/differential.py` 164 cases with 0 differences, 6 YAML edge cases, a BOM check and 6 YAML limit cases; `tools/platform_check.py` 0 failures. Not run: Maven (the `pom.xml` and reactor registration are unbuilt), the Temporal and domain-host layers (not built).
+
+### Grounded intent: downstream check on a lexical miss (UNCOMPILED)
+- `DownstreamUnderstandingActivities` (+ impl, `GroundingTelemetry`, `Slf4jGroundingTelemetry`): on `UNSUPPORTED` grounding with a tenant, `GroundedIntentWorkflowImpl` probes the downstream domains, moves to `UNDERSTOOD_DOWNSTREAM` when one recognises the request and flags the miss via telemetry. Version-gated (`lexical-miss-downstream-v1`); no alias or vocabulary change; registered in `OrchestrationWorker`. `DownstreamUnderstandingTest` added. Not compiled or run (no Temporal SDK, JUnit or Maven here); syntax-level javac only.
+
+### YAML platform extension for the declarative model platform (Python reference, shared fixtures)
+- The one YAML contract (`schemaVersion: 1`, no new version) gains optional model `type`/`ownership`, property `references`, platform services, per-column `name`/`valueGeneration`, `identity` and `concurrency`.
+- `tools/yaml-pipeline/yaml_contract.py` enforces ownership, one persistence asset and DbContext per service, topic naming, subscriptions, composition and composite cycles, cache keys and storage facts, with coded errors carrying the YAML path. The rules apply only to documents that declare a platform service or model ownership. New shared corpus `src/conformance/configuration/platform/` (1 valid, 24 invalid); the preflight asserts each invalid fixture's reason code. Spec: `docs/architecture/yaml-configuration-platform.md`.
+- Java compiler (slice 2, UNCOMPILED): `FoundgineYamlPlatformValidator` ports the shape and `platform_errors` rules with the same `[code] $.path: message` format; `FoundgineYamlConfigurationCompiler` now accepts the new fields (model `type`/`ownership`, property `references`, `db.identity`/`concurrency`, column `name`/`valueGeneration`, platform services) and calls the validator; platform services (no `kind`) are skipped by the operation-service checks and the activation plan. New `FoundgineYamlPlatformConformanceTest` runs the shared platform corpus (reason codes and the canonical fingerprint). Python reference re-run against the 22 schema-valid fixtures: all as expected. Not compiled or run: the sandbox has no Jackson/JUnit jars, no Maven and no network; only a syntax-level javac pass (no non-dependency errors).
+- Inbox-gated composition (design: no entity copies, composite tables, inbox, wait only on inserts, update immediately when the row exists): `persistence.inbox`, `composition.parts[]` (`joinProperty` or `via`), `composition.completeness`; 9 new semantic codes, new valid fixture `platform-composition-parts.yaml` and 10 new invalid fixtures (8 semantic verified with Python; 2 schema-invalid not run, `jsonschema` missing in this sandbox). Java validator/compiler ported, uncompiled. Runtime routine not written. Spec section in `docs/architecture/yaml-configuration-platform.md`.
+- Still open: C# compiler, sample migration. Cross-service foreign keys stay unenforced and `propertyMappings` stays allowed.
+
+### Kafka CDC sync with Debezium (C#, new project `Foundgine.Providers.Kafka`)
+- Change data capture instead of an outbox: a Debezium PostgreSQL source connector publishes the mapped entity tables (mapped columns only) and per-table Debezium JDBC sink connectors apply them to the subscriber's entity tables. No Kafka client library is used in the application; connectors are built and registered through the Kafka Connect REST API.
+- Generated `BEFORE UPDATE` version guard, active only for the sink database role, so replays and reordering cannot overwrite a newer row. Deletes are not version-guarded and origin filtering does not apply to CDC events (see the project README).
+- Wired into `Foundgine.sln` and bundled by `Foundgine.Providers.Package`. Tests: `Foundgine.Kafka.Tests` (9 unit tests, 2 PostgreSQL integration tests). Not compiled or run: the authoring sandbox had no .NET SDK, Docker or Kafka Connect. Java port not started. `foundgine_outbox` and `FoundgineOutboxDispatcher` are unchanged.
+
+### Security: Microsoft.Bcl.Cryptography pinned to 10.0.16
+- NuGet audit (NU1903, warnings as errors) failed restore of `Foundgine.GraphQL.HotChocolate.Tests` and the CoffeeBeanery benchmark API projects because transitive `Microsoft.Bcl.Cryptography` 10.0.2 is affected by GHSA-jhxf-6qff-p2jg (CVE-2026-128145, denial of service via crafted JSON/CBOR validation; fixed in 10.0.16). Each of the four failing projects, and the five other projects on JwtBearer 10.0.14 that are built outside the solution (HotChocolate.SupplyChain.BenchmarkApi and the four Shop projects), now reference 10.0.16 directly. The projects on JwtBearer 10.0.0 (Keycloak, Extensions.Package, Crm.Api) are not pinned. Not verified by a restore in this snapshot.
+
+### Offline harness: Security.Tests
+- `run-semantics.sh` embeds a project's `src/conformance` resources and builds the ledger child process, so `Foundgine.Security.Tests` runs on .NET 8: 168 passed, 0 failed. `XunitShim.cs` gains `Assert.ThrowsAnyAsync`.
+
+### Offline C# test harness (tools/offline-harness)
+- `run-semantics.sh` builds Core and Runtime from source on a .NET 8 SDK in a scratch copy and runs a test project through `XunitShim.cs`/`DiShim.cs`/`LockShim.cs` with no NuGet. `PROJECT=` selects the project. Results: Semantics 584/0, Planning 198/0, Configuration 92/0, Intent.Json 10/0. The shim gained `Xunit.Sdk.XunitException`, `Assert.StartsWith/EndsWith` and `Record`. Not a .NET 10 run.
+
+### Cardinality-ONE links no longer report `truncated` when complete (C#, Java)
+- `StitchSession` now treats a read over a cardinality-ONE link as complete when it returns exactly one row per bound parent key (and no keys were dropped past `MAX_IN`). The CRM-to-ERP customer link (`take: 1`) therefore no longer lists `n1` in `truncated`. A ONE read that hits its take with fewer rows than keys, or with more rows than keys, is still reported truncated. MANY links are unchanged.
+- Evidence changes: `answered.truncated` and `completed.truncated` for the `completed` case, and the dependent hashes of two failure cases, in `contracts/stitch-evidence/customer-fulfilment.v1.json` (regenerated from Java). C# rule mirrored and verified offline on a .NET 8 SDK (see OUTSTANDING-WORK item 23 for the scratch-build caveats).
+- Three new stitch cases in `workflow-stitching.v1.json` (Contact → customer, ONE): one row per key is complete (single key, and take equal to the key count); more rows than keys is truncated. The existing "a full read is reported as truncated" case covers fewer rows than keys. Java 92/92 and C# 92/92 with byte-identical runner output; C# plan vectors 100/0 failed and stitch-evidence 7 cases 0 failed.
+
+### Compiled YAML workflow steps run through the Foundgine runtime (C# and Java)
+- New `Foundgine.Workflow.Runtime` (C#) and `foundgine-workflow-runtime` (Java) bind each compiled workflow step to `IFoundgineExecutor` as a `ReadIntent`: input bindings become `EQ` filters, parent keys an `IN` filter on the child join field, selections include hidden join fields, results are ordered by identity and read with a limit one above the cap. No hand-written SQL; authorization, planning, model-version isolation and the provider adapter all apply.
+- Fail-closed before trust is resolved: read/query only, integration/adapter/provider must match a host binding, the `@label` release must be served, entity and fields must exist. The opaque security-context reference is resolved by a host resolver; missing or unresolved references are denied.
+- Versioned engine resolver (runtime lease per step, retiring releases drain) and single-model resolver; `AddFoundgineCompiledWorkflows` (C#) and `FoundgineCompiledWorkflows.addFoundgineCompiledWorkflows` (Java).
+- Generic executors pass the security-context reference to the operation port (`OperationCall.securityContextReference` added in Java, with the 6-argument constructor kept); C# now also checks hidden join fields come back, as Java already did.
+- Verified offline: C# 9/9 tests (7 new, 2 existing) against a real `FoundgineEngine`; Java 8/8 new tests plus the existing `CompiledSemanticWorkflowTest`, compiled with `javac` outside Maven (Maven Central and Jackson unavailable; a test-only Jackson stand-in and JUnit stand-in were used and are not in the repo).
+
+### Automatic migrations for C# and Java
+- Fixed the CRM build error CS0246 in `CrmAuthorizationConfiguration.g.cs`: the `CrmActor` type named by `authorization.yaml` (`actor.type`) did not exist. Added `Crm.Api/Domain/CrmActor.cs` (`record CrmActor(string TenantId)`). Not compiled here (no .NET SDK).
+- Added `tools/migrations/auto-migrate.sh` (`check` / `generate`) and `.github/workflows/auto-migrations.yml`: a model change without a migration now gets one generated by `dotnet ef migrations add` (C#) and the `foundgine-migrations` CLI (Java), committed back to same-repo pull requests, and checked on pushes to main. Destructive changes (drop table/column) are never committed automatically. Covers the C# and Java SupplyChain samples and the enterprise CRM (EF Core) and ERP (Flyway) streams; see `tools/migrations/README.md`.
+- Enterprise: `scripts/register-efcore-migrations.py` registers new CRM EF migrations in `database-migrations.yaml` and regenerates the checksum catalog; `scripts/generate-erp-migration.py` drafts the next ERP Flyway migration from the expected-schema change (new tables, nullable columns, indexes only; anything else exits 4 for a hand-written migration).
+- Not run: .NET, Maven or the workflow itself (no SDKs in the build container); the script's control flow was exercised against stub `dotnet` and `mvn` only.
+
+### Enterprise: C# plan interpreter, hooks and cross-language stitch-evidence vectors (first build: SDK-free projects pass)
+- First .NET build: `Values.IsList` compile fix; C# `OrderToCashWorkflowModel` reads `crm.vocabulary.v1.json` (embedded) like Java, because `CrmWorkflowMetadata.g.cs` lacked relationships declared only in crm.yaml, making the model digest (and so every evidence log) differ from Java. C# conformance 100/100 and 7 evidence cases x 3 runs identical to Java. Temporal-dependent C# projects still uncompiled (Temporalio package unreachable).
+- CI (`enterprise-ci.yml`, `src/enterprise/.github/workflows/ci.yml`) runs `scripts/plan-conformance.sh`. `DriftCheck` compares relationships, so `workflow-conformance.sh` now fails on the known gap in the generated CRM metadata (YAML-only relationships missing); stale README and script-header lines about the generated CRM metadata fixed.
+- Regenerated `repo-index.json` and `REPO-MAP.md` (4752 files); `scripts/validate-all.py` passes (YAML compile, generated-artifact drift checks, contract validation, 36 workflow-codegen tests).
+- `scripts/workflow-conformance.sh` verified in both languages: 89 passed, 0 failed, identical Java and C# output (the C# model change did not disturb it).
+- `OrderToCash.Checks` fixed and passing: its fake ERP rows lacked fields the concept now selects (ErpShipmentId, ErpInvoiceId, DueAt), the result is keyed by link name, and the single-row erp customer read is reported truncated (take 1), as in the Java evidence vectors.
+- Added `temporal/dotnet`: `Enterprise.Orchestration.Plan` (SDK-free C# port of the plan core, including `onFailure`, settle-all `fanOut` and query hooks), `Enterprise.Orchestration.Plan.Conformance` (runs `contracts/workflow-conformance`), `Enterprise.Orchestration.Plan.Hooks` (`CustomerToCashHooks`, `StitchHooks`) and `Enterprise.Orchestration.Plan.Hooks.Checks`.
+- `WorkflowJson.Canonical` now writes `JsonElement`, so evidence hashing no longer throws on rows deserialized by System.Text.Json.
+- Added `contracts/stitch-evidence/customer-fulfilment.v1.json` (7 lifecycles, generated by the Java `StitchEvidenceVectors`) that the C# plan path must reproduce byte for byte, and `scripts/plan-conformance.sh`.
+- Added `Enterprise.Orchestration.Plan.Temporal` (`TemporalPlanRuntime`, dynamic `PlanWorkflow`, `PlanRegistry`, `NativePlans`); the C# fulfilment worker serves `CustomerFulfilmentWorkflow` from its plan when `FOUNDGINE_NATIVE_PLANS` names it (off by default).
+- Added C# `FailureTypes` (Java's rule, without .NET's `Exception` suffix) and made the handwritten C# `CustomerFulfilmentWorkflow` use it: it recorded `TimeoutFailureException` where Java records `TimeoutFailure`, which would have broken byte-identical evidence across languages.
+- Verification (Java 21, no Maven): plan conformance 100 vectors, 0 failed; evidence vectors current; the Python reference verifies all 7 logs. Not run: any C# (no .NET SDK), Maven/JUnit, the Temporal SDK.
+
+### Enterprise: one stitch-evidence lifecycle for the YAML plan and the handwritten workflow (Java)
+- The workflow plan language gains `onFailure: <hook>` on `activity` and `fanOut`: the hook receives `{failures: [{index, type}]}` (failure type only, never the message) before the failure propagates or, for `bestEffort`, is swallowed. Queries may answer from a read-only hook (`{ type, hook }`) as well as an expression. The plan compiler validates both.
+- `fanOut` now settles every item before failing and fails with the lowest-index failure, not the first to finish. The handwritten `CustomerFulfilmentWorkflowImpl` does the same, so both paths end with the same failure type whichever read completed first. Workflow-visible change for native plans (off by default): a failing wave now waits for its other reads.
+- `customer-fulfilment.yaml` records failed reads through the new `stitch.failed` hook (`StitchHooks` → `StitchSession.readFailed`) and exposes the evidence through a `stitchEvidence` query, matching the handwritten workflow. This closes OUTSTANDING-WORK item 12.
+- Added `FailureTypes`, used by both `TemporalPlanRuntime` and the handwritten workflow, so a timeout is recorded as `TimeoutFailure` on both paths (the plan path previously reported an empty type).
+- Added `StitchEvidenceParityTest` (completed, skipped, failed, two failures in one wave, rejected: byte-identical evidence on both paths, unchanged by a replay or by reverse completion order) and seven conformance vectors (100 in total); the vector runner can assert hook calls (`expect.hookCalls`). Repaired `StitchPlanTest` and `CustomerFulfilmentWorkflowTest` fixtures that predated the checkpoint 26 model (link name `crm-customer-to-erp-customer`, `ErpShipmentId`/`ErpInvoiceId`/`DueAt`).
+- Verification (Java 21, no Maven): `scripts/validate-all.py` passed; workflow-codegen tests 36 passed and `generate.py --check` clean; `scripts/workflow-conformance.sh --java` 89 passed, CRM model drift clean, 43 evidence cases checked; with plain `javac` and a JUnit-API shim, the plan conformance vectors (100, 0 failed) and 37 tests passed (`StitchEvidenceParityTest`, `StitchPlanTest`, `CustomerToCashPlanTest`, `NegotiationPlanTest`, `StitchSessionExecutionParityTest`); disabling the failure report made 3 vectors and 4 tests fail. `FailureTypes` type-checked against stub Temporal failure classes only. Not run: Maven/JUnit, the Temporal SDK (`TemporalPlanRuntime`, `CustomerFulfilmentWorkflowImpl`, `CustomerFulfilmentWorkflowTest`), .NET.
+
+### Enterprise: Java ERP persistence fields generated from YAML
+- Extended the enterprise persistence generator to emit Java mapped-superclass bases for all 12 ERP entities from `entities.yaml` and `persistence.yaml`. Concrete entities now extend generated field bases and retain their constructors, getters, domain behaviour and nested composite id classes.
+- Preserved the `AssignedIdEntity` lifecycle base for Shipment, Invoice and Payment through YAML `javaBaseClass` declarations. Generated `META-INF/orm.xml` maps inherited fields on the generated mapped superclasses and keeps table/schema and composite id-class metadata on the concrete entities.
+- Added regression coverage for generated Java field declarations and inherited JPA mappings; updated persistence generation documentation.
+- Verification: enterprise offline validation passed (16 persistence tests, 5 authorization tests, YAML/contract/vocabulary/workflow checks); generator drift check passed; targeted Java entity/base compilation passed on Java 21 with minimal JPA stubs. Maven/JDK 27 and real Hibernate/database tests remain pending.
+
+
+### Advanced Supply Chain: remaining semantic metadata generated from YAML (C# and Java)
+- Expanded the shared model YAML to own semantic field naming, dimensions, event markers and timestamps, minimum alias evidence thresholds, weighted field aliases, and the ProductComponent quantity field/capabilities/range. Added the missing semantic property declarations required by dimensions, aliases and event timestamps.
+- Extended the JSON Schema and both C# and Java YAML compilers to validate and materialize weighted field aliases and the new semantic metadata. `Default` is now a supported YAML field capability. Java semantic compilation accepts host member-type overrides for richer Java types such as `OffsetDateTime`.
+- Replaced the Product-only generated semantic adapter with `SupplyChainSemanticConfiguration.g.cs` and `SupplyChainSemanticConfiguration.java`, generated from all 17 model contracts. Both Advanced hosts register the generated typed metadata through `Foundgine.Core.Semantic` / its Java equivalent.
+- Removed duplicate handwritten semantic declarations from the C# entity configuration files and Java `SemanticConfigurations` / `ProductConfiguration`. Those host files now retain persistence, identity mapping and connections; application-specific multi-hop traversals remain host-owned.
+- Extended regression coverage for generated dimensions/events, alias weights, role authorization, and the ProductComponent quantity invariant. Updated architecture and sample documentation.
+- Verification: YAML contract preflight passed (20 manifest fixtures, 17 valid and 3 invalid); Advanced sample validation passed (18 model documents, 17 logical models, 17 tables); C# and Java semantic generation drift passed; C# and Java authorization generation drift passed. Maven/JDK 27 and .NET 10 builds/tests were not run because the required toolchains are unavailable (Java 21 only; Maven and .NET SDK absent).
+
+### Advanced Supply Chain: YAML-owned Product semantics and authorization (C#)
+- Moved Product v1/v2 field semantics into the model YAML: required fields, the `Sku` / `PartNumber` alias, version-specific SKU patterns, `Category` filter/sort/select capabilities, `SafetyStock` capabilities and its version-specific range. Product category dimension metadata is generated from the YAML into `ProductSemanticConfiguration.g.cs`; the handwritten Product configuration now retains persistence, identity mapping and application traversals.
+- Extended the C# and Java YAML semantic-model compilers to materialize field aliases, capabilities and pattern/range/temporal/currency/country-code constraints. Added validation for field metadata and semantic dimensions.
+- Added `src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml` as the source for the C# Supply Chain actor binding, role grants, tenant row filters, warehouse claim scopes, field exclusions/writes, relationship grants, named capability evidence and client-claim validation. `generate-supply-chain-authorization.py` emits the C# fluent runtime adapter; entity-local claim-scope declarations were removed. Host connection authorization remains in `SupplyChainModelConnections.cs`. The Java host's authorization adapter remains fluent in this checkpoint.
+- Extended the YAML include/compiler path to load and validate the authorization document. Added generation drift checks to the YAML pipeline and regression tests for the Product contract and authorization declaration.
+- Verification run: Python YAML parsing/include merge, `tools/check-advanced-yaml-sample.py`, and both generated C# drift checks passed. `tools/generate-repo-index.py` ran (it reports pre-existing missing REPO-MAP references to `standards/semantic-execution` and `assets`). .NET tests/build were not run because the .NET SDK is unavailable in this environment.
+
+
 ### YAML contract: models are contracts, integrations bind them (contract, corpus, tooling and both compilers)
 - A model is a pure contract (properties, semantics, security, operations with contracts and required claims). Integrations are standalone entries (`kind: db | api | workflow`, `model: Name@version`) that own the provider block, hooks and per-operation timeout/retry/endpoint/pagination policy. Integrations never expose routes of their own: a domain API exposes the open intent entry.
 - Schema, fixture manifest (six valid, fourteen invalid fixtures, canonical fingerprints regenerated), both Advanced Supply Chain samples, the split and stitching fixtures and the CRM/ERP generated YAML follow this contract. `compile-enterprise-yaml.py` emits it with canonical type names (`boolean`, `uuid`).
@@ -65,7 +173,7 @@
 - Migrated the enterprise CRM and ERP semantic topology into separate bounded-context YAML files. CRM uses `crm.yaml`; ERP uses `erp.yaml`. Each host compiles its own semantic overlay and registers its DB source plan and relationship join keys as Core `IntegrationMetadata` in its existing metadata pipeline. The enterprise Temporal workflow projection reuses the canonical Supply Chain YAML resource rather than maintaining a third semantic topology copy.
 - Kept Fluent/host configuration authoritative for dimensions, event declarations, field aliases, constraints, capabilities, tenant/role authorization, EF Core/JPA physical mappings, database constraints, transactions, Keycloak identity and Temporal orchestration. Authorization compilers now validate relationship grants against YAML integration metadata; the workflow metadata compiler consumes the composed semantic model and IntegrationMetadata join keys. YAML source descriptors do not create a second persistence or workflow runtime.
 - Added parity tests for Advanced Product versions, weighted aliases and semantic relationships, CRM/ERP YAML overlays, integration-only join properties, and sample DB integration plans. Extended the YAML pipeline to run the enterprise workflow compiler checks and generated-metadata drift check, with preflight schema validation and join-key reference checks across the Advanced Supply Chain, CRM and ERP YAML contracts.
-- Corrected the Advanced sample layout so `src/csharp/samples/Foundgine.SupplyChain.Advanced/supply-chain.yaml` is the single canonical contract. C# embeds it directly; Java Maven maps the same file into `/foundgine/supply-chain.yaml` instead of carrying a second copy. The pipeline rejects duplicate Java YAML and verifies all 17 C# and Java persistence table mappings against that file.
+- Corrected the Advanced sample layout so `src/samples/supply-chain/definitions/supply-chain/advanced.yaml` is the single canonical contract. C# embeds it directly; Java Maven maps the same file into `/foundgine/supply-chain.yaml` instead of carrying a second copy. The pipeline rejects duplicate Java YAML and verifies all 17 C# and Java persistence table mappings against that file.
 - Aligned the Java Advanced fluent model with the C# field aliases, Product category capabilities, warehouse claim scopes and persistence indexes. Added Flyway V2 to rename the existing `inventory_lots` table to the shared contract's `inventory` source without rewriting the already-published V1 migration.
 - Removed the duplicated enterprise Supply Chain domain, authorization, model and per-entity configuration source tree. The Temporal metadata generator and workflow compiler checks now reference the canonical Advanced C# sample project directly.
 - Corrected the Advanced C# generated-facade boundary: relationships declared only in runtime YAML are resolved with `SupplyChainSemanticModel.Relationship(entity, name)` rather than generated `SupplierReference` members. Updated MCP policy probes, tests and documentation so the source generator is not expected to inspect runtime YAML files.
@@ -989,3 +1097,80 @@ The package version remained `2.3.1`, so these changes are recorded here as a ta
 - License: MIT
 
 - Java parity: added Runtime plan-approval E2E tests covering successful approved execution, semantic-version tampering, and plan-fingerprint tampering.
+
+## 2026-12-10 — YAML-generated API request contracts
+
+- Added YAML-owned CRM and ERP request DTO declarations and generated C# / Java request records.
+- Generated combined and package-specific JSON Schema validation metadata, including requiredness, nullability, formats, enum values, length/range constraints and nested array items.
+- Added deterministic generation checks and JSON Schema meta-validation to the enterprise validation pipeline.
+- Existing application validation and host-derived tenant security remain unchanged; generated schemas are not yet enforced as an HTTP middleware boundary.
+
+## 2026-12-10 — Declarative migration inventory and schema drift foundation
+
+- Catalogued CRM PostgreSQL, CRM SQL Server/EF Core and ERP PostgreSQL migration streams in `database-migrations.yaml`, preserving migration IDs and original source files.
+- Added SHA-256 migration fingerprints and generated expected schema metadata from entity/persistence YAML.
+- Added an offline schema drift comparator and regression tests. Live provider introspection and database-backed CI remain outstanding.
+
+## 2026-12-10 — Database schema introspection (checkpoint 24)
+
+- Added read-only PostgreSQL and SQL Server schema introspection adapters that export normalized database snapshots for drift verification.
+- Expanded drift detection to include unexpected schema objects and index definition changes.
+- Documented optional drivers, environment-based connection configuration and the outstanding CRM PostgreSQL persistence-model gap.
+
+
+## 2026-12-10 — Temporal integration routing generated from integration YAML (checkpoint 25)
+
+- Declared workflow task queues, input contracts, deterministic workflow ID templates, idempotency keys, child workflow hand-offs, fulfilment event signals and ERP projection routes in CRM/ERP `integrations.yaml`.
+- Fixed the customer-to-cash integration reference to the registered `CustomerToCashWorkflow`.
+- Added a compiler/validator that checks workflow registration, queue/input parity with workflow plans, child references, tenant/idempotency key coverage, event signal payloads and parent signal compatibility.
+- Generated a normalized Temporal integration IR and shared C#/Java names/constants; wired the CRM starter, C# workflow signals, Java workflow interfaces, ERP outbox relay and projection activity routing to the generated declarations.
+- Added regression and generation drift checks. Full SDK-backed Temporal and host tests remain pending the .NET 10 / Maven/JDK 27 toolchains.
+
+## 2026-12-10 — Semantic model and stitching unified (checkpoint 26)
+
+- Same-domain stitch links now come directly from each domain's YAML relationship metadata, including join fields and cardinality; hidden/non-readable relationship endpoints are not published to orchestration.
+- The semantic composition now declares only cross-domain correlations and concepts. Correlation cardinality is checked against integration YAML.
+- Added matching C# and Java composition readers and concept-to-`ExecutionGraph` compilation in `WorkflowModel`.
+- Updated both OrderToCash model factories so `customer-order-fulfilment` is compiled from the generated semantic concept and executed by the existing `StitchSession`; removed duplicate handwritten relationship paths.
+- Connected the open-intent vocabulary and composer to the same relationship metadata, aligning `LexicalGrounder` / `IntentComposer` with the fluent model stitching path.
+- Verification: enterprise validation and semantic tests passed; Java 21 workflow conformance passed (89/0, plus 43 evidence checks); model-to-stitch smoke test passed. Maven Temporal SDK and .NET 10 tests remain pending toolchain availability.
+
+
+## 2026-12-10 — Open-intent relationship graph bridge (checkpoint 27)
+
+- Added `IntentPlanGraphCompiler` to compile the relationship-backed subset of `OpenIntent.Plan` into the shared `ExecutionGraph` and `StitchSession` model.
+- Uses the same YAML-derived local relationships and composition-owned cross-domain links; validates that `$map` bindings exactly match the published join fields.
+- Preserves root input bindings, selected fields, literal filters and take limits. Unsupported `$single`, scalar fragment bindings and non-relationship shapes return an explicit fallback reason and remain on `IntentStitcher`.
+- Added regression coverage and documented that the two orchestration executors are not yet fully unified.
+
+
+## 2026-12-10 — Intent and semantic concept parity (checkpoint 28)
+
+- Added a parity regression test that composes an unordered multi-domain inbound request with `IntentComposer`, compiles the relationship-backed plan into `ExecutionGraph`, and compares its shared topology, relationship names, join-field selections and trusted subject filter with the YAML-generated semantic concept graph.
+- Added direct comparison of the actual `LexicalGrounder` five-fragment plan with the concept graph, including selected fields and the trusted CRM customer selection. The graph bridge continues to reject `$single` and `$first` rather than changing their semantics; these plans stay on `IntentStitcher`.
+- Full JUnit/Temporal SDK execution remains pending Maven and Temporal dependencies.
+
+
+## 2026-12-10 — Stitch executor behavioural guardrails (checkpoint 29)
+
+- Added Java regression tests for null-key fan-out skipping, duplicate numeric join-key deduplication and terminal failed-read evidence in `StitchSession`.
+- Confirmed existing conformance coverage for empty fan-out, key limits, numeric key normalization, authorization denial, failed-read refusal and evidence tamper detection.
+- Enterprise validation passed; Java workflow conformance passed (89 cases, 0 failed; 43 evidence cases, 0 failed). Maven/Temporal SDK and .NET 10 suites remain pending.
+
+## 2026-12-11 — Temporal semantic subworkflow dispatch (checkpoint 30)
+
+- Added C# and Java Temporal parent workflows that execute compiled semantic plans as dependency-wave child workflows routed to trusted domain task queues.
+- Added a generic domain child workflow and `foundgine.subworkflow.execute` activity contract. Domain hosts supply mandatory authorization and execution implementations.
+- Pinned each invocation to the selected domain metadata version/fingerprint and subworkflow/service references; validate the returned activity metadata envelope before accepting results.
+- Added typed Evidence propagation between dependent subworkflows. Only a matching declared Evidence name/version crosses an edge; undeclared or ambiguous values fail closed.
+- Added C# and Java domain-worker registration helpers, Temporal regression tests and implementation documentation.
+- SDK-backed tests not run in this environment: .NET SDK and Maven/Temporal SDK dependencies are unavailable. Domain-specific executors remain host implementations and are not fabricated by the generic adapter.
+
+## WIP19 — compiled semantic workflow execution
+
+- Added generated workflow input Evidence and model-field binding support, including compiler validation and Service/Workflow contract identity checks.
+- Bound the supplier risk review's input `supplierName` to the root Supplier.Name filter.
+- Added C# and Java generated semantic workflow catalog/execution contracts with authorization, dependency-wave execution, relationship-key propagation and result-shape limits.
+- Added platform and Java regression coverage; .NET execution remains pending in this environment.
+- Generated plans now include hidden relationship `joinFields` separately from public `select` fields; runtime validates these projections so relationship joins do not depend on callers exposing internal join keys.
+- Verification: 113 platform tests + 75 subtests passed across isolated test groups; Java 21 workflow compilation and regressions passed; 86 stitching conformance cases passed. The monolithic platform suite timed out at approximately 70%; .NET and Maven builds were unavailable.

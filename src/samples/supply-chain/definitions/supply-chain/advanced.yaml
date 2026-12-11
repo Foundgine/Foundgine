@@ -1,0 +1,47 @@
+# YAML semantic contract and provider-neutral DB source inventory.
+# One file per database under assets/, one per model (and model version) under advanced/models/.
+# To add a model: create its model file and its integration file, then add both to the include list. Order is part of the fingerprint.
+schemaVersion: 1
+domain:
+  name: SupplyChainAdvanced
+  namespace: Foundgine.Samples.SupplyChain
+  version: 3.4.7
+include:
+- assets/supplychain-postgres.yaml
+- advanced/authorization.yaml
+- advanced/models/company.yaml
+- advanced/models/business-unit.yaml
+- advanced/models/warehouse.yaml
+- advanced/models/supplier.yaml
+- advanced/models/supplier-site.yaml
+- advanced/models/supplier-certification.yaml
+- advanced/models/product.v1.yaml
+- advanced/models/product.v2.yaml
+- advanced/models/product-component.yaml
+- advanced/models/purchase-order.yaml
+- advanced/models/purchase-order-line.yaml
+- advanced/models/shipment.yaml
+- advanced/models/inventory-lot.yaml
+- advanced/models/customer-order.yaml
+- advanced/models/customer-order-line.yaml
+- advanced/models/inventory-movement.yaml
+- advanced/models/production-output.yaml
+- advanced/models/compliance-incident.yaml
+- advanced/integrations/company.yaml
+- advanced/integrations/business-unit.yaml
+- advanced/integrations/warehouse.yaml
+- advanced/integrations/supplier.yaml
+- advanced/integrations/supplier-site.yaml
+- advanced/integrations/supplier-certification.yaml
+- advanced/integrations/product.v1.yaml
+- advanced/integrations/product.v2.yaml
+- advanced/integrations/product-component.yaml
+- advanced/integrations/purchase-order.yaml
+- advanced/integrations/purchase-order-line.yaml
+- advanced/integrations/shipment.yaml
+- advanced/integrations/inventory-lot.yaml
+- advanced/integrations/customer-order.yaml
+- advanced/integrations/customer-order-line.yaml
+- advanced/integrations/inventory-movement.yaml
+- advanced/integrations/production-output.yaml
+- advanced/integrations/compliance-incident.yaml

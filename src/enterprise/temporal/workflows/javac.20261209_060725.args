@@ -1,7 +1,0 @@
--cp
-/tmp/core
--d
-/tmp/x
-src/main/java/com/enterprise/orchestration/plan/temporal/PlanRegistry.java
-src/main/java/com/enterprise/orchestration/plan/temporal/PlanWorkflow.java
-src/main/java/com/enterprise/orchestration/plan/temporal/TemporalPlanRuntime.java

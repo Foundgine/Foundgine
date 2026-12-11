@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/ecosystem/integration-kind.v1.schema.json",
+  "title": "IntegrationKind",
+  "description": "Integration classification (spec 3.2). The set is open: a new kind is a new contract, not a compiler change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "IntegrationKind"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requiredInterfaces",
+        "defaultMappingTarget"
+      ],
+      "properties": {
+        "requiredInterfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/interfaceName"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "defaultMappingTarget": {
+          "$ref": "../common/common.v1.schema.json#/$defs/mappingTarget"
+        },
+        "capabilityFamilies": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

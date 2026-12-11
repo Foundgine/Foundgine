@@ -88,6 +88,48 @@ public sealed class WorkflowModel
         return new WorkflowModel(domains, links, all);
     }
 
+    /// <summary>Compiles a semantic-composition concept into the same fluent graph consumed by StitchSession.
+    /// The subject key is supplied by the trusted caller; fragment fields, filters, limits and relationship paths
+    /// come from the generated composition contract.</summary>
+    public ExecutionGraph Build(WorkflowConceptDefinition concept, object subjectValue)
+    {
+        ArgumentNullException.ThrowIfNull(concept);
+        ArgumentNullException.ThrowIfNull(subjectValue);
+        if (concept.Fragments.Count == 0) throw new StitchingException($"Concept '{concept.Name}' has no fragments.");
+        var first = concept.Fragments[0];
+        if (first.Domain != concept.SubjectDomain || first.Entity != concept.SubjectEntity || first.After.Count != 0 || first.Link is not null)
+            throw new StitchingException($"Concept '{concept.Name}' must begin with its subject fragment.");
+
+        var builder = this.From(concept.SubjectDomain, concept.SubjectEntity);
+        var paths = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (var fragment in concept.Fragments)
+        {
+            IReadOnlyList<string> path;
+            if (fragment.After.Count == 0)
+            {
+                if (paths.Count != 0 || fragment.Id != first.Id)
+                    throw new StitchingException($"Concept '{concept.Name}' has more than one root fragment.");
+                path = Array.Empty<string>();
+                builder.Where(concept.SelectedBy, subjectValue);
+            }
+            else
+            {
+                if (fragment.After.Count != 1 || fragment.Link is null || !paths.TryGetValue(fragment.After[0], out var parentPath))
+                    throw new StitchingException($"Concept '{concept.Name}' fragment '{fragment.Id}' needs one earlier parent and a link.");
+                path = parentPath.Append(fragment.Link!).ToArray();
+                if (path.Count == 0) throw new StitchingException($"Concept '{concept.Name}' fragment '{fragment.Id}' has an empty path.");
+                builder.Include(path[0]);
+                foreach (var link in path.Skip(1)) builder.ThenInclude(link);
+            }
+            builder.Select(fragment.Select.ToArray());
+            foreach (var (field, value) in fragment.Filters)
+                builder.Where(field, value ?? throw new StitchingException($"Concept '{concept.Name}' fragment '{fragment.Id}' has a null filter '{field}'."));
+            builder.Take(fragment.Take);
+            paths.Add(fragment.Id, path);
+        }
+        return builder.Build();
+    }
+
     private static void CheckEnd(List<string> errors, Dictionary<string, WorkflowDomainMetadata> domains,
         string link, string domain, string entity, string field)
     {

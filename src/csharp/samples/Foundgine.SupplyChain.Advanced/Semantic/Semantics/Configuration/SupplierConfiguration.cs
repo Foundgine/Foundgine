@@ -7,17 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class SupplierConfiguration
 {
     public static FoundgineModelBuilder ConfigureSupplier(this FoundgineModelBuilder model) => model
-        .Semantic<Supplier>(s =>
-        {
-            s.HasMinimumWeight(80);
-            s.HasDimension(x => x.Country).As("country");
-            s.HasDimension(x => x.TenantId).As("tenant");
-            s.Property(x => x.Country).HasAlias("State", 85);
-            s.Property(x => x.Name).HasAlias("TradingName", 80);
-            s.HasRelationship(x => x.Certifications).To<SupplierCertification>().Named("certifications");
-            s.HasRelationship(x => x.Incidents).To<ComplianceIncident>().Named("incidents");
-            s.HasRelationship(x => x.PurchaseOrders).To<PurchaseOrder>().Named("purchaseOrders");
-        })
         .Persistence<Supplier>(p =>
         {
             p.ToTable("suppliers");

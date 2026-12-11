@@ -40,13 +40,35 @@ class YamlConfigurationTest {
         assertEquals(85, v1.resolveEntity("PurchaseOrder").relationships().stream()
                 .filter(relationship -> relationship.name().equals("supplier")).findFirst().orElseThrow()
                 .effectiveAliases().stream().filter(alias -> alias.name().equals("vendor")).findFirst().orElseThrow().weight());
-        assertTrue(productV1.fields().stream().filter(field -> field.name().equals("Sku")).findFirst().orElseThrow()
-                .effectiveAliases().stream().anyMatch(alias -> alias.name().equals("PartNumber")));
+        var skuV1 = productV1.fields().stream().filter(field -> field.name().equals("Sku")).findFirst().orElseThrow();
+        var skuV2 = productV2.fields().stream().filter(field -> field.name().equals("Sku")).findFirst().orElseThrow();
+        assertTrue(skuV1.effectiveAliases().stream().anyMatch(alias -> alias.name().equals("PartNumber")));
+        assertTrue(skuV1.effectiveConstraints().stream().anyMatch(c -> c.kind().name().equals("PATTERN") && c.value().equals("^[A-Z0-9-]{3,32}$")));
+        assertTrue(skuV2.effectiveConstraints().stream().anyMatch(c -> c.kind().name().equals("PATTERN") && c.value().equals("^[A-Z0-9-]{3,64}$")));
+        var category = productV1.fields().stream().filter(field -> field.name().equals("Category")).findFirst().orElseThrow();
+        assertEquals((byte) (com.foundgine.core.semantic.SemanticFieldCapabilities.FILTERABLE
+                | com.foundgine.core.semantic.SemanticFieldCapabilities.SORTABLE
+                | com.foundgine.core.semantic.SemanticFieldCapabilities.SELECTABLE), category.capabilities());
+        var safetyStock = productV2.fields().stream().filter(field -> field.name().equals("SafetyStock")).findFirst().orElseThrow();
+        assertEquals((byte) (com.foundgine.core.semantic.SemanticFieldCapabilities.DEFAULT
+                | com.foundgine.core.semantic.SemanticFieldCapabilities.WRITABLE), safetyStock.capabilities());
+        assertTrue(safetyStock.effectiveConstraints().stream().anyMatch(c -> c.kind().name().equals("RANGE")
+                && c.minimum().compareTo(java.math.BigDecimal.ZERO) == 0
+                && c.maximum().compareTo(new java.math.BigDecimal("100000")) == 0));
+    }
+
+    @Test
+    void authorizationYamlFragmentIsMergedIntoTheSharedContract() {
+        var compilation = FoundgineYamlConfigurationCompiler.compileResource(getClass(), "/foundgine/advanced.yaml");
+        var authorization = compilation.document().path("authorization");
+        assertEquals("SupplyChainActor", authorization.path("actor").path("type").asText());
+        assertTrue(authorization.path("roles").has("SupplyChainManager"));
+        assertEquals("tenant_id", authorization.path("actor").path("claims").path("TenantId").asText());
     }
 
     @Test
     void yamlIntegrationPlanCoversAllAdvancedSupplyChainModels() {
-        var compilation = FoundgineYamlConfigurationCompiler.compileResource(getClass(), "/foundgine/supply-chain.yaml");
+        var compilation = FoundgineYamlConfigurationCompiler.compileResource(getClass(), "/foundgine/advanced.yaml");
         var plan = FoundgineYamlIntegrationCompiler.compile(compilation, Map.of("Product", "v1"));
         assertEquals(17, plan.databaseSources().size());
         assertTrue(plan.databaseSources().stream().anyMatch(source -> source.modelName().equals("Product") && source.table().equals("products")));

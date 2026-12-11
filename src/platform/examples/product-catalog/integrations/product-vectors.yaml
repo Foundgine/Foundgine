@@ -1,0 +1,22 @@
+# Reference integration 22.1: Product Vectors (PostgreSQL + pgvector).
+apiVersion: foundgine.io/v1
+kind: Integration
+metadata:
+  name: product-vectors
+  version: 1.0.0
+spec:
+  integrationKind: grounding
+  model: Catalog.Product@v1
+  protocol: { name: postgresql-wire }
+  provider: { name: postgresql, version: "16" }
+  extensions: [pgvector]
+  capabilities: [vector_search, structured_query]
+  authenticationRef: basic
+  connection:
+    secretRef: secrets/catalog/postgres
+    target: catalog.product_embeddings
+  propertyMappings:
+    Id: product_id
+    Sku: sku
+    Name: product_name
+    Embedding: embedding

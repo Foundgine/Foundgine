@@ -22,7 +22,15 @@ public final class FoundgineYamlSemanticModelCompiler {
 
     public static SemanticModel compile(
             FoundgineYamlCompilation compilation, Map<String, String> selectedVersions) {
+        return compile(compilation, selectedVersions, Map.of());
+    }
+
+    /** Compiles using host CLR/Java member types for value objects whose physical type is richer than the YAML scalar. */
+    public static SemanticModel compile(
+            FoundgineYamlCompilation compilation, Map<String, String> selectedVersions,
+            Map<String, Class<?>> hostPropertyTypes) {
         Objects.requireNonNull(compilation, "compilation");
+        Objects.requireNonNull(hostPropertyTypes, "hostPropertyTypes");
         var plan = FoundgineYamlConfigurationCompiler.createActivationPlan(compilation, selectedVersions);
         JsonNode root = compilation.document();
         Map<String, JsonNode> sourceModels = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -57,11 +65,20 @@ public final class FoundgineYamlSemanticModelCompiler {
                                     "Identity property '" + binding.name() + "." + name + "' cannot be excluded from the semantic model."));
                         continue;
                     }
-                    Class<?> clrType = clrType(text(property, "type"));
-                    byte capabilities = SemanticFieldCapabilities.DEFAULT;
+                    Class<?> clrType = hostPropertyTypes.getOrDefault(
+                            binding.name() + "." + name, clrType(text(property, "type")));
+                    byte capabilities = parseCapabilities(property.path("capabilities"), binding.name(), name);
                     boolean nullable = property.has("nullable") && property.path("nullable").asBoolean(false);
-                    entity.field(FieldId.create(binding.name(), name), name, clrType,
+                    FieldId fieldId = FieldId.create(binding.name(), name);
+                    entity.field(fieldId, name, clrType,
                             SemanticType.fromClass(clrType), capabilities, nullable, optionalText(property, "classification"));
+                    for (String alias : strings(property.path("aliases"))) entity.fieldAlias(fieldId, alias);
+                    JsonNode weightedFieldAliases = property.path("aliasWeights");
+                    if (weightedFieldAliases.isObject()) weightedFieldAliases.fields().forEachRemaining(entry ->
+                            entity.fieldAlias(fieldId, entry.getKey(), entry.getValue().asInt()));
+                    JsonNode constraints = property.path("constraints");
+                    if (constraints.isArray()) for (JsonNode constraint : constraints)
+                        entity.constraint(fieldId, parseConstraint(constraint, binding.name(), name));
                 }
                 for (JsonNode relationship : semantic.path("relationships")) {
                     String name = text(relationship, "name");
@@ -90,8 +107,14 @@ public final class FoundgineYamlSemanticModelCompiler {
             FoundgineYamlCompilation compilation,
             MetadataRegistry registry,
             Map<String, String> selectedVersions) {
+        return registerSemanticOverlay(compilation, registry, selectedVersions, Map.of());
+    }
+
+    public static SemanticModel registerSemanticOverlay(
+            FoundgineYamlCompilation compilation, MetadataRegistry registry,
+            Map<String, String> selectedVersions, Map<String, Class<?>> hostPropertyTypes) {
         Objects.requireNonNull(registry, "registry");
-        SemanticModel model = compile(compilation, selectedVersions);
+        SemanticModel model = compile(compilation, selectedVersions, hostPropertyTypes);
         registry.registerSemanticOverlay(model);
         return model;
     }
@@ -99,9 +122,58 @@ public final class FoundgineYamlSemanticModelCompiler {
     /** Creates the existing model catalog with the YAML domain release as its explicit label. */
     public static FoundgineModelCatalog createModelCatalog(
             FoundgineYamlCompilation compilation, Map<String, String> selectedVersions) {
-        SemanticModel model = compile(compilation, selectedVersions);
+        return createModelCatalog(compilation, selectedVersions, Map.of());
+    }
+
+    public static FoundgineModelCatalog createModelCatalog(
+            FoundgineYamlCompilation compilation, Map<String, String> selectedVersions,
+            Map<String, Class<?>> hostPropertyTypes) {
+        SemanticModel model = compile(compilation, selectedVersions, hostPropertyTypes);
         String label = model.versionLabel().orElseThrow(() -> new IllegalStateException("Compiled YAML model has no release label."));
         return new FoundgineModelCatalog(Map.of(label, model), label);
+    }
+
+
+    private static byte parseCapabilities(JsonNode node, String entity, String field) {
+        if (!node.isArray()) return SemanticFieldCapabilities.DEFAULT;
+        byte result = SemanticFieldCapabilities.NONE;
+        for (JsonNode item : node) {
+            if (!item.isTextual()) throw new FoundgineYamlConfigurationException(List.of(
+                    "Semantic capabilities for '" + entity + "." + field + "' must be strings."));
+            byte capability = switch (item.asText()) {
+                case "Default" -> SemanticFieldCapabilities.DEFAULT;
+                case "Filterable" -> SemanticFieldCapabilities.FILTERABLE;
+                case "Sortable" -> SemanticFieldCapabilities.SORTABLE;
+                case "Selectable" -> SemanticFieldCapabilities.SELECTABLE;
+                case "Aggregatable" -> SemanticFieldCapabilities.AGGREGATABLE;
+                case "Writable" -> SemanticFieldCapabilities.WRITABLE;
+                case "Computed" -> SemanticFieldCapabilities.COMPUTED;
+                case "Sensitive" -> SemanticFieldCapabilities.SENSITIVE;
+                case "Deprecated" -> SemanticFieldCapabilities.DEPRECATED;
+                default -> throw new FoundgineYamlConfigurationException(List.of(
+                        "Unsupported semantic capability '" + item.asText() + "' on '" + entity + "." + field + "'."));
+            };
+            result |= capability;
+        }
+        return result;
+    }
+
+    private static SemanticConstraint parseConstraint(JsonNode node, String entity, String field) {
+        String kind = text(node, "kind");
+        return switch (kind == null ? "" : kind) {
+            case "pattern" -> SemanticConstraint.pattern(text(node, "value"));
+            case "range" -> SemanticConstraint.range(decimal(node, "minimum"), decimal(node, "maximum"));
+            case "temporal" -> SemanticConstraint.temporal(text(node, "value"));
+            case "currency" -> SemanticConstraint.currency(text(node, "value"));
+            case "countryCode" -> SemanticConstraint.countryCode(text(node, "value"));
+            default -> throw new FoundgineYamlConfigurationException(List.of(
+                    "Unsupported semantic constraint '" + kind + "' on '" + entity + "." + field + "'."));
+        };
+    }
+
+    private static BigDecimal decimal(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : new BigDecimal(value.asText());
     }
 
     private static String resolveIdentityProperty(List<JsonNode> properties, FoundgineYamlActivationPlan.ModelBinding binding) {

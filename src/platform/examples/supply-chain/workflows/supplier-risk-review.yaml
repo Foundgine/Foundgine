@@ -1,0 +1,35 @@
+apiVersion: foundgine.io/v1
+kind: Workflow
+metadata:
+  name: supplier-risk-review
+  version: 1.0.0
+spec:
+  description: Supplier with its certifications, incidents, purchase orders, order lines and shipments.
+  input: { name: supplier-risk-review-request, version: 1.0.0 }
+  requiredClaims: [supplychain.read]
+  intent:
+    examples:
+      - Review a supplier risk using certifications, incidents, purchase orders and shipments.
+      - Assess supplier compliance and fulfilment exposure.
+    terms: [supplier risk assessment, supplier compliance, fulfilment review]
+    aliasWeights:
+      supplier risk assessment: 100
+      supplier compliance: 95
+      fulfilment review: 90
+  steps:
+    - id: supplier
+      operation: read
+      model: Supplier@v1
+      capability: query
+      where:
+        Name: { input: supplierName }
+    - { id: certifications, operation: read, model: SupplierCertification@v1, capability: query,
+        via: { from: supplier, relationship: certifications } }
+    - { id: incidents, operation: read, model: ComplianceIncident@v1, capability: query,
+        via: { from: supplier, relationship: incidents } }
+    - { id: purchase-orders, operation: read, model: PurchaseOrder@v1, capability: query,
+        via: { from: supplier, relationship: purchaseOrders } }
+    - { id: order-lines, operation: read, model: PurchaseOrderLine@v1, capability: query,
+        via: { from: purchase-orders, relationship: lines } }
+    - { id: shipments, operation: read, model: Shipment@v1, capability: query, integration: shipment-v1-db,
+        via: { from: purchase-orders, relationship: shipments }, requiredClaims: [supplychain.logistics.read] }

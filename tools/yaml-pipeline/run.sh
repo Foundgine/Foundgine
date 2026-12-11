@@ -32,10 +32,10 @@ dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Fou
   --configuration Release \
   --logger "trx;LogFileName=foundgine-yaml-advanced-csharp.trx" \
   --results-directory "$RESULTS/csharp"
-dotnet run --project src/enterprise/foundgine/tests/Foundgine.Workflow.CompilerChecks/Foundgine.Workflow.CompilerChecks.csproj \
-  --configuration Release
-dotnet run --project src/enterprise/foundgine/tools/GenerateWorkflowMetadata/GenerateWorkflowMetadata.csproj \
-  --configuration Release -- "$RESULTS/enterprise-workflow"
+dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj \
+  --configuration Release \
+  --logger "trx;LogFileName=foundgine-yaml-only-csharp.trx" \
+  --results-directory "$RESULTS/csharp"
 
 JAVA_VERSION="$(java -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version/ {print $2; exit}')"
 if [[ "$JAVA_VERSION" != "27" ]]; then

@@ -1,5 +1,6 @@
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Extensions.Temporal.Activities;
+using Foundgine.Workflow;
 using Foundgine.Extensions.Temporal.Configuration;
 using Foundgine.Extensions.Temporal.Security;
 using Foundgine.Extensions.Temporal.Workflows;
@@ -28,16 +29,22 @@ public static class FoundgineTemporalServiceCollectionExtensions
             configure?.Invoke(already);
             already.Validate();
             return new(services, already, (FoundgineProcessCatalog)services
-                .First(d => d.ServiceType == typeof(FoundgineProcessCatalog)).ImplementationInstance!);
+                .First(d => d.ServiceType == typeof(FoundgineProcessCatalog)).ImplementationInstance!,
+                (FoundgineDomainMetadataCatalog)services.First(d => d.ServiceType == typeof(FoundgineDomainMetadataCatalog)).ImplementationInstance!);
         }
 
         var options = new FoundgineTemporalOptions();
         configure?.Invoke(options);
         options.Validate();
         var catalog = new FoundgineProcessCatalog();
+        var domainMetadata = new FoundgineDomainMetadataCatalog();
 
         services.AddSingleton(options);
         services.AddSingleton(catalog);
+        services.AddSingleton(domainMetadata);
+        services.AddHttpClient("Foundgine.DomainMetadata");
+        services.TryAddTransient<IIntentDomainMetadataClient>(sp =>
+            new HttpIntentDomainMetadataClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("Foundgine.DomainMetadata")));
 
         services.AddTemporalClient(options.Address, options.Namespace).Configure(client =>
         {
@@ -47,7 +54,7 @@ public static class FoundgineTemporalServiceCollectionExtensions
 
         services.TryAddSingleton<IFoundgineWorkflowStarter, FoundgineWorkflowStarter>();
         services.AddFoundgineProvider<FoundgineTemporalProvider>();
-        return new(services, options, catalog);
+        return new(services, options, catalog, domainMetadata);
     }
 
     /// <summary>
@@ -78,6 +85,7 @@ public static class FoundgineTemporalServiceCollectionExtensions
                 if (!string.IsNullOrWhiteSpace(options.ApiKey)) worker.ClientOptions.ApiKey = options.ApiKey;
             })
             .AddScopedActivities<FoundgineOperationActivities>()
+            .AddScopedActivities<FoundgineDomainMetadataDiscoveryActivity>()
             .AddWorkflow<FoundgineProcessWorkflow>();
 
         return builder;

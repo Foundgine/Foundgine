@@ -1,0 +1,24 @@
+# Reference integration 22.1: Product Graph (PostgreSQL + Apache AGE). AGE is a PostgreSQL extension, not a protocol.
+apiVersion: foundgine.io/v1
+kind: Integration
+metadata:
+  name: product-graph
+  version: 1.0.0
+spec:
+  integrationKind: grounding
+  model: Catalog.Product@v1
+  protocol: { name: postgresql-wire, version: "3.0" }
+  provider: { name: postgresql, version: "16" }
+  extensions: [apache-age]
+  capabilities: [graph_search]
+  authenticationRef: basic
+  connection:
+    secretRef: secrets/catalog/postgres
+    target: catalog_graph
+  propertyMappings:
+    - sourceProperty: Id
+      target: { type: graphProperty, name: product_id }
+    - sourceProperty: Sku
+      target: { type: graphProperty, name: sku }
+    - sourceProperty: Name
+      target: { type: graphProperty, name: name }

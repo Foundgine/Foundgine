@@ -1,0 +1,21 @@
+# Incremental bridge: binds a model imported from an existing YAML v1 configuration
+# (src/conformance/configuration/valid/customer-integration.yaml) without changing that file.
+apiVersion: foundgine.io/v1
+kind: Integration
+metadata:
+  name: customer-database
+  version: 1.0.0
+spec:
+  integrationKind: database
+  model: Example.Integration.Customer@v1
+  protocol: { name: postgresql-wire }
+  provider: { name: postgresql, version: "16" }
+  capabilities: [query]
+  authenticationRef: basic
+  connection:
+    secretRef: secrets/crm/postgres
+    target: crm.customers
+  propertyMappings:
+    Id: customer_id
+    Name: full_name
+    Email: email

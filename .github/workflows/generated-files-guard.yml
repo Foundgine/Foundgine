@@ -1,0 +1,54 @@
+name: Generated files guard
+
+# Merge guardrail: fails when a pull request leaves a generated artifact out of date. Nothing regenerates or commits
+# these files on main any more; whoever changes a source regenerates and commits the output in the same pull request.
+#
+#   python tools/pack-repomix.py             # docs-site/repomix/*.xml and manifest.json
+#   python tools/generate-repo-index.py      # repo-index.json and REPO-MAP.md (run second: it lists the bundle sizes)
+#
+# There is deliberately no path filter. repo-index.json lists every tracked file, so any added, removed or resized
+# file can make it stale, and a required check that is skipped by a path filter never reports and blocks the merge.
+#
+# One-time repository setup: add "Generated files are current" as a required status check on the main branch
+# protection rule or ruleset (Settings > Rules or Branches). Without that, this workflow reports but does not block.
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generated-files-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generated-files:
+    name: Generated files are current
+    runs-on: ubuntu-latest
+    steps:
+      # On pull requests this is the merge result of the PR and the current main, so a bundle that went stale
+      # because main moved is caught here too.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v6
+        with:
+          python-version: "3.13"
+      - name: Repomix bundles are current
+        id: repomix
+        run: |
+          if ! python tools/pack-repomix.py --check; then
+            echo "::error title=Repomix bundles are stale::Run 'python tools/pack-repomix.py' and commit docs-site/repomix/."
+            exit 1
+          fi
+      - name: Repository index and map are current
+        id: index
+        if: ${{ !cancelled() }}
+        run: |
+          if ! python tools/generate-repo-index.py --check; then
+            echo "::error title=Repository index is stale::Run 'python tools/pack-repomix.py && python tools/generate-repo-index.py' and commit repo-index.json and REPO-MAP.md."
+            exit 1
+          fi

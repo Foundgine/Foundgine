@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "fixtures": [
+    {
+      "path": "valid/platform-poc.yaml",
+      "schema": "valid",
+      "semantic": "valid",
+      "canonicalFingerprint": "65db8ebae2f6adbf2b9bddadf429dda2212086d4ec542d54c9244eb02d8e1f4b"
+    },
+    {
+      "path": "invalid/model-missing-type.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "model-missing-type"
+    },
+    {
+      "path": "invalid/model-missing-ownership.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "model-missing-ownership"
+    },
+    {
+      "path": "invalid/ownership-unknown-service.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "ownership-unknown-service"
+    },
+    {
+      "path": "invalid/owns-conflicts-with-ownership.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "owns-conflicts-with-ownership"
+    },
+    {
+      "path": "invalid/owns-missing-model.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "owns-missing-model"
+    },
+    {
+      "path": "invalid/shared-persistence-asset.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "shared-persistence-asset"
+    },
+    {
+      "path": "invalid/duplicate-dbcontext.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "duplicate-dbcontext"
+    },
+    {
+      "path": "invalid/subscription-source-not-owner.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "subscription-source-not-owner"
+    },
+    {
+      "path": "invalid/subscription-unknown-model.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "subscription-unknown-model"
+    },
+    {
+      "path": "invalid/subscription-from-self.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "subscription-from-self"
+    },
+    {
+      "path": "invalid/composite-cycle.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composite-cycle"
+    },
+    {
+      "path": "invalid/invalid-topic-name.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "invalid-topic-name"
+    },
+    {
+      "path": "invalid/composition-model-not-composite.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-model-not-composite"
+    },
+    {
+      "path": "invalid/composite-model-without-composition.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composite-model-without-composition"
+    },
+    {
+      "path": "invalid/reconciliation-missing-interval.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "reconciliation-missing-interval"
+    },
+    {
+      "path": "invalid/integration-asset-differs-from-owner.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "integration-asset-differs-from-owner"
+    },
+    {
+      "path": "invalid/storage-unknown-property.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "storage-unknown-property"
+    },
+    {
+      "path": "invalid/duplicate-column-name.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "duplicate-column-name"
+    },
+    {
+      "path": "invalid/cache-key-unknown-placeholder.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "cache-key-unknown-placeholder"
+    },
+    {
+      "path": "invalid/cache-key-missing-id.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "cache-key-missing-id"
+    },
+    {
+      "path": "invalid/reference-unknown-model.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "reference-unknown-model"
+    },
+    {
+      "path": "invalid/schema-unknown-model-type.yaml",
+      "schema": "invalid",
+      "semantic": "invalid"
+    },
+    {
+      "path": "invalid/schema-service-missing-persistence.yaml",
+      "schema": "invalid",
+      "semantic": "invalid"
+    },
+    {
+      "path": "invalid/schema-unknown-subscription-field.yaml",
+      "schema": "invalid",
+      "semantic": "invalid"
+    },
+    {
+      "path": "valid/platform-composition-parts.yaml",
+      "schema": "valid",
+      "semantic": "valid",
+      "canonicalFingerprint": "dff6e504a8310043cf144032682b0c862121bb61a9c4828d1269cb0bb3957814"
+    },
+    {
+      "path": "invalid/composition-part-unknown-model.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-part-unknown-model"
+    },
+    {
+      "path": "invalid/composition-part-not-subscribed.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-part-not-subscribed"
+    },
+    {
+      "path": "invalid/duplicate-composition-part.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "duplicate-composition-part"
+    },
+    {
+      "path": "invalid/composition-part-unknown-property.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-part-unknown-property"
+    },
+    {
+      "path": "invalid/composition-via-unknown-part.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-via-unknown-part"
+    },
+    {
+      "path": "invalid/composition-via-not-reference.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-via-not-reference"
+    },
+    {
+      "path": "invalid/composition-no-required-part.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-no-required-part"
+    },
+    {
+      "path": "invalid/composition-parts-missing-inbox.yaml",
+      "schema": "valid",
+      "semantic": "invalid",
+      "reason": "composition-parts-missing-inbox"
+    },
+    {
+      "path": "invalid/schema-composition-parts-missing-completeness.yaml",
+      "schema": "invalid",
+      "semantic": "invalid"
+    },
+    {
+      "path": "invalid/schema-composition-part-both-joins.yaml",
+      "schema": "invalid",
+      "semantic": "invalid"
+    }
+  ]
+}

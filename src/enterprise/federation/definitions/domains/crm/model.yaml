@@ -1,0 +1,19 @@
+models:
+- name: Customer
+  version: v1
+  type: atomic
+  ownership: {service: crm-api}
+  contractVersion: v1
+  description: 'A business customer managed by account management.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: CustomerNumber, type: string }
+  - { name: Name, type: string }
+  - { name: Segment, type: string }
+  - { name: ChurnRisk, type: string }
+  semantic:
+    description: 'A business customer managed by account management.'
+    aliases: [customer, client, account, account holder]
+    dimensions: [Segment, ChurnRisk]
+  operations:
+  - { id: customer.read, type: read }

@@ -7,7 +7,6 @@ namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
 public static partial class ComplianceIncidentConfiguration
 {
     public static FoundgineModelBuilder ConfigureComplianceIncident(this FoundgineModelBuilder model) => model
-        .Semantic<ComplianceIncident>(s => s.IsEvent(x => x.OccurredOn))
         .Persistence<ComplianceIncident>(p =>
         {
             p.ToTable("compliance_incidents");

@@ -91,6 +91,10 @@ public static class WorkflowJson
             case decimal or double or float or int or long or short or byte or sbyte or uint or ulong or ushort:
                 sb.Append(Number(v));
                 break;
+            case JsonElement el:
+                // Rows deserialized by System.Text.Json (e.g. a Temporal payload typed object) arrive as JsonElement.
+                Write(sb, Convert(el));
+                break;
             case IDictionary d:
             {
                 var keys = new List<string>();

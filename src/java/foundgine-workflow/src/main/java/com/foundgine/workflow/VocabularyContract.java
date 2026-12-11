@@ -29,7 +29,7 @@ public final class VocabularyContract {
             var relationships = new ArrayList<WorkflowRelationship>();
             for (var r : list(e, "relationships")) {
                 var m = obj(r, "A relationship");
-                relationships.add(new WorkflowRelationship(str(m, "name"), str(m, "target"), null, null,
+                relationships.add(new WorkflowRelationship(str(m, "name"), str(m, "target"), nullableStr(m, "sourceField"), nullableStr(m, "targetField"),
                     "MANY".equals(m.get("cardinality")) ? Cardinality.MANY : Cardinality.ONE));
             }
             var readable = bool(e, "readable");

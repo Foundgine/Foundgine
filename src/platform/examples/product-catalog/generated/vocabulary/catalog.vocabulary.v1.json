@@ -1,0 +1,27 @@
+{
+  "domain": "Catalog",
+  "entities": [
+    {
+      "aliases": [],
+      "fields": [
+        "Description",
+        "Embedding",
+        "Id",
+        "Name",
+        "Price",
+        "Sku"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Product",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Catalog.Product@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

@@ -24,6 +24,8 @@ public sealed class YamlConfigurationTests
         var product = model.Entities.Single(entity => entity.Name == "Product");
         var supplier = model.Entities.Single(entity => entity.Name == "Supplier");
         var purchaseOrder = model.Entities.Single(entity => entity.Name == "PurchaseOrder");
+        var productMetadata = registry.Entities.Single(entity => entity.Name == "Product");
+        Assert.Equal("category", productMetadata.EffectiveFields.Single(field => field.Name == "Category").Dimension);
         var category = product.Fields.Single(field => field.Name == "Category");
         Assert.Equal(
             Foundgine.Core.Semantic.SemanticFieldCapabilities.Filterable |
@@ -44,18 +46,37 @@ public sealed class YamlConfigurationTests
         Assert.Equal(85, purchaseOrder.Relationships.Single(relationship => relationship.Name == "supplier")
             .EffectiveAliases.Single(alias => alias.Name == "vendor").Weight);
 
-        // YAML contributes the topology; the fluent overlay still contributes rich field semantics.
-        Assert.Contains(product.Fields.Single(field => field.Name == "Sku").EffectiveAliases,
-            alias => alias.Name == "PartNumber");
-        Assert.Contains(product.Fields.Single(field => field.Name == "SafetyStock").EffectiveConstraints,
-            constraint => constraint.Kind == Foundgine.Core.Semantic.SemanticConstraintKind.Range);
+        // YAML contributes topology and field-level semantics; host configuration retains persistence and model metadata concerns.
+        var sku = product.Fields.Single(field => field.Name == "Sku");
+        Assert.Contains(sku.EffectiveAliases, alias => alias.Name == "PartNumber");
+        Assert.Contains(sku.EffectiveConstraints, constraint => constraint.Kind == Foundgine.Core.Semantic.SemanticConstraintKind.Pattern
+            && constraint.Value == (productVersion == 1 ? "^[A-Z0-9-]{3,32}$" : "^[A-Z0-9-]{3,64}$"));
+        var safetyStock = product.Fields.Single(field => field.Name == "SafetyStock");
+        Assert.Equal(Foundgine.Core.Semantic.SemanticFieldCapabilities.Default | Foundgine.Core.Semantic.SemanticFieldCapabilities.Writable,
+            safetyStock.Capabilities);
+        var stockRange = Assert.Single(safetyStock.EffectiveConstraints, constraint => constraint.Kind == Foundgine.Core.Semantic.SemanticConstraintKind.Range);
+        Assert.Equal(0m, stockRange.Minimum);
+        Assert.Equal(productVersion == 1 ? null : 100000m, stockRange.Maximum);
+    }
+
+    [Fact]
+    public void Authorization_contract_is_loaded_from_yaml_and_contains_the_expected_role_boundary()
+    {
+        var compilation = FoundgineYamlConfigurationCompiler.CompileEmbedded(
+            typeof(SupplyChainModel).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "advanced.yaml");
+        var authorization = compilation.Document["authorization"]!;
+        Assert.Equal("SupplyChainActor", authorization["actor"]!["type"]!.GetValue<string>());
+        Assert.Equal("tenant_id", authorization["actor"]!["claims"]!["TenantId"]!.GetValue<string>());
+        Assert.Contains(authorization["claimScopes"]!.AsArray(), scope => scope!["entity"]!.GetValue<string>() == "InventoryLot");
+        Assert.Contains(authorization["roles"]!["SupplyChainManager"]!["update"]!.AsArray(), entity => entity!.GetValue<string>() == "Product");
+        Assert.Equal("^CHG-\\d{4,}$", authorization["roles"]!["SupplyChainManager"]!["capabilities"]!["InventoryLot"]!["inventory.reconcile"]!["evidence"]!["change_ticket"]!["pattern"]!.GetValue<string>());
     }
 
     [Fact]
     public void Yaml_integration_plan_covers_all_advanced_supply_chain_models()
     {
         var compilation = FoundgineYamlConfigurationCompiler.CompileEmbedded(
-            typeof(SupplyChainModel).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "supply-chain.yaml");
+            typeof(SupplyChainModel).Assembly, "Foundgine.SupplyChain.Advanced.Configuration.", "advanced.yaml");
         var plan = FoundgineYamlIntegrationCompiler.Compile(compilation,
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Product"] = "v1" });
 

@@ -14,7 +14,7 @@ These are intentionally documented as C#-only rather than ported as superficial 
 
 ## Shared requirements and contract ownership
 
-The Advanced C# and Java samples use one source file: [`supply-chain.yaml`](./supply-chain.yaml). C# embeds it from the sample root; the Java Maven build maps that same file to `/foundgine/supply-chain.yaml`. Do not add a Java-local copy. The YAML pipeline enforces the resource mapping and checks that the 17 C# and Java persistence table declarations match the YAML inventory.
+The Advanced C# and Java samples use one shared root contract and its included fragments: [`advanced.yaml`](../../../samples/supply-chain/definitions/supply-chain/advanced.yaml). C# embeds the shared definitions tree; the Java Maven build maps that same file to `/foundgine/advanced.yaml`. Do not add a Java-local copy. The YAML pipeline enforces the resource mapping and checks that the 17 C# and Java persistence table declarations match the YAML inventory.
 
 Both implementations are expected to satisfy the same semantic and execution requirements:
 

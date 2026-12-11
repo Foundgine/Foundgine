@@ -1,0 +1,45 @@
+models:
+- name: Supplier
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Name
+    type: string
+    aliasWeights:
+      TradingName: 80
+  - name: Country
+    type: string
+    aliasWeights:
+      State: 85
+  - name: TenantId
+    type: string
+    semantic: false
+  semantic:
+    relationships:
+    - name: certifications
+      target: SupplierCertification
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: incidents
+      target: ComplianceIncident
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    - name: purchaseOrders
+      target: PurchaseOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+    fieldNaming: PascalCase
+    minimumAliasWeight: 80
+    dimensions:
+    - Country
+    dimensionNames:
+      Country: country

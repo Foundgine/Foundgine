@@ -1,0 +1,153 @@
+# Runtime Adapter Registry (spec 7). Hand-written: each entry points at code that exists in this repository.
+# Capabilities listed here are what the compiler trusts. Lifecycle stays "preview" until the platform conformance
+# suites run against the adapter; "stable" requires conformance.status: passed (enforced by the compiler).
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-postgresql
+  version: 3.4.7
+  displayName: Foundgine PostgreSQL adapter (SQL compiler, EF Core, JPA)
+spec:
+  integrationKinds: [database, grounding]
+  provider: { name: postgresql, versions: ["14", "15", "16", "17"] }
+  protocol: { name: postgresql-wire, versions: ["3.0"] }
+  interfaces: [IFoundgineAdapter, IDatabaseAdapter, IGroundingAdapter, IStructuredRetrievalAdapter, ILexicalRetrievalAdapter]
+  capabilities:
+    - id: query
+    - id: mutation
+    - id: transaction
+    - id: batch
+    - id: structured_query
+    - id: lexical_search
+      requiresExtensions: [postgresql-fts]
+  lifecycle: preview
+  tier: official
+  conformance:
+    suites: [database-query, database-mutation, grounding-structured-query]
+    status: not-run
+    evidence: Existing SQL/ORM unit suites in foundgine-providers and Foundgine.Providers.EntityFrameworkCore; platform suites not yet run against a live server.
+  implementations:
+    java: src/java/foundgine-providers/src/main/java/com/foundgine/providers/storage/sql/SqlExecutionProvider.java
+    csharp: src/csharp/Foundgine.Providers.EntityFrameworkCore/EfCoreProvider.cs
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-pgvector
+  version: 3.4.7
+  displayName: Foundgine pgvector retrieval adapter
+spec:
+  integrationKinds: [grounding]
+  provider: { name: postgresql, versions: ["15", "16", "17"] }
+  protocol: { name: postgresql-wire, versions: ["3.0"] }
+  interfaces: [IFoundgineAdapter, IGroundingAdapter, IVectorRetrievalAdapter, IStructuredRetrievalAdapter]
+  capabilities:
+    - id: vector_search
+      requiresExtensions: [pgvector]
+    - id: structured_query
+  lifecycle: preview
+  tier: official
+  conformance:
+    suites: [grounding-vector-search, grounding-structured-query]
+    status: not-run
+  implementations:
+    java: src/java/foundgine-providers/src/main/java/com/foundgine/providers/storage/postgresvector/PgVectorSemanticLexicalCandidateSource.java
+    csharp: src/csharp/Foundgine.Providers.PostgresVector/PgVectorSemanticLexicalCandidateSource.cs
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-postgresql-age
+  version: 0.1.0
+  displayName: Foundgine Apache AGE graph retrieval adapter
+spec:
+  integrationKinds: [grounding]
+  provider: { name: postgresql, versions: ["15", "16"] }
+  protocol: { name: postgresql-wire, versions: ["3.0"] }
+  interfaces: [IFoundgineAdapter, IGroundingAdapter, IGraphRetrievalAdapter]
+  capabilities:
+    - id: graph_search
+      requiresExtensions: [apache-age]
+  lifecycle: experimental
+  conformance:
+    suites: [grounding-graph-search]
+    status: not-run
+    evidence: Builds on the GraphRetrieval capability switch; no AGE Cypher execution yet.
+  implementations:
+    java: src/java/foundgine-providers/src/main/java/com/foundgine/providers/capabilities/GraphRetrieval.java
+    csharp: src/csharp/Foundgine.Providers/Hosting/Capabilities/GraphRetrieval.cs
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-elasticsearch
+  version: 3.4.7
+  displayName: Foundgine Elasticsearch lexical adapter
+spec:
+  integrationKinds: [search, grounding]
+  provider: { name: elasticsearch, versions: ["8", "9"] }
+  protocol: { name: elasticsearch-rest, versions: ["8", "9"] }
+  interfaces: [IFoundgineAdapter, ISearchAdapter, IGroundingAdapter, ILexicalRetrievalAdapter]
+  capabilities:
+    - id: index
+    - id: search_query
+    - id: lexical_search
+  lifecycle: preview
+  tier: official
+  conformance:
+    suites: [search-index, grounding-lexical-search]
+    status: not-run
+    evidence: ElasticsearchSemanticLexicalCandidateSource unit tests (C# and Java); no live cluster run.
+  implementations:
+    java: src/java/foundgine-providers/src/main/java/com/foundgine/providers/storage/elasticsearch/ElasticsearchSemanticLexicalCandidateSource.java
+    csharp: src/csharp/Foundgine.Providers.Elasticsearch/ElasticsearchSemanticLexicalCandidateSource.cs
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-temporal
+  version: 3.4.7
+  displayName: Foundgine Temporal workflow adapter
+spec:
+  integrationKinds: [workflow]
+  provider: { name: temporal, versions: ["1"] }
+  protocol: { name: temporal, versions: ["1"] }
+  interfaces: [IFoundgineAdapter, IWorkflowAdapter]
+  capabilities:
+    - id: dispatch
+    - id: monitor
+    - id: complete
+  lifecycle: preview
+  tier: official
+  conformance:
+    suites: [workflow-dispatch]
+    status: not-run
+    evidence: Temporal workflow tests exist; not run offline (no Temporal SDK in the build container).
+  implementations:
+    java: src/java/foundgine-extensions/src/main/java/com/foundgine/extensions/temporal/hosting/FoundgineTemporalProvider.java
+    csharp: src/csharp/Foundgine.Extensions.Temporal/Hosting/FoundgineTemporalProvider.cs
+---
+apiVersion: foundgine.io/v1
+kind: Adapter
+metadata:
+  name: foundgine-keycloak
+  version: 3.4.7
+  displayName: Foundgine Keycloak identity adapter
+spec:
+  integrationKinds: [identity]
+  provider: { name: keycloak, versions: ["24", "25", "26"] }
+  protocol: { name: oidc, versions: ["1.0"] }
+  interfaces: [IFoundgineAdapter, IIdentityAdapter]
+  capabilities:
+    - id: authenticate
+    - id: authorize
+    - id: resolve_identity
+  lifecycle: preview
+  tier: official
+  conformance:
+    suites: [identity-authenticate]
+    status: not-run
+  implementations:
+    java: src/java/foundgine-extensions/src/main/java/com/foundgine/extensions/keycloak/hosting/FoundgineKeycloakProvider.java
+    csharp: src/csharp/Foundgine.Extensions.Keycloak/Hosting/FoundgineKeycloakProvider.cs

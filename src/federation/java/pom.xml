@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <!-- Federated intent orchestration over YAML-defined domains. The Java implementation for
+       src/federation/csharp/Foundgine.Federation; both run src/enterprise/federation/definitions/scenarios.yaml and must produce
+       identical summaries (see ../tools/differential.py). Depends only on foundgine-workflow: no third-party libraries,
+       the YAML reader is built in.
+       Build from src/java:  mvn -pl ../federation/java -am package
+       Run:  java -cp target/classes:../../java/foundgine-workflow/target/classes com.foundgine.federation.FederationCli ... -->
+  <parent>
+    <groupId>io.foundgine</groupId>
+    <artifactId>foundgine-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../java/pom.xml</relativePath>
+  </parent>
+  <artifactId>foundgine-federation</artifactId>
+  <packaging>jar</packaging>
+  <name>Foundgine Federation</name>
+  <properties>
+    <!-- The parent compiles at release 27; the federation module stays at the same floor as foundgine-workflow. -->
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-workflow</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-runtime</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+</project>

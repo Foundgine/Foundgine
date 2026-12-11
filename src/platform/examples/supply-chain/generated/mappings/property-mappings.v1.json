@@ -1,0 +1,741 @@
+{
+  "entries": {
+    "business-unit-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CompanyId",
+          "target": {
+            "name": "company_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.BusinessUnit@v1",
+      "validationMode": "strict"
+    },
+    "company-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Company@v1",
+      "validationMode": "strict"
+    },
+    "compliance-incident-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OccurredOn",
+          "target": {
+            "name": "occurred_on",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "date"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SupplierId",
+          "target": {
+            "name": "supplier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.ComplianceIncident@v1",
+      "validationMode": "strict"
+    },
+    "customer-order-line-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerOrderId",
+          "target": {
+            "name": "customer_order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.CustomerOrderLine@v1",
+      "validationMode": "strict"
+    },
+    "customer-order-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.CustomerOrder@v1",
+      "validationMode": "strict"
+    },
+    "inventory-lot-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "WarehouseId",
+          "target": {
+            "name": "warehouse_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.InventoryLot@v1",
+      "validationMode": "strict"
+    },
+    "inventory-movement-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OccurredAt",
+          "target": {
+            "name": "occurred_at",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.InventoryMovement@v1",
+      "validationMode": "strict"
+    },
+    "product-component-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ComponentProductId",
+          "target": {
+            "name": "component_product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ParentProductId",
+          "target": {
+            "name": "parent_product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "QuantityPerParent",
+          "target": {
+            "name": "quantity_per_parent",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.ProductComponent@v1",
+      "validationMode": "strict"
+    },
+    "product-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Category",
+          "target": {
+            "name": "category",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SafetyStock",
+          "target": {
+            "name": "safety_stock",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Product@v1",
+      "validationMode": "strict"
+    },
+    "product-v2-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Category",
+          "target": {
+            "name": "category",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SafetyStock",
+          "target": {
+            "name": "safety_stock",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Product@v2",
+      "validationMode": "strict"
+    },
+    "production-output-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.ProductionOutput@v1",
+      "validationMode": "strict"
+    },
+    "purchase-order-line-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProductId",
+          "target": {
+            "name": "product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "PurchaseOrderId",
+          "target": {
+            "name": "purchase_order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
+      "validationMode": "strict"
+    },
+    "purchase-order-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ExpectedArrival",
+          "target": {
+            "name": "expected_arrival",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "date"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SupplierId",
+          "target": {
+            "name": "supplier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
+      "validationMode": "strict"
+    },
+    "shipment-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "PurchaseOrderId",
+          "target": {
+            "name": "purchase_order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Shipment@v1",
+      "validationMode": "strict"
+    },
+    "supplier-certification-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SupplierId",
+          "target": {
+            "name": "supplier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.SupplierCertification@v1",
+      "validationMode": "strict"
+    },
+    "supplier-site-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Country",
+          "target": {
+            "name": "country",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.SupplierSite@v1",
+      "validationMode": "strict"
+    },
+    "supplier-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Country",
+          "target": {
+            "name": "country",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Supplier@v1",
+      "validationMode": "strict"
+    },
+    "warehouse-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "BusinessUnitId",
+          "target": {
+            "name": "business_unit_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChain.Warehouse@v1",
+      "validationMode": "strict"
+    }
+  }
+}

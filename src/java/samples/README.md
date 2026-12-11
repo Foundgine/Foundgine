@@ -1,5 +1,7 @@
 # Foundgine Java samples
 
+The Advanced YAML definition is shared with .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
+
 The Java Supply Chain path has two maintained entry points: a starter application and an advanced proving ground.
 
 | Sample | Purpose | Start with |

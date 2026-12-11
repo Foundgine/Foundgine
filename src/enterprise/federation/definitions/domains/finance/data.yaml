@@ -1,0 +1,16 @@
+data:
+  BillingAccount:
+  - { Id: BA-1, CustomerNumber: CUST-1001, Currency: NZD }
+  - { Id: BA-2, CustomerNumber: CUST-1002, Currency: NZD }
+  - { Id: BA-3, CustomerNumber: CUST-1003, Currency: NZD }
+  - { Id: BA-4, CustomerNumber: CUST-1004, Currency: NZD }
+  - { Id: BA-5, CustomerNumber: CUST-1005, Currency: NZD }
+  - { Id: BA-6, CustomerNumber: CUST-1006, Currency: NZD }
+  Invoice:
+  - { Id: INV-1, BillingAccountId: BA-1, Amount: '1200.00', DueDate: '2026-11-01', Status: open }
+  - { Id: INV-2, BillingAccountId: BA-1, Amount: '800.00', DueDate: '2026-11-20', Status: open }
+  - { Id: INV-3, BillingAccountId: BA-2, Amount: '450.00', DueDate: '2027-01-15', Status: open }
+  - { Id: INV-4, BillingAccountId: BA-3, Amount: '3000.00', DueDate: '2026-10-01', Status: open }
+  - { Id: INV-5, BillingAccountId: BA-5, Amount: '950.50', DueDate: '2026-11-30', Status: open }
+  - { Id: INV-6, BillingAccountId: BA-5, Amount: '100.00', DueDate: '2026-09-01', Status: paid }
+  - { Id: INV-7, BillingAccountId: BA-6, Amount: '300.00', DueDate: '2026-12-01', Status: open }

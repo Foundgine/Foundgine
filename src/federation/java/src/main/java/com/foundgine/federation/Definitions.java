@@ -1,0 +1,361 @@
+package com.foundgine.federation;
+
+import com.foundgine.workflow.IntentDomainMetadata;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Loads and validates the whole federation: domains, integration contract, callers and workflows. */
+public final class Definitions {
+    private Definitions() {}
+
+    public record Alias(String value, double weight) {}
+    public record Property(String name, String type) {}
+    public record Relationship(String name, String target, String cardinality, String sourceProperty, String targetProperty) {}
+    public record Model(String name, String version, String description, List<Alias> aliases, List<Property> properties,
+                        List<Relationship> relationships) {
+        public Property property(String n) { return properties.stream().filter(p -> p.name().equals(n)).findFirst().orElse(null); }
+        public Relationship relationship(String n) { return relationships.stream().filter(r -> r.name().equals(n)).findFirst().orElse(null); }
+    }
+    public record Predicate(String property, String op, String value, List<String> values) {}
+    public record Measure(String name, String kind, String property) {}
+    public record Capability(String name, String version, String kind, String model, String description, List<Alias> aliases,
+                             List<String> intentExamples, List<String> requiredClaims, List<Predicate> where,
+                             String identity, List<Measure> measures) {}
+    public record Domain(String name, String namespace, String version, String description, String host, String endpoint,
+                         String fingerprint, List<Model> models, List<Capability> capabilities,
+                         Map<String, List<Map<String, String>>> data) {
+        public Model model(String n) { return models.stream().filter(m -> m.name().equals(n)).findFirst().orElse(null); }
+        public Capability capability(String n) { return capabilities.stream().filter(c -> c.name().equals(n)).findFirst().orElse(null); }
+    }
+    public record Anchor(String domain, String model, String property) {}
+    public record Identity(String name, String canonical, String owner, List<Anchor> anchors) {
+        public Anchor anchor(String domain) { return anchors.stream().filter(a -> a.domain().equals(domain)).findFirst().orElse(null); }
+    }
+    public record ContractRelationship(String name, String identity, String targetDomain, String targetModel, String cardinality) {}
+    public record Contract(List<Identity> identities, List<ContractRelationship> relationships) {
+        public Identity identity(String n) { return identities.stream().filter(i -> i.name().equals(n)).findFirst().orElse(null); }
+    }
+    public record Caller(String name, String token, List<String> claims) {}
+    public record OutputField(String name, String from) {}
+    public record Workflow(String name, String version, String intentName, String subjectIdentity, String subjectDomain,
+                           String subjectCapability, List<String> domains, String combine, int maxSteps,
+                           String outputEntity, List<OutputField> fields) {}
+    public record Federation(Path root, String name, String version, List<Domain> domains, Contract contract,
+                             List<Caller> callers, List<Workflow> workflows) {
+        public Domain domain(String n) { return domains.stream().filter(d -> d.name().equals(n)).findFirst().orElse(null); }
+        public Caller callerByName(String n) { return callers.stream().filter(c -> c.name().equals(n)).findFirst().orElse(null); }
+        /** Compares every configured token in constant time per comparison, so a mismatch position does not leak. */
+        public Caller callerByToken(String t) {
+            var given = t.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            Caller found = null;
+            for (var c : callers)
+                if (java.security.MessageDigest.isEqual(c.token().getBytes(java.nio.charset.StandardCharsets.UTF_8), given) && found == null) found = c;
+            return found;
+        }
+        public Workflow workflow(String n) { return workflows.stream().filter(w -> w.name().equals(n)).findFirst().orElse(null); }
+    }
+
+    public static Federation load(Path definitionsRoot) {
+        var root = definitionsRoot.toAbsolutePath().normalize();
+        var enterprise = map(read(root.resolve("integration/enterprise.yaml")), "enterprise.yaml");
+        if (!"1".equals(str(enterprise, "schemaVersion"))) throw invalid("enterprise.yaml: schemaVersion must be 1");
+        var fed = map(enterprise.get("federation"), "federation");
+        var domains = new ArrayList<Domain>();
+        for (var ref : maps(enterprise.get("domains"), "domains")) {
+            var dir = root.resolve(req(ref, "path")).normalize();
+            if (!dir.startsWith(root)) throw invalid("domain path escapes the definitions root");
+            domains.add(loadDomain(dir, req(ref, "name"), req(ref, "host"), req(ref, "endpoint")));
+        }
+        var contract = loadContract(map(read(root.resolve(req(enterprise, "contract"))), "contract"));
+        var callers = new ArrayList<Caller>();
+        for (var c : maps(map(read(root.resolve(req(enterprise, "callers"))), "callers").get("callers"), "callers"))
+            callers.add(new Caller(req(c, "name"), req(c, "token"), strings(c.get("claims"))));
+        var workflows = new ArrayList<Workflow>();
+        for (var w : strings(enterprise.get("workflows"))) workflows.add(loadWorkflow(map(read(root.resolve(w)), w)));
+        var platformErrors = PlatformRules.check(root, enterprise, maps(enterprise.get("domains"), "domains"));
+        platformErrors.addAll(CaptureRules.check(root, enterprise));
+        if (!platformErrors.isEmpty()) throw invalid("platform rules failed:\n" + String.join("\n", platformErrors));
+        var federation = new Federation(root, req(fed, "name"), req(fed, "version"), List.copyOf(domains), contract,
+                List.copyOf(callers), List.copyOf(workflows));
+        validate(federation);
+        return federation;
+    }
+
+    static Domain loadDomain(Path dir, String expectedName, String host, String endpoint) {
+        var domainText = text(dir.resolve("domain.yaml"));
+        var modelText = text(dir.resolve("model.yaml"));
+        var doc = map(Yaml.parse(domainText), "domain.yaml");
+        var header = map(doc.get("domain"), "domain");
+        var name = req(header, "name");
+        if (!name.equals(expectedName)) throw invalid("domain '" + name + "' is registered as '" + expectedName + "'");
+        var models = new ArrayList<Model>();
+        for (var m : maps(map(Yaml.parse(modelText), "model.yaml").get("models"), "models")) {
+            var semantic = m.get("semantic") == null ? Map.<String, Object>of() : map(m.get("semantic"), "semantic");
+            var props = new ArrayList<Property>();
+            for (var p : maps(m.get("properties"), "properties")) props.add(new Property(req(p, "name"), req(p, "type")));
+            var rels = new ArrayList<Relationship>();
+            for (var r : maps(semantic.get("relationships"), "relationships"))
+                rels.add(new Relationship(req(r, "name"), req(r, "target"), req(r, "cardinality"), req(r, "sourceProperty"), req(r, "targetProperty")));
+            models.add(new Model(req(m, "name"), req(m, "version"), str(m, "description"), aliases(semantic.get("aliases")),
+                    List.copyOf(props), List.copyOf(rels)));
+        }
+        var caps = new ArrayList<Capability>();
+        for (var c : maps(doc.get("capabilities"), "capabilities")) {
+            var where = new ArrayList<Predicate>();
+            for (var p : maps(c.get("where"), "where"))
+                where.add(new Predicate(req(p, "property"), req(p, "op"), str(p, "value"), strings(p.get("values"))));
+            var measures = new ArrayList<Measure>();
+            for (var m : maps(c.get("measures"), "measures")) {
+                String kind = m.containsKey("value") ? "value" : m.containsKey("sum") ? "sum" : m.containsKey("count") ? "count"
+                        : m.containsKey("collect") ? "collect" : null;
+                if (kind == null) throw invalid("measure '" + str(m, "name") + "' needs value, sum, count or collect");
+                measures.add(new Measure(req(m, "name"), kind, kind.equals("count") ? null : req(m, kind)));
+            }
+            caps.add(new Capability(req(c, "name"), req(c, "version"), req(c, "kind"), req(c, "model"), str(c, "description"),
+                    aliases(c.get("aliases")), strings(c.get("intentExamples")), strings(c.get("requiredClaims")),
+                    List.copyOf(where), req(c, "identity"), List.copyOf(measures)));
+        }
+        var data = new LinkedHashMap<String, List<Map<String, String>>>();
+        var dataPath = dir.resolve("data.yaml");
+        if (Files.exists(dataPath)) {
+            var rows = map(map(read(dataPath), "data.yaml").get("data"), "data");
+            for (var e : rows.entrySet()) {
+                var list = new ArrayList<Map<String, String>>();
+                for (var row : maps(e.getValue(), "data rows")) {
+                    var r = new LinkedHashMap<String, String>();
+                    row.forEach((k, v) -> r.put(k, v == null ? null : v.toString()));
+                    list.add(r);
+                }
+                data.put(e.getKey(), List.copyOf(list));
+            }
+        }
+        return new Domain(name, str(header, "namespace"), req(header, "version"), str(header, "description"), host, endpoint,
+                fingerprint(domainText, modelText), List.copyOf(models), List.copyOf(caps), data);
+    }
+
+    static Contract loadContract(Map<String, Object> doc) {
+        var ids = new ArrayList<Identity>();
+        for (var i : maps(doc.get("identities"), "identities")) {
+            var anchors = new ArrayList<Anchor>();
+            for (var a : maps(i.get("anchors"), "anchors")) anchors.add(new Anchor(req(a, "domain"), req(a, "model"), req(a, "property")));
+            ids.add(new Identity(req(i, "name"), req(i, "canonical"), req(i, "owner"), List.copyOf(anchors)));
+        }
+        var rels = new ArrayList<ContractRelationship>();
+        for (var r : maps(doc.get("relationships"), "relationships")) {
+            var target = map(r.get("target"), "target");
+            rels.add(new ContractRelationship(req(r, "name"), req(r, "identity"), req(target, "domain"), req(target, "model"), req(r, "cardinality")));
+        }
+        return new Contract(List.copyOf(ids), List.copyOf(rels));
+    }
+
+    static Workflow loadWorkflow(Map<String, Object> doc) {
+        var intent = map(doc.get("intent"), "intent");
+        var subject = map(doc.get("subject"), "subject");
+        var execution = map(doc.get("execution"), "execution");
+        var output = map(doc.get("output"), "output");
+        if (!"derived".equals(str(execution, "mode"))) throw invalid("workflow execution.mode must be 'derived'");
+        if (!"intersect".equals(str(execution, "combine"))) throw invalid("workflow execution.combine must be 'intersect'");
+        var fields = new ArrayList<OutputField>();
+        for (var f : maps(output.get("fields"), "fields")) fields.add(new OutputField(req(f, "name"), req(f, "from")));
+        return new Workflow(req(doc, "name"), req(doc, "version"), req(intent, "name"), req(subject, "identity"),
+                req(subject, "domain"), req(subject, "capability"), strings(doc.get("domains")), str(execution, "combine"),
+                Integer.parseInt(req(execution, "maxSteps")), req(output, "entity"), List.copyOf(fields));
+    }
+
+    /** Whole-integration validation: every reference resolves and every capability lands on a declared identity anchor. */
+    static void validate(Federation f) {
+        var names = new HashSet<String>();
+        for (var d : f.domains()) {
+            if (!names.add(d.name())) throw invalid("duplicate domain '" + d.name() + "'");
+            var capNames = new HashSet<String>();
+            for (var c : d.capabilities()) {
+                var where = d.name() + "." + c.name();
+                if (!capNames.add(c.name())) throw invalid("duplicate capability " + where);
+                if (!c.kind().equals("entity") && !c.kind().equals("filter")) throw invalid(where + ": kind must be entity or filter");
+                var model = d.model(c.model());
+                if (model == null) throw invalid(where + ": unknown model " + c.model());
+                for (var p : c.where()) {
+                    if (model.property(p.property()) == null) throw invalid(where + ": unknown property " + p.property());
+                    if (!Set.of("eq", "ne", "in", "before", "after").contains(p.op())) throw invalid(where + ": unsupported op " + p.op());
+                    if (p.op().equals("in") ? p.values().isEmpty() : p.value() == null) throw invalid(where + ": predicate needs a value");
+                }
+                var measureNames = new HashSet<String>();
+                for (var m : c.measures()) {
+                    if (!measureNames.add(m.name())) throw invalid(where + ": duplicate measure " + m.name());
+                    if (m.property() != null && model.property(m.property()) == null) throw invalid(where + ": unknown property " + m.property());
+                }
+                if (c.kind().equals("filter") && c.aliases().isEmpty()) throw invalid(where + ": filter capabilities need aliases");
+                resolveIdentityTarget(d, model, c.identity(), where);
+            }
+            for (var m : d.models()) for (var r : m.relationships()) {
+                var target = d.model(r.target());
+                if (target == null || m.property(r.sourceProperty()) == null || target.property(r.targetProperty()) == null)
+                    throw invalid(d.name() + "." + m.name() + "." + r.name() + ": relationship does not resolve");
+            }
+        }
+        for (var i : f.contract().identities()) {
+            if (f.domain(i.owner()) == null) throw invalid("identity " + i.name() + ": unknown owner " + i.owner());
+            var seen = new HashSet<String>();
+            for (var a : i.anchors()) {
+                var d = f.domain(a.domain());
+                if (d == null || d.model(a.model()) == null || d.model(a.model()).property(a.property()) == null)
+                    throw invalid("identity " + i.name() + ": anchor " + a.domain() + "." + a.model() + "." + a.property() + " does not resolve");
+                if (!seen.add(a.domain())) throw invalid("identity " + i.name() + ": one anchor per domain");
+            }
+        }
+        for (var r : f.contract().relationships()) {
+            var d = f.domain(r.targetDomain());
+            if (f.contract().identity(r.identity()) == null || d == null || d.model(r.targetModel()) == null)
+                throw invalid("contract relationship " + r.name() + " does not resolve");
+        }
+        var tokens = new HashSet<String>();
+        for (var c : f.callers()) if (!tokens.add(c.token())) throw invalid("duplicate caller token");
+        for (var w : f.workflows()) {
+            var identity = f.contract().identity(w.subjectIdentity());
+            if (identity == null) throw invalid(w.name() + ": unknown subject identity " + w.subjectIdentity());
+            for (var dn : w.domains()) {
+                var d = f.domain(dn);
+                if (d == null) throw invalid(w.name() + ": unknown domain " + dn);
+                var anchor = identity.anchor(dn);
+                if (anchor == null) throw invalid(w.name() + ": domain " + dn + " has no anchor for " + identity.name());
+                for (var c : d.capabilities()) {
+                    var target = resolveIdentityTarget(d, d.model(c.model()), c.identity(), dn + "." + c.name());
+                    if (!target.equals(anchor.model() + "." + anchor.property()))
+                        throw invalid(dn + "." + c.name() + ": identity resolves to " + target + ", not the " + identity.name() + " anchor");
+                }
+            }
+            var subjectDomain = f.domain(w.subjectDomain());
+            var subject = subjectDomain == null ? null : subjectDomain.capability(w.subjectCapability());
+            if (subject == null || !subject.kind().equals("entity")) throw invalid(w.name() + ": subject capability must be an entity capability");
+            if (!w.subjectDomain().equals(identity.owner())) throw invalid(w.name() + ": subject domain must own the identity");
+            var outputs = new HashSet<String>();
+            for (var o : w.fields()) {
+                if (!outputs.add(o.name())) throw invalid(w.name() + ": duplicate output field " + o.name());
+                if (o.from().equals("identity")) continue;
+                var parts = o.from().split("\\.");
+                var d = parts.length == 3 ? f.domain(parts[0]) : null;
+                var c = d == null ? null : d.capability(parts[1]);
+                if (c == null || !w.domains().contains(parts[0]) || c.measures().stream().noneMatch(m -> m.name().equals(parts[2])))
+                    throw invalid(w.name() + ": output " + o.name() + " source " + o.from() + " does not resolve");
+            }
+            if (w.maxSteps() < 2 || w.maxSteps() > 32) throw invalid(w.name() + ": maxSteps must be in [2,32]");
+        }
+    }
+
+    /** Resolves 'Property' or 'relationship.Property' to 'Model.Property'. */
+    static String resolveIdentityTarget(Domain d, Model model, String path, String where) {
+        var parts = path.split("\\.");
+        if (parts.length == 1 && model.property(parts[0]) != null) return model.name() + "." + parts[0];
+        if (parts.length == 2) {
+            var rel = model.relationship(parts[0]);
+            var target = rel == null ? null : d.model(rel.target());
+            if (target != null && "one".equals(rel.cardinality()) && target.property(parts[1]) != null) return target.name() + "." + parts[1];
+        }
+        throw invalid(where + ": identity path '" + path + "' does not resolve");
+    }
+
+    /** Grounding view of one domain, in the shared intent-domain-metadata contract. Text is normalized for lexical matching. */
+    public static IntentDomainMetadata.Document metadata(Domain d) {
+        var models = new ArrayList<IntentDomainMetadata.Model>();
+        for (var m : d.models())
+            models.add(new IntentDomainMetadata.Model(m.name(), m.version(), Lexicon.normalize(m.description()), alias(m.aliases()),
+                    m.properties().stream().map(p -> new IntentDomainMetadata.Field(p.name(), p.type(), true, List.<IntentDomainMetadata.Alias>of())).toList(),
+                    m.relationships().stream().map(r -> new IntentDomainMetadata.Relationship(r.name(), r.target(), r.cardinality(), List.<IntentDomainMetadata.Alias>of())).toList(),
+                    List.of("memory")));
+        var services = new ArrayList<IntentDomainMetadata.Service>();
+        var subworkflows = new ArrayList<IntentDomainMetadata.Subworkflow>();
+        for (var c : d.capabilities()) {
+            if (!c.kind().equals("filter")) continue;
+            var caps = List.of(d.name() + "." + c.name());
+            var model = d.model(c.model());
+            services.add(new IntentDomainMetadata.Service(c.name(), c.version(), Lexicon.normalize(c.description()), alias(c.aliases()),
+                    c.intentExamples().stream().map(Lexicon::normalize).toList(), caps, null, null,
+                    new IntentDomainMetadata.ServiceImplementation("workflow", c.name() + "Workflow"), c.requiredClaims()));
+            subworkflows.add(new IntentDomainMetadata.Subworkflow(c.name() + "Workflow", c.version(), "", List.of(), List.of(),
+                    List.of(new IntentDomainMetadata.SubworkflowModelReference(d.name(), model.name(), model.version(), "read")),
+                    caps, List.of(c.name()), c.requiredClaims()));
+        }
+        var doc = new IntentDomainMetadata.Document(IntentDomainMetadata.SCHEMA, d.name(), d.version(), d.fingerprint(),
+                List.copyOf(models), List.of(), List.copyOf(services), List.of(), List.copyOf(subworkflows));
+        IntentDomainMetadata.validate(doc);
+        return doc;
+    }
+
+    private static List<IntentDomainMetadata.Alias> alias(List<Alias> aliases) {
+        return aliases.stream().map(a -> new IntentDomainMetadata.Alias(Lexicon.normalize(a.value()), a.weight(),
+                (int) Math.round(a.weight() * 100))).toList();
+    }
+
+    /** SHA-256 over the vocabulary and model files with LF line endings; data rows are provider state, not metadata. */
+    public static String fingerprint(String domainYaml, String modelYaml) {
+        try {
+            var bytes = (domainYaml.replace("\r\n", "\n") + "\n---\n" + modelYaml.replace("\r\n", "\n")).getBytes(StandardCharsets.UTF_8);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    // ---- small typed accessors over the parsed YAML tree ----
+    static String text(Path p) {
+        try {
+            var content = Files.readString(p, StandardCharsets.UTF_8);
+            return content.startsWith("\uFEFF") ? content.substring(1) : content; // Windows editors add a BOM; it is not content or fingerprint input
+        }
+        catch (IOException e) { throw invalid("cannot read " + p + ": " + e.getMessage()); }
+    }
+    static Object read(Path p) { return Yaml.parse(text(p)); }
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> map(Object o, String what) {
+        if (o instanceof Map<?, ?> m) return (Map<String, Object>) m;
+        throw invalid(what + " must be a mapping");
+    }
+    static List<Map<String, Object>> maps(Object o, String what) {
+        if (o == null) return List.of();
+        if (!(o instanceof List<?> list)) throw invalid(what + " must be a sequence");
+        var result = new ArrayList<Map<String, Object>>();
+        for (var item : list) result.add(map(item, what + " item"));
+        return result;
+    }
+    static List<String> strings(Object o) {
+        if (o == null) return List.of();
+        if (!(o instanceof List<?> list)) throw invalid("expected a sequence of strings");
+        return list.stream().map(x -> { if (!(x instanceof String s)) throw invalid("expected a string"); return s; }).toList();
+    }
+    static String str(Map<String, Object> m, String key) {
+        var v = m.get(key);
+        if (v == null) return null;
+        if (!(v instanceof String s)) throw invalid("'" + key + "' must be a scalar");
+        return s;
+    }
+    static String req(Map<String, Object> m, String key) {
+        var v = str(m, key);
+        if (v == null || v.isBlank()) throw invalid("'" + key + "' is required");
+        return v;
+    }
+    static List<Alias> aliases(Object o) {
+        if (o == null) return List.of();
+        if (!(o instanceof List<?> list)) throw invalid("aliases must be a sequence");
+        var result = new ArrayList<Alias>();
+        for (var a : list) {
+            if (a instanceof String s) result.add(new Alias(s, 1.0));
+            else {
+                var m = map(a, "alias");
+                double w = Double.parseDouble(req(m, "weight"));
+                if (!(w >= 0 && w <= 1)) throw invalid("alias weight must be in [0,1]");
+                result.add(new Alias(req(m, "value"), w));
+            }
+        }
+        return List.copyOf(result);
+    }
+    static IllegalArgumentException invalid(String message) { return new IllegalArgumentException("Federation definition: " + message); }
+}

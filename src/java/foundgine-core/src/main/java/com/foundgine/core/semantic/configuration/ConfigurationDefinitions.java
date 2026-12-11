@@ -79,6 +79,12 @@ final class ConfigurationDefinitions {
         String table;
         String schema;
         MemberRef key;
+        /**
+         * Members of a composite key, in order, or {@code null}. Foundgine never stores a composite primary key:
+         * the compiler turns it into an identity surrogate primary key ({@link #key}, or the mapped member
+         * {@code id}) plus a unique index over these members. See {@code FoundginePersistenceBuilder.hasKey}.
+         */
+        List<MemberRef> compositeKey;
         final List<ColumnDefinition> columns = new ArrayList<>();
         /** Each entry is the member list of one index. */
         final List<List<MemberRef>> indexes = new ArrayList<>();

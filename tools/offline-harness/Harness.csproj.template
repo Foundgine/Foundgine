@@ -1,0 +1,37 @@
+<!-- UNCOMPILED template. Copy to /tmp/s/s.csproj, replace SRC with the absolute path to src/csharp. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <StartupObject>HarnessMain</StartupObject>
+    <NoWarn>$(NoWarn);CS1591;CS8618;CS8625</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Main.cs" />
+    <Compile Include="XunitShim.cs" />
+    <Compile Include="DiShim.cs" />
+    <!-- Core: the earlier session built a net8-retargeted copy at /tmp/p2/core; net10 is the real target. -->
+    <ProjectReference Include="SRC/Foundgine.Core/Foundgine.Core.csproj" />
+    <!-- Runtime slices that compiled in the earlier session (see the notes in README.md). -->
+    <Compile Include="SRC/Foundgine.Runtime/Api/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Semantics/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Authorization/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Capabilities/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Routing/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Security/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Hosting/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Execution/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Query/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Diagnostics/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/ControlPlane/**/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/Configuration/*.cs" />
+    <Compile Include="SRC/Foundgine.Runtime/AssemblyInfo.cs" />
+    <!-- YamlDotNet 16.3.0 sources went in at /tmp/yd; Recovery needed a patched MutationRecovery.cs and a LockShim.cs
+         that are NOT in this repo (they were scratch files). Add them back or drop Recovery if it does not build. -->
+    <Compile Include="SRC/tests/Foundgine.Semantics.Tests/**/*.cs" Exclude="SRC/tests/Foundgine.Semantics.Tests/obj/**;SRC/tests/Foundgine.Semantics.Tests/bin/**" />
+  </ItemGroup>
+</Project>

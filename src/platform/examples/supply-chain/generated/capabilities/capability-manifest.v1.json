@@ -1,0 +1,153 @@
+{
+  "entries": {
+    "acknowledge": {
+      "implies": [],
+      "interface": "IMessageAdapter"
+    },
+    "aggregate": {
+      "implies": [],
+      "interface": "IAnalyticsAdapter"
+    },
+    "authenticate": {
+      "implies": [],
+      "interface": "IIdentityAdapter"
+    },
+    "authorize": {
+      "implies": [],
+      "interface": "IIdentityAdapter"
+    },
+    "batch": {
+      "implies": [],
+      "interface": "IDatabaseAdapter"
+    },
+    "classify": {
+      "implies": [],
+      "interface": "IAIAdapter"
+    },
+    "complete": {
+      "implies": [],
+      "interface": "IWorkflowAdapter"
+    },
+    "consume": {
+      "implies": [],
+      "interface": "IMessageAdapter"
+    },
+    "dispatch": {
+      "implies": [],
+      "interface": "IWorkflowAdapter"
+    },
+    "download": {
+      "implies": [],
+      "interface": "IStorageAdapter"
+    },
+    "embed": {
+      "implies": [],
+      "interface": "IAIAdapter"
+    },
+    "generate": {
+      "implies": [],
+      "interface": "IAIAdapter"
+    },
+    "graph_search": {
+      "implies": [],
+      "interface": "IGraphRetrievalAdapter"
+    },
+    "hybrid_search": {
+      "implies": [
+        "lexical_search",
+        "vector_search"
+      ],
+      "interface": "IHybridRetrievalAdapter"
+    },
+    "index": {
+      "implies": [],
+      "interface": "ISearchAdapter"
+    },
+    "lexical_search": {
+      "implies": [],
+      "interface": "ILexicalRetrievalAdapter"
+    },
+    "logging": {
+      "implies": [],
+      "interface": "IFoundgineAdapter"
+    },
+    "metrics": {
+      "implies": [],
+      "interface": "IFoundgineAdapter"
+    },
+    "monitor": {
+      "implies": [],
+      "interface": "IWorkflowAdapter"
+    },
+    "mutation": {
+      "implies": [],
+      "interface": "IDatabaseAdapter"
+    },
+    "object_metadata": {
+      "implies": [],
+      "interface": "IStorageAdapter"
+    },
+    "paginate": {
+      "implies": [
+        "request"
+      ],
+      "interface": "IApiAdapter"
+    },
+    "publish": {
+      "implies": [],
+      "interface": "IMessageAdapter"
+    },
+    "query": {
+      "implies": [],
+      "interface": "IDatabaseAdapter"
+    },
+    "rank": {
+      "implies": [],
+      "interface": "ISearchAdapter"
+    },
+    "relationship_resolution": {
+      "implies": [],
+      "interface": "ISemanticRetrievalAdapter"
+    },
+    "request": {
+      "implies": [],
+      "interface": "IApiAdapter"
+    },
+    "resolve_identity": {
+      "implies": [],
+      "interface": "IIdentityAdapter"
+    },
+    "search_query": {
+      "implies": [],
+      "interface": "ISearchAdapter"
+    },
+    "semantic_search": {
+      "implies": [],
+      "interface": "ISemanticRetrievalAdapter"
+    },
+    "structured_query": {
+      "implies": [],
+      "interface": "IStructuredRetrievalAdapter"
+    },
+    "tracing": {
+      "implies": [],
+      "interface": "IFoundgineAdapter"
+    },
+    "transaction": {
+      "implies": [],
+      "interface": "IDatabaseAdapter"
+    },
+    "upload": {
+      "implies": [],
+      "interface": "IStorageAdapter"
+    },
+    "vector_search": {
+      "implies": [],
+      "interface": "IVectorRetrievalAdapter"
+    },
+    "vocabulary": {
+      "implies": [],
+      "interface": "ISemanticRetrievalAdapter"
+    }
+  }
+}

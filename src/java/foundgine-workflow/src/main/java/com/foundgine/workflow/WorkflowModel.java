@@ -119,6 +119,48 @@ public final class WorkflowModel {
         return counts.entrySet().stream().filter(c -> c.getValue() > 1).map(Map.Entry::getKey).toList();
     }
 
+    /** Compiles a semantic-composition concept into the same fluent graph consumed by StitchSession.
+     * The subject key is supplied by the trusted caller; fragment fields, filters, limits and relationship paths
+     * come from the generated composition contract. */
+    public ExecutionGraph build(WorkflowConceptDefinition concept, Object subjectValue) {
+        Objects.requireNonNull(concept);
+        Objects.requireNonNull(subjectValue);
+        if (concept.fragments().isEmpty()) throw new StitchingException("Concept '" + concept.name() + "' has no fragments.");
+        var first = concept.fragments().get(0);
+        if (!first.domain().equals(concept.subjectDomain()) || !first.entity().equals(concept.subjectEntity())
+                || !first.after().isEmpty() || first.link() != null)
+            throw new StitchingException("Concept '" + concept.name() + "' must begin with its subject fragment.");
+
+        var builder = from(concept.subjectDomain(), concept.subjectEntity());
+        var paths = new LinkedHashMap<String, List<String>>();
+        for (var fragment : concept.fragments()) {
+            List<String> path;
+            if (fragment.after().isEmpty()) {
+                if (!paths.isEmpty() || !fragment.id().equals(first.id()))
+                    throw new StitchingException("Concept '" + concept.name() + "' has more than one root fragment.");
+                path = List.of();
+                builder.where(concept.selectedBy(), subjectValue);
+            } else {
+                if (fragment.after().size() != 1 || fragment.link() == null || !paths.containsKey(fragment.after().get(0)))
+                    throw new StitchingException("Concept '" + concept.name() + "' fragment '" + fragment.id() + "' needs one earlier parent and a link.");
+                var next = new ArrayList<>(paths.get(fragment.after().get(0)));
+                next.add(fragment.link());
+                path = List.copyOf(next);
+                builder.include(path.get(0));
+                for (int i = 1; i < path.size(); i++) builder.thenInclude(path.get(i));
+            }
+            builder.select(fragment.select().toArray(String[]::new));
+            for (var filter : fragment.filters().entrySet()) {
+                if (filter.getValue() == null)
+                    throw new StitchingException("Concept '" + concept.name() + "' fragment '" + fragment.id() + "' has a null filter '" + filter.getKey() + "'.");
+                builder.where(filter.getKey(), filter.getValue());
+            }
+            builder.take(fragment.take());
+            paths.put(fragment.id(), path);
+        }
+        return builder.build();
+    }
+
     private static void checkEnd(List<String> errors, Map<String, WorkflowDomainMetadata> domains, String link,
                                  String domain, String entity, String field) {
         var d = domains.get(domain);

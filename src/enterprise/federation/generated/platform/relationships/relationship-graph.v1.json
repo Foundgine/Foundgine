@@ -1,0 +1,62 @@
+{
+  "edges": [
+    {
+      "cardinality": "one",
+      "from": "Foundgine.Enterprise.Customer360.Invoice@v1",
+      "inverse": null,
+      "name": "account",
+      "sourceProperty": "BillingAccountId",
+      "targetProperty": "Id",
+      "to": "Foundgine.Enterprise.Customer360.BillingAccount@v1",
+      "type": "string"
+    },
+    {
+      "cardinality": "one",
+      "from": "Foundgine.Enterprise.Customer360.Ticket@v1",
+      "inverse": null,
+      "name": "requester",
+      "sourceProperty": "RequesterAccount",
+      "targetProperty": "AccountNumber",
+      "to": "Foundgine.Enterprise.Customer360.Requester@v1",
+      "type": "string"
+    }
+  ],
+  "nodes": {
+    "Foundgine.Enterprise.Customer360.BillingAccount@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "BillingAccount",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    },
+    "Foundgine.Enterprise.Customer360.Customer@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "Customer",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    },
+    "Foundgine.Enterprise.Customer360.CustomerHealth@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "CustomerHealth",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    },
+    "Foundgine.Enterprise.Customer360.Invoice@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "Invoice",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    },
+    "Foundgine.Enterprise.Customer360.Requester@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "Requester",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    },
+    "Foundgine.Enterprise.Customer360.Ticket@v1": {
+      "domain": "Foundgine.Enterprise.Customer360",
+      "name": "Ticket",
+      "source": "src/enterprise/federation/definitions/customer360.yaml",
+      "version": "v1"
+    }
+  }
+}

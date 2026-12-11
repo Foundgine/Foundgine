@@ -1,0 +1,20 @@
+# Binds the CRM model contract (model.yaml) to the crm-api database. The model is the contract; this file is the integration
+# and owns the storage facts the schema generator needs (src/federation/tools/sync_codegen.py).
+integrations:
+- id: crm-customer-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: crm-postgres
+    schema: crm
+    table: customers
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      Name: { name: name, maxLength: 200, required: true }
+      Segment: { name: segment, maxLength: 32, required: true }
+      ChurnRisk: { name: churn_risk, maxLength: 16, required: true }
+    indexes:
+    - { name: ux_customers_customer_number, properties: [CustomerNumber], unique: true }
+    - { name: ix_customers_churn_risk, properties: [ChurnRisk] }

@@ -44,6 +44,11 @@
       <artifactId>foundgine-providers</artifactId>
       <version>${revision}</version>
     </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-workflow</artifactId>
+      <version>${revision}</version>
+    </dependency>
   </dependencies>
   <build>
     <plugins>

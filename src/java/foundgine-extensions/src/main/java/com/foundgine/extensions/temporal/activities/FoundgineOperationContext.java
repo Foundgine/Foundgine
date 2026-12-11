@@ -4,4 +4,9 @@ import java.util.Map;
 
 /** Context given to an operation. The idempotency key is stable across retries of the same activity. */
 public record FoundgineOperationContext(String tenantId, String initiator, String correlationId, String payloadJson,
-        Map<String, String> outputs, String idempotencyKey, boolean compensation, int attempt) { }
+        Map<String, String> outputs, String idempotencyKey, boolean compensation, int attempt, String integration) {
+    public FoundgineOperationContext(String tenantId, String initiator, String correlationId, String payloadJson,
+            Map<String, String> outputs, String idempotencyKey, boolean compensation, int attempt) {
+        this(tenantId, initiator, correlationId, payloadJson, outputs, idempotencyKey, compensation, attempt, null);
+    }
+}

@@ -1,0 +1,159 @@
+{
+  "entries": {
+    "Catalog": {
+      "domain": "Catalog",
+      "evidence": [],
+      "fingerprint": "005018788405f127b1fa0dc8adf066508e783df392cd9375415f22da02273b56",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Description",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Embedding",
+              "semantic": true,
+              "type": "vector"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Price",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-database",
+            "product-graph",
+            "product-search",
+            "product-vectors"
+          ],
+          "name": "Product",
+          "relationships": [],
+          "version": "v1"
+        }
+      ],
+      "mutations": [
+        {
+          "capabilities": [
+            "mutation",
+            "transaction"
+          ],
+          "integration": "product-database",
+          "model": "Product",
+          "modelVersion": "v1"
+        }
+      ],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    },
+    "Example.Integration": {
+      "domain": "Example.Integration",
+      "evidence": [],
+      "fingerprint": "a574364678d2fd59a4014aff134d4a20f8b51343333056348f22753e28362ca0",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [
+            {
+              "value": "AccountHolder",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Client",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "Customer record from the CRM API",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "customer-database"
+          ],
+          "name": "Customer",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "Orders",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Total",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [],
+          "name": "Order",
+          "relationships": [],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

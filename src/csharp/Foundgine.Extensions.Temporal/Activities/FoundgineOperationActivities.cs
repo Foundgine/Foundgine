@@ -1,4 +1,5 @@
 using Foundgine.Extensions.Temporal.Contracts;
+using Foundgine.Workflow;
 using Foundgine.Extensions.Temporal.Observability;
 using Foundgine.Extensions.Temporal.Security;
 using Temporalio.Activities;
@@ -15,7 +16,10 @@ public sealed record FoundgineOperationContext(
     IReadOnlyDictionary<string, string?> Outputs,
     string IdempotencyKey,
     bool IsCompensation,
-    int Attempt);
+    int Attempt,
+    string? Integration = null,
+    FoundgineGroundedStepContext? Grounding = null,
+    FoundgineFederatedWorkflowContext? Federation = null);
 
 /// <summary>
 /// A unit of business work. Implementations are resolved from the activity scope, so they can inject
@@ -62,7 +66,8 @@ public sealed class FoundgineOperationActivities(
             var context = new FoundgineOperationContext(
                 request.TenantId, request.Initiator, request.CorrelationId, request.PayloadJson, request.Outputs,
                 IdempotencyKey: $"{info.WorkflowId}:{info.ActivityId}",
-                IsCompensation: request.Compensation, Attempt: info.Attempt);
+                IsCompensation: request.Compensation, Attempt: info.Attempt, Integration: request.Integration,
+                Grounding: request.Grounding, Federation: request.Federation);
 
             return await operation.ExecuteAsync(context, ct).ConfigureAwait(false);
         }

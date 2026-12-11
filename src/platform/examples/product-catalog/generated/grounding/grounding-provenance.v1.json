@@ -1,0 +1,17 @@
+{
+  "entries": {
+    "product-knowledge": {
+      "fields": [
+        "sourceId",
+        "sourceProvider",
+        "sourceDatasetOrIndex",
+        "retrievalStrategy",
+        "retrievedAt",
+        "authorizationContext",
+        "relevance",
+        "classification"
+      ],
+      "required": true
+    }
+  }
+}
