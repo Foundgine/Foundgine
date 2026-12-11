@@ -30,6 +30,25 @@ public sealed class TemporalDomainMetadataDiscoveryTests
     }
 
     [Fact]
+    public async Task DiscoversOnlyDomainsPinnedByTheGroundedPlan()
+    {
+        var catalog = new FoundgineDomainMetadataCatalog()
+            .Add("ERP", new Uri("https://erp.example/"))
+            .Add("CRM", new Uri("https://crm.example/"));
+        var requested = new List<string>();
+        var activity = new FoundgineDomainMetadataDiscoveryActivity(catalog, new StubClient(uri =>
+        {
+            requested.Add(uri.Host);
+            return Metadata(uri.Host.StartsWith("crm", StringComparison.Ordinal) ? "CRM" : "ERP");
+        }));
+
+        var result = await activity.DiscoverAsync(new[] { "CRM" }, CancellationToken.None);
+
+        Assert.Equal(new[] { "CRM" }, result.Select(x => x.Domain));
+        Assert.Equal(new[] { "crm.example" }, requested);
+    }
+
+    [Fact]
     public async Task RejectsEndpointWhosePublishedDomainDoesNotMatchRegistration()
     {
         var catalog = new FoundgineDomainMetadataCatalog().Add("ERP", new Uri("https://erp.example/"));

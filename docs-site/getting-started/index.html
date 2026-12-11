@@ -107,6 +107,8 @@
             <div class="submenu ovm" id="submenu-overview">
               <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
                 <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
@@ -183,14 +185,28 @@
 <span class="eyebrow">Hands-on · first application</span>
 <h1>Get started with Foundgine</h1>
 <p class="subtitle">
-          Start with the smallest realistic Supply Chain sample, then drill into the advanced
-          semantic and security proving ground.
+          Start with the main sample, the Customer 360 federation, or with the smallest realistic Supply Chain
+          sample, then drill into the advanced semantic and security proving ground.
         </p>
       </div>
     </section>
     <!-- /fx:hero -->
     <div class="page has-toc">
       <main id="content" class="article">
+        <section>
+          <h2 id="main-sample">Start with the main sample: Customer 360 federation</h2>
+          <p>
+            Customer 360 shows the whole platform on one problem: customer data spread over three services (CRM, Finance, Support) that each own their
+            models and database. The YAML under <code>src/federation/definitions</code> declares the models, who owns them, where they are stored, a shared
+            customer identity, a composite <code>CustomerHealth</code> model and a stitched workflow. You can ask &ldquo;customers at risk of churn who have overdue
+            invoices and open support issues&rdquo; and get one answer, while each service still enforces its own permissions.
+          </p>
+          <p>Read the YAML first, then build and run the conformance host (no infrastructure needed):</p>
+          <pre><code>dotnet build src/federation/csharp/Foundgine.Federation.Cli
+mvn -f src/java/pom.xml -pl ../federation/java -am package</code></pre>
+          <p>For the full picture with PostgreSQL and Kafka, run <code>docker compose -f src/federation/docker-compose.yml up -d --wait</code> and then <code>sh src/federation/python/run.sh</code>. The Temporal end-to-end is <code>sh src/federation/e2e-temporal.sh</code>.</p>
+          <p class="link-row"><a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md">Customer 360 explained completely</a> <a href="https://github.com/Foundgine/Foundgine/tree/main/src/federation">src/federation</a></p>
+        </section>
         <section>
           <h2 id="what-you-will-build">What you will build</h2>
           <p>

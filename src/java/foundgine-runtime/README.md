@@ -50,6 +50,71 @@ is descriptive; execution must still be authorized by the configured semantic po
 security gates.
 
 
+### Intent handler template
+
+Most of an `IFoundgineIntentHandler` is the same in every domain API. `FoundgineIntentHandlerBase<TPrincipal, TCaller>`
+implements that part, so an application writes only what is its own: how to resolve its caller and what the three read
+operations return.
+
+```java
+public final class OrdersIntentHandler extends FoundgineIntentHandlerBase<HostPrincipal, OrdersCaller> {
+    private final OrdersService service;
+
+    public OrdersIntentHandler(OrdersService service) { this.service = service; }
+
+    @Override protected OrdersCaller resolveCaller(HostPrincipal principal) { return OrdersCaller.from(principal); }
+
+    @Override protected CompletionStage<Object> execute(
+            OrdersCaller caller, ReadIntent intent, FoundgineIntentRequest request, CancellationToken token) {
+        return service.execute(caller, intent, token);
+    }
+
+    @Override protected Object explain(OrdersCaller caller, ReadIntent intent, FoundgineIntentRequest request) {
+        return service.explain(caller, intent);
+    }
+
+    @Override protected Object capabilities(OrdersCaller caller, FoundgineIntentRequest request) {
+        return service.capabilities(caller);
+    }
+}
+```
+
+The base class handles the absent-caller check (a null intent is rejected earlier, by the `FoundgineIntentRequest` constructor, so `execute` and `explain` always receive one), honours cancellation (a `CancellationException` propagates as a failed
+stage) and turns every other failure, thrown or asynchronous, into a `FoundgineIntentResult`. `classify` is the single
+place for that mapping. Its default answers with fixed, caller-safe text and never exposes exception messages:
+`SecurityException` is UNAUTHENTICATED, `IllegalArgumentException`, `JsonProcessingException` and `DateTimeParseException` are INVALID_INTENT,
+`TimeoutException` is TIMEOUT and anything else is FAILED. Override it to map domain exceptions (for example to
+FORBIDDEN) and call `super.classify` for the rest. If an override of `classify` itself throws, the returned stage fails with that exception.
+
+Mutations fail closed with `mutation_not_supported` until the application overrides `supportsMutations()` to return true
+and implements `mutate`. Hand the finished handler, optionally wrapped in `FoundgineHookedIntentHandler`, to every
+transport adapter. The C# runtime has the same template, and the `intent-handler-base-scenarios.json` conformance
+vectors keep the two in step.
+
+### Domain API intent hooks
+
+`FoundgineIntentBoundaryHooks<TPrincipal>` adds business logic around an intent in a domain API. Override
+`beforeIntent` to continue (complete with `null`) or to reject the intent with a failure result, and `afterIntent`
+for cleanup, audit or notification. The before method runs **before** the application boundary authorizes the
+intent, so it must not treat a request as permitted. A hook cannot return a successful result: it may not stand in
+for execution, and doing so fails the intent with `IllegalStateException`. `FoundgineIntentScope` carries the request
+or mutation command, the caller, the correlation id and a per-intent `items()` map shared by both methods.
+
+Wrap the application's handler with `FoundgineHookedIntentHandler.wrap(handler, hooks)` (Java has no dependency-injection container to decorate, so this one line replaces C#'s `AddFoundgineIntentHooks`) and hand the wrapper to every transport adapter in
+place of the handler it wraps. Reads and mutations are both hooked. The lifecycle matches the C# runtime and is
+pinned by the `intent-hook-lifecycle-scenarios.json` conformance vectors:
+
+- Hooks run only when a caller is present. With a `null` caller the handler answers directly and no hook runs.
+- The after method always runs, including after a rejection, a failure of the before method or a failure of the
+  intent itself. It receives a `null` result when the intent threw, and `scope.failure()` holds the cause, which is
+  then rethrown.
+- The after method cannot change the outcome, because a mutation may already be committed. If it fails,
+  `onAfterIntentError` is called (the default logs through `System.Logger`) and the original result or failure stands.
+- The after method gets `CancellationToken.NONE`, so cleanup runs even when the caller has gone away.
+
+The C# runtime also wraps a raw-JSON mutation dispatcher; Java has no equivalent dispatcher interface, so only the
+handler is wrapped.
+
 ## Warrant trust, revocation and delegation
 
 Warrant-backed read and mutation discovery/planning/execution fail closed unless the runtime has a configured

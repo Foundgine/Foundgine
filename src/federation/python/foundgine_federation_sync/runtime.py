@@ -61,8 +61,9 @@ class Federation:
         self.transport.ensure_topics(topics)
         return len(topics)
 
-    def seed(self, services: list[str] | None = None) -> dict[str, int]:
-        return {s: seed(self.plan, s, self.conn(s), instance_id(s), self.definitions) for s in services or self.publishers}
+    def seed(self, services: list[str] | None = None, tenants: list[str] | None = None) -> dict[str, int]:
+        return {s: seed(self.plan, s, self.conn(s), instance_id(s), self.definitions, tenants)
+                for s in services or self.publishers}
 
     def relay(self, services: list[str] | None = None) -> dict[str, int]:
         return {s: OutboxRelay(self.plan, s, self.conn(s), self.transport).drain() for s in services or self.publishers}
@@ -80,7 +81,7 @@ class Federation:
         service = self.plan.service(service_id or self.composers[0])
         table = self.plan.table(service["composition"]["model"])
         rows = dump(self.conn(service["id"]), table["schema"], table["table"])
-        return sorted(rows, key=lambda r: tuple(str(r[c]) for c in table["keyColumns"]))
+        return sorted(rows, key=lambda r: tuple(str(r[c]) for c in [self.plan.tenant_column, *table["keyColumns"]]))
 
 
 def to_line(row: dict) -> str:

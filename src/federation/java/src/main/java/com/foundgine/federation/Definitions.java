@@ -1,6 +1,9 @@
 package com.foundgine.federation;
 
 import com.foundgine.workflow.IntentDomainMetadata;
+import com.foundgine.runtime.configuration.FoundgineYamlConfigurationCompiler;
+import com.foundgine.runtime.configuration.FoundgineYamlFederationCompiler;
+import com.foundgine.runtime.configuration.FoundgineYamlFederationExecutionPlan;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,25 +37,24 @@ public final class Definitions {
                              String identity, List<Measure> measures) {}
     public record Domain(String name, String namespace, String version, String description, String host, String endpoint,
                          String fingerprint, List<Model> models, List<Capability> capabilities,
-                         Map<String, List<Map<String, String>>> data) {
+                         Map<String, Map<String, List<Map<String, String>>>> tenantData) {
+        /** The rows this domain holds for one tenant; a tenant without data sees none. */
+        public Map<String, List<Map<String, String>>> dataFor(String tenant) { return tenantData.getOrDefault(tenant, Map.of()); }
         public Model model(String n) { return models.stream().filter(m -> m.name().equals(n)).findFirst().orElse(null); }
+        public Model model(String n, String v) { return models.stream().filter(m -> m.name().equals(n) && m.version().equals(v)).findFirst().orElse(null); }
         public Capability capability(String n) { return capabilities.stream().filter(c -> c.name().equals(n)).findFirst().orElse(null); }
     }
-    public record Anchor(String domain, String model, String property) {}
-    public record Identity(String name, String canonical, String owner, List<Anchor> anchors) {
-        public Anchor anchor(String domain) { return anchors.stream().filter(a -> a.domain().equals(domain)).findFirst().orElse(null); }
-    }
-    public record ContractRelationship(String name, String identity, String targetDomain, String targetModel, String cardinality) {}
-    public record Contract(List<Identity> identities, List<ContractRelationship> relationships) {
-        public Identity identity(String n) { return identities.stream().filter(i -> i.name().equals(n)).findFirst().orElse(null); }
-    }
-    public record Caller(String name, String token, List<String> claims) {}
-    public record OutputField(String name, String from) {}
-    public record Workflow(String name, String version, String intentName, String subjectIdentity, String subjectDomain,
-                           String subjectCapability, List<String> domains, String combine, int maxSteps,
-                           String outputEntity, List<OutputField> fields) {}
-    public record Federation(Path root, String name, String version, List<Domain> domains, Contract contract,
-                             List<Caller> callers, List<Workflow> workflows) {
+    /** A development caller. {@code tenant} is the tenant whose domain data the caller may read. */
+    public record Caller(String name, String token, List<String> claims, String tenant) {}
+
+    /** The tenant of {@code data.yaml} and of development callers that do not name one. {@code data.<tenant>.yaml} adds another tenant. */
+    public static final String DEFAULT_TENANT = "dev-tenant";
+    public record Federation(Path root, String name, String version, List<Domain> domains,
+                             List<Caller> callers, FoundgineYamlFederationExecutionPlan runtimePlan) {
+        public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity> identities() { return runtimePlan.federation().identities(); }
+        public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedRelationship> relationships() { return runtimePlan.federation().relationships(); }
+        public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow> workflows() { return runtimePlan.federation().workflows(); }
+        public com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity identity(String n) { return identities().stream().filter(i -> i.name().equals(n)).findFirst().orElse(null); }
         public Domain domain(String n) { return domains.stream().filter(d -> d.name().equals(n)).findFirst().orElse(null); }
         public Caller callerByName(String n) { return callers.stream().filter(c -> c.name().equals(n)).findFirst().orElse(null); }
         /** Compares every configured token in constant time per comparison, so a mismatch position does not leak. */
@@ -63,7 +65,7 @@ public final class Definitions {
                 if (java.security.MessageDigest.isEqual(c.token().getBytes(java.nio.charset.StandardCharsets.UTF_8), given) && found == null) found = c;
             return found;
         }
-        public Workflow workflow(String n) { return workflows.stream().filter(w -> w.name().equals(n)).findFirst().orElse(null); }
+        public com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow workflow(String n) { return workflows().stream().filter(w -> w.name().equals(n)).findFirst().orElse(null); }
     }
 
     public static Federation load(Path definitionsRoot) {
@@ -77,18 +79,17 @@ public final class Definitions {
             if (!dir.startsWith(root)) throw invalid("domain path escapes the definitions root");
             domains.add(loadDomain(dir, req(ref, "name"), req(ref, "host"), req(ref, "endpoint")));
         }
-        var contract = loadContract(map(read(root.resolve(req(enterprise, "contract"))), "contract"));
+        var runtimeCompilation = FoundgineYamlConfigurationCompiler.compileFile(root.resolve("customer360.yaml"));
+        var runtimePlan = FoundgineYamlFederationCompiler.compileExecutionPlan(runtimeCompilation);
         var callers = new ArrayList<Caller>();
         for (var c : maps(map(read(root.resolve(req(enterprise, "callers"))), "callers").get("callers"), "callers"))
-            callers.add(new Caller(req(c, "name"), req(c, "token"), strings(c.get("claims"))));
-        var workflows = new ArrayList<Workflow>();
-        for (var w : strings(enterprise.get("workflows"))) workflows.add(loadWorkflow(map(read(root.resolve(w)), w)));
+            callers.add(new Caller(req(c, "name"), req(c, "token"), strings(c.get("claims")), str(c, "tenant") == null ? DEFAULT_TENANT : str(c, "tenant")));
         var platformErrors = PlatformRules.check(root, enterprise, maps(enterprise.get("domains"), "domains"));
         platformErrors.addAll(CaptureRules.check(root, enterprise));
         if (!platformErrors.isEmpty()) throw invalid("platform rules failed:\n" + String.join("\n", platformErrors));
-        var federation = new Federation(root, req(fed, "name"), req(fed, "version"), List.copyOf(domains), contract,
-                List.copyOf(callers), List.copyOf(workflows));
+        var federation = new Federation(root, req(fed, "name"), req(fed, "version"), List.copyOf(domains), List.copyOf(callers), runtimePlan);
         validate(federation);
+        GeneratedFederationCatalog.validate(federation);
         return federation;
     }
 
@@ -126,51 +127,34 @@ public final class Definitions {
                     aliases(c.get("aliases")), strings(c.get("intentExamples")), strings(c.get("requiredClaims")),
                     List.copyOf(where), req(c, "identity"), List.copyOf(measures)));
         }
-        var data = new LinkedHashMap<String, List<Map<String, String>>>();
+        var tenantData = new LinkedHashMap<String, Map<String, List<Map<String, String>>>>();
         var dataPath = dir.resolve("data.yaml");
-        if (Files.exists(dataPath)) {
-            var rows = map(map(read(dataPath), "data.yaml").get("data"), "data");
-            for (var e : rows.entrySet()) {
-                var list = new ArrayList<Map<String, String>>();
-                for (var row : maps(e.getValue(), "data rows")) {
-                    var r = new LinkedHashMap<String, String>();
-                    row.forEach((k, v) -> r.put(k, v == null ? null : v.toString()));
-                    list.add(r);
-                }
-                data.put(e.getKey(), List.copyOf(list));
+        if (Files.exists(dataPath)) tenantData.put(DEFAULT_TENANT, readData(dataPath));
+        // data.<tenant>.yaml holds another tenant's rows; the domain serves a caller only its own tenant's file.
+        try (var files = Files.list(dir)) {
+            for (var path : files.filter(p -> p.getFileName().toString().matches("data\\..*\\.yaml")).sorted().toList()) {
+                var file = path.getFileName().toString();
+                var tenant = file.substring("data.".length(), file.length() - ".yaml".length());
+                if (tenant.isEmpty() || tenantData.containsKey(tenant)) throw invalid("duplicate or empty tenant data file " + file);
+                tenantData.put(tenant, readData(path));
             }
-        }
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         return new Domain(name, str(header, "namespace"), req(header, "version"), str(header, "description"), host, endpoint,
-                fingerprint(domainText, modelText), List.copyOf(models), List.copyOf(caps), data);
+                fingerprint(domainText, modelText), List.copyOf(models), List.copyOf(caps), tenantData);
     }
 
-    static Contract loadContract(Map<String, Object> doc) {
-        var ids = new ArrayList<Identity>();
-        for (var i : maps(doc.get("identities"), "identities")) {
-            var anchors = new ArrayList<Anchor>();
-            for (var a : maps(i.get("anchors"), "anchors")) anchors.add(new Anchor(req(a, "domain"), req(a, "model"), req(a, "property")));
-            ids.add(new Identity(req(i, "name"), req(i, "canonical"), req(i, "owner"), List.copyOf(anchors)));
+    private static Map<String, List<Map<String, String>>> readData(Path path) {
+        var data = new LinkedHashMap<String, List<Map<String, String>>>();
+        for (var e : map(map(read(path), path.getFileName().toString()).get("data"), "data").entrySet()) {
+            var list = new ArrayList<Map<String, String>>();
+            for (var row : maps(e.getValue(), "data rows")) {
+                var r = new LinkedHashMap<String, String>();
+                row.forEach((k, v) -> r.put(k, v == null ? null : v.toString()));
+                list.add(r);
+            }
+            data.put(e.getKey(), List.copyOf(list));
         }
-        var rels = new ArrayList<ContractRelationship>();
-        for (var r : maps(doc.get("relationships"), "relationships")) {
-            var target = map(r.get("target"), "target");
-            rels.add(new ContractRelationship(req(r, "name"), req(r, "identity"), req(target, "domain"), req(target, "model"), req(r, "cardinality")));
-        }
-        return new Contract(List.copyOf(ids), List.copyOf(rels));
-    }
-
-    static Workflow loadWorkflow(Map<String, Object> doc) {
-        var intent = map(doc.get("intent"), "intent");
-        var subject = map(doc.get("subject"), "subject");
-        var execution = map(doc.get("execution"), "execution");
-        var output = map(doc.get("output"), "output");
-        if (!"derived".equals(str(execution, "mode"))) throw invalid("workflow execution.mode must be 'derived'");
-        if (!"intersect".equals(str(execution, "combine"))) throw invalid("workflow execution.combine must be 'intersect'");
-        var fields = new ArrayList<OutputField>();
-        for (var f : maps(output.get("fields"), "fields")) fields.add(new OutputField(req(f, "name"), req(f, "from")));
-        return new Workflow(req(doc, "name"), req(doc, "version"), req(intent, "name"), req(subject, "identity"),
-                req(subject, "domain"), req(subject, "capability"), strings(doc.get("domains")), str(execution, "combine"),
-                Integer.parseInt(req(execution, "maxSteps")), req(output, "entity"), List.copyOf(fields));
+        return data;
     }
 
     /** Whole-integration validation: every reference resolves and every capability lands on a declared identity anchor. */
@@ -204,30 +188,30 @@ public final class Definitions {
                     throw invalid(d.name() + "." + m.name() + "." + r.name() + ": relationship does not resolve");
             }
         }
-        for (var i : f.contract().identities()) {
+        for (var i : f.identities()) {
             if (f.domain(i.owner()) == null) throw invalid("identity " + i.name() + ": unknown owner " + i.owner());
             var seen = new HashSet<String>();
             for (var a : i.anchors()) {
                 var d = f.domain(a.domain());
-                if (d == null || d.model(a.model()) == null || d.model(a.model()).property(a.property()) == null)
+                if (d == null || d.model(a.model(), a.version()) == null || d.model(a.model(), a.version()).property(a.property()) == null)
                     throw invalid("identity " + i.name() + ": anchor " + a.domain() + "." + a.model() + "." + a.property() + " does not resolve");
                 if (!seen.add(a.domain())) throw invalid("identity " + i.name() + ": one anchor per domain");
             }
         }
-        for (var r : f.contract().relationships()) {
-            var d = f.domain(r.targetDomain());
-            if (f.contract().identity(r.identity()) == null || d == null || d.model(r.targetModel()) == null)
+        for (var r : f.relationships()) {
+            var d = f.domain(r.domain());
+            if (f.identity(r.identity()) == null || d == null || d.model(r.model(), r.version()) == null)
                 throw invalid("contract relationship " + r.name() + " does not resolve");
         }
         var tokens = new HashSet<String>();
         for (var c : f.callers()) if (!tokens.add(c.token())) throw invalid("duplicate caller token");
         for (var w : f.workflows()) {
-            var identity = f.contract().identity(w.subjectIdentity());
+            var identity = f.identity(w.subjectIdentity());
             if (identity == null) throw invalid(w.name() + ": unknown subject identity " + w.subjectIdentity());
             for (var dn : w.domains()) {
                 var d = f.domain(dn);
                 if (d == null) throw invalid(w.name() + ": unknown domain " + dn);
-                var anchor = identity.anchor(dn);
+                var anchor = identity.anchors().stream().filter(a -> a.domain().equals(dn)).findFirst().orElse(null);
                 if (anchor == null) throw invalid(w.name() + ": domain " + dn + " has no anchor for " + identity.name());
                 for (var c : d.capabilities()) {
                     var target = resolveIdentityTarget(d, d.model(c.model()), c.identity(), dn + "." + c.name());
@@ -240,7 +224,7 @@ public final class Definitions {
             if (subject == null || !subject.kind().equals("entity")) throw invalid(w.name() + ": subject capability must be an entity capability");
             if (!w.subjectDomain().equals(identity.owner())) throw invalid(w.name() + ": subject domain must own the identity");
             var outputs = new HashSet<String>();
-            for (var o : w.fields()) {
+            for (var o : w.outputFields()) {
                 if (!outputs.add(o.name())) throw invalid(w.name() + ": duplicate output field " + o.name());
                 if (o.from().equals("identity")) continue;
                 var parts = o.from().split("\\.");
@@ -276,7 +260,6 @@ public final class Definitions {
         var services = new ArrayList<IntentDomainMetadata.Service>();
         var subworkflows = new ArrayList<IntentDomainMetadata.Subworkflow>();
         for (var c : d.capabilities()) {
-            if (!c.kind().equals("filter")) continue;
             var caps = List.of(d.name() + "." + c.name());
             var model = d.model(c.model());
             services.add(new IntentDomainMetadata.Service(c.name(), c.version(), Lexicon.normalize(c.description()), alias(c.aliases()),

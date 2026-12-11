@@ -1,0 +1,107 @@
+using System.Text.Json;
+using Foundgine.Extensions.Temporal.Hosting;
+using Foundgine.Federation;
+using Foundgine.Workflow;
+
+namespace Foundgine.Federation.Temporal;
+
+public sealed record FederatedIntentSubmissionResult(
+    string Status,
+    string Message,
+    FederatedPlan Plan,
+    FoundgineWorkflowStartResult? Workflow = null);
+
+/// <summary>
+/// Server-side bridge from the YAML federation planner to Temporal. It discovers live domain fingerprints,
+/// plans the natural-language intent against the federation definition, preflights caller claims, then maps
+/// the direct domain-capability plan into the shared Temporal plan contract.
+/// </summary>
+public sealed class FederatedIntentSubmissionService(
+    FederationDefinition federation,
+    Foundgine.Runtime.Configuration.FoundgineYamlFederatedWorkflow workflow,
+    FederationDomainEndpointCatalog endpoints,
+    ICallerClaimsResolver callerClaimsResolver,
+    IFoundgineWorkflowStarter starter)
+{
+    public async Task<FederatedIntentSubmissionResult> SubmitAsync(
+        string tenantId,
+        string initiator,
+        string businessKey,
+        string intent,
+        string payloadJson,
+        string? callerBearerToken,
+        string? correlationId = null,
+        Guid? sourceMessageId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(initiator);
+        ArgumentException.ThrowIfNullOrWhiteSpace(businessKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(intent);
+        ArgumentNullException.ThrowIfNull(payloadJson);
+        using (JsonDocument.Parse(payloadJson)) { }
+        var requestPayload = JsonSerializer.Deserialize<FederatedCustomerHealthRequest>(payloadJson,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (requestPayload is null || !DateOnly.TryParseExact(requestPayload.AsOf, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+            throw new ArgumentException("The CustomerHealth payload must contain an ISO 'asOf' date in yyyy-MM-dd format.", nameof(payloadJson));
+
+        var available = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var domainName in workflow.Domains)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var expected = federation.Domain(domainName)
+                ?? throw new InvalidOperationException($"Workflow '{workflow.Name}' references unknown domain '{domainName}'.");
+            try
+            {
+                var metadata = endpoints.GetRequired(domainName).Metadata();
+                if (string.Equals(metadata.Domain, expected.Name, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(metadata.Version, expected.Version, StringComparison.Ordinal) &&
+                    string.Equals(metadata.Fingerprint, expected.Fingerprint, StringComparison.OrdinalIgnoreCase))
+                    available.Add(domainName);
+            }
+            catch (HttpRequestException) { }
+            catch (InvalidOperationException) { }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested) { }
+        }
+
+        var plan = FederatedPlanner.Plan(federation, workflow, intent, available);
+        if (!plan.Planned)
+            return new FederatedIntentSubmissionResult(plan.Status, plan.Message, plan);
+
+        var callerClaims = callerClaimsResolver.ResolveClaims(callerBearerToken);
+        var denied = plan.Steps.Where(step => !step.RequiredClaims.All(callerClaims.Contains))
+            .Select(step => step.Domain + "." + step.Capability).ToArray();
+        if (denied.Length > 0)
+            return new FederatedIntentSubmissionResult("DENIED",
+                $"The caller is not authorized for: {string.Join(", ", denied)}.", plan);
+        if (plan.Steps.Count > workflow.MaxSteps)
+            throw new InvalidOperationException($"The grounded intent has {plan.Steps.Count} steps; workflow '{workflow.Name}' allows {workflow.MaxSteps}.");
+
+        var metadataSnapshots = plan.Steps.Select(step => step.Domain).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(domainName =>
+            {
+                var domain = federation.Domain(domainName)!;
+                return new WorkflowIntentComposer.MetadataSnapshot(domain.Name, domain.Version, domain.Fingerprint);
+            }).ToArray();
+        var steps = plan.Steps.Select(step => new WorkflowIntentComposer.Step(
+            step.Id,
+            step.Domain,
+            "subworkflow",
+            step.Capability,
+            step.Version,
+            step.Capability,
+            step.DependsOn,
+            [$"{step.Domain}.{step.Capability}"],
+            step.RequiredClaims,
+            null,
+            null,
+            step.MetadataFingerprint)).ToArray();
+        var temporalPlan = new WorkflowIntentComposer.Plan(plan.IntentFingerprint, metadataSnapshots, steps);
+
+        var started = await starter.StartFederatedAsync(new FoundgineFederatedWorkflowStartRequest(
+            tenantId, initiator, workflow.Name, businessKey, payloadJson, temporalPlan,
+            correlationId, sourceMessageId), cancellationToken).ConfigureAwait(false);
+        return new FederatedIntentSubmissionResult("STARTED", plan.Message, plan, started);
+    }
+}

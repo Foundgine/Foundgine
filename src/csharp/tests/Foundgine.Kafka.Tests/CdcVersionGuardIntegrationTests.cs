@@ -8,8 +8,8 @@ namespace Foundgine.Kafka.Tests;
 /// <summary>Runs the real guard trigger against PostgreSQL, using the same upsert shape the Debezium JDBC sink issues.</summary>
 public sealed class CdcVersionGuardIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:17.11-alpine").WithDatabase("foundgine").WithUsername("foundgine").WithPassword("foundgine").Build();
+    // Built lazily: constructing the container needs a Docker endpoint, and the facts below are skipped when there is none.
+    private PostgreSqlContainer _postgres = null!;
     private NpgsqlDataSource _admin = null!;
     private NpgsqlDataSource _sink = null!;
     private static readonly FoundgineCdcEntityMapping Mapping =
@@ -17,6 +17,9 @@ public sealed class CdcVersionGuardIntegrationTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        if (!DockerFactAttribute.DockerAvailable) return; // facts are skipped; nothing to start
+        _postgres = new PostgreSqlBuilder()
+            .WithImage("postgres:17.11-alpine").WithDatabase("foundgine").WithUsername("foundgine").WithPassword("foundgine").Build();
         await _postgres.StartAsync();
         _admin = NpgsqlDataSource.Create(_postgres.GetConnectionString());
         await Exec(_admin, """
@@ -32,9 +35,9 @@ public sealed class CdcVersionGuardIntegrationTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await _sink.DisposeAsync();
-        await _admin.DisposeAsync();
-        await _postgres.DisposeAsync();
+        if (_sink is not null) await _sink.DisposeAsync();
+        if (_admin is not null) await _admin.DisposeAsync();
+        if (_postgres is not null) await _postgres.DisposeAsync();
     }
 
     private static async Task Exec(NpgsqlDataSource ds, string sql, params (string, object)[] ps)
@@ -58,7 +61,7 @@ public sealed class CdcVersionGuardIntegrationTests : IAsyncLifetime
         return (r.GetInt64(0), r.GetString(1));
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Sink_role_cannot_overwrite_with_an_older_or_equal_version()
     {
         var id = Guid.NewGuid();
@@ -71,7 +74,7 @@ public sealed class CdcVersionGuardIntegrationTests : IAsyncLifetime
         Assert.Equal((4L, "v4"), await Read(id));
     }
 
-    [Fact]
+    [DockerFact]
     public async Task Other_roles_are_not_guarded()
     {
         var id = Guid.NewGuid();

@@ -24,12 +24,12 @@ class OutboxRelay:
         limit = limit or self.plan.data["relay"]["batchSize"]
         with self.conn.transaction():
             rows = self.conn.execute(sql.SQL(
-                "SELECT id, aggregate_id, topic, payload FROM {} WHERE published_at IS NULL ORDER BY sequence LIMIT %s "
+                "SELECT id, event_key, topic, payload FROM {} WHERE published_at IS NULL ORDER BY sequence LIMIT %s "
                 "FOR UPDATE SKIP LOCKED").format(self.table), (limit,)).fetchall()
             if not rows:
                 return 0
-            for _, aggregate, topic, payload in rows:
-                self.transport.publish(topic, aggregate, json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
+            for _, key, topic, payload in rows:
+                self.transport.publish(topic, key, json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
             self.transport.flush()  # raises on any failed delivery -> rollback -> rows stay unpublished
             self.conn.execute(sql.SQL("UPDATE {} SET published_at = now() WHERE id = ANY(%s)").format(self.table),
                               ([r[0] for r in rows],))

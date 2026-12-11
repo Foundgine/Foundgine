@@ -1,6 +1,6 @@
 # Architecture
 
-Foundgine is a semantic execution layer between application intent and physical execution.
+Foundgine is an enterprise platform for governed backend APIs and stitched workflows. At its core is a semantic execution layer between application intent and physical execution; this page describes that layer. YAML-declared services, composites and workflows are compiled into the same layer and do not bypass it.
 
 The central architectural rule is:
 

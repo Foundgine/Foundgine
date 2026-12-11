@@ -1,7 +1,7 @@
 """Event transport port with a Kafka adapter (confluent-kafka) and an in-memory adapter for tests and demos.
 
-Both adapters honour the same contract: one topic per publishing service, message key = aggregate id (so one aggregate's
-events stay ordered on one partition), consumer groups with committed offsets, at-least-once delivery.
+Both adapters honour the same contract: one topic per publishing service, message key = "<tenant>:<aggregate id>" (so one
+aggregate's events stay ordered on one partition), consumer groups with committed offsets, at-least-once delivery.
 """
 from __future__ import annotations
 

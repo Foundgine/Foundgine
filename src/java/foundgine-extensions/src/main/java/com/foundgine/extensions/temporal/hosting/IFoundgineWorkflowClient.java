@@ -10,9 +10,12 @@ import com.foundgine.extensions.temporal.contracts.FoundgineProcessInput;
  */
 public interface IFoundgineWorkflowClient {
     /**
-     * Starts the process under a deterministic id. A running duplicate is attached to and a successfully finished
-     * duplicate is rejected (Temporal: {@code UseExisting} + {@code AllowDuplicateFailedOnly}); a failed or cancelled
-     * one may be started again.
+     * Starts the process under a deterministic id. Running and successfully completed duplicates
+     * are rejected; failed or cancelled executions may be restarted.
+     *
+     * Implementations must atomically reject an existing running or successfully completed id;
+     * failed/cancelled executions may be restarted. This is the idempotency boundary for outbox
+     * delivery and HTTP retries.
      *
      * @return true when a new execution was started, false when the id already existed
      */

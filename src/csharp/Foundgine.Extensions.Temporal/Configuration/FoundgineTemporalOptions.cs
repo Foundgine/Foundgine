@@ -18,6 +18,9 @@ public sealed class FoundgineTemporalOptions
     /// <summary>Temporal Cloud API key. Read it from a secret store; never commit it.</summary>
     public string? ApiKey { get; set; }
 
+    /// <summary>Runs <c>FoundgineIntentHooks</c> around every workflow started by this host. Off by default.</summary>
+    public bool IntentHooks { get; set; }
+
     public TimeSpan ActivityStartToCloseTimeout { get; set; } = TimeSpan.FromMinutes(2);
     public int ActivityMaximumAttempts { get; set; } = 5;
     public TimeSpan ActivityInitialRetryInterval { get; set; } = TimeSpan.FromSeconds(2);

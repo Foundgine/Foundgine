@@ -1,0 +1,70 @@
+name: Federation over Temporal (Customer360)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/federation/**"
+      - "src/csharp/Foundgine.Extensions.Temporal/**"
+      - "src/csharp/Foundgine.Workflow/**"
+      - "src/java/foundgine-workflow/**"
+      - "src/java/foundgine-runtime/**"
+      - "src/java/foundgine-extensions/**"
+      - "src/java/foundgine-temporal-worker/**"
+      - ".github/workflows/federation-temporal.yml"
+  pull_request:
+    paths:
+      - "src/federation/**"
+      - "src/csharp/Foundgine.Extensions.Temporal/**"
+      - "src/csharp/Foundgine.Workflow/**"
+      - "src/java/foundgine-workflow/**"
+      - "src/java/foundgine-runtime/**"
+      - "src/java/foundgine-extensions/**"
+      - "src/java/foundgine-temporal-worker/**"
+      - ".github/workflows/federation-temporal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: federation-temporal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: CRM, Finance and Support end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install code-generation dependencies
+        run: python -m pip install -r src/federation/tools/requirements-codegen.txt
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Setup JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - name: JWT claims resolver checks (C#)
+        run: dotnet run --project src/federation/csharp/Foundgine.Federation.JwtChecks -c Release
+      - name: Federation unit tests (Java)
+        run: >
+          mvn -B -q -f src/java/pom.xml -pl ../federation/java -am test
+          -Dtest='com.foundgine.federation.*Test' -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Java Temporal host and federation conformance tests
+        run: >
+          mvn -B -q -f src/java/pom.xml
+          -pl foundgine-extensions,foundgine-temporal-worker -am test
+
+      - name: End-to-end test
+        run: sh src/federation/e2e-temporal.sh

@@ -68,6 +68,8 @@ public sealed class FoundgineYamlConfigurationCompilerTests
         Assert.Equal("BillingAccount", Assert.Single(plan.Relationships).Model);
         Assert.Equal("customer-health", Assert.Single(plan.Workflows).Name);
         Assert.Equal(2, plan.Workflows[0].OutputFields.Count);
+        Assert.Equal(2, plan.Workflows[0].IdentityAnchors!.Count);
+        Assert.Contains(plan.Workflows[0].IdentityAnchors!, anchor => anchor.Domain == "finance" && anchor.Property == "CustomerNumber");
         Assert.Equal(compilation.Fingerprint, plan.ConfigurationFingerprint);
     }
 

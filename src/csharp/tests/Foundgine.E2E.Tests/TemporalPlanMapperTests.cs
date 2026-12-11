@@ -52,24 +52,30 @@ public sealed class TemporalPlanMapperTests
     public void RetainsCompiledFederationWorkflowAndOutputProjectionInTemporalInput()
     {
         var workflow = new FoundgineYamlFederatedWorkflow("customer-health", "v1", "identify_customer_health",
-            "Identify a customer's health", "Customer", "ERP", "ListCustomers", ["ERP"],
+            "Identify a customer's health", "Customer", "ERP", "ListCustomers", ["ERP", "finance"],
             "derived", "intersect", 8, "CustomerHealth",
             [new FoundgineYamlFederatedOutputField("CustomerNumber", "identity"),
-             new FoundgineYamlFederatedOutputField("OutstandingBalance", "finance.FindOutstandingBalances.OutstandingBalance")]);
+             new FoundgineYamlFederatedOutputField("OutstandingBalance", "finance.FindOutstandingBalances.OutstandingBalance")],
+            [new FoundgineYamlFederatedIdentityAnchor("ERP", "Customer", "v1", "CustomerNumber"),
+             new FoundgineYamlFederatedIdentityAnchor("finance", "BillingAccount", "v1", "CustomerNumber")]);
         var definition = FoundgineTemporalPlanMapper.Map("customer-health", Plan(), workflow, new Resolver());
         Assert.Equal("Customer", definition.Federation!.SubjectIdentity);
         Assert.Equal("CustomerHealth", definition.Federation.OutputEntity);
         Assert.Equal(2, definition.Federation.OutputFields.Count);
         Assert.Equal("finance.FindOutstandingBalances.OutstandingBalance", definition.Federation.OutputFields[1].From);
+        Assert.Equal(2, definition.Federation.IdentityAnchors!.Count);
+        Assert.Contains(definition.Federation.IdentityAnchors!, anchor => anchor.Domain == "finance" && anchor.Property == "CustomerNumber");
     }
 
     [Fact]
     public void RejectsGroundedStepsOutsideDeclaredFederationDomains()
     {
         var workflow = new FoundgineYamlFederatedWorkflow("customer-health", "v1", "identify_customer_health",
-            "Identify a customer's health", "Customer", "ERP", "ListCustomers", ["ERP"],
+            "Identify a customer's health", "Customer", "ERP", "ListCustomers", ["ERP", "finance"],
             "derived", "intersect", 8, "CustomerHealth",
-            [new FoundgineYamlFederatedOutputField("CustomerNumber", "identity")]);
+            [new FoundgineYamlFederatedOutputField("CustomerNumber", "identity")],
+            [new FoundgineYamlFederatedIdentityAnchor("ERP", "Customer", "v1", "CustomerNumber"),
+             new FoundgineYamlFederatedIdentityAnchor("finance", "BillingAccount", "v1", "CustomerNumber")]);
         var plan = Plan() with { Steps = [Plan().Steps[0] with { Domain = "CRM" }] };
         Assert.Throws<ArgumentException>(() => FoundgineTemporalPlanMapper.Map("customer-health", plan, workflow, new Resolver()));
     }
@@ -92,4 +98,22 @@ public sealed class TemporalPlanMapperTests
         var plan = Plan() with { Steps = [first, later] };
         Assert.Throws<ArgumentException>(() => FoundgineTemporalPlanMapper.Map("order-process", plan, new Resolver()));
     }
+    [Fact]
+    public void RegistersFederatedWorkflowTemplateWithoutStaticSteps()
+    {
+        var workflow = new FoundgineYamlFederatedWorkflow("customer-health", "v1", "identify_customer_health",
+            "Identify a customer's health", "Customer", "crm", "ListCustomers", ["crm", "finance"],
+            "derived", "intersect", 8, "CustomerHealth",
+            [new FoundgineYamlFederatedOutputField("CustomerNumber", "identity")],
+            [new FoundgineYamlFederatedIdentityAnchor("crm", "Customer", "v1", "CustomerNumber"),
+             new FoundgineYamlFederatedIdentityAnchor("finance", "BillingAccount", "v1", "CustomerNumber")]);
+        var catalog = new FoundgineProcessCatalog().AddFederatedWorkflow(workflow, new Resolver());
+
+        Assert.Contains("customer-health", catalog.Names);
+        Assert.True(catalog.TryGetFederated("customer-health", out var registration));
+        Assert.Equal("v1", registration.Workflow.Version);
+        Assert.False(catalog.TryGet("customer-health", out _));
+        Assert.Throws<ArgumentException>(() => catalog.AddFederatedWorkflow(workflow, new Resolver()));
+    }
+
 }

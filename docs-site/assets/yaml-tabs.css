@@ -1,0 +1,24 @@
+/* Landing page: "From YAML to a running system" tabs. Separate from .code-tabs (which switches C#/Java). */
+.yt-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1.6rem 0; }
+.yt-cards > div { padding: 1rem 1.1rem; border: 1px solid var(--line, #d8dde8); border-radius: 12px; background: var(--surface, #fff); }
+.yt-cards h3 { margin: 0 0 .35rem; font-size: 1.02rem; }
+.yt-cards p { margin: 0; color: var(--muted, #5a6478); font-size: .92rem; line-height: 1.5; }
+.yt { border: 1px solid var(--rim, #1f2b47); border-radius: 10px; overflow: hidden; background: var(--deep, #101a30); margin: 1.4rem 0 .6rem; }
+.yt-bar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rim, #1f2b47); background: rgba(255,255,255,.03); }
+.yt-bar button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; color: #aab6d3; cursor: pointer; font: 600 .86rem/1.2 var(--font-mono, ui-monospace, monospace); padding: .8rem 1.1rem; }
+.yt-bar button:hover { color: #fff; }
+.yt-bar button[aria-selected="true"] { color: #fff; border-bottom-color: var(--fx-signal, #6ea0ff); }
+.yt-bar button:focus-visible { outline: 2px solid var(--fx-signal, #6ea0ff); outline-offset: -2px; }
+.yt-panel { padding: 0; }
+.yt-panel[hidden] { display: none; }
+.yt-what { margin: 0; padding: .9rem 1.1rem; color: #dbe4fb; background: rgba(110,160,255,.08); border-bottom: 1px solid var(--rim, #1f2b47); font-size: .95rem; line-height: 1.55; }
+.yt-what b { color: #fff; }
+.yt-file { display: block; padding: .55rem 1.1rem 0; color: #8fa0c8; font: 600 .74rem/1.4 var(--font-mono, ui-monospace, monospace); }
+.yt-panel pre { margin: 0; padding: .6rem 1.1rem 1.1rem; overflow-x: auto; color: #e6ecff; font: .82rem/1.55 var(--font-mono, ui-monospace, monospace); }
+.yt-panel pre code { background: none; color: inherit; padding: 0; }
+.yt-out { margin: 0; padding: .9rem 1.1rem 1.1rem; color: #dbe4fb; font-size: .93rem; line-height: 1.6; }
+.yt-out ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.yt-out li { margin: .25rem 0; }
+.yt-note { color: var(--muted, #5a6478); font-size: .88rem; max-width: 78ch; }
+.yt-status { margin: 1.4rem 0 0; padding: .9rem 1.1rem; border-left: 3px solid var(--signal, #3b6cf0); background: var(--surface, #fff); max-width: 82ch; font-size: .92rem; line-height: 1.55; }
+@media (max-width: 760px) { .yt-cards { grid-template-columns: 1fr; } }

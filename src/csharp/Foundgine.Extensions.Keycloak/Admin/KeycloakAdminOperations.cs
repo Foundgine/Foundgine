@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Foundgine.Extensions.Keycloak.Configuration;
-using Foundgine.Extensions.Temporal;
 using Foundgine.Extensions.Temporal.Activities;
 using Foundgine.Extensions.Temporal.Contracts;
 using Foundgine.Extensions.Temporal.Hosting;

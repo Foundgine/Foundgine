@@ -7,6 +7,22 @@
     <RootNamespace>Foundgine.Federation</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- Override with -p:FoundginePython=py on Windows installations using the launcher. -->
+    <FoundginePython Condition="'$(FoundginePython)' == ''">python</FoundginePython>
+    <FoundgineFederationGenerator>$(MSBuildThisFileDirectory)../../tools/generate_catalog.py</FoundgineFederationGenerator>
+  </PropertyGroup>
+  <Target Name="GenerateAndValidateFederationCatalog" BeforeTargets="CoreCompile">
+    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
+    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot; --check" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
+    <ItemGroup>
+      <Compile Remove="GeneratedFederationCatalog.g.cs" />
+      <Compile Include="GeneratedFederationCatalog.g.cs" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
     <ProjectReference Include="../../../csharp/Foundgine.Workflow/Foundgine.Workflow.csproj" />
     <ProjectReference Include="../../../csharp/Foundgine.Runtime/Foundgine.Runtime.csproj" />
   </ItemGroup>

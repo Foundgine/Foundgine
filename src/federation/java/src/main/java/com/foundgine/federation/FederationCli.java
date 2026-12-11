@@ -1,9 +1,6 @@
 package com.foundgine.federation;
 
 import com.foundgine.workflow.Json;
-import com.foundgine.runtime.configuration.FoundgineYamlConfigurationCompiler;
-import com.foundgine.runtime.configuration.FoundgineYamlSemanticModelCompiler;
-import com.foundgine.runtime.configuration.FoundgineYamlIntegrationCompiler;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -25,31 +23,46 @@ public final class FederationCli {
     public static void main(String[] args) throws Exception {
         if (args.length < 2) { usage(); System.exit(2); }
         var federation = Definitions.load(Path.of(args[1]));
-        var runtimeCompilation = FoundgineYamlConfigurationCompiler.compileFile(
-                Path.of(args[1]).resolve("customer360.yaml").toAbsolutePath().normalize());
-        var runtimeModel = FoundgineYamlSemanticModelCompiler.compile(runtimeCompilation, Map.of());
-        FoundgineYamlIntegrationCompiler.compileMetadata(runtimeCompilation, Map.of());
-        System.out.println("Foundgine.Runtime model: " + runtimeModel.entities().size()
-                + " entities; fingerprint " + runtimeCompilation.fingerprint());
+        var runtimePlan = federation.runtimePlan();
+        System.out.println("Foundgine.Runtime federation: " + runtimePlan.federation().domains().size()
+                + " domains, " + runtimePlan.federation().identities().size() + " identities, "
+                + runtimePlan.federation().relationships().size() + " relationships, "
+                + runtimePlan.federation().workflows().size() + " workflows; fingerprint "
+                + runtimePlan.configurationFingerprint());
         switch (args[0]) {
             case "conformance" -> System.exit(conformance(federation, option(args, "--summary")));
-            case "ask" -> {
+            case "ask", "ask-http" -> {
                 var caller = federation.callerByName(required(args, "--caller"));
                 if (caller == null) throw new IllegalArgumentException("unknown caller");
                 var asOf = option(args, "--as-of") == null ? java.time.LocalDate.now().toString() : option(args, "--as-of");
-                var unavailable = option(args, "--unavailable") == null ? List.<String>of() : List.of(option(args, "--unavailable").split(","));
-                var outcome = inProcess(federation, unavailable).ask("customer-health", args[args.length - 1], caller.token(), asOf);
+                Orchestrator orchestrator;
+                if (args[0].equals("ask-http")) {
+                    var endpoints = federation.domains().stream().map(d -> (DomainEndpoint) new HttpDomainEndpoint(d.name(), java.net.URI.create(d.endpoint()))).toList();
+                    orchestrator = GeneratedFederationCatalog.createOrchestrator(federation, endpoints, DomainEndpoint.developmentCallerResolver(federation));
+                } else {
+                    var unavailable = option(args, "--unavailable") == null ? List.<String>of() : List.of(option(args, "--unavailable").split(","));
+                    orchestrator = inProcess(federation, unavailable);
+                }
+                var outcome = orchestrator.ask(GeneratedFederationCatalog.WORKFLOW_NAME, args[args.length - 1], caller.token(), asOf);
                 System.out.println(Json.canonical(toJson(outcome)));
+                if (!outcome.status().equals("COMPLETED")) System.exit(1);
+            }
+            case "serve" -> {
+                var domainName = required(args, "--domain");
+                var domain = federation.domain(domainName);
+                if (domain == null || !domain.host().equals("java")) throw new IllegalArgumentException(domainName + " is not assigned to the Java host");
+                var port = option(args, "--port") == null ? (domainName.equals("finance") ? 4802 : 0) : Integer.parseInt(option(args, "--port"));
+                if (port == 0) throw new IllegalArgumentException("--port is required for this domain");
+                var server = DomainHttpHost.start(new java.net.InetSocketAddress("0.0.0.0", port), new MemoryDomain(domain), callerResolver(federation, args));
+                System.out.println("Federation domain " + domainName + " listening on http://0.0.0.0:" + port);
+                new java.util.concurrent.CountDownLatch(1).await();
             }
             default -> { usage(); System.exit(2); }
         }
     }
 
     public static Orchestrator inProcess(Definitions.Federation federation, List<String> unavailable) {
-        var endpoints = new ArrayList<DomainEndpoint>();
-        for (var d : federation.domains())
-            if (!unavailable.contains(d.name())) endpoints.add(DomainEndpoint.inProcess(new MemoryDomain(d), federation));
-        return new Orchestrator(federation, endpoints);
+        return GeneratedFederationCatalog.createOrchestrator(federation, unavailable);
     }
 
     @SuppressWarnings("unchecked")
@@ -64,7 +77,7 @@ public final class FederationCli {
             var expect = (Map<String, Object>) s.get("expect");
             var unavailable = s.get("unavailable") == null ? List.<String>of() : (List<String>) s.get("unavailable");
             var caller = federation.callerByName((String) s.get("caller"));
-            var outcome = inProcess(federation, unavailable).ask("customer-health", (String) s.get("intent"), caller.token(), asOf);
+            var outcome = inProcess(federation, unavailable).ask(GeneratedFederationCatalog.WORKFLOW_NAME, (String) s.get("intent"), caller.token(), asOf);
             var problems = new ArrayList<String>();
             check(problems, "status", expect.get("status"), outcome.status());
             if (expect.containsKey("domains")) check(problems, "domains", expect.get("domains"), outcome.domains());
@@ -77,6 +90,38 @@ public final class FederationCli {
             if (!problems.isEmpty()) failures++;
             summary.add(summarize(id, outcome));
         }
+        // Prove the finance domain independently rejects a token even when the orchestrator preflight accepts it.
+        var allClaims = federation.callers().stream().flatMap(c -> c.claims().stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        var endpoints = federation.domains().stream().map(d -> DomainEndpoint.inProcess(new MemoryDomain(d),
+                d.name().equals("finance") ? token -> java.util.Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();
+        var analyst = federation.callerByName("analyst");
+        var boundaryOutcome = GeneratedFederationCatalog.createOrchestrator(federation, endpoints, token -> allClaims)
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, "Show me customers with overdue invoices.", analyst.token(), asOf);
+        if (!boundaryOutcome.status().equals("DENIED")) {
+            failures++;
+            System.out.println("FAIL independent-domain-authorization -> expected DENIED but was " + boundaryOutcome.status());
+        } else System.out.println("PASS independent-domain-authorization -> finance rejected the caller at its own boundary");
+
+        // Authorization is a federation-wide preflight: no domain may execute until every planned step is authorized.
+        var executionCalls = new java.util.concurrent.atomic.AtomicInteger();
+        var countingEndpoints = federation.domains().stream().<DomainEndpoint>map(domain -> {
+            var inner = DomainEndpoint.inProcess(new MemoryDomain(domain), DomainEndpoint.developmentCallerResolver(federation));
+            return new DomainEndpoint() {
+                @Override public String domain() { return inner.domain(); }
+                @Override public DomainMetadata metadata() { return inner.metadata(); }
+                @Override public MemoryDomain.Response execute(String capability, List<String> identities, String date, String token) {
+                    executionCalls.incrementAndGet();
+                    return inner.execute(capability, identities, date, token);
+                }
+            };
+        }).toList();
+        var preflightOutcome = new Orchestrator(federation, countingEndpoints, token -> Set.of())
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, "Show me customers with overdue invoices.", analyst.token(), asOf);
+        if (!preflightOutcome.status().equals("DENIED") || preflightOutcome.plan() == null || !preflightOutcome.plan().planned() || executionCalls.get() != 0) {
+            failures++;
+            System.out.println("FAIL authorization-preflight-before-execution -> status " + preflightOutcome.status() + ", executions " + executionCalls.get());
+        } else System.out.println("PASS authorization-preflight-before-execution -> denied before any domain execution");
+
         if (summaryPath != null) Files.writeString(Path.of(summaryPath), String.join("\n", summary) + "\n", StandardCharsets.UTF_8);
         System.out.println(failures == 0 ? "All scenarios passed." : failures + " scenario(s) failed.");
         return failures == 0 ? 0 : 1;
@@ -147,7 +192,21 @@ public final class FederationCli {
         if (v == null) throw new IllegalArgumentException(name + " is required");
         return v;
     }
+    /** Development tokens unless the JWT settings are given; real deployments pass all three (or the FEDERATION_* variables). */
+    static CallerClaimsResolver callerResolver(Definitions.Federation federation, String[] args) {
+        var issuer = option(args, "--jwt-issuer") != null ? option(args, "--jwt-issuer") : System.getenv("FEDERATION_JWT_ISSUER");
+        var audience = option(args, "--jwt-audience") != null ? option(args, "--jwt-audience") : System.getenv("FEDERATION_JWT_AUDIENCE");
+        var jwks = option(args, "--jwks-uri") != null ? option(args, "--jwks-uri") : System.getenv("FEDERATION_JWKS_URI");
+        if (issuer == null && audience == null && jwks == null) {
+            System.out.println("WARNING: no JWT settings; accepting only the static development tokens.");
+            return DomainEndpoint.developmentCallerResolver(federation);
+        }
+        if (issuer == null || audience == null || jwks == null)
+            throw new IllegalArgumentException("--jwt-issuer, --jwt-audience and --jwks-uri must be given together");
+        System.out.println("Validating RS256 JWTs from " + issuer + " for audience " + audience + ".");
+        return new JwtCallerClaimsResolver(new JwtCallerClaimsResolver.Options(issuer, audience, jwks, null));
+    }
     static void usage() {
-        System.err.println("usage: conformance <definitions> [--summary file] | ask <definitions> --caller <name> [--as-of date] [--unavailable a,b] <intent>");
+        System.err.println("usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | serve <definitions> --domain <name> [--port port] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]");
     }
 }

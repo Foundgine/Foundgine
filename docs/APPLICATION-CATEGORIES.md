@@ -8,14 +8,14 @@ proves it against.
 
 ## What
 
-Foundgine is a semantic execution boundary for .NET: a layer that sits
+Foundgine is an enterprise platform for .NET and Java. Its core is a semantic execution boundary: a layer that sits
 between "a caller expressed an intent" and "a provider executed something,"
 and makes sure the second never happens without the first being resolved
 against application-defined meaning and authorized against the caller's
 actual permissions.
 
 It is not a database, an ORM, a GraphQL server, an identity provider, a
-workflow engine, or an autonomous agent framework. See
+workflow engine (it plans and stitches workflows and runs them on Temporal), or an autonomous agent framework. See
 [Why Foundgine](WHY-FOUNDGINE.md) for the full contrast.
 
 ## How

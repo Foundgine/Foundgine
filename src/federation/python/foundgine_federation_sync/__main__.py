@@ -3,13 +3,15 @@
   python -m foundgine_federation_sync [--memory] <command>
     migrate [--service S]       apply generated/db/<service>/V*.sql (checksummed, once)
     topics                      create the topics of generated/kafka/topics.v1.json
-    seed [--service S]          write domains/<d>/data.yaml through the owner write path (entity + outbox)
-    snapshot --service S        one `snapshot` event per current row (initial load / reconciliation)
+    seed [--service S] [--tenant T]   write domains/<d>/data.yaml (tenant dev-tenant) and data.<tenant>.yaml through the owner
+                                write path (entity + outbox); --tenant limits it to the named tenants
+    snapshot [--service S] [--tenant T] [--model M]   one `snapshot` event per current row (initial load / reconciliation)
+                                of every tenant, or of the tenants named
     relay [--service S] [--loop]           outbox poller -> Kafka (sync.yaml relay)
     consume [--service S] [--loop]         projection consumer (inbox + CustomerHealth)
     check-completeness          write composites that waited past completeness.timeout as `incomplete`
     rebuild [--replay]          recompute composites from source state (--replay: clear and re-consume the topics)
-    show                        print the composite rows as JSON lines
+    show                        print the composite rows (all tenants, tenant_id first) as JSON lines
     demo                        migrate, topics, seed, relay, consume, show (one process; --memory: no Kafka)
 Connection strings come from FOUNDGINE_SECRET_<ASSET> (sync-plan.v1.json `database.environment`), Kafka from
 FOUNDGINE_SECRET_KAFKA_BOOTSTRAP. --memory replaces Kafka with the in-process transport (only useful within one process).
@@ -38,6 +40,8 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--service", action="append")
         if name in ("relay", "consume"):
             sub.add_argument("--loop", action="store_true", help="run until interrupted")
+        if name in ("seed", "snapshot"):
+            sub.add_argument("--tenant", action="append", help="limit to this tenant (repeatable)")
         if name == "snapshot":
             sub.add_argument("--model")
     commands.add_parser("topics")
@@ -76,13 +80,17 @@ def run(federation: Federation, args) -> int:
     elif command == "topics":
         report("topics", federation.ensure_topics())
     elif command == "seed":
-        report("seeded", federation.seed(args.service))
+        report("seeded", federation.seed(args.service, args.tenant))
     elif command == "snapshot":
         from .store import OwnerStore
         from .plan import instance_id
         for service in args.service or federation.publishers:
             store = OwnerStore(federation.plan, service, federation.conn(service), instance_id(service))
-            report(f"snapshot {service}", store.snapshot(args.model))
+            if args.tenant:
+                counts = {t: store.snapshot(args.model, tenant=t) for t in args.tenant}
+            else:
+                counts = store.snapshot(args.model)
+            report(f"snapshot {service}", counts)
     elif command == "relay":
         while True:
             report("relayed", federation.relay(args.service))

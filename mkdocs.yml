@@ -1,5 +1,5 @@
 site_name: Foundgine
-site_description: "Configurable semantic and execution boundary for application capabilities in .NET and Java; optional interfaces, integrations and client SDKs."
+site_description: "Open-source enterprise platform for .NET and Java: YAML-declared business models compiled into governed backend APIs and stitched workflows, on a shared semantic and execution boundary."
 repo_url: https://github.com/Foundgine/Foundgine
 repo_name: Foundgine/Foundgine
 
@@ -28,6 +28,7 @@ nav:
   - Home: README.md
   - Conformance and shared test data: STANDARDS.md
   - Getting started: GETTING-STARTED.md
+  - "Main sample: Customer 360 federation": FEDERATION.md
   - Release version policy: RELEASE-VERSION.md
   - Repository consistency: REPOSITORY-CONSISTENCY.md
   - Why Foundgine: WHY-FOUNDGINE.md

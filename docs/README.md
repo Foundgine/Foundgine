@@ -1,5 +1,7 @@
 # Foundgine documentation
 
+Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
+
 This directory contains the technical documentation for the .NET and Java implementations and the supporting client SDKs. The two server implementations share the same architecture and vocabulary; pages call out language-specific differences where they matter. The source code, tests, package metadata and CI workflows are authoritative when documentation and implementation disagree.
 
 The repository itself is the source of truth. Documentation describes implemented architecture and tested behavior; it does not use old release notes or historical benchmark snapshots as current product guidance.
@@ -9,6 +11,7 @@ The repository itself is the source of truth. Documentation describes implemente
 This is a suggested reading path. Start at [Getting started](GETTING-STARTED.md) and follow the links that match your task.
 
 1. [Getting started](GETTING-STARTED.md) — build the repository and run the main sample.
+1. [Federation: the Customer 360 sample](FEDERATION.md) — the main sample, explained completely: owned domains, shared identity, stitched workflows, composites and outbox sync.
 2. [Why Foundgine](WHY-FOUNDGINE.md) — the problem, and the boundary it draws.
 3. [Product positioning and commercial strategy](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md) — target buyers, differentiation, business value and evidence requirements.
 4. [What Foundgine is designed for](APPLICATION-CATEGORIES.md) — what, how, where it fits, and the categories of applications it targets.

@@ -147,6 +147,12 @@
     "ecosystem-packages-index": "Package Registry Index",
     "di-lifetimes-reference": "DI Lifetimes & Safety",
     "contract-evolution": "Contract Evolution Playbook",
-    "adr-catalog": "Architecture Decision Records"
+    "adr-catalog": "Architecture Decision Records",
+    "yaml-platform": "YAML Platform (New)",
+    "federation-customer360": "Main Sample: Customer 360",
+    "federation-identity-planning": "Federation Identity & Planning",
+    "composite-sync-outbox": "Composite Sync: Outbox, Debezium, Kafka",
+    "federation-security": "Federation Security",
+    "federation-generated-run": "Generated Artifacts & Running It"
   }
 }

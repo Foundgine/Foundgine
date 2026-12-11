@@ -2,28 +2,44 @@ using System.Globalization;
 using System.Text;
 using Foundgine.Federation;
 using Foundgine.Workflow;
-using Foundgine.Runtime.Configuration;
+using Microsoft.AspNetCore.Hosting;
 
 // Commands:
 //   conformance <definitions> [--summary <file>]       run scenarios.yaml in-process; exit 1 on any failure
 //   ask <definitions> --caller <name> [--as-of <date>] [--unavailable a,b] <intent>
+//   ask-http <definitions> --caller <name> [--as-of <date>] <intent>
+//   serve <definitions> --domain <name> [--port <port>] [--jwt-issuer <iss> --jwt-audience <aud> --jwks-uri <url>]
+//     Without the --jwt-* options (or FEDERATION_JWT_ISSUER / FEDERATION_JWT_AUDIENCE / FEDERATION_JWKS_URI) the domain
+//     accepts only the static development tokens from dev-callers.yaml. Real deployments pass the JWT options.
 if (args.Length < 2) { Usage(); return 2; }
 var federation = FederationDefinitions.Load(args[1]);
-var runtimeCompilation = FoundgineYamlConfigurationCompiler.CompileFile(
-    Path.GetFullPath(Path.Combine(args[1], "customer360.yaml")));
-var runtimeModel = FoundgineYamlSemanticModelCompiler.Compile(runtimeCompilation);
-_ = FoundgineYamlIntegrationCompiler.CompileMetadata(runtimeCompilation);
-Console.WriteLine($"Foundgine.Runtime model: {runtimeModel.Entities.Count} entities; fingerprint {runtimeCompilation.Fingerprint}");
+var runtimePlan = federation.RuntimePlan;
+Console.WriteLine($"Foundgine.Runtime federation: {runtimePlan.Federation.Domains.Count} domains, " +
+    $"{runtimePlan.Federation.Identities.Count} identities, {runtimePlan.Federation.Relationships.Count} relationships, " +
+    $"{runtimePlan.Federation.Workflows.Count} workflows; fingerprint {runtimePlan.ConfigurationFingerprint}");
 switch (args[0])
 {
     case "conformance":
         return Conformance(federation, Option(args, "--summary"));
+    case "ask-http":
+    {
+        var caller = federation.CallerByName(Required(args, "--caller")) ?? throw new ArgumentException("unknown caller");
+        var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        using var clients = new HttpEndpointSet(federation);
+        var outcome = GeneratedFederationCatalog.CreateOrchestrator(federation, clients.Endpoints, DomainEndpoints.ForDevelopmentCallers(federation))
+            .Ask(GeneratedFederationCatalog.WorkflowName, args[^1], caller.Token, asOf);
+        Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
+        return outcome.Status == "COMPLETED" ? 0 : 1;
+    }
+    case "serve":
+        await ServeDomain(federation, Required(args, "--domain"), int.TryParse(Option(args, "--port"), out var port) ? port : 0, CallerResolver(federation, args));
+        return 0;
     case "ask":
     {
         var caller = federation.CallerByName(Required(args, "--caller")) ?? throw new ArgumentException("unknown caller");
         var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var unavailable = Option(args, "--unavailable")?.Split(',') ?? [];
-        var outcome = InProcess(federation, unavailable).Ask("customer-health", args[^1], caller.Token, asOf);
+        var outcome = InProcess(federation, unavailable).Ask(GeneratedFederationCatalog.WorkflowName, args[^1], caller.Token, asOf);
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
         return 0;
     }
@@ -32,11 +48,38 @@ switch (args[0])
         return 2;
 }
 
+static ICallerClaimsResolver CallerResolver(FederationDefinition federation, string[] args)
+{
+    var issuer = Option(args, "--jwt-issuer") ?? Environment.GetEnvironmentVariable("FEDERATION_JWT_ISSUER");
+    var audience = Option(args, "--jwt-audience") ?? Environment.GetEnvironmentVariable("FEDERATION_JWT_AUDIENCE");
+    var jwks = Option(args, "--jwks-uri") ?? Environment.GetEnvironmentVariable("FEDERATION_JWKS_URI");
+    if (issuer is null && audience is null && jwks is null)
+    {
+        Console.WriteLine("WARNING: no JWT settings; accepting only the static development tokens.");
+        return DomainEndpoints.ForDevelopmentCallers(federation);
+    }
+    if (issuer is null || audience is null || jwks is null)
+        throw new ArgumentException("--jwt-issuer, --jwt-audience and --jwks-uri must be given together.");
+    Console.WriteLine($"Validating RS256 JWTs from {issuer} for audience {audience}.");
+    return new JwtCallerClaimsResolver(new JwtCallerOptions { Issuer = issuer, Audience = audience, JwksUri = jwks });
+}
+
+static async Task ServeDomain(FederationDefinition federation, string domainName, int port, ICallerClaimsResolver callerResolver)
+{
+    var domain = federation.Domain(domainName) ?? throw new ArgumentException("unknown domain " + domainName);
+    if (domain.Host != "csharp") throw new ArgumentException(domainName + " is not assigned to the C# host");
+    if (port == 0) port = domainName == "crm" ? 4801 : domainName == "support" ? 4803 : throw new ArgumentException("--port is required for this domain");
+    var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder();
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+    var app = builder.Build();
+    app.MapFederationDomain(new MemoryDomain(domain), callerResolver);
+    Console.WriteLine($"Federation domain {domainName} listening on http://0.0.0.0:{port}");
+    await app.RunAsync();
+}
+
 static Orchestrator InProcess(FederationDefinition federation, IEnumerable<string> unavailable)
 {
-    var skip = unavailable.ToHashSet(StringComparer.Ordinal);
-    return new Orchestrator(federation, federation.Domains.Where(d => !skip.Contains(d.Name))
-        .Select(d => DomainEndpoints.InProcess(new MemoryDomain(d), federation)).ToArray());
+    return GeneratedFederationCatalog.CreateOrchestrator(federation, unavailable);
 }
 
 static int Conformance(FederationDefinition federation, string? summaryPath)
@@ -52,7 +95,7 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         var expect = (Dictionary<string, object?>)s["expect"]!;
         var unavailable = s.GetValueOrDefault("unavailable") is List<object?> u ? u.Cast<string>().ToArray() : [];
         var caller = federation.CallerByName((string)s["caller"]!)!;
-        var outcome = InProcess(federation, unavailable).Ask("customer-health", (string)s["intent"]!, caller.Token, asOf);
+        var outcome = InProcess(federation, unavailable).Ask(GeneratedFederationCatalog.WorkflowName, (string)s["intent"]!, caller.Token, asOf);
         var problems = new List<string>();
         Check(problems, "status", expect["status"], outcome.Status);
         if (expect.ContainsKey("domains")) Check(problems, "domains", expect["domains"], outcome.Domains);
@@ -65,6 +108,36 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         if (problems.Count > 0) failures++;
         summary.Add(Summarize(id, outcome));
     }
+    // Prove the finance domain independently rejects a token even when the orchestrator preflight accepts it.
+    var allClaims = new HashSet<string>(federation.Callers.SelectMany(c => c.Claims), StringComparer.Ordinal);
+    var endpoints = federation.Domains.Select(d => DomainEndpoints.InProcess(new MemoryDomain(d),
+        d.Name == "finance" ? new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal)) : DomainEndpoints.ForDevelopmentCallers(federation))).ToArray();
+    var analyst = federation.CallerByName("analyst")!;
+    var boundaryOutcome = GeneratedFederationCatalog.CreateOrchestrator(federation, endpoints, new StaticClaimsResolver(allClaims))
+        .Ask(GeneratedFederationCatalog.WorkflowName, "Show me customers with overdue invoices.", analyst.Token, asOf);
+    if (boundaryOutcome.Status != "DENIED")
+    {
+        failures++;
+        Console.WriteLine("FAIL independent-domain-authorization -> expected DENIED but was " + boundaryOutcome.Status);
+    }
+    else Console.WriteLine("PASS independent-domain-authorization -> finance rejected the caller at its own boundary");
+
+    // Authorization is a federation-wide preflight: no domain may execute until every planned step is authorized.
+    var executionCounters = new List<CountingEndpoint>();
+    foreach (var domain in federation.Domains)
+    {
+        var inner = DomainEndpoints.InProcess(new MemoryDomain(domain), DomainEndpoints.ForDevelopmentCallers(federation));
+        executionCounters.Add(new CountingEndpoint(inner));
+    }
+    var preflightOutcome = new Orchestrator(federation, executionCounters, new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal)))
+        .Ask(GeneratedFederationCatalog.WorkflowName, "Show me customers with overdue invoices.", analyst.Token, asOf);
+    if (preflightOutcome.Status != "DENIED" || preflightOutcome.Plan is null || !preflightOutcome.Plan.Planned || executionCounters.Sum(x => x.ExecuteCalls) != 0)
+    {
+        failures++;
+        Console.WriteLine($"FAIL authorization-preflight-before-execution -> status {preflightOutcome.Status}, executions {executionCounters.Sum(x => x.ExecuteCalls)}");
+    }
+    else Console.WriteLine("PASS authorization-preflight-before-execution -> denied before any domain execution");
+
     if (summaryPath is not null) File.WriteAllText(summaryPath, string.Join("\n", summary) + "\n", new UTF8Encoding(false));
     Console.WriteLine(failures == 0 ? "All scenarios passed." : failures + " scenario(s) failed.");
     return failures == 0 ? 0 : 1;
@@ -137,4 +210,29 @@ static string? Option(string[] args, string name)
 static string Required(string[] args, string name) => Option(args, name) ?? throw new ArgumentException(name + " is required");
 
 static void Usage() => Console.Error.WriteLine(
-    "usage: conformance <definitions> [--summary file] | ask <definitions> --caller <name> [--as-of date] [--unavailable a,b] <intent>");
+    "usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | serve <definitions> --domain <name> [--port port]");
+
+sealed class StaticClaimsResolver(IReadOnlySet<string> claims) : ICallerClaimsResolver
+{
+    public IReadOnlySet<string> ResolveClaims(string? bearerToken) => claims;
+}
+
+sealed class HttpEndpointSet : IDisposable
+{
+    public IReadOnlyList<IDomainEndpoint> Endpoints { get; }
+    public HttpEndpointSet(FederationDefinition federation) => Endpoints = federation.Domains.Select(d => (IDomainEndpoint)new HttpDomainEndpoint(d.Name, new Uri(d.Endpoint))).ToArray();
+    public void Dispose() { foreach (var endpoint in Endpoints.OfType<IDisposable>()) endpoint.Dispose(); }
+}
+
+
+sealed class CountingEndpoint(IDomainEndpoint inner) : IDomainEndpoint
+{
+    public int ExecuteCalls { get; private set; }
+    public string Domain => inner.Domain;
+    public DomainMetadata Metadata() => inner.Metadata();
+    public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken)
+    {
+        ExecuteCalls++;
+        return inner.Execute(capability, identities, asOf, bearerToken);
+    }
+}

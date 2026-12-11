@@ -35,7 +35,7 @@ public final class Planner {
         public boolean planned() { return status.equals("PLANNED"); }
     }
 
-    public static Result plan(Definitions.Federation f, Definitions.Workflow w, String intent, Set<String> availableDomains) {
+    public static Result plan(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, String intent, Set<String> availableDomains) {
         if (intent == null || intent.isBlank() || intent.length() > 2000) throw new IllegalArgumentException("intent must be 1-2000 characters");
         var fingerprint = sha256(intent);
         var segments = Lexicon.segment(intent);
@@ -44,7 +44,7 @@ public final class Planner {
         if (segments.clauses().isEmpty()) return outcome("UNSUPPORTED", "No subject was found in the request.", fingerprint, w, List.of());
 
         var domains = w.domains().stream().filter(availableDomains::contains).map(f::domain).toList();
-        var identity = f.contract().identity(w.subjectIdentity());
+        var identity = f.identity(w.subjectIdentity());
         if (!availableDomains.contains(w.subjectDomain()))
             return outcome("UNSUPPORTED", "The " + identity.name() + " owner domain '" + w.subjectDomain() + "' is not available.", fingerprint, w, List.of());
 
@@ -61,10 +61,10 @@ public final class Planner {
                         || m.aliases().stream().anyMatch(a -> Lexicon.normalize(a.value()).equals(phrase));
                 if (!named) continue;
                 subjectLength = k;
-                var anchored = f.contract().identities().stream().filter(i -> {
-                    var a = i.anchor(d.name());
-                    return a != null && a.model().equals(m.name());
-                }).map(Definitions.Identity::name).toList();
+                var anchored = f.identities().stream().filter(i -> {
+                    var a = i.anchors().stream().filter(anchor -> anchor.domain().equals(d.name())).findFirst().orElse(null);
+                    return a != null && a.model().equals(m.name()) && a.version().equals(m.version());
+                }).map(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity::name).toList();
                 if (anchored.isEmpty()) nonIdentityMatch = true; else subjectIdentities.addAll(anchored);
             }
         }
@@ -172,7 +172,7 @@ public final class Planner {
                         .thenComparing(IntentDomainMetadata.Candidate::domain).thenComparing(IntentDomainMetadata.Candidate::name)).orElse(null);
     }
 
-    private static Result outcome(String status, String message, String fingerprint, Definitions.Workflow w, List<Clarification> c) {
+    private static Result outcome(String status, String message, String fingerprint, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, List<Clarification> c) {
         return new Result(status, message, fingerprint, w.name(), List.of(), List.copyOf(c));
     }
 
