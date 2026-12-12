@@ -1,0 +1,26 @@
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: shop-postgres
+    schema: public
+    table: orders
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      CustomerId: customer_id
+      PlacedOn: placed_on
+      Status: status
+      Total: total
+      TenantId: tenant_id
+  operations:
+    order.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s
+    order.update:
+      timeout: 10s

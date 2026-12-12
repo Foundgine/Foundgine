@@ -1,0 +1,19 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: customer-order-review
+  version: 1.0.0
+spec:
+  description: Review a customer's orders.
+  intent:
+    examples:
+      - Review the orders of customer Ada Lovelace.
+      - Show me the orders a customer has placed.
+    terms: [customer orders, order review]
+  input: { name: customer-order-review-request, version: 1.0.0 }
+  output: { name: customer-order-review-result, version: 1.0.0 }
+  capabilities: [query]
+  requiredClaims: [shop.read]
+  implementation:
+    type: workflow
+    workflow: customer-order-review

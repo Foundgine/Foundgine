@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 3.4.8
+
+- Fixed: the C# YAML compiler rejected platform services, model ownership and column names that Java accepts, so the C# CRM and Support federation domains failed to start. C# now applies the same platform rules as Java, checked against the shared fixtures.
+- Fixed: website YAML samples were unreadable (light text on a white background) on desktop and mobile; they now wrap on small screens.
+- Fixed: the runtime telemetry tests counted executions from other tests running in parallel, so `Cancellation_is_not_an_error` could fail.
+- The security test verifier now reports which test reports ran the neighbouring classes of a file that never ran, and how any result mentioning the missing class was recorded.
+
 ### Documentation and website: enterprise platform positioning
 - Technical overview: six new sections at the top (YAML platform, main sample Customer 360, federation identity and planning, composite sync with outbox/Debezium/Kafka, federation security, generated artifacts and running it), with a New-in-3.4.7 callout, sidebar group and a header dropdown group on every site page.
 - New `docs/FEDERATION.md`: the complete explanation of the Customer 360 federation (the main sample). README, Getting started, the samples page, the landing page (new Main sample section and CTA), `llms.txt` and mkdocs navigation now present it as the main sample.

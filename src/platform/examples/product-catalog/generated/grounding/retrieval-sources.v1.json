@@ -19,7 +19,7 @@
       },
       {
         "adapter": "foundgine-elasticsearch",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "lexical_search"
         ],
@@ -33,7 +33,7 @@
       },
       {
         "adapter": "foundgine-pgvector",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "structured_query",
           "vector_search"

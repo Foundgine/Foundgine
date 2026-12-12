@@ -1,0 +1,609 @@
+{
+  "consumers": {
+    "deadLetterSuffix": ".dlq",
+    "maxAttempts": 5
+  },
+  "envelope": {
+    "eventTypes": [
+      "upserted",
+      "deleted",
+      "snapshot"
+    ],
+    "fields": [
+      "id",
+      "type",
+      "schemaVersion",
+      "tenant",
+      "model",
+      "origin",
+      "aggregate",
+      "correlationId",
+      "causationId",
+      "timestamp",
+      "data"
+    ],
+    "schemaVersion": 2
+  },
+  "federation": "Customer360",
+  "fingerprint": "4e69d1b2aa83b5f5864b32d256eda2d96dec5040fd4a44beba45215aae3f44c2",
+  "platformFingerprint": "9cc6a66b6d69c288f758a4c036c83860dd6667683d3bdeee4fb39638eba78c0a",
+  "relay": {
+    "batchSize": 100,
+    "intervalMs": 500,
+    "mode": "outbox-poller"
+  },
+  "schemaVersion": 1,
+  "services": [
+    {
+      "composition": null,
+      "database": {
+        "asset": "crm-postgres",
+        "dbContext": "CrmDbContext",
+        "environment": "FOUNDGINE_SECRET_CRM_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/crm-postgres"
+      },
+      "domain": "crm",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.crm-api.events"
+      },
+      "id": "crm-api",
+      "inbox": null,
+      "outbox": {
+        "table": "crm_outbox"
+      },
+      "runtimeTopic": "foundgine.api.crm-api.runtime",
+      "schema": "crm",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "name",
+              "property": "Name",
+              "required": true,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            },
+            {
+              "column": "segment",
+              "property": "Segment",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "churn_risk",
+              "property": "ChurnRisk",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [
+            {
+              "columns": [
+                "customer_number"
+              ],
+              "name": "ux_customers_customer_number",
+              "unique": true
+            },
+            {
+              "columns": [
+                "churn_risk"
+              ],
+              "name": "ix_customers_churn_risk",
+              "unique": false
+            }
+          ],
+          "integration": "crm-customer-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Customer@v1",
+          "name": "Customer",
+          "schema": "crm",
+          "table": "customers",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": null,
+      "database": {
+        "asset": "finance-postgres",
+        "dbContext": "FinanceDbContext",
+        "environment": "FOUNDGINE_SECRET_FINANCE_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/finance-postgres"
+      },
+      "domain": "finance",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.finance-api.events"
+      },
+      "id": "finance-api",
+      "inbox": null,
+      "outbox": {
+        "table": "finance_outbox"
+      },
+      "runtimeTopic": "foundgine.api.finance-api.runtime",
+      "schema": "finance",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "currency",
+              "property": "Currency",
+              "required": true,
+              "sqlType": "varchar(3)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [
+            {
+              "columns": [
+                "customer_number"
+              ],
+              "name": "ux_billing_accounts_customer_number",
+              "unique": true
+            }
+          ],
+          "integration": "finance-billing-account-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "BillingAccount@v1",
+          "name": "BillingAccount",
+          "schema": "finance",
+          "table": "billing_accounts",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "billing_account_id",
+              "property": "BillingAccountId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "amount",
+              "property": "Amount",
+              "required": true,
+              "sqlType": "numeric(18,2)",
+              "type": "decimal"
+            },
+            {
+              "column": "due_date",
+              "property": "DueDate",
+              "required": true,
+              "sqlType": "date",
+              "type": "date"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "billing_account_id"
+              ],
+              "name": "fk_invoices_billing_account",
+              "onDelete": "restrict",
+              "references": "BillingAccount@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "billing_accounts"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "billing_account_id"
+              ],
+              "name": "ix_invoices_billing_account_id",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status",
+                "due_date"
+              ],
+              "name": "ix_invoices_status_due_date",
+              "unique": false
+            }
+          ],
+          "integration": "finance-invoice-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Invoice@v1",
+          "name": "Invoice",
+          "schema": "finance",
+          "table": "invoices",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": null,
+      "database": {
+        "asset": "support-postgres",
+        "dbContext": "SupportDbContext",
+        "environment": "FOUNDGINE_SECRET_SUPPORT_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/support-postgres"
+      },
+      "domain": "support",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.support-api.events"
+      },
+      "id": "support-api",
+      "inbox": null,
+      "outbox": {
+        "table": "support_outbox"
+      },
+      "runtimeTopic": "foundgine.api.support-api.runtime",
+      "schema": "support",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "account_number",
+              "property": "AccountNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "display_name",
+              "property": "DisplayName",
+              "required": true,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [],
+          "integration": "support-requester-db",
+          "key": [
+            "AccountNumber"
+          ],
+          "keyColumns": [
+            "account_number"
+          ],
+          "model": "Requester@v1",
+          "name": "Requester",
+          "schema": "support",
+          "table": "requesters",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "requester_account",
+              "property": "RequesterAccount",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "severity",
+              "property": "Severity",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            },
+            {
+              "column": "subject",
+              "property": "Subject",
+              "required": true,
+              "sqlType": "varchar(400)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "requester_account"
+              ],
+              "name": "fk_tickets_requester",
+              "onDelete": "restrict",
+              "references": "Requester@v1",
+              "targetColumns": [
+                "account_number"
+              ],
+              "targetTable": "requesters"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "requester_account"
+              ],
+              "name": "ix_tickets_requester_account",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status",
+                "severity"
+              ],
+              "name": "ix_tickets_status_severity",
+              "unique": false
+            }
+          ],
+          "integration": "support-ticket-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Ticket@v1",
+          "name": "Ticket",
+          "schema": "support",
+          "table": "tickets",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": {
+        "aggregates": [
+          {
+            "count": "Ticket@v1",
+            "joinProperty": "RequesterAccount",
+            "property": "OpenTickets",
+            "where": {
+              "in": [
+                "open",
+                "pending"
+              ],
+              "property": "Status"
+            }
+          }
+        ],
+        "completeness": {
+          "onTimeout": "mark-incomplete",
+          "timeoutMs": 600000
+        },
+        "copies": [
+          {
+            "from": "Customer@v1",
+            "property": "Name"
+          },
+          {
+            "from": "Customer@v1",
+            "property": "Segment"
+          },
+          {
+            "from": "BillingAccount@v1",
+            "property": "Currency"
+          }
+        ],
+        "deletionPropagation": true,
+        "key": "CustomerNumber",
+        "model": "CustomerHealth@v1",
+        "parts": [
+          {
+            "joinProperty": "CustomerNumber",
+            "model": "Customer@v1",
+            "required": true
+          },
+          {
+            "joinProperty": "CustomerNumber",
+            "model": "BillingAccount@v1",
+            "required": true
+          },
+          {
+            "joinProperty": "AccountNumber",
+            "model": "Requester@v1",
+            "required": false
+          }
+        ],
+        "pendingTable": "customer_health_pending",
+        "reconciliation": {
+          "enabled": true,
+          "intervalMs": 900000
+        },
+        "sourcesTable": "customer_health_sources"
+      },
+      "database": {
+        "asset": "customer-health-postgres",
+        "dbContext": "CustomerHealthDbContext",
+        "environment": "FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/customer-health-postgres"
+      },
+      "domain": null,
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.customer-health-api.events"
+      },
+      "id": "customer-health-api",
+      "inbox": {
+        "table": "customer_health_inbox"
+      },
+      "outbox": {
+        "table": "customer_health_outbox"
+      },
+      "runtimeTopic": "foundgine.api.customer-health-api.runtime",
+      "schema": "customer_health",
+      "subscriptions": [
+        {
+          "consumerGroup": "customer-health-api",
+          "from": "crm-api",
+          "model": "Customer@v1",
+          "topic": "foundgine.api.crm-api.events"
+        },
+        {
+          "consumerGroup": "customer-health-api",
+          "from": "finance-api",
+          "model": "BillingAccount@v1",
+          "topic": "foundgine.api.finance-api.events"
+        },
+        {
+          "consumerGroup": "customer-health-api",
+          "from": "support-api",
+          "model": "Requester@v1",
+          "topic": "foundgine.api.support-api.events"
+        },
+        {
+          "consumerGroup": "customer-health-api",
+          "from": "support-api",
+          "model": "Ticket@v1",
+          "topic": "foundgine.api.support-api.events"
+        }
+      ],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "name",
+              "property": "Name",
+              "required": false,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            },
+            {
+              "column": "segment",
+              "property": "Segment",
+              "required": false,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "currency",
+              "property": "Currency",
+              "required": false,
+              "sqlType": "varchar(3)",
+              "type": "string"
+            },
+            {
+              "column": "open_tickets",
+              "property": "OpenTickets",
+              "required": true,
+              "sqlType": "integer",
+              "type": "int32"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [],
+          "integration": "customer-health-projection-db",
+          "key": [
+            "CustomerNumber"
+          ],
+          "keyColumns": [
+            "customer_number"
+          ],
+          "model": "CustomerHealth@v1",
+          "name": "CustomerHealth",
+          "schema": "customer_health",
+          "table": "customer_health",
+          "type": "composite",
+          "version": "v1"
+        }
+      ]
+    }
+  ],
+  "tenancy": {
+    "column": "tenant_id",
+    "defaultTenant": "dev-tenant",
+    "envelopeField": "tenant",
+    "maxLength": 128,
+    "messageKey": "{tenant}:{aggregate}"
+  },
+  "transport": {
+    "bootstrapServersRef": "secrets/kafka-bootstrap",
+    "engine": "kafka",
+    "environment": "FOUNDGINE_SECRET_KAFKA_BOOTSTRAP",
+    "partitionKey": "aggregate-id",
+    "partitions": 3,
+    "replicationFactor": 1
+  }
+}

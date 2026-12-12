@@ -1,0 +1,38 @@
+{
+  "groups": [
+    {
+      "id": "Foundgine.Enterprise.Customer360.BillingAccount@v1.Id",
+      "members": [
+        {
+          "model": "Foundgine.Enterprise.Customer360.BillingAccount@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Foundgine.Enterprise.Customer360.Invoice@v1",
+          "property": "BillingAccountId"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Enterprise.Customer360.Invoice@v1.account"
+      ],
+      "type": "string"
+    },
+    {
+      "id": "Foundgine.Enterprise.Customer360.Requester@v1.AccountNumber",
+      "members": [
+        {
+          "model": "Foundgine.Enterprise.Customer360.Requester@v1",
+          "property": "AccountNumber"
+        },
+        {
+          "model": "Foundgine.Enterprise.Customer360.Ticket@v1",
+          "property": "RequesterAccount"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Enterprise.Customer360.Ticket@v1.requester"
+      ],
+      "type": "string"
+    }
+  ]
+}

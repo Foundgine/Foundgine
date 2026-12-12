@@ -14,7 +14,7 @@
       "lifecycle": "preview",
       "protocol": "elasticsearch-rest",
       "provider": "elasticsearch",
-      "version": "3.4.7"
+      "version": "3.4.8"
     },
     "foundgine-keycloak": {
       "capabilities": [
@@ -29,7 +29,7 @@
       "lifecycle": "preview",
       "protocol": "oidc",
       "provider": "keycloak",
-      "version": "3.4.7"
+      "version": "3.4.8"
     },
     "foundgine-pgvector": {
       "capabilities": [
@@ -43,7 +43,7 @@
       "lifecycle": "preview",
       "protocol": "postgresql-wire",
       "provider": "postgresql",
-      "version": "3.4.7"
+      "version": "3.4.8"
     },
     "foundgine-postgresql": {
       "capabilities": [
@@ -62,7 +62,7 @@
       "lifecycle": "preview",
       "protocol": "postgresql-wire",
       "provider": "postgresql",
-      "version": "3.4.7"
+      "version": "3.4.8"
     },
     "foundgine-postgresql-age": {
       "capabilities": [
@@ -90,7 +90,7 @@
       "lifecycle": "preview",
       "protocol": "temporal",
       "provider": "temporal",
-      "version": "3.4.7"
+      "version": "3.4.8"
     }
   }
 }

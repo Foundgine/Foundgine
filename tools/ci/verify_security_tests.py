@@ -134,6 +134,38 @@ def results(language: str, dirs):
                 raise SystemExit(1)
 
 
+def print_report_diagnostics(language, dirs, discovered, missing):
+    """For each unrun file, show which reports ran its neighbours, so the job that dropped it can be identified."""
+    per_report: dict[str, set[str]] = {}
+    rows: dict[str, list[tuple[str, str, str]]] = {}
+    pattern, reader = ("*.trx", read_trx) if language == "dotnet" else ("TEST-*.xml", read_junit)
+    for d in dirs:
+        for f in sorted(pathlib.Path(d).rglob(pattern)):
+            rows[str(f)] = list(reader(f))
+            per_report[str(f)] = {cls.rsplit(".", 1)[-1] for cls, _, _ in rows[str(f)]}
+    for path in sorted(missing):
+        folder = pathlib.PurePath(path).parent
+        neighbours = set().union(*(c for f, c in discovered.items() if pathlib.PurePath(f).parent == folder and f != path), set())
+        print(f"diagnostics for {path} (classes: {', '.join(sorted(discovered[path]))})")
+        hits = {r: c & neighbours for r, c in per_report.items() if c & neighbours}
+        if not hits:
+            print("  no report contains any test class from the same folder")
+        for report, classes in sorted(hits.items()):
+            print(f"  {report}: ran {len(classes)} neighbouring class(es): {', '.join(sorted(classes))}")
+        # Separates "never discovered" from "reported under a name the coverage rule does not match".
+        for wanted in sorted(discovered[path]):
+            mentions = [
+                (report, cls, name, state)
+                for report, entries in sorted(rows.items())
+                for cls, name, state in entries
+                if wanted in cls or wanted in name
+            ]
+            if not mentions:
+                print(f"  {wanted}: not mentioned by any result in any report (not discovered, or never reported)")
+            for report, cls, name, state in mentions[:10]:
+                print(f"  {wanted}: {report}: class='{cls}' test='{name}' {state}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--language", choices=["dotnet", "java"], required=True)
@@ -180,6 +212,10 @@ def main() -> int:
         else:
             print(f"::error::Security test was SKIPPED: {s}")
             errors += 1
+
+    missing = [f for f, classes in discovered.items() if not classes & executed and not exempt(f)]
+    if missing:
+        print_report_diagnostics(args.language, args.reports, discovered, missing)
 
     for f, classes in sorted(discovered.items()):
         if classes & executed:

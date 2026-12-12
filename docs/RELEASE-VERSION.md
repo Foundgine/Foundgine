@@ -1,6 +1,6 @@
 # Release version
 
-The repository's current source/package version is **3.4.7**.
+The repository's current source/package version is **3.4.8**.
 
 The version is defined centrally for each SDK:
 - .NET: `Directory.Build.props` (`VersionPrefix`)

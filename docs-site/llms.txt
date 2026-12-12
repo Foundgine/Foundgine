@@ -13,7 +13,7 @@ Foundgine is designed for conventional application development first. It does no
 
 ## Main sample: Customer 360 federation
 
-The main sample is `src/federation`: CRM (C#), Finance (Java) and Support (C#) each own their models and database; a shared customer identity, a composite `CustomerHealth` model and a stitched Temporal workflow answer questions across all three. It is declared in YAML under `src/federation/definitions`, with transactional outbox, Debezium and Kafka sync, generated schemas, federation preflight plus per-domain authorization, and C#/Java parity on shared scenarios. Full explanation: docs/FEDERATION.md.
+The main sample is `src/federation`: CRM (C#), Finance (Java) and Support (C#) each own their models and database; a shared customer identity, a composite `CustomerHealth` model and a stitched Temporal workflow answer questions across all three. It is declared in YAML under `src/federation/definitions`, with transactional outbox, Debezium and Kafka sync, generated schemas, federation preflight plus per-domain authorization, and C#/Java parity on shared scenarios. Full explanation: docs/FEDERATION.md. Generate, check or clear the generated code with one command: `python codegen/generate.py` (`--check` verifies, `--clean` deletes generated code and keeps the YAML, `--dry-run` previews); `codegen/snapshot/` is a copy-paste-ready copy. Every command: codegen/GENERATOR-GUIDE.md.
 
 ## What Foundgine is
 
@@ -131,7 +131,7 @@ Do not claim that Foundgine universally replaces ORMs, API frameworks, databases
 ## Complete public website and technical reference
 
 - [Website home](https://foundgine.io/): guided documentation and product overview.
-- [Complete technical overview (HTML)](https://foundgine.io/foundgine-overview): detailed v3.4.7 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
+- [Complete technical overview (HTML)](https://foundgine.io/foundgine-overview): detailed v3.4.8 reference covering architecture, semantic configuration, the execution lifecycle, authorization, mutations, retrieval, providers, GraphQL, MCP, Temporal, agent integrations, SDKs, tests, deployment and operational guidance.
 - [Website full-context Markdown](https://foundgine.io/llms-full.md): machine-readable technical context.
 - [Website sitemap](https://foundgine.io/sitemap.xml): indexable public documentation URLs.
 - [Website crawler policy](https://foundgine.io/robots.txt): crawler access and sitemap discovery.

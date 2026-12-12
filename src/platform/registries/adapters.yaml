@@ -6,7 +6,7 @@ apiVersion: foundgine.io/v1
 kind: Adapter
 metadata:
   name: foundgine-postgresql
-  version: 3.4.7
+  version: 3.4.8
   displayName: Foundgine PostgreSQL adapter (SQL compiler, EF Core, JPA)
 spec:
   integrationKinds: [database, grounding]
@@ -35,7 +35,7 @@ apiVersion: foundgine.io/v1
 kind: Adapter
 metadata:
   name: foundgine-pgvector
-  version: 3.4.7
+  version: 3.4.8
   displayName: Foundgine pgvector retrieval adapter
 spec:
   integrationKinds: [grounding]
@@ -82,7 +82,7 @@ apiVersion: foundgine.io/v1
 kind: Adapter
 metadata:
   name: foundgine-elasticsearch
-  version: 3.4.7
+  version: 3.4.8
   displayName: Foundgine Elasticsearch lexical adapter
 spec:
   integrationKinds: [search, grounding]
@@ -107,7 +107,7 @@ apiVersion: foundgine.io/v1
 kind: Adapter
 metadata:
   name: foundgine-temporal
-  version: 3.4.7
+  version: 3.4.8
   displayName: Foundgine Temporal workflow adapter
 spec:
   integrationKinds: [workflow]
@@ -132,7 +132,7 @@ apiVersion: foundgine.io/v1
 kind: Adapter
 metadata:
   name: foundgine-keycloak
-  version: 3.4.7
+  version: 3.4.8
   displayName: Foundgine Keycloak identity adapter
 spec:
   integrationKinds: [identity]

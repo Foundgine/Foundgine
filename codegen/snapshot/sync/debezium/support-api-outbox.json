@@ -1,0 +1,29 @@
+{
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.dbname": "${env:FOUNDGINE_SECRET_SUPPORT_POSTGRES_DATABASE}",
+    "database.hostname": "${env:FOUNDGINE_SECRET_SUPPORT_POSTGRES_HOST}",
+    "database.password": "${env:FOUNDGINE_SECRET_SUPPORT_POSTGRES_PASSWORD}",
+    "database.port": "${env:FOUNDGINE_SECRET_SUPPORT_POSTGRES_PORT}",
+    "database.user": "${env:FOUNDGINE_SECRET_SUPPORT_POSTGRES_USER}",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "plugin.name": "pgoutput",
+    "publication.name": "foundgine_support_api_outbox",
+    "slot.name": "foundgine_support_api_outbox",
+    "table.include.list": "support.support_outbox",
+    "tombstones.on.delete": "false",
+    "topic.prefix": "foundgine.cdc.support-api",
+    "transforms": "outbox",
+    "transforms.outbox.route.by.field": "topic",
+    "transforms.outbox.route.topic.replacement": "${routedByValue}",
+    "transforms.outbox.table.expand.json.payload": "true",
+    "transforms.outbox.table.field.event.id": "id",
+    "transforms.outbox.table.field.event.key": "event_key",
+    "transforms.outbox.table.field.event.payload": "payload",
+    "transforms.outbox.table.field.event.type": "event_type",
+    "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  },
+  "name": "support-api-outbox"
+}

@@ -1266,6 +1266,13 @@ output:
           </tbody>
         </table>
         <p>The generators run in the build and in <code>--check</code> mode in CI, so stale output fails instead of being silently repaired.</p>
+        <p>One command at the repository root drives them all. <code>codegen/snapshot/</code> holds a copy-paste-ready tree of the output, and <code>--clean</code> deletes every generated file while keeping your YAML, for a clean start on your own project:</p>
+<pre><code>pip install -r codegen/requirements.txt
+python codegen/generate.py                    # validate, regenerate everything, refresh the snapshot
+python codegen/generate.py --check            # verify only; exit 1 if anything is stale
+python codegen/generate.py --clean --dry-run  # preview what a clean would delete
+python codegen/generate.py --clean            # delete generated code, keep the YAML (asks first; --yes skips)</code></pre>
+        <p><a href="https://github.com/Foundgine/Foundgine/blob/main/codegen/GENERATOR-GUIDE.md">Generator guide: every command, flag and recipe</a></p>
 <pre><code># conformance hosts (no infrastructure)
 dotnet build src/federation/csharp/Foundgine.Federation.Cli
 mvn -f src/java/pom.xml -pl ../federation/java -am package

@@ -12,7 +12,7 @@ Foundgine is designed for conventional application development first. It does no
  
 ## Main sample: Customer 360 federation
 
-The main sample is `src/federation`: CRM (C#), Finance (Java) and Support (C#) each own their models and database; a shared customer identity, a composite `CustomerHealth` model and a stitched Temporal workflow answer questions across all three. It is declared in YAML under `src/federation/definitions`, with transactional outbox, Debezium and Kafka sync, generated schemas, federation preflight plus per-domain authorization, and C#/Java parity on shared scenarios. Full explanation: docs/FEDERATION.md.
+The main sample is `src/federation`: CRM (C#), Finance (Java) and Support (C#) each own their models and database; a shared customer identity, a composite `CustomerHealth` model and a stitched Temporal workflow answer questions across all three. It is declared in YAML under `src/federation/definitions`, with transactional outbox, Debezium and Kafka sync, generated schemas, federation preflight plus per-domain authorization, and C#/Java parity on shared scenarios. Full explanation: docs/FEDERATION.md. Generate, check or clear the generated code with one command: `python codegen/generate.py` (`--check` verifies, `--clean` deletes generated code and keeps the YAML, `--dry-run` previews); `codegen/snapshot/` is a copy-paste-ready copy. Every command: codegen/GENERATOR-GUIDE.md.
 
 ## What Foundgine is
  

@@ -49,7 +49,7 @@
       "model": "Foundgine.Samples.SupplyChain.BusinessUnit@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -111,7 +111,7 @@
       "model": "Foundgine.Samples.SupplyChain.Company@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -186,7 +186,7 @@
       "model": "Foundgine.Samples.SupplyChain.ComplianceIncident@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -248,7 +248,7 @@
       "model": "Foundgine.Samples.SupplyChain.CustomerOrderLine@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -297,7 +297,7 @@
       "model": "Foundgine.Samples.SupplyChain.CustomerOrder@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -359,7 +359,7 @@
       "model": "Foundgine.Samples.SupplyChain.InventoryLot@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -421,7 +421,7 @@
       "model": "Foundgine.Samples.SupplyChain.InventoryMovement@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -496,7 +496,7 @@
       "model": "Foundgine.Samples.SupplyChain.ProductComponent@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -597,7 +597,7 @@
       "model": "Foundgine.Samples.SupplyChain.Product@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -698,7 +698,7 @@
       "model": "Foundgine.Samples.SupplyChain.Product@v2",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -747,7 +747,7 @@
       "model": "Foundgine.Samples.SupplyChain.ProductionOutput@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -822,7 +822,7 @@
       "model": "Foundgine.Samples.SupplyChain.PurchaseOrderLine@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -897,7 +897,7 @@
       "model": "Foundgine.Samples.SupplyChain.PurchaseOrder@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -959,7 +959,7 @@
       "model": "Foundgine.Samples.SupplyChain.Shipment@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -1021,7 +1021,7 @@
       "model": "Foundgine.Samples.SupplyChain.SupplierCertification@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -1083,7 +1083,7 @@
       "model": "Foundgine.Samples.SupplyChain.SupplierSite@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -1171,7 +1171,7 @@
       "model": "Foundgine.Samples.SupplyChain.Supplier@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -1246,7 +1246,7 @@
       "model": "Foundgine.Samples.SupplyChain.Warehouse@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],

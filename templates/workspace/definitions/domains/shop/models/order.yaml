@@ -1,0 +1,48 @@
+models:
+- name: Order
+  version: v1
+  contractVersion: v1
+  description: 'An order placed by a customer.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+  - name: PlacedOn
+    type: date
+  - name: Status
+    type: string
+  - name: Total
+    type: decimal
+  - name: TenantId
+    type: string
+    classification: internal
+  semantic:
+    description: 'An order placed by a customer.'
+    dimensions:
+    - Status
+    - TenantId
+    measures:
+    - Total
+    relationships:
+    - name: customer
+      target: Customer
+      cardinality: one
+      sourceProperty: CustomerId
+      targetProperty: Id
+      description: 'Customer who placed the order.'
+  operations:
+  - id: order.read
+    type: read
+  - id: order.update
+    type: update
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

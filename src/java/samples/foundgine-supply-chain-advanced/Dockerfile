@@ -1,5 +1,5 @@
 # Advanced Java sample: HTTP / GraphQL / MCP server (AdvancedMcpServer). Build context is src/java:
-#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.7 .
+#   docker build -f samples/foundgine-supply-chain-advanced/Dockerfile -t foundgine-supplychain-advanced-java:3.4.8 .
 FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
 WORKDIR /workspace
 COPY . .

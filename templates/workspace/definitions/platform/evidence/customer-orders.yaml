@@ -1,0 +1,20 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: customer-order-review-request
+  version: 1.0.0
+spec:
+  description: Input required to identify the customer for an order review.
+  fields:
+    - { name: customerName, type: string, required: true }
+---
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: customer-order-review-result
+  version: 1.0.0
+spec:
+  description: Customer order review summary.
+  fields:
+    - { name: customerName, type: string, required: true }
+    - { name: orderCount, type: int32, required: true }

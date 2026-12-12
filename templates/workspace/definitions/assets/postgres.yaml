@@ -1,0 +1,5 @@
+# One file per database. connectionStringRef is a name the host resolves; never put a connection string here.
+assets:
+- id: shop-postgres
+  kind: postgres
+  connectionStringRef: secrets/shop-postgres

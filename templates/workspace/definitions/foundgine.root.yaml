@@ -1,0 +1,14 @@
+# Root of the workspace contract. Order is part of the fingerprint.
+# To add a model: create its model file and integration file, then add both here.
+schemaVersion: 1
+domain:
+  name: {{Name}}
+  namespace: {{Namespace}}.Shop
+  version: 1.0.0
+  description: Sample two-model shop (Customer, Order). Replace with your own domain.
+include:
+- assets/postgres.yaml
+- domains/shop/models/customer.yaml
+- domains/shop/models/order.yaml
+- domains/shop/integrations/customer.yaml
+- domains/shop/integrations/order.yaml

@@ -148,7 +148,8 @@ public static class FoundgineYamlConfigurationCompiler
                 if (!groups.Any(group => string.Equals(group.Key, requestedName, StringComparison.OrdinalIgnoreCase)))
                     throw new FoundgineYamlConfigurationException([$"Selected version references unknown model '{requestedName}'."]);
 
-        var services = (root["services"] as JsonArray ?? []).OfType<JsonObject>().Select(x =>
+        var services = (root["services"] as JsonArray ?? []).OfType<JsonObject>()
+            .Where(x => x.ContainsKey("kind")).Select(x =>
             new FoundgineYamlServiceRequirement(String(x["id"])!, String(x["kind"])!, String(x["contract"])!, String(x["contractVersion"])!)).ToArray();
         var authentication = (root["authentication"] as JsonArray ?? []).OfType<JsonObject>().Select(x =>
             new FoundgineYamlAuthenticationRequirement(String(x["id"])!, String(x["type"])!, String(x["credentialRef"])!)).ToArray();
@@ -346,6 +347,7 @@ public static class FoundgineYamlConfigurationCompiler
         }
 
         ValidateAssets(root, errors);
+        FoundgineYamlPlatformValidator.Validate(root, errors);
         ValidateMappings(root["mappings"] as JsonArray, root["services"] as JsonArray, errors);
         ValidateWorkflowServices(root["workflows"] as JsonArray, services, errors);
         ValidateCredentialReferences(root["authentication"] as JsonArray, errors);
@@ -633,7 +635,10 @@ public static class FoundgineYamlConfigurationCompiler
             }
         }
         foreach (var service in root["services"] as JsonArray ?? [])
-            if (service is JsonObject obj) foreach (var field in new[] { "id", "kind", "contract", "contractVersion" }) RequireString(obj, field, "services[]", errors);
+            if (service is JsonObject obj)
+                // A service without 'kind' is a platform service (persistence, events, composition).
+                foreach (var field in obj.ContainsKey("kind") ? new[] { "id", "kind", "contract", "contractVersion" } : ["id"])
+                    RequireString(obj, field, "services[]", errors);
         foreach (var auth in root["authentication"] as JsonArray ?? [])
             if (auth is JsonObject obj) foreach (var field in new[] { "id", "type", "credentialRef" }) RequireString(obj, field, "authentication[]", errors);
         foreach (var workflow in root["workflows"] as JsonArray ?? [])
@@ -780,13 +785,14 @@ public static class FoundgineYamlConfigurationCompiler
             }
         foreach (var item in root["models"] as JsonArray ?? [])
         {
-            Check(item as JsonObject, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security");
+            Check(item as JsonObject, "models[]", errors, "name", "version", "contractVersion", "description", "properties", "semantic", "operations", "security", "type", "ownership");
             foreach (var property in item?["properties"] as JsonArray ?? [])
             {
-                Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "required", "description", "format", "itemType", "default", "classification", "semantic", "aliases", "aliasWeights", "capabilities", "constraints");
+                Check(property as JsonObject, "models[].properties[]", errors, "name", "type", "nullable", "required", "description", "format", "itemType", "default", "classification", "semantic", "aliases", "aliasWeights", "capabilities", "constraints", "references");
                 foreach (var constraint in property?["constraints"] as JsonArray ?? [])
                     Check(constraint as JsonObject, "models[].properties[].constraints[]", errors, "kind", "value", "minimum", "maximum");
             }
+            Check(item?["ownership"] as JsonObject, "models[].ownership", errors, "service");
             var semantic = item?["semantic"] as JsonObject;
             Check(semantic, "models[].semantic", errors, "description", "aliases", "aliasWeights", "relationships", "dimensions", "dimensionNames", "measures", "capabilities", "fieldNaming", "minimumAliasWeight", "event");
             foreach (var relation in semantic?["relationships"] as JsonArray ?? []) Check(relation as JsonObject, "models[].semantic.relationships[]", errors, "name", "target", "cardinality", "sourceProperty", "targetProperty", "description", "aliases", "aliasWeights");
@@ -803,11 +809,13 @@ public static class FoundgineYamlConfigurationCompiler
             Check(integration, "integrations[]", errors, "id", "kind", "model", "db", "api", "workflow", "operations", "hooks");
             var dbNode = integration?["db"] as JsonObject;
             Check(dbNode, "integrations[].db", errors, "connectionRef", "schema", "table", "key", "propertyMappings",
-                "keyType", "valueGeneration", "columns", "indexes", "foreignKeys", "checks");
+                "keyType", "valueGeneration", "columns", "indexes", "foreignKeys", "checks", "identity", "concurrency");
+            Check(dbNode?["identity"] as JsonObject, "integrations[].db.identity", errors, "strategy", "scope");
+            Check(dbNode?["concurrency"] as JsonObject, "integrations[].db.concurrency", errors, "property", "column");
             Check(dbNode?["keyType"] as JsonObject, "integrations[].db.keyType", errors, "name", "underlying");
             if (dbNode?["columns"] is JsonObject storageColumns)
                 foreach (var column in storageColumns)
-                    Check(column.Value as JsonObject, $"integrations[].db.columns.{column.Key}", errors, "maxLength", "precision", "scale", "required", "columnType");
+                    Check(column.Value as JsonObject, $"integrations[].db.columns.{column.Key}", errors, "maxLength", "precision", "scale", "required", "columnType", "name", "valueGeneration");
             foreach (var index in dbNode?["indexes"] as JsonArray ?? []) Check(index as JsonObject, "integrations[].db.indexes[]", errors, "name", "properties", "unique");
             foreach (var foreignKey in dbNode?["foreignKeys"] as JsonArray ?? []) Check(foreignKey as JsonObject, "integrations[].db.foreignKeys[]", errors, "name", "properties", "references", "onDelete");
             foreach (var check in dbNode?["checks"] as JsonArray ?? []) Check(check as JsonObject, "integrations[].db.checks[]", errors, "name", "sql");
@@ -832,7 +840,31 @@ public static class FoundgineYamlConfigurationCompiler
                 Check(hook?["retry"] as JsonObject, "integrations[].hooks[].retry", errors, "maxAttempts", "initialDelay", "maxDelay", "retryOn");
             }
         }
-        foreach (var service in root["services"] as JsonArray ?? []) Check(service as JsonObject, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities");
+        foreach (var service in (root["services"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (service.ContainsKey("kind"))
+            {
+                Check(service, "services[]", errors, "id", "kind", "contract", "contractVersion", "inputContract", "outputContract", "capabilities");
+                continue;
+            }
+            Check(service, "services[]", errors, FoundgineYamlPlatformValidator.PlatformServiceFields);
+            var persistence = service["persistence"] as JsonObject;
+            Check(persistence, "services[].persistence", errors, "asset", "dbContext", "inbox");
+            Check(persistence?["inbox"] as JsonObject, "services[].persistence.inbox", errors, "table");
+            Check(service["events"] as JsonObject, "services[].events", errors, "topic", "publishing");
+            foreach (var subscription in service["subscriptions"] as JsonArray ?? [])
+                Check(subscription as JsonObject, "services[].subscriptions[]", errors, "model", "from", "consumerGroup");
+            var composition = service["composition"] as JsonObject;
+            Check(composition, "services[].composition", errors, "model", "initialLoad", "incremental", "deletionPropagation", "reconciliation", "parts", "completeness");
+            Check(composition?["completeness"] as JsonObject, "services[].composition.completeness", errors, "timeout", "onTimeout");
+            Check(composition?["reconciliation"] as JsonObject, "services[].composition.reconciliation", errors, "enabled", "interval");
+            foreach (var part in composition?["parts"] as JsonArray ?? [])
+            {
+                Check(part as JsonObject, "services[].composition.parts[]", errors, "model", "required", "joinProperty", "via");
+                Check((part as JsonObject)?["via"] as JsonObject, "services[].composition.parts[].via", errors, "part", "property");
+            }
+            Check(service["cache"] as JsonObject, "services[].cache", errors, "provider", "strategy", "key");
+        }
         foreach (var auth in root["authentication"] as JsonArray ?? []) Check(auth as JsonObject, "authentication[]", errors, "id", "type", "credentialRef", "scopes", "providerRef");
         foreach (var workflow in root["workflows"] as JsonArray ?? []) Check(workflow as JsonObject, "workflows[]", errors, "id", "engine", "workflowType", "inputContract", "outputContract", "activityServiceRefs");
         foreach (var mapping in root["mappings"] as JsonArray ?? []) Check(mapping as JsonObject, "mappings[]", errors, "id", "kind", "source", "target", "transformRef", "required");
