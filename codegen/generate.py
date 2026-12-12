@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """One entry point for every generator in the repository's Customer360 federation.
 
-    python codegen/generate.py            validate, regenerate everything, refresh codegen/snapshot/
-    python codegen/generate.py --check    fail (exit 1) if anything generated, or the snapshot, is stale (what CI runs)
+    python codegen/generate.py            validate and regenerate everything into codegen/output/
+    python codegen/generate.py --check    fail (exit 1) if anything under codegen/output/ is stale (what CI runs)
     python codegen/generate.py --clean    delete every generated file and keep the YAML, for a clean start (see --dry-run, --yes)
 
-The YAML under src/federation/definitions is the only input. The generators themselves stay where the C#, Java and
-Python runtimes already consume their output (src/federation/generated and the two GeneratedFederationCatalog files),
-so nothing that builds against them moves. This script runs them in order and copies the result into
-codegen/snapshot/, a self-contained, copy-paste-ready tree:
+The YAML under src/federation/definitions is the only input. The generated code is written next to this script, not
+inside src/:
 
-    snapshot/sync/      sync plan, per-service PostgreSQL migrations, Kafka topics, Debezium connectors, platform artifacts
-    snapshot/catalogs/  GeneratedFederationCatalog.g.cs (C#) and GeneratedFederationCatalog.java (Java)
-    snapshot/SHA256SUMS checksums of every file above
+    output/sync/      sync plan, per-service PostgreSQL migrations, Kafka topics, Debezium connectors, platform artifacts
+    output/catalogs/  csharp/GeneratedFederationCatalog.g.cs (C#) and java/com/foundgine/federation/GeneratedFederationCatalog.java (Java)
+    output/SHA256SUMS checksums of every file above
 
-Only the Python standard library plus PyYAML (codegen/requirements.txt) is needed.
+The C# project, the Java module and the Python runtime read their generated inputs from codegen/output/. Use
+--output-dir to write somewhere else. Only the Python standard library plus PyYAML (codegen/requirements.txt) is needed.
 """
 from __future__ import annotations
 
@@ -27,12 +26,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "src" / "federation" / "tools"
-SYNC_OUT = ROOT / "src" / "federation" / "generated"
-CATALOGS = {
-    "GeneratedFederationCatalog.g.cs": ROOT / "src/federation/csharp/Foundgine.Federation/GeneratedFederationCatalog.g.cs",
-    "GeneratedFederationCatalog.java": ROOT / "src/federation/java/src/main/java/com/foundgine/federation/GeneratedFederationCatalog.java",
-}
-DEFAULT_SNAPSHOT = ROOT / "codegen" / "snapshot"
+DEFAULT_OUTPUT = ROOT / "codegen" / "output"
 
 
 def run(*args: str) -> None:
@@ -46,54 +40,31 @@ def norm(data: bytes) -> bytes:
     return data.replace(b"\r\n", b"\n")  # tolerate Windows checkouts
 
 
-def expected_snapshot() -> dict[str, bytes]:
-    """Relative path -> bytes of the snapshot as it must look for the current generator output."""
-    files: dict[str, bytes] = {}
-    if not SYNC_OUT.is_dir():
-        sys.exit(f"missing {SYNC_OUT.relative_to(ROOT)}; run: python codegen/generate.py")
-    for path in sorted(p for p in SYNC_OUT.rglob("*") if p.is_file()):
-        files["sync/" + path.relative_to(SYNC_OUT).as_posix()] = norm(path.read_bytes())
-    for name, path in CATALOGS.items():
-        if not path.is_file():
-            sys.exit(f"missing {path.relative_to(ROOT)}; run: python codegen/generate.py")
-        files["catalogs/" + name] = norm(path.read_bytes())
-    sums = "".join(f"{hashlib.sha256(data).hexdigest()}  {rel}\n" for rel, data in sorted(files.items()))
-    files["SHA256SUMS"] = sums.encode("utf-8")
-    return files
+def checksums(output: pathlib.Path) -> bytes:
+    """SHA256SUMS content for every generated file under `output` (the file itself excluded)."""
+    if not output.is_dir():
+        sys.exit(f"missing {display(output)}; run: python codegen/generate.py")
+    files = {p.relative_to(output).as_posix(): norm(p.read_bytes())
+             for p in sorted(output.rglob("*")) if p.is_file() and p.name != "SHA256SUMS" and "__pycache__" not in p.parts}
+    return "".join(f"{hashlib.sha256(data).hexdigest()}  {rel}\n" for rel, data in sorted(files.items())).encode("utf-8")
 
 
-def current_snapshot(snapshot: pathlib.Path) -> dict[str, bytes]:
-    if not snapshot.is_dir():
-        return {}
-    return {p.relative_to(snapshot).as_posix(): norm(p.read_bytes()) for p in sorted(snapshot.rglob("*")) if p.is_file()}
-
-
-def export(snapshot: pathlib.Path) -> int:
-    files = expected_snapshot()
-    if snapshot.exists():
-        shutil.rmtree(snapshot)
-    for rel, data in files.items():
-        target = snapshot / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    return len(files)
+def display(path: pathlib.Path) -> str:
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
 
 
 YAML_SUFFIXES = {".yaml", ".yml"}
 
 
-def clean_targets(snapshot: pathlib.Path) -> tuple[list[pathlib.Path], list[pathlib.Path]]:
+def clean_targets(output: pathlib.Path) -> tuple[list[pathlib.Path], list[pathlib.Path]]:
     """(files to delete, YAML files that were found inside a target and are therefore kept).
 
-    Only the generators' own outputs are ever listed: the sync output tree, the two catalog files, the codegen snapshot
-    and Python bytecode caches of the generator tools. Inputs (src/federation/definitions) are never a target, and any
-    YAML that somehow sits inside a target is kept.
+    Only the generators' own outputs are ever listed: the output tree and Python bytecode caches of the generator
+    tools. Inputs (src/federation/definitions) are never a target, and any YAML that somehow sits inside a target is kept.
     """
     candidates: list[pathlib.Path] = []
-    for root in (SYNC_OUT, snapshot):
-        if root.is_dir():
-            candidates += [f for f in root.rglob("*") if f.is_file()]
-    candidates += [f for f in CATALOGS.values() if f.is_file()]
+    if output.is_dir():
+        candidates += [f for f in output.rglob("*") if f.is_file()]
     for root in (TOOLS, ROOT / "codegen", ROOT / "src/csharp/Foundgine.Aot/python"):
         if root.is_dir():
             candidates += [f for cache in root.rglob("__pycache__") for f in cache.rglob("*") if f.is_file()]
@@ -102,9 +73,9 @@ def clean_targets(snapshot: pathlib.Path) -> tuple[list[pathlib.Path], list[path
     return [f for f in seen if f not in kept], kept
 
 
-def clean(snapshot: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
-    files, kept = clean_targets(snapshot)
-    show = lambda f: f.relative_to(ROOT).as_posix() if f.is_relative_to(ROOT) else str(f)
+def clean(output: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
+    files, kept = clean_targets(output)
+    show = display
     if not files:
         print("nothing to clean: no generated files found")
         return
@@ -125,7 +96,7 @@ def clean(snapshot: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
             sys.exit("aborted; nothing was deleted")
     for f in files:
         f.unlink()
-    for root in (SYNC_OUT, snapshot, *[c for c in ROOT.rglob("__pycache__") if c.is_dir()]):  # prune emptied dirs
+    for root in (output, *[c for c in ROOT.rglob("__pycache__") if c.is_dir()]):  # prune emptied dirs
         if root.is_dir():
             for d in sorted((d for d in root.rglob("*") if d.is_dir()), reverse=True):
                 if not any(d.iterdir()):
@@ -139,19 +110,18 @@ def clean(snapshot: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="verify only; write nothing; exit 1 when anything is stale")
-    ap.add_argument("--snapshot-dir", type=pathlib.Path, default=DEFAULT_SNAPSHOT,
-                    help="where the copy-paste-ready snapshot is written (default: codegen/snapshot)")
+    ap.add_argument("--output-dir", type=pathlib.Path, default=DEFAULT_OUTPUT,
+                    help="where the generated code is written (default: codegen/output, next to this script)")
     ap.add_argument("--skip-validate", action="store_true", help="skip platform_check.py (the rule checks)")
-    ap.add_argument("--clean", action="store_true",
-                    help="delete all generated code (sync output, catalogs, snapshot) and keep the YAML")
+    ap.add_argument("--clean", action="store_true", help="delete all generated code and keep the YAML")
     ap.add_argument("--dry-run", action="store_true", help="with --clean: list what would be deleted, delete nothing")
     ap.add_argument("--yes", "-y", action="store_true", help="with --clean: do not ask for confirmation")
     args = ap.parse_args()
-    snapshot = args.snapshot_dir.resolve()
+    output = args.output_dir.resolve()
     if args.clean:
         if args.check:
             ap.error("--clean and --check cannot be combined")
-        clean(snapshot, args.dry_run, args.yes)
+        clean(output, args.dry_run, args.yes)
         return
     if args.dry_run or args.yes:
         ap.error("--dry-run and --yes only apply with --clean")
@@ -159,21 +129,19 @@ def main() -> None:
 
     if not args.skip_validate:
         run(str(TOOLS / "platform_check.py"))
-    run(str(TOOLS / "generate_catalog.py"), *flag)
-    run(str(TOOLS / "sync_codegen.py"), *flag)
+    run(str(TOOLS / "generate_catalog.py"), "--out", str(output / "catalogs"), *flag)
+    run(str(TOOLS / "sync_codegen.py"), "--out", str(output / "sync"), *flag)
 
+    sums_path = output / "SHA256SUMS"
     if args.check:
-        want, have = expected_snapshot(), current_snapshot(snapshot)
-        stale = sorted(k for k in want.keys() | have.keys() if want.get(k) != have.get(k))
-        if stale:
-            shown = stale[:10] + (["..."] if len(stale) > 10 else [])
-            print(f"codegen snapshot is stale: {shown}; run: python codegen/generate.py", file=sys.stderr)
+        have = norm(sums_path.read_bytes()) if sums_path.is_file() else b""
+        if checksums(output) != have:
+            print(f"{display(output)} checksums are stale; run: python codegen/generate.py", file=sys.stderr)
             sys.exit(1)
-        print(f"ok: codegen snapshot is current ({len(want)} files)")
+        print(f"ok: {display(output)} is current")
     else:
-        count = export(snapshot)
-        shown = snapshot.relative_to(ROOT) if snapshot.is_relative_to(ROOT) else snapshot
-        print(f"ok: wrote {count} files to {shown}")
+        sums_path.write_bytes(checksums(output))
+        print(f"ok: wrote {display(output)}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** generated/sync-plan.v1.json: services, tables, subscriptions, composition and the tenancy rules, as the generator wrote them. */
+/** codegen/output/sync/sync-plan.v1.json: services, tables, subscriptions, composition and the tenancy rules, as the generator wrote them. */
 public final class SyncPlan {
     private final Map<String, Object> data;
     private final Path path;
@@ -46,7 +46,7 @@ public final class SyncPlan {
 
     public Path path() { return path; }
 
-    /** The directory of the generated files (generated/), next to the plan. */
+    /** The directory of the generated files (codegen/output/sync/), next to the plan. */
     public Path generatedDirectory() {
         if (path == null) throw new PlanException("plan has no path");
         return path.toAbsolutePath().getParent();

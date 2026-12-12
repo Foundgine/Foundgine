@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Foundgine.Federation.Sync;
 
-/// <summary>Applies the generated migrations (generated/db/&lt;service&gt;/V*.sql) once, checksummed.</summary>
+/// <summary>Applies the generated migrations (codegen/output/sync/db/&lt;service&gt;/V*.sql) once, checksummed.</summary>
 public static class Migrator
 {
     public const string History = "foundgine_schema_history";

@@ -13,7 +13,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Applies the generated migrations (generated/db/&lt;service&gt;/V*.sql) once, checksummed. */
+/** Applies the generated migrations (codegen/output/sync/db/&lt;service&gt;/V*.sql) once, checksummed. */
 public final class Migrator {
     private Migrator() {}
 

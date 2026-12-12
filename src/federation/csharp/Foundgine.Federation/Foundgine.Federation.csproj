@@ -13,13 +13,14 @@
     <!-- Override with -p:FoundginePython=py on Windows installations using the launcher. -->
     <FoundginePython Condition="'$(FoundginePython)' == ''">python</FoundginePython>
     <FoundgineFederationGenerator>$(MSBuildThisFileDirectory)../../tools/generate_catalog.py</FoundgineFederationGenerator>
+    <!-- The generated catalog is written next to codegen/generate.py (codegen/output/catalogs), not inside src/. -->
+    <FoundgineGeneratedCatalog>$(MSBuildThisFileDirectory)../../../../codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs</FoundgineGeneratedCatalog>
   </PropertyGroup>
   <Target Name="GenerateAndValidateFederationCatalog" BeforeTargets="CoreCompile">
     <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
     <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot; --check" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
     <ItemGroup>
-      <Compile Remove="GeneratedFederationCatalog.g.cs" />
-      <Compile Include="GeneratedFederationCatalog.g.cs" />
+      <Compile Include="$(FoundgineGeneratedCatalog)" Link="GeneratedFederationCatalog.g.cs" />
     </ItemGroup>
   </Target>
   <ItemGroup>

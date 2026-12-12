@@ -9,13 +9,19 @@ sys.path.insert(0, str(ROOT / 'src/csharp/Foundgine.Aot/python'))
 from foundgine_aot import (JAVA_GENERATED_ANNOTATION, JAVA_GENERATED_IMPORT, csharp_string as cs, java_string as jstr, render_lines, write_outputs)
 
 DEFS = ROOT / 'src/federation/definitions'
-CS = ROOT / 'src/federation/csharp/Foundgine.Federation/GeneratedFederationCatalog.g.cs'
-JAVA = ROOT / 'src/federation/java/src/main/java/com/foundgine/federation/GeneratedFederationCatalog.java'
+# Default output: codegen/output/catalogs, next to codegen/generate.py (not inside src/). The C# project and the Java
+# module compile these files from there.
+DEFAULT_OUT = ROOT / 'codegen/output/catalogs'
+CS_RELATIVE = pathlib.Path('csharp/GeneratedFederationCatalog.g.cs')
+JAVA_RELATIVE = pathlib.Path('java/com/foundgine/federation/GeneratedFederationCatalog.java')
 
 def load(path):
     with path.open(encoding='utf-8') as f: return yaml.safe_load(f) or {}
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--check', action='store_true'); a=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--check', action='store_true')
+    ap.add_argument('--out', type=pathlib.Path, default=DEFAULT_OUT, help='default: codegen/output/catalogs')
+    a=ap.parse_args()
+    out=a.out.resolve(); CS=out/CS_RELATIVE; JAVA=out/JAVA_RELATIVE
     enterprise=load(DEFS/'integration/enterprise.yaml'); fed=enterprise['federation']
     runtime_root=load(DEFS/'customer360.yaml')
     federation=runtime_root.get('extensions',{}).get('foundgine.federation')
@@ -153,7 +159,7 @@ def main():
           '    }','}']
     jout=render_lines(j, language='java')
     outputs={CS:csout,JAVA:jout}
-    stale=write_outputs(outputs, check=a.check, root=ROOT)
+    stale=write_outputs(outputs, check=a.check, root=out)
     if stale: print('Generated federation code is stale: '+', '.join(stale),file=sys.stderr); return 1
     print('Federation C# and Java catalogs '+('are current.' if a.check else 'generated.'))
     return 0

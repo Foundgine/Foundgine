@@ -140,11 +140,11 @@ owner service ──(one transaction)──▶ entity table + outbox table
 
 | Output | From | Location |
 |---|---|---|
-| PostgreSQL schema and migrations per service, including each outbox (and the composite's inbox) | `integration.yaml`, `services.yaml` | `generated/db/<service>/V1__*_schema.sql` |
-| Debezium connector configs, one per outbox | `capture.yaml` | `generated/debezium/` |
-| The sync plan | `services.yaml`, `sync.yaml` | `generated/sync-plan.v1.json` |
-| C# and Java application catalogs and the orchestrator factory | all domain files | `csharp/Foundgine.Federation/GeneratedFederationCatalog.g.cs`, `java/.../GeneratedFederationCatalog.java` |
-| Stitching model, vocabulary, workflows, schemas | the compiled contract | `generated/platform/` |
+| PostgreSQL schema and migrations per service, including each outbox (and the composite's inbox) | `integration.yaml`, `services.yaml` | `codegen/output/sync/db/<service>/V1__*_schema.sql` |
+| Debezium connector configs, one per outbox | `capture.yaml` | `codegen/output/sync/debezium/` |
+| The sync plan | `services.yaml`, `sync.yaml` | `codegen/output/sync/sync-plan.v1.json` |
+| C# and Java application catalogs and the orchestrator factory | all domain files | `codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs`, `codegen/output/catalogs/java/.../GeneratedFederationCatalog.java` |
+| Stitching model, vocabulary, workflows, schemas | the compiled contract | `codegen/output/sync/platform/` |
 
 The generators run during the build and in `--check` mode in CI, so stale generated output fails the build instead of being silently repaired.
 
@@ -170,13 +170,13 @@ Generate, check or clear the generated code with one command from the repository
 
 ```sh
 pip install -r codegen/requirements.txt          # PyYAML only
-python codegen/generate.py                       # validate the YAML, regenerate everything, refresh codegen/snapshot/
+python codegen/generate.py                       # validate the YAML, regenerate everything into codegen/output/
 python codegen/generate.py --check               # verify only; exit 1 if anything is stale (what CI runs)
 python codegen/generate.py --clean --dry-run     # preview a clean start: lists every generated file it would delete
 python codegen/generate.py --clean               # delete all generated code and keep the YAML (asks first; add --yes to skip)
 ```
 
-`codegen/snapshot/` is a copy-paste-ready tree of everything generated. `--clean` never touches the YAML under `src/federation/definitions`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
+`codegen/output/` (next to the generator, not inside `src/`) holds everything generated. `--clean` never touches the YAML under `src/federation/definitions`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
 
 Run the sync with real infrastructure (PostgreSQL and Kafka in Docker):
 

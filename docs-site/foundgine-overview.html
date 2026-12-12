@@ -1261,14 +1261,14 @@ output:
           <tbody>
             <tr><td>PostgreSQL schema and migrations per service, with each outbox and the composite&rsquo;s inbox</td><td><code>integration.yaml</code>, <code>services.yaml</code></td><td><code>generated/db/&lt;service&gt;/V1__*_schema.sql</code></td></tr>
             <tr><td>Debezium connector configs</td><td><code>capture.yaml</code></td><td><code>generated/debezium/</code></td></tr>
-            <tr><td>Sync plan</td><td><code>services.yaml</code>, <code>sync.yaml</code></td><td><code>generated/sync-plan.v1.json</code></td></tr>
+            <tr><td>Sync plan</td><td><code>services.yaml</code>, <code>sync.yaml</code></td><td><code>codegen/output/sync/sync-plan.v1.json</code></td></tr>
             <tr><td>C# and Java catalogs and orchestrator factory</td><td>All domain files</td><td><code>GeneratedFederationCatalog</code></td></tr>
           </tbody>
         </table>
         <p>The generators run in the build and in <code>--check</code> mode in CI, so stale output fails instead of being silently repaired.</p>
-        <p>One command at the repository root drives them all. <code>codegen/snapshot/</code> holds a copy-paste-ready tree of the output, and <code>--clean</code> deletes every generated file while keeping your YAML, for a clean start on your own project:</p>
+        <p>One command at the repository root drives them all. <code>codegen/output/</code>, next to the generator and not inside <code>src/</code>, holds the generated code, and <code>--clean</code> deletes every generated file while keeping your YAML, for a clean start on your own project:</p>
 <pre><code>pip install -r codegen/requirements.txt
-python codegen/generate.py                    # validate, regenerate everything, refresh the snapshot
+python codegen/generate.py                    # validate, regenerate everything, write codegen/output/
 python codegen/generate.py --check            # verify only; exit 1 if anything is stale
 python codegen/generate.py --clean --dry-run  # preview what a clean would delete
 python codegen/generate.py --clean            # delete generated code, keep the YAML (asks first; --yes skips)</code></pre>

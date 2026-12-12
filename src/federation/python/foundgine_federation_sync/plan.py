@@ -10,11 +10,11 @@ from decimal import Decimal
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-DEFAULT_PLAN = REPO / "src" / "federation" / "generated" / "sync-plan.v1.json"
+DEFAULT_PLAN = REPO / "codegen" / "output" / "sync" / "sync-plan.v1.json"
 DEFAULT_DEFINITIONS = REPO / "src" / "federation" / "definitions"
 
 
-ENVELOPE_VERSION = 2          # 2: `tenant` is a required envelope field (generated/sync-plan.v1.json envelope.schemaVersion)
+ENVELOPE_VERSION = 2          # 2: `tenant` is a required envelope field (codegen/output/sync/sync-plan.v1.json envelope.schemaVersion)
 DEFAULT_TENANT = "dev-tenant"  # the tenant of domains/<d>/data.yaml; data.<tenant>.yaml adds another tenant's rows
 MAX_TENANT_LENGTH = 128
 
@@ -33,7 +33,7 @@ def check_tenant(value) -> str:
 
 
 def message_key(tenant: str, aggregate: str) -> str:
-    """Kafka key of an event: `<tenant>:<aggregate id>` (generated/sync-plan.v1.json tenancy.messageKey)."""
+    """Kafka key of an event: `<tenant>:<aggregate id>` (codegen/output/sync/sync-plan.v1.json tenancy.messageKey)."""
     return f"{check_tenant(tenant)}:{aggregate}"
 
 

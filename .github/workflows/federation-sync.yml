@@ -43,11 +43,7 @@ jobs:
         run: python -m unittest discover -s src/csharp/Foundgine.Aot/python/tests -v
       - name: Federation catalog generator contract tests
         run: python -m unittest discover -s src/federation/tools/tests -v
-      - name: Generated C# and Java federation catalogs are current
-        run: python src/federation/tools/generate_catalog.py --check
-      - name: Generated sync plan, migrations, topics and connectors are current
-        run: python src/federation/tools/sync_codegen.py --check
-      - name: Root codegen snapshot is current
+      - name: Generated catalogs, sync plan, migrations, topics and connectors (codegen/output) are current
         run: python codegen/generate.py --check --skip-validate
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4

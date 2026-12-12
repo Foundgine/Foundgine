@@ -2,7 +2,7 @@
 
 Rows are locked with SKIP LOCKED, published, flushed and only then marked published in the same transaction, so a crash
 between publish and commit republishes (consumers deduplicate through the inbox) and never loses an event. The production
-alternative is the generated Debezium outbox connector (generated/debezium/); never run both against one database.
+alternative is the generated Debezium outbox connector (codegen/output/sync/debezium/); never run both against one database.
 """
 from __future__ import annotations
 

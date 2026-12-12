@@ -61,8 +61,8 @@ Known limits: a clause with no separator is rejected only when it splits into tw
 
 Generated language catalogs:
 
-- C#: `csharp/Foundgine.Federation/GeneratedFederationCatalog.g.cs`
-- Java: `java/src/main/java/com/foundgine/federation/GeneratedFederationCatalog.java`
+- C#: `../../codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs` (compiled into `Foundgine.Federation`)
+- Java: `../../codegen/output/catalogs/java/com/foundgine/federation/GeneratedFederationCatalog.java` (added as a source root of the Java module)
 - Generator: `tools/generate_catalog.py`
 - Run, check or clean every generator with one command from the repository root: `python codegen/generate.py` (flags and recipes in [codegen/GENERATOR-GUIDE.md](../../codegen/GENERATOR-GUIDE.md))
 - One command for all generators (generate, `--check`, `--clean` to start from only the YAML): see the [generator guide](../../codegen/README.md)
@@ -179,7 +179,7 @@ Remaining integration work:
 
 ## Data sync runtime (`python/`)
 
-`foundgine_federation_sync` executes `generated/sync-plan.v1.json` (compiled from `services.yaml`, `capture.yaml` and `sync.yaml` by
+`foundgine_federation_sync` executes `codegen/output/sync/sync-plan.v1.json` (compiled from `services.yaml`, `capture.yaml` and `sync.yaml` by
 `tools/sync_codegen.py`):
 
 ```text
