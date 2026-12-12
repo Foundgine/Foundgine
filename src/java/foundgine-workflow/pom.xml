@@ -1,17 +1,27 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <!-- What a Temporal workflow worker references: metadata, composition, planning and stitching. No dependencies at all.
-       The Java implementation for src/csharp/Foundgine.Workflow; both run conformance/workflow-stitching.v1.json. -->
+
   <parent>
     <groupId>io.foundgine</groupId>
     <artifactId>foundgine-parent</artifactId>
     <version>${revision}</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
+
   <artifactId>foundgine-workflow</artifactId>
   <packaging>jar</packaging>
+
+  <name>Foundgine Workflow</name>
+  <description>
+    Java implementation of Foundgine workflow metadata, composition,
+    planning and stitching, with conformance against the shared
+    workflow-stitching.v1.json contract.
+  </description>
+  <url>https://foundgine.io</url>
+
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
