@@ -4,22 +4,35 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** How the orchestrator reaches a domain: in-process or over HTTP. The bearer token is the caller's, never minted here. */
+/** How the orchestrator reaches a domain. The bearer token is forwarded unchanged and never minted here. */
 public interface DomainEndpoint {
     String domain();
-    /** Live metadata fingerprint published by the domain; compared with the pinned definition before planning. */
-    String fingerprint();
+    DomainMetadata metadata();
     MemoryDomain.Response execute(String capability, List<String> identities, String asOf, String bearerToken);
 
-    /** In-process endpoint. Resolves the token with the domain's own caller table and re-checks claims in the provider. */
+    /** YAML-backed resolver for the local demo only. Production hosts must supply an IdP-backed resolver. */
+    static CallerClaimsResolver developmentCallerResolver(Definitions.Federation trust) {
+        return new CallerClaimsResolver() {
+            @Override public Set<String> resolveClaims(String bearerToken) { return resolve(bearerToken).claims(); }
+            @Override public CallerContext resolve(String bearerToken) {
+                var caller = bearerToken == null ? null : trust.callerByToken(bearerToken);
+                return caller == null ? new CallerContext(null, Set.of()) : new CallerContext(caller.tenant(), Set.copyOf(caller.claims()));
+            }
+        };
+    }
+
+    /** In-process demo adapter. Uses the YAML development caller table; production adapters must supply an IdP-backed resolver. */
     static DomainEndpoint inProcess(MemoryDomain provider, Definitions.Federation trust) {
+        return inProcess(provider, developmentCallerResolver(trust));
+    }
+
+    /** In-process host adapter with an independently supplied domain-boundary authenticator. */
+    static DomainEndpoint inProcess(MemoryDomain provider, CallerClaimsResolver callerResolver) {
         return new DomainEndpoint() {
             public String domain() { return provider.definition().name(); }
-            public String fingerprint() { return provider.definition().fingerprint(); }
+            public DomainMetadata metadata() { return provider.metadata(); }
             public MemoryDomain.Response execute(String capability, List<String> identities, String asOf, String bearerToken) {
-                var caller = bearerToken == null ? null : trust.callerByToken(bearerToken);
-                Set<String> claims = caller == null ? Set.of() : Set.copyOf(caller.claims());
-                return provider.execute(capability, identities, asOf, claims);
+                return provider.execute(capability, identities, asOf, callerResolver.resolve(bearerToken));
             }
         };
     }

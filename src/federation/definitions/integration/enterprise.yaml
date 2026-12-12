@@ -1,0 +1,27 @@
+# Federation root for the Enterprise Customer 360 experiment.
+# Each domain owns its own vocabulary, models and capabilities under domains/<name>/.
+# Host/deployment manifest: domain endpoints and references to platform, capture, sync and local caller files.
+# Federation ownership, identities, cross-domain relationships and workflows are in customer360.yaml.
+# Paths are relative to the definitions root (the parent of this directory).
+schemaVersion: 1
+federation:
+  name: Customer360
+  version: 1.0.0
+  description: Federated CRM, Finance and Support domains composed by one customer-health workflow.
+domains:
+- name: crm
+  path: domains/crm
+  host: csharp
+  endpoint: http://localhost:4801
+- name: finance
+  path: domains/finance
+  host: java
+  endpoint: http://localhost:4802
+- name: support
+  path: domains/support
+  host: csharp
+  endpoint: http://localhost:4803
+services: integration/services.yaml
+capture: integration/capture.yaml
+sync: integration/sync.yaml
+callers: integration/dev-callers.yaml

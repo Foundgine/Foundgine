@@ -1,0 +1,6 @@
+# Rows for tenant "other-tenant". A domain serves a caller only the file of the tenant in the caller's verified token.
+data:
+  Requester:
+  - { AccountNumber: CUST-2001, DisplayName: Waitomo Dairy }
+  Ticket:
+  - { Id: T-1, RequesterAccount: CUST-2001, Severity: critical, Status: open, Subject: Cold chain sensor offline }

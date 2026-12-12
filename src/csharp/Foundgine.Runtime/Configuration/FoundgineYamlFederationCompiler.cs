@@ -176,8 +176,19 @@ public static class FoundgineYamlFederationCompiler
             if (outputFields.Count == 0) errors.Add($"Workflow '{workflowName}' must declare at least one output field.");
             if (intentName is not null && intentDescription is not null && subjectIdentity is not null && subjectDomain is not null
                 && capability is not null && mode is not null && combine is not null && outputEntity is not null && maxSteps is >= 1 and <= 64)
+            {
+                var subjectAnchors = identities.FirstOrDefault(x => string.Equals(x.Name, subjectIdentity, StringComparison.OrdinalIgnoreCase))?.Anchors.Select(anchor => new FoundgineYamlFederatedIdentityAnchor(anchor.Domain, anchor.Model, anchor.Version, anchor.Property))
+                    .ToArray() ?? Array.Empty<FoundgineYamlFederatedIdentityAnchor>();
+                if (subjectAnchors.Length != allowedDomains.Length ||
+                    subjectAnchors.Select(anchor => anchor.Domain).Distinct(StringComparer.OrdinalIgnoreCase).Count() != subjectAnchors.Length ||
+                    allowedDomains.Any(domain => !subjectAnchors.Any(anchor => string.Equals(anchor.Domain, domain, StringComparison.OrdinalIgnoreCase))))
+                    errors.Add($"Workflow '{workflowName}' must declare exactly one shared-identity anchor for every participating domain.");
+                if (allowedDomains.Distinct(StringComparer.OrdinalIgnoreCase).Count() != allowedDomains.Length)
+                    errors.Add($"Workflow '{workflowName}' contains duplicate participating domains.");
                 workflows.Add(new(workflowName, workflowVersion, intentName, intentDescription, subjectIdentity, subjectDomain,
-                    capability, Array.AsReadOnly(allowedDomains), mode, combine, maxSteps, outputEntity, outputFields.AsReadOnly()));
+                    capability, Array.AsReadOnly(allowedDomains), mode, combine, maxSteps, outputEntity,
+                    outputFields.AsReadOnly(), Array.AsReadOnly(subjectAnchors)));
+            }
         }
 
         if (errors.Count != 0) throw new FoundgineYamlConfigurationException(errors);
@@ -216,5 +227,7 @@ public sealed record FoundgineYamlFederatedModelExecutionBinding(string Name, st
 
 public sealed record FoundgineYamlFederatedWorkflow(string Name, string Version, string IntentName, string IntentDescription,
     string SubjectIdentity, string SubjectDomain, string SubjectCapability, IReadOnlyList<string> Domains,
-    string ExecutionMode, string Combine, int MaxSteps, string OutputEntity, IReadOnlyList<FoundgineYamlFederatedOutputField> OutputFields);
+    string ExecutionMode, string Combine, int MaxSteps, string OutputEntity, IReadOnlyList<FoundgineYamlFederatedOutputField> OutputFields,
+    IReadOnlyList<FoundgineYamlFederatedIdentityAnchor>? IdentityAnchors = null);
 public sealed record FoundgineYamlFederatedOutputField(string Name, string From);
+public sealed record FoundgineYamlFederatedIdentityAnchor(string Domain, string Model, string Version, string Property);

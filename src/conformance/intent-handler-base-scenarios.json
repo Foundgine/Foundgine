@@ -1,0 +1,365 @@
+{
+  "contract": "foundgine-intent-handler-base-v1",
+  "notes": [
+    "Hand-maintained; no generator.",
+    "Both runtimes subclass their FoundgineIntentHandlerBase with a recording test handler and the default classification.",
+    "operation: execute, explain and capabilities are read operations; mutation calls handleMutationAsync.",
+    "caller: authenticated = a caller is present; absent = null (Java) or an unauthenticated principal (C#).",
+    "failAt names where the test handler throws; failure is the kind: unauthorized = UnauthorizedAccessException / SecurityException, invalid = ArgumentException / IllegalArgumentException, parse = FormatException / DateTimeParseException, timeout = TimeoutException, other = any other exception.",
+    "failure = nullResult: the test handler returns no result (a null Task in C#, a null CompletionStage in Java) instead of throwing; the base handler must treat it as an ordinary failure, not let it escape.",
+    "expect.calls lists the handler methods reached, in order: resolve, execute, explain, capabilities, mutate. expect.data is the operation name returned on success.",
+    "The default classification never exposes exception text: the message is the fixed text shown here."
+  ],
+  "scenarios": [
+    {
+      "id": "execute_success",
+      "description": "A resolved caller reaches only the execute method and its data comes back.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "succeeded",
+        "errorCode": null,
+        "message": null,
+        "data": "execute"
+      }
+    },
+    {
+      "id": "explain_success",
+      "description": "A resolved caller reaches only the explain method and its data comes back.",
+      "operation": "explain",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [
+          "resolve",
+          "explain"
+        ],
+        "outcome": "succeeded",
+        "errorCode": null,
+        "message": null,
+        "data": "explain"
+      }
+    },
+    {
+      "id": "capabilities_success",
+      "description": "A resolved caller reaches only the capabilities method and its data comes back.",
+      "operation": "capabilities",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [
+          "resolve",
+          "capabilities"
+        ],
+        "outcome": "succeeded",
+        "errorCode": null,
+        "message": null,
+        "data": "capabilities"
+      }
+    },
+    {
+      "id": "mutation_success",
+      "description": "A resolved caller reaches only the mutation method and its data comes back.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [
+          "resolve",
+          "mutate"
+        ],
+        "outcome": "succeeded",
+        "errorCode": null,
+        "message": null,
+        "data": "mutation"
+      }
+    },
+    {
+      "id": "execute_absent_caller",
+      "description": "With no authenticated caller nothing is resolved or run.",
+      "operation": "execute",
+      "caller": "absent",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [],
+        "outcome": "unauthenticated",
+        "errorCode": "unauthenticated",
+        "message": "An authenticated caller is required.",
+        "data": null
+      }
+    },
+    {
+      "id": "mutation_absent_caller",
+      "description": "With no authenticated caller nothing is resolved or run.",
+      "operation": "mutation",
+      "caller": "absent",
+      "supportsMutations": true,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [],
+        "outcome": "unauthenticated",
+        "errorCode": "unauthenticated",
+        "message": "An authenticated caller is required.",
+        "data": null
+      }
+    },
+    {
+      "id": "mutation_not_supported",
+      "description": "Writes fail closed until the application opts in.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "supportsMutations": false,
+      "failAt": null,
+      "failure": null,
+      "expect": {
+        "calls": [],
+        "outcome": "forbidden",
+        "errorCode": "mutation_not_supported",
+        "message": "This application intent boundary does not expose mutations.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_unauthorized",
+      "description": "A failure in execute becomes a fixed, caller-safe result.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "unauthorized",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "unauthenticated",
+        "errorCode": "unauthenticated",
+        "message": "An authenticated caller is required.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_invalid",
+      "description": "A failure in execute becomes a fixed, caller-safe result.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "invalid",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "invalidIntent",
+        "errorCode": "invalid_intent",
+        "message": "The intent is invalid.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_timeout",
+      "description": "A failure in execute becomes a fixed, caller-safe result.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "timeout",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "timeout",
+        "errorCode": "timeout",
+        "message": "The intent did not finish in time.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_other",
+      "description": "A failure in execute becomes a fixed, caller-safe result.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "other",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "failed",
+        "errorCode": "failed",
+        "message": "The intent could not be completed.",
+        "data": null
+      }
+    },
+    {
+      "id": "explain_invalid",
+      "description": "A failure in explain is classified the same way.",
+      "operation": "explain",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "invalid",
+      "expect": {
+        "calls": [
+          "resolve",
+          "explain"
+        ],
+        "outcome": "invalidIntent",
+        "errorCode": "invalid_intent",
+        "message": "The intent is invalid.",
+        "data": null
+      }
+    },
+    {
+      "id": "capabilities_other",
+      "description": "A failure in capabilities is classified the same way.",
+      "operation": "capabilities",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "other",
+      "expect": {
+        "calls": [
+          "resolve",
+          "capabilities"
+        ],
+        "outcome": "failed",
+        "errorCode": "failed",
+        "message": "The intent could not be completed.",
+        "data": null
+      }
+    },
+    {
+      "id": "mutation_timeout",
+      "description": "A failure in mutate is classified the same way.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "timeout",
+      "expect": {
+        "calls": [
+          "resolve",
+          "mutate"
+        ],
+        "outcome": "timeout",
+        "errorCode": "timeout",
+        "message": "The intent did not finish in time.",
+        "data": null
+      }
+    },
+    {
+      "id": "resolver_unauthorized",
+      "description": "A failure while resolving the caller stops the intent before any operation.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "resolver",
+      "failure": "unauthorized",
+      "expect": {
+        "calls": [
+          "resolve"
+        ],
+        "outcome": "unauthenticated",
+        "errorCode": "unauthenticated",
+        "message": "An authenticated caller is required.",
+        "data": null
+      }
+    },
+    {
+      "id": "resolver_invalid",
+      "description": "A failure while resolving the caller stops the intent before any operation.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "resolver",
+      "failure": "invalid",
+      "expect": {
+        "calls": [
+          "resolve"
+        ],
+        "outcome": "invalidIntent",
+        "errorCode": "invalid_intent",
+        "message": "The intent is invalid.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_null_result",
+      "description": "A handler that returns no result is a failure, not an escaped exception.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "nullResult",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "failed",
+        "errorCode": "failed",
+        "message": "The intent could not be completed.",
+        "data": null
+      }
+    },
+    {
+      "id": "mutation_null_result",
+      "description": "A handler that returns no result is a failure, not an escaped exception.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "nullResult",
+      "expect": {
+        "calls": [
+          "resolve",
+          "mutate"
+        ],
+        "outcome": "failed",
+        "errorCode": "failed",
+        "message": "The intent could not be completed.",
+        "data": null
+      }
+    },
+    {
+      "id": "execute_parse_failure",
+      "description": "A value that cannot be parsed is an invalid intent, not an unexpected failure.",
+      "operation": "execute",
+      "caller": "authenticated",
+      "supportsMutations": true,
+      "failAt": "operation",
+      "failure": "parse",
+      "expect": {
+        "calls": [
+          "resolve",
+          "execute"
+        ],
+        "outcome": "invalidIntent",
+        "errorCode": "invalid_intent",
+        "message": "The intent is invalid.",
+        "data": null
+      }
+    }
+  ]
+}

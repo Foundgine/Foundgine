@@ -1,5 +1,6 @@
 package com.foundgine.extensions.temporal.hosting;
 
+import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.CancellationTokenSource;
 import com.foundgine.extensions.temporal.activities.FoundgineActivityFailureException;
 import com.foundgine.extensions.temporal.activities.FoundgineActivityInfo;
@@ -28,7 +29,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
+import com.foundgine.extensions.temporal.contracts.FoundgineIntentHookRequest;
 
 /**
  * In-process, non-durable reference engine for {@link FoundgineProcessWorkflow}: it runs each workflow on its own
@@ -199,12 +202,27 @@ public final class InProcessFoundgineWorkflowEngine implements IFoundgineWorkflo
         @Override
         public FoundgineOperationResult executeActivity(FoundgineOperationRequest request, FoundgineActivityPolicy policy,
                 boolean cancellable) {
+            return retrying(policy, cancellable,
+                    (info, token) -> activities.execute(request, info, token));
+        }
+
+        @Override
+        public void executeIntentHook(FoundgineIntentHookRequest request, FoundgineActivityPolicy policy,
+                boolean cancellable) {
+            retrying(policy, cancellable, (info, token) -> {
+                activities.executeIntentHook(request, info, token);
+                return null;
+            });
+        }
+
+        private <T> T retrying(FoundgineActivityPolicy policy, boolean cancellable,
+                BiFunction<FoundgineActivityInfo, CancellationToken, T> work) {
             var activityId = Integer.toString(++activitySequence); // stable across retries of this activity
             FoundgineActivityFailureException last = null;
             for (int attempt = 1; attempt <= policy.maximumAttempts(); attempt++) {
                 if (cancellable && cancelled) throw new FoundgineWorkflowCancelledException();
                 try {
-                    return attempt(request, policy, cancellable, new FoundgineActivityInfo(id, activityId, attempt));
+                    return attempt(work, policy, cancellable, new FoundgineActivityInfo(id, activityId, attempt));
                 } catch (FoundgineActivityFailureException ex) {
                     last = ex;
                     if (ex.nonRetryable()) throw ex;
@@ -214,11 +232,10 @@ public final class InProcessFoundgineWorkflowEngine implements IFoundgineWorkflo
             throw last;
         }
 
-        private FoundgineOperationResult attempt(FoundgineOperationRequest request, FoundgineActivityPolicy policy,
+        private <T> T attempt(BiFunction<FoundgineActivityInfo, CancellationToken, T> work, FoundgineActivityPolicy policy,
                 boolean cancellable, FoundgineActivityInfo info) {
             try (var source = new CancellationTokenSource()) {
-                Future<FoundgineOperationResult> future =
-                        executor.submit(() -> activities.execute(request, info, source.token()));
+                Future<T> future = executor.submit(() -> work.apply(info, source.token()));
                 long deadline = System.nanoTime() + policy.startToCloseTimeout().toNanos();
                 while (true) {
                     if (cancellable && cancelled) {

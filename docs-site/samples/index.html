@@ -104,6 +104,8 @@
             <div class="submenu ovm" id="submenu-overview">
               <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
                 <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
@@ -180,7 +182,7 @@
 <span class="eyebrow">Samples · learn by running</span>
 <h1>Samples</h1>
 <p class="subtitle">
-          Start small, then add semantic complexity. The samples are teaching applications;
+          The main sample is Customer 360, a federation of three services. Start small or start big: the samples are teaching applications;
           benchmark fixtures remain separate experimental artifacts.
         </p>
       </div>
@@ -188,6 +190,22 @@
     <!-- /fx:hero -->
     <div class="page has-toc">
       <main id="content" class="article">
+        <section id="main-sample">
+          <h2 id="main-sample-customer-360">Main sample: Customer 360 federation</h2>
+          <p>
+            Three independently owned services (CRM in C#, Finance in Java, Support in C#) each own their models, vocabulary and database.
+            A composite <code>CustomerHealth</code> model and a stitched workflow answer questions that span all three, such as
+            &ldquo;customers at risk of churn who have overdue invoices and open support issues&rdquo;. Nothing is copied between services, every
+            domain enforces its own permissions, and C# and Java must produce byte-identical results on shared scenarios.
+          </p>
+          <ul>
+            <li><strong>Declared in YAML:</strong> models, ownership, storage, shared identity, relationships, composition and the workflow.</li>
+            <li><strong>Two ways to stitch:</strong> at question time (a Temporal workflow) or ahead of time (a composite kept current from events).</li>
+            <li><strong>No dual writes:</strong> entity row and outbox row in one transaction, relayed by Debezium (or an outbox poller) through Kafka into an inbox.</li>
+            <li><strong>Generated:</strong> database schemas and migrations, Debezium configs, sync plan and the C# and Java catalogs.</li>
+          </ul>
+          <p class="link-row"><a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md">Read the complete explanation</a> <a href="https://github.com/Foundgine/Foundgine/tree/main/src/federation/definitions">Browse the YAML</a> <a href="/foundgine-overview#federation-customer360">Technical overview</a></p>
+        </section>
         <section>
           <h2 id="the-learning-path">The learning path</h2>
           <div class="table-wrap">

@@ -30,30 +30,46 @@ public static class FoundgineTemporalPlanMapper
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(workflow);
-        if (workflow.MaxSteps is < 1 or > 64 || plan.Steps is null || plan.Steps.Count > workflow.MaxSteps)
+        if (!string.Equals(processName, workflow.Name, StringComparison.Ordinal))
+            throw new ArgumentException("The Temporal process name must match the compiled federation workflow name.", nameof(processName));
+        if (workflow.MaxSteps is < 1 or > 64 || plan.Steps is null || plan.Steps.Count is < 1 || plan.Steps.Count > workflow.MaxSteps)
             throw new ArgumentException("The grounded plan exceeds the workflow's declared step limit.", nameof(plan));
+        var identityAnchors = workflow.IdentityAnchors
+            ?? throw new ArgumentException("The compiled federation workflow has no identity anchors.", nameof(workflow));
         if (string.IsNullOrWhiteSpace(workflow.Name) || string.IsNullOrWhiteSpace(workflow.Version) ||
             string.IsNullOrWhiteSpace(workflow.SubjectIdentity) || string.IsNullOrWhiteSpace(workflow.SubjectDomain) ||
             string.IsNullOrWhiteSpace(workflow.SubjectCapability) || string.IsNullOrWhiteSpace(workflow.OutputEntity) ||
-            workflow.Domains is null || workflow.OutputFields is null || workflow.OutputFields.Count == 0)
-            throw new ArgumentException("The compiled federation workflow declaration is incomplete.", nameof(workflow));
+            workflow.Domains is null || workflow.OutputFields is null || workflow.OutputFields.Count == 0 ||
+            identityAnchors.Count < 2)
+            throw new ArgumentException("The compiled federation workflow declaration or its identity anchors are incomplete.", nameof(workflow));
+        if (identityAnchors.Count != workflow.Domains.Count ||
+            identityAnchors.Select(x => x.Domain).Distinct(StringComparer.OrdinalIgnoreCase).Count() != identityAnchors.Count ||
+            workflow.Domains.Any(domain => !identityAnchors.Any(anchor =>
+                string.Equals(anchor.Domain, domain, StringComparison.OrdinalIgnoreCase))))
+            throw new ArgumentException("The federation workflow must declare exactly one identity anchor for each participating domain.", nameof(workflow));
         if (workflow.Domains.Distinct(StringComparer.OrdinalIgnoreCase).Count() != workflow.Domains.Count)
             throw new ArgumentException("The workflow contains duplicate participating domains.", nameof(workflow));
         if (!workflow.Domains.Contains(workflow.SubjectDomain, StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("The workflow subject domain must be one of its participating domains.", nameof(workflow));
+        if (workflow.OutputFields.Select(field => field.Name).Distinct(StringComparer.Ordinal).Count() != workflow.OutputFields.Count)
+            throw new ArgumentException("Federated workflow output field names must be unique.", nameof(workflow));
         var allowed = workflow.Domains.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var outside = plan.Steps.FirstOrDefault(step => !allowed.Contains(step.Domain));
         if (outside is not null)
             throw new ArgumentException($"Grounded step '{outside.Id}' uses undeclared domain '{outside.Domain}'.", nameof(plan));
 
         var definition = Map(processName, plan, resolver);
+        if (definition.Steps.Any(step => string.Equals(step.Name, workflow.OutputEntity, StringComparison.Ordinal)))
+            throw new ArgumentException("A grounded step name cannot collide with the federated output entity name.", nameof(plan));
         return definition with
         {
             Federation = new FoundgineFederatedWorkflowContext(workflow.Name, workflow.Version,
                 workflow.IntentName, workflow.IntentDescription, workflow.SubjectIdentity, workflow.SubjectDomain,
                 workflow.SubjectCapability, workflow.Domains.ToArray(), workflow.ExecutionMode, workflow.Combine,
                 workflow.MaxSteps, workflow.OutputEntity,
-                workflow.OutputFields.Select(field => new FoundgineFederatedOutputField(field.Name, field.From)).ToArray())
+                workflow.OutputFields.Select(field => new FoundgineFederatedOutputField(field.Name, field.From)).ToArray(),
+                identityAnchors.Select(anchor => new FoundgineFederatedIdentityAnchor(
+                    anchor.Domain, anchor.Model, anchor.Version, anchor.Property)).ToArray())
         };
     }
 

@@ -41,6 +41,61 @@ public final class IntentDomainMetadata {
                            List<Mutation> mutations, List<Service> services, List<Evidence> evidence, List<Subworkflow> subworkflows) {
         public String endpoint() { return ENDPOINT; }
     }
+    /** Convert the immutable metadata document to the language-neutral JSON object shape used by lightweight hosts. */
+    public static Map<String, Object> toMap(Document document) {
+        validate(document);
+        var result = new TreeMap<String, Object>();
+        result.put("schema", document.schema());
+        result.put("domain", document.domain());
+        result.put("metadataVersion", document.metadataVersion());
+        result.put("fingerprint", document.fingerprint());
+        result.put("models", document.models().stream().map(model -> Map.<String, Object>of(
+                "name", model.name(), "version", model.version(), "description", model.description(),
+                "aliases", model.aliases().stream().map(IntentDomainMetadata::aliasMap).toList(),
+                "fields", model.fields().stream().map(field -> Map.<String, Object>of("name", field.name(), "type", field.type(),
+                        "semantic", field.semantic(), "aliases", field.aliases().stream().map(IntentDomainMetadata::aliasMap).toList())).toList(),
+                "relationships", model.relationships().stream().map(rel -> Map.<String, Object>of("name", rel.name(), "target", rel.target(),
+                        "cardinality", rel.cardinality(), "aliases", rel.aliases().stream().map(IntentDomainMetadata::aliasMap).toList())).toList(),
+                "integrations", model.integrations())).toList());
+        result.put("mutations", document.mutations().stream().map(mutation -> Map.<String, Object>of("integration", mutation.integration(),
+                "model", mutation.model(), "modelVersion", mutation.modelVersion(), "capabilities", mutation.capabilities())).toList());
+        result.put("services", document.services().stream().map(service -> {
+            var value = new TreeMap<String, Object>();
+            value.put("name", service.name()); value.put("version", service.version()); value.put("description", service.description());
+            value.put("aliases", service.aliases().stream().map(IntentDomainMetadata::aliasMap).toList());
+            value.put("intentExamples", service.intentExamples()); value.put("capabilities", service.capabilities());
+            if (service.input() != null) value.put("input", Map.of("name", service.input().name(), "version", service.input().version()));
+            if (service.output() != null) value.put("output", Map.of("name", service.output().name(), "version", service.output().version()));
+            value.put("implementation", Map.of("type", service.implementation().type(), "workflow", service.implementation().workflow()));
+            value.put("requiredClaims", service.requiredClaims());
+            return value;
+        }).toList());
+        result.put("evidence", document.evidence().stream().map(evidence -> {
+            var value = new TreeMap<String, Object>(); value.put("name", evidence.name()); value.put("version", evidence.version());
+            if (evidence.description() != null) value.put("description", evidence.description());
+            value.put("fields", evidence.fields().stream().map(field -> {
+                var item = new TreeMap<String, Object>(); item.put("name", field.name()); item.put("type", field.type());
+                if (field.required() != null) item.put("required", field.required());
+                if (field.nullable() != null) item.put("nullable", field.nullable());
+                if (field.validation() != null) item.put("validation", field.validation());
+                if (field.description() != null) item.put("description", field.description());
+                return item;
+            }).toList());
+            return value;
+        }).toList());
+        result.put("subworkflows", document.subworkflows().stream().map(workflow -> Map.<String, Object>of(
+                "name", workflow.name(), "version", workflow.version(), "description", workflow.description(),
+                "aliases", workflow.aliases().stream().map(IntentDomainMetadata::aliasMap).toList(),
+                "intentExamples", workflow.intentExamples(), "models", workflow.models().stream().map(model -> Map.<String, Object>of(
+                        "domain", model.domain(), "name", model.name(), "version", model.version(), "step", model.step())).toList(),
+                "capabilities", workflow.capabilities(), "services", workflow.services(), "requiredClaims", workflow.requiredClaims())).toList());
+        return result;
+    }
+
+    private static Map<String, Object> aliasMap(Alias alias) {
+        return Map.of("value", alias.value(), "weight", alias.weight(), "weightPercent", alias.weightPercent());
+    }
+
     /** Validate the immutable metadata envelope before it enters grounding or plan compilation. */
     public static void validate(Document document) {
         if (document == null || !SCHEMA.equals(document.schema()) || document.domain() == null || document.domain().isBlank()

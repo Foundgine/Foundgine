@@ -2,6 +2,7 @@ package com.foundgine.extensions.temporal.workflows;
 
 import com.foundgine.extensions.temporal.activities.FoundgineActivityFailureException;
 import com.foundgine.extensions.temporal.contracts.FoundgineActivityPolicy;
+import com.foundgine.extensions.temporal.contracts.FoundgineIntentHookRequest;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationRequest;
 import com.foundgine.extensions.temporal.contracts.FoundgineOperationResult;
 import com.foundgine.workflow.IntentDomainMetadata;
@@ -30,6 +31,17 @@ public interface IFoundgineProcessWorkflowContext {
      */
     FoundgineOperationResult executeActivity(FoundgineOperationRequest request, FoundgineActivityPolicy policy,
             boolean cancellable);
+
+    /**
+     * Runs one intent hook through an activity boundary, with the same retry rules as operations.
+     *
+     * @param cancellable false for the hook that reports a failed, rejected or cancelled intent
+     */
+    default void executeIntentHook(FoundgineIntentHookRequest request, FoundgineActivityPolicy policy,
+            boolean cancellable) {
+        throw new FoundgineActivityFailureException("This workflow engine does not support intent hooks.", null,
+                "IntentHooksNotSupported", true);
+    }
 
     /**
      * Blocks until the condition holds or the timeout elapses.

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Foundgine.Runtime.Configuration;
 using Foundgine.Workflow;
 
 namespace Foundgine.Federation;
@@ -27,7 +28,7 @@ public static class FederatedPlanner
     public const double SplitMinimumScore = 0.35;
     internal const int SplitMinimumTokens = 2;
 
-    public static FederatedPlan Plan(FederationDefinition f, FederationWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    public static FederatedPlan Plan(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
     {
         if (string.IsNullOrWhiteSpace(intent) || intent.Length > 2000) throw new ArgumentException("intent must be 1-2000 characters");
         var fingerprint = Sha256(intent);
@@ -37,7 +38,7 @@ public static class FederatedPlanner
         if (segments.Clauses.Count == 0) return Outcome("UNSUPPORTED", "No subject was found in the request.", fingerprint, w, []);
 
         var domains = w.Domains.Where(availableDomains.Contains).Select(d => f.Domain(d)!).ToArray();
-        var identity = f.Contract.Identity(w.SubjectIdentity)!;
+        var identity = f.Identity(w.SubjectIdentity)!;
         if (!availableDomains.Contains(w.SubjectDomain))
             return Outcome("UNSUPPORTED", $"The {identity.Name} owner domain '{w.SubjectDomain}' is not available.", fingerprint, w, []);
 
@@ -56,7 +57,7 @@ public static class FederatedPlanner
                 var named = FederationLexicon.Normalize(m.Name) == phrase || m.Aliases.Any(a => FederationLexicon.Normalize(a.Value) == phrase);
                 if (!named) continue;
                 subjectLength = k;
-                var anchored = f.Contract.Identities.Where(i => i.Anchor(d.Name)?.Model == m.Name).Select(i => i.Name).ToArray();
+                var anchored = f.Identities.Where(i => i.Anchors.FirstOrDefault(a => a.Domain == d.Name) is { } anchor && anchor.Model == m.Name && anchor.Version == m.Version).Select(i => i.Name).ToArray();
                 if (anchored.Length == 0) nonIdentityMatch = true;
                 else foreach (var a in anchored) if (!subjectIdentities.Contains(a)) subjectIdentities.Add(a);
             }
@@ -171,7 +172,7 @@ public static class FederatedPlanner
         candidates.Where(c => c.Kind == "service").OrderByDescending(c => c.Score)
             .ThenBy(c => c.Domain, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal).FirstOrDefault();
 
-    private static FederatedPlan Outcome(string status, string message, string fingerprint, FederationWorkflow w,
+    private static FederatedPlan Outcome(string status, string message, string fingerprint, FoundgineYamlFederatedWorkflow w,
         IReadOnlyList<FederatedClarification> clarifications) => new(status, message, fingerprint, w.Name, [], clarifications);
 
     internal static string Sha256(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Self-contained checks for JwtCallerClaimsResolver: signature, issuer, audience, expiry, algorithm confusion,
+       key rotation and JWKS outage. Compiles only the resolver and its interface, so it needs no packages and no
+       Federation catalog generation. Run it with dotnet run on this project directory -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Foundgine.Federation.JwtChecks</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Foundgine.Federation/CallerClaimsResolver.cs" />
+    <Compile Include="../Foundgine.Federation/JwtCallerClaimsResolver.cs" />
+  </ItemGroup>
+</Project>

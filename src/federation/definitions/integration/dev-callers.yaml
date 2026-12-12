@@ -1,0 +1,17 @@
+# DEVELOPMENT ONLY. Static bearer tokens for the local demo hosts.
+# A real host resolves identity and claims from its authentication provider (for example Keycloak);
+# claims never come from the request body, the intent text or model output.
+# `tenant` selects which data.<tenant>.yaml the domains serve the caller (data.yaml is tenant dev-tenant).
+callers:
+- name: analyst
+  token: dev-analyst-token
+  tenant: dev-tenant
+  claims: [crm.read, finance.read, support.read]
+- name: account-manager
+  token: dev-account-manager-token
+  tenant: dev-tenant
+  claims: [crm.read, support.read]
+- name: other-analyst
+  token: dev-other-analyst-token
+  tenant: other-tenant
+  claims: [crm.read, finance.read, support.read]

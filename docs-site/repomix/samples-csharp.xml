@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>273 files, 1031762 characters</stats>
+<stats>273 files, 1031198 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -8866,49 +8866,37 @@ namespace Foundgine.SupplyChain.Advanced.Intent;
 /// Application adapter between the reusable Foundgine protocol integrations and the
 /// Supply Chain semantic service. It is intentionally kept in the sample application:
 /// caller mapping, error classification and the Supply Chain intent contract are not
-/// provider responsibilities.
+/// provider responsibilities. The null and authentication checks, intent validation,
+/// cancellation and fail-closed mutations come from <see cref="FoundgineIntentHandlerBase{TCaller}"/>.
 /// </summary>
-public sealed class SupplyChainIntentHandler(SupplyChainIntentService service) : IFoundgineIntentHandler
+public sealed class SupplyChainIntentHandler(SupplyChainIntentService service)
+    : FoundgineIntentHandlerBase<IntentCaller>
 {
-    public async Task<FoundgineIntentResult> HandleAsync(
-        FoundgineIntentRequest request,
-        ClaimsPrincipal callerPrincipal,
-        CancellationToken cancellationToken = default)
+    protected override IntentCaller ResolveCaller(ClaimsPrincipal principal) =>
+        IntentCaller.Resolve(principal, service.KnownTenants);
+
+    protected override async Task<object?> ExecuteAsync(
+        IntentCaller caller, string intentJson, FoundgineIntentRequest request, CancellationToken cancellationToken) =>
+        await service.ExecuteAsync(caller, intentJson, cancellationToken).ConfigureAwait(false);
+
+    protected override object? Explain(IntentCaller caller, string intentJson, FoundgineIntentRequest request) =>
+        service.Explain(caller, intentJson);
+
+    protected override object? Capabilities(IntentCaller caller, FoundgineIntentRequest request) =>
+        service.Capabilities(caller);
+
+    // The service classifies with the statuses of the sample's wire format and its own caller-safe messages; the
+    // shared contract is neutral, so map the statuses onto outcomes here.
+    protected override FoundgineIntentResult Classify(Exception exception)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(callerPrincipal);
+        if (exception is UnauthorizedAccessException)
+            return FoundgineIntentResult.Failure(
+                FoundgineIntentOutcome.Unauthenticated, "unauthenticated", exception.Message);
 
-        try
-        {
-            if (callerPrincipal.Identity?.IsAuthenticated != true)
-                throw new UnauthorizedAccessException("An authenticated caller is required.");
-
-            var caller = IntentCaller.Resolve(callerPrincipal, service.KnownTenants);
-            object result = request.Operation switch
-            {
-                FoundgineIntentOperation.Execute => await service.ExecuteAsync(
-                    caller,
-                    RequireIntent(request.IntentJson),
-                    cancellationToken).ConfigureAwait(false),
-                FoundgineIntentOperation.Explain => service.Explain(caller, RequireIntent(request.IntentJson)),
-                FoundgineIntentOperation.Capabilities => service.Capabilities(caller),
-                _ => throw new ArgumentOutOfRangeException(nameof(request), "Unsupported intent operation.")
-            };
-
-            return FoundgineIntentResult.Success(result);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            return FoundgineIntentResult.Failure(FoundgineIntentOutcome.Unauthenticated, "unauthenticated", exception.Message);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            var failure = SupplyChainIntentService.Classify(exception);
-            return FoundgineIntentResult.Failure(Outcome(failure), failure.Type, failure.Message);
-        }
+        var failure = SupplyChainIntentService.Classify(exception);
+        return FoundgineIntentResult.Failure(Outcome(failure), failure.Type, failure.Message);
     }
 
-    // The service classifies with the statuses of the sample's wire format; the shared contract is neutral.
     private static FoundgineIntentOutcome Outcome(SupplyChainIntentService.Failure failure) => failure.Status switch
     {
         400 => FoundgineIntentOutcome.InvalidIntent,
@@ -8916,11 +8904,6 @@ public sealed class SupplyChainIntentHandler(SupplyChainIntentService service) :
         504 => FoundgineIntentOutcome.Timeout,
         _ => FoundgineIntentOutcome.Failed
     };
-
-    private static string RequireIntent(string? intentJson) =>
-        string.IsNullOrWhiteSpace(intentJson)
-            ? throw new ArgumentException("An intent JSON document is required.", nameof(intentJson))
-            : intentJson;
 }
 </file>
 

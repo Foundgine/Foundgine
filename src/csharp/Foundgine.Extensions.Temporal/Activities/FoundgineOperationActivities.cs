@@ -15,7 +15,7 @@ public sealed record FoundgineOperationContext(
     string PayloadJson,
     IReadOnlyDictionary<string, string?> Outputs,
     string IdempotencyKey,
-    bool IsCompensation,
+    string IsCompensation,
     int Attempt,
     string? Integration = null,
     FoundgineGroundedStepContext? Grounding = null,
@@ -39,9 +39,11 @@ public sealed class FoundgineNonRetryableOperationException(string message, Exce
 public sealed class FoundgineOperationActivities(
     IEnumerable<IFoundgineTemporalOperation> operations,
     IFoundgineTemporalSecurityContextFactory securityFactory,
-    FoundgineTemporalSecurityScope securityScope)
+    FoundgineTemporalSecurityScope securityScope,
+    FoundgineIntentHooks? hooks = null)
 {
     public const string ActivityName = "foundgine.operation.execute";
+    public const string HookActivityName = "foundgine.intent.hook";
 
     [Activity(ActivityName)]
     public async Task<FoundgineOperationResult> ExecuteAsync(FoundgineOperationRequest request)
@@ -56,20 +58,44 @@ public sealed class FoundgineOperationActivities(
                 errorType: "OperationNotRegistered", nonRetryable: true);
 
         using var span = FoundgineTemporalDiagnostics.StartOperation(request.Operation, request.Compensation);
+        return await SecuredAsync(request.TenantId, request.Initiator, ct, () => operation.ExecuteAsync(
+            new FoundgineOperationContext(
+                request.TenantId, request.Initiator, request.CorrelationId, request.PayloadJson, request.Outputs,
+                $"{info.WorkflowId}:{info.ActivityId}",
+                IsCompensation: request.Compensation.ToString(), Attempt: info.Attempt, Integration: request.Integration,
+                Grounding: request.Grounding, Federation: request.Federation), ct)).ConfigureAwait(false);
+    }
+
+    [Activity(HookActivityName)]
+    public async Task ExecuteIntentHookAsync(FoundgineIntentHookRequest request)
+    {
+        var activity = ActivityExecutionContext.Current;
+        var info = activity.Info;
+        var ct = activity.CancellationToken;
+        var context = new FoundgineIntentHookContext(request.Phase, request.Input, request.Outputs,
+            request.CompletedSteps, request.CompensatedSteps, request.DomainMetadata, request.Outcome, request.Failure,
+            $"{info.WorkflowId}:{info.ActivityId}", info.Attempt);
+        var target = hooks ?? new FoundgineIntentHooks();
+
+        await SecuredAsync(request.Input.TenantId, request.Input.Initiator, ct, async () =>
+        {
+            await (request.Phase == FoundgineIntentPhase.Before
+                ? target.BeforeIntentAsync(context, ct)
+                : target.AfterIntentAsync(context, ct)).ConfigureAwait(false);
+            return true;
+        }).ConfigureAwait(false);
+    }
+
+    private async Task<T> SecuredAsync<T>(string tenantId, string initiator, CancellationToken ct, Func<Task<T>> work)
+    {
         try
         {
-            var first = await securityFactory.CreateAsync(request.TenantId, request.Initiator, ct).ConfigureAwait(false);
-            // Each Foundgine call inside the operation needs its own single-use warrant (see FoundgineTemporalSecurityScope).
-            securityScope.Set(first, () => securityFactory.CreateAsync(request.TenantId, request.Initiator, ct)
+            var first = await securityFactory.CreateAsync(tenantId, initiator, ct).ConfigureAwait(false);
+            // Each Foundgine call inside the work needs its own single-use warrant (see FoundgineTemporalSecurityScope).
+            securityScope.Set(first, () => securityFactory.CreateAsync(tenantId, initiator, ct)
                 .AsTask().GetAwaiter().GetResult());
 
-            var context = new FoundgineOperationContext(
-                request.TenantId, request.Initiator, request.CorrelationId, request.PayloadJson, request.Outputs,
-                IdempotencyKey: $"{info.WorkflowId}:{info.ActivityId}",
-                IsCompensation: request.Compensation, Attempt: info.Attempt, Integration: request.Integration,
-                Grounding: request.Grounding, Federation: request.Federation);
-
-            return await operation.ExecuteAsync(context, ct).ConfigureAwait(false);
+            return await work().ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

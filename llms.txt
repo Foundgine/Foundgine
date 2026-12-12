@@ -1,13 +1,19 @@
 # Foundgine
  
-> Configurable semantic and execution boundary for application capabilities.
+> Open-source enterprise platform for governed backend APIs and stitched workflows, declared in YAML, for .NET and Java.
  
-Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
+Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
+ 
+Underneath, Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
  
 Applications configure their capabilities using language-idiomatic fluent APIs. Foundgine resolves operations against configured semantics, applies authorization at the execution boundary, and carries the authorized operation into provider execution. The same configured model can serve multiple interfaces and consumers.
  
 Foundgine is designed for conventional application development first. It does not require AI, MCP, GraphQL or an agent framework. Those are optional consumers and integrations. It complements existing application architectures, ORM technologies and databases rather than replacing them.
  
+## Main sample: Customer 360 federation
+
+The main sample is `src/federation`: CRM (C#), Finance (Java) and Support (C#) each own their models and database; a shared customer identity, a composite `CustomerHealth` model and a stitched Temporal workflow answer questions across all three. It is declared in YAML under `src/federation/definitions`, with transactional outbox, Debezium and Kafka sync, generated schemas, federation preflight plus per-domain authorization, and C#/Java parity on shared scenarios. Full explanation: docs/FEDERATION.md.
+
 ## What Foundgine is
  
 - Application infrastructure for configuring semantic capabilities and executing operations through a controlled boundary.

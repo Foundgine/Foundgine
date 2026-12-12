@@ -7,7 +7,8 @@ namespace Foundgine.Federation;
 public sealed record DomainRow(string Identity, IReadOnlyList<KeyValuePair<string, object?>> Values);
 public sealed record DomainResponse(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRow> Rows);
 
-public sealed class DeniedException(string message) : Exception(message);
+public class DomainAccessDeniedException(string message) : Exception(message);
+public sealed class DeniedException(string message) : DomainAccessDeniedException(message);
 
 /// <summary>
 /// In-memory provider for one domain, driven only by that domain's YAML. It enforces the capability's required
@@ -21,21 +22,31 @@ public sealed partial class MemoryDomain(FederationDomain domain)
 
     public FederationDomain Definition => domain;
 
-    public DomainResponse Execute(string capabilityName, IReadOnlyList<string>? identities, string? asOf, IReadOnlySet<string>? callerClaims)
+    /// <summary>Publishes the exact contract pinned by the federation root; provider data is deliberately excluded.</summary>
+    public DomainMetadata Metadata() => new(domain.Name, domain.Version, domain.Fingerprint,
+        domain.Models.Select(m => m.Name).Order(StringComparer.Ordinal).ToArray(),
+        domain.Capabilities.OrderBy(c => c.Name, StringComparer.Ordinal).ToDictionary(
+            c => c.Name, c => (IReadOnlyList<string>)c.RequiredClaims.Order(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal));
+
+    public DomainResponse Execute(string capabilityName, IReadOnlyList<string>? identities, string? asOf, CallerContext? caller)
     {
         var capability = domain.Capability(capabilityName)
             ?? throw new ArgumentException($"Unknown capability {domain.Name}.{capabilityName}");
-        if (callerClaims is null || !capability.RequiredClaims.All(callerClaims.Contains))
+        if (caller is null || !capability.RequiredClaims.All(caller.Claims.Contains))
             throw new DeniedException($"Caller lacks the claims required by {domain.Name}.{capabilityName}.");
+        // The tenant comes from the verified credential, never from the request; a caller without one reads nothing.
+        if (string.IsNullOrEmpty(caller.Tenant))
+            throw new DeniedException($"Caller has no tenant for {domain.Name}.{capabilityName}.");
+        var data = domain.DataFor(caller.Tenant);
         if (asOf is null || !IsoDate().IsMatch(asOf)) throw new ArgumentException("asOf must be an ISO date");
         var model = domain.Model(capability.Model)!;
         var filter = identities is null ? null : new HashSet<string>(identities, StringComparer.Ordinal);
         var groups = new SortedDictionary<string, List<IReadOnlyDictionary<string, string?>>>(StringComparer.Ordinal);
-        if (domain.Data.TryGetValue(model.Name, out var source))
+        if (data.TryGetValue(model.Name, out var source))
             foreach (var row in source)
             {
                 if (!capability.Where.All(p => Matches(p, row.GetValueOrDefault(p.Property), asOf))) continue;
-                var identity = Identity(model, row, capability.Identity);
+                var identity = Identity(model, data, row, capability.Identity);
                 if (identity is null || (filter is not null && !filter.Contains(identity))) continue;
                 if (!groups.TryGetValue(identity, out var list)) groups[identity] = list = [];
                 list.Add(row);
@@ -46,13 +57,14 @@ public sealed partial class MemoryDomain(FederationDomain domain)
         return new DomainResponse(domain.Name, capability.Name, domain.Fingerprint, rows);
     }
 
-    private string? Identity(FederationModel model, IReadOnlyDictionary<string, string?> row, string path)
+    private static string? Identity(FederationModel model, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> data,
+        IReadOnlyDictionary<string, string?> row, string path)
     {
         var parts = path.Split('.');
         if (parts.Length == 1) return row.GetValueOrDefault(parts[0]);
         var rel = model.Relationship(parts[0])!;
         var key = row.GetValueOrDefault(rel.SourceProperty);
-        if (domain.Data.TryGetValue(rel.Target, out var targets))
+        if (data.TryGetValue(rel.Target, out var targets))
             foreach (var target in targets)
                 if (key is not null && key == target.GetValueOrDefault(rel.TargetProperty)) return target.GetValueOrDefault(parts[1]);
         return null;

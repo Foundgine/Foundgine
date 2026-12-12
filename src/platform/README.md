@@ -15,8 +15,15 @@ sh src/platform/run.sh
 
 To regenerate committed compiler outputs after changing contracts, registries, examples or the YAML v1 importer:
 
-```sh
-sh src/platform/run.sh --regenerate
+```
+# Validate federation definitions
+py .\src\federation\tools\platform_check.py
+
+# Generate C# and Java federation catalogs
+py .\src\federation\tools\generate_catalog.py
+
+# Synchronize generated artifacts
+py .\src\federation\tools\sync_codegen.py
 ```
 
 The command compiles both the Product Catalog and Supply Chain examples, checks generated-artifact drift, and runs the compiler tests. `--regenerate` intentionally rewrites generated artifacts; normal CI only checks them.

@@ -2,7 +2,7 @@
 # Customer360 federation sync, end to end: migrate the four service databases, create the topics, seed the owner domains
 # (entity + outbox in one transaction), relay the outboxes, consume into CustomerHealth and print the composite rows.
 #
-#   docker compose -f src/enterprise/federation/docker-compose.yml up -d
+#   docker compose -f src/federation/docker-compose.yml up -d
 #   sh src/federation/python/run.sh            # Postgres + Kafka (outbox poller relay)
 #   sh src/federation/python/run.sh --memory   # Postgres only, in-process transport
 #   sh src/federation/python/run.sh --test     # the sync test suite (needs FOUNDGINE_TEST_POSTGRES)

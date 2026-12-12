@@ -4,16 +4,16 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>What Is Foundgine? A Semantic Layer for .NET and Java</title>
+    <title>What Is Foundgine? An Enterprise Platform for Governed APIs and Workflows (.NET and Java)</title>
     <meta content="#0a1020" name="theme-color" />
     <meta
-      content="Foundgine is an open-source semantic execution layer: define meaning, validation and permissions once, then enforce them for every app, API and AI agent."
+      content="Foundgine is an open-source enterprise platform: describe business models in YAML and get governed backend APIs and stitched workflows, with the same validation and permissions for every app, API and AI agent."
       name="description"
     />
     <link href="https://foundgine.io/what-is-foundgine" rel="canonical" />
-    <meta content="What Is Foundgine? A Semantic Layer for .NET and Java" property="og:title" />
+    <meta content="What Is Foundgine? An Enterprise Platform for Governed APIs and Workflows (.NET and Java)" property="og:title" />
     <meta
-      content="Foundgine is an open-source semantic execution layer: define meaning, validation and permissions once, then enforce them for every app, API and AI agent."
+      content="Foundgine is an open-source enterprise platform: describe business models in YAML and get governed backend APIs and stitched workflows, with the same validation and permissions for every app, API and AI agent."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -29,9 +29,9 @@
     <meta content="1200" property="og:image:width" />
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content="What Is Foundgine? A Semantic Layer for .NET and Java" name="twitter:title" />
+    <meta content="What Is Foundgine? An Enterprise Platform for Governed APIs and Workflows (.NET and Java)" name="twitter:title" />
     <meta
-      content="Foundgine is an open-source semantic execution layer: define meaning, validation and permissions once, then enforce them for every app, API and AI agent."
+      content="Foundgine is an open-source enterprise platform: describe business models in YAML and get governed backend APIs and stitched workflows, with the same validation and permissions for every app, API and AI agent."
       name="twitter:description"
     />
     <meta
@@ -50,8 +50,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "What Is Foundgine? A Semantic Layer for .NET and Java",
-  "description": "Foundgine is an open-source semantic execution layer: define meaning, validation and permissions once, then enforce them for every app, API and AI agent.",
+  "headline": "What Is Foundgine? An Enterprise Platform for Governed APIs and Workflows (.NET and Java)",
+  "description": "Foundgine is an open-source enterprise platform: describe business models in YAML and get governed backend APIs and stitched workflows, with the same validation and permissions for every app, API and AI agent.",
   "url": "https://foundgine.io/what-is-foundgine",
   "author": {
     "@type": "Organization",
@@ -107,6 +107,8 @@
             <div class="submenu ovm" id="submenu-overview">
               <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
                 <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
@@ -183,13 +185,28 @@
 <span class="eyebrow">Concept · the boundary</span>
 <h1>What is Foundgine?</h1>
 <p class="subtitle">
-          Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them. Fluent configuration is the primary developer experience; AI, MCP and agent frameworks are optional.
+          Foundgine is an open-source enterprise platform for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a backend API for each service and, when an answer needs data from several services, a workflow that stitches the parts together. Underneath is a configurable semantic and execution boundary that applies the same meaning, validation and permissions to every request. Fluent configuration remains first-class; AI, MCP and agent frameworks are optional.
         </p>
       </div>
     </section>
     <!-- /fx:hero -->
     <div class="page has-toc">
       <main id="content" class="article">
+        <section>
+          <h2 id="what-it-builds">What you get from a YAML description</h2>
+          <p>
+            You describe a model once: its fields, the everyday words people use for it, which service owns it
+            and which database it lives in. From that description Foundgine can give you:
+          </p>
+          <ul>
+            <li><strong>A backend API.</strong> One governed way to read and change the model, checked against the caller&rsquo;s permissions on every request.</li>
+            <li><strong>A stitched workflow.</strong> When one answer needs customers from one service, invoices from another and tickets from a third, Foundgine fetches each part from its owner, joins the parts by a declared key and returns one result. Each service still enforces its own permissions.</li>
+            <li><strong>Both together.</strong> Services own their data and never share tables; a composite model is kept up to date from events, or the workflow combines the parts at question time.</li>
+          </ul>
+          <p>
+            See the four-tab YAML walkthrough on the <a href="/#yaml-to-system">home page</a>. Today this is implemented in the Customer 360 sample in C# and Java; generating complete EF Core or JPA entities and a ready-to-run API host from YAML alone is planned work.
+          </p>
+        </section>
         <section>
           <h2 id="the-problem">The problem</h2>
           <p>

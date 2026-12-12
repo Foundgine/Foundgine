@@ -16,9 +16,18 @@ public sealed record FederationOutcome(string Status, string Message, FederatedP
 /// for every step before any domain is called, executes the steps through each domain's own boundary, and composes
 /// the result on the shared identity. Mirrors the Java <c>Orchestrator</c> class.
 /// </summary>
-public sealed class Orchestrator(FederationDefinition federation, IEnumerable<IDomainEndpoint> endpointList)
+public sealed class Orchestrator
 {
-    private readonly IReadOnlyDictionary<string, IDomainEndpoint> endpoints = DomainEndpoints.ByDomain(endpointList);
+    private readonly FederationDefinition federation;
+    private readonly IReadOnlyDictionary<string, IDomainEndpoint> endpoints;
+    private readonly ICallerClaimsResolver callerClaimsResolver;
+
+    public Orchestrator(FederationDefinition federation, IEnumerable<IDomainEndpoint> endpointList, ICallerClaimsResolver? callerClaimsResolver = null)
+    {
+        this.federation = federation;
+        endpoints = DomainEndpoints.ByDomain(endpointList);
+        this.callerClaimsResolver = callerClaimsResolver ?? DomainEndpoints.ForDevelopmentCallers(federation);
+    }
 
     /// <summary>Discovery: a domain is available only if it answers and its live fingerprint equals the pinned definition.</summary>
     public HashSet<string> Discover(List<string> diagnostics)
@@ -29,8 +38,13 @@ public sealed class Orchestrator(FederationDefinition federation, IEnumerable<ID
             if (!endpoints.TryGetValue(d.Name, out var endpoint)) { diagnostics.Add(d.Name + ": no endpoint"); continue; }
             try
             {
-                var live = endpoint.Fingerprint();
-                if (string.Equals(d.Fingerprint, live, StringComparison.OrdinalIgnoreCase)) available.Add(d.Name);
+                var metadata = endpoint.Metadata();
+                if (!string.Equals(metadata.Domain, d.Name, StringComparison.Ordinal))
+                    diagnostics.Add(d.Name + ": metadata domain identity mismatch");
+                else if (!string.Equals(metadata.Version, d.Version, StringComparison.Ordinal))
+                    diagnostics.Add(d.Name + ": metadata version mismatch");
+                else if (string.Equals(d.Fingerprint, metadata.Fingerprint, StringComparison.OrdinalIgnoreCase))
+                    available.Add(d.Name);
                 else diagnostics.Add(d.Name + ": metadata fingerprint mismatch");
             }
             catch (Exception e)
@@ -49,8 +63,7 @@ public sealed class Orchestrator(FederationDefinition federation, IEnumerable<ID
         if (!plan.Planned) return new FederationOutcome(plan.Status, plan.Message, plan, [], diagnostics);
 
         // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
-        var caller = bearerToken is null ? null : federation.CallerByToken(bearerToken);
-        var claims = caller is null ? new HashSet<string>() : new HashSet<string>(caller.Claims, StringComparer.Ordinal);
+        var claims = callerClaimsResolver.ResolveClaims(bearerToken);
         var denied = plan.Steps.Where(s => !s.RequiredClaims.All(claims.Contains)).Select(s => s.Domain + "." + s.Capability).ToArray();
         if (denied.Length > 0)
             return new FederationOutcome("DENIED", $"The caller is not authorized for: {string.Join(", ", denied)}.", plan, [], diagnostics);
@@ -63,8 +76,10 @@ public sealed class Orchestrator(FederationDefinition federation, IEnumerable<ID
             foreach (var step in plan.Steps)
             {
                 var response = endpoints[step.Domain].Execute(step.Capability, universe, asOf, bearerToken);
-                if (!string.Equals(response.Fingerprint, step.MetadataFingerprint, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException(step.Domain + " answered with different metadata than the plan pinned");
+                if (!string.Equals(response.Domain, step.Domain, StringComparison.Ordinal) ||
+                    !string.Equals(response.Capability, step.Capability, StringComparison.Ordinal) ||
+                    !string.Equals(response.Fingerprint, step.MetadataFingerprint, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(step.Domain + " answered with a domain, capability or metadata fingerprint different from the plan pinned");
                 var ids = new List<string>();
                 foreach (var row in response.Rows)
                 {
@@ -75,7 +90,7 @@ public sealed class Orchestrator(FederationDefinition federation, IEnumerable<ID
                 if (universe is null) universe = ids.ToArray(); else matched.Add(new HashSet<string>(ids, StringComparer.Ordinal));
             }
         }
-        catch (DeniedException e)
+        catch (DomainAccessDeniedException e)
         {
             return new FederationOutcome("DENIED", e.Message, plan, [], diagnostics);
         }
@@ -85,7 +100,7 @@ public sealed class Orchestrator(FederationDefinition federation, IEnumerable<ID
         {
             if (!matched.All(s => s.Contains(identity))) continue;
             var fields = new List<KeyValuePair<string, object?>>();
-            foreach (var field in workflow.Fields)
+            foreach (var field in workflow.OutputFields)
             {
                 if (field.From == "identity") { fields.Add(KeyValuePair.Create<string, object?>(field.Name, identity)); continue; }
                 var source = field.From[..field.From.LastIndexOf('.')];

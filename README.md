@@ -23,11 +23,11 @@
 
 # Foundgine
  
-**A configurable semantic and execution boundary for application capabilities.**
+**An enterprise platform: describe your business in YAML, get governed backend APIs and stitched workflows.**
  
-Foundgine separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them. Configure capabilities with fluent APIs, resolve operations against application-defined semantics, and execute through providers—without making a particular API, ORM, database, or AI framework the center of your architecture.
+Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
  
-It is built for conventional application development as well as applications that expose capabilities to AI agents.
+Underneath, Foundgine separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them, so you can adopt it incrementally: fluent configuration in C# and Java remains first-class, and the semantic/AI features are optional.
  
 ## Why Foundgine?
  
@@ -40,6 +40,90 @@ Foundgine provides a configurable boundary where applications define capabilitie
 - **Use familiar infrastructure:** integrate with existing EF Core, JPA, databases and application architecture; Foundgine is not a mandate to replace them.
 - **Reuse across consumers:** application code, supported APIs, GraphQL, MCP and agent integrations can use the same configured capabilities.
 - **Adopt incrementally:** start with the operations where a shared execution boundary is useful. The semantic/AI features are optional.
+## From YAML to a backend API, a workflow, or both
+
+You do not write a controller, a resolver and an agent tool for every business rule. You describe the business once; Foundgine checks the description and runs it. These samples are trimmed from the Customer 360 sample in [`src/federation/definitions`](src/federation/definitions).
+
+**1. Model.** Say what a Customer is, who owns it, and the everyday words people use for it.
+
+```yaml
+models:
+- name: Customer
+  version: v1
+  type: atomic                      # owned by one service
+  ownership: {service: crm-api}
+  properties:
+  - { name: CustomerNumber, type: string }
+  - { name: Segment, type: string }
+  - { name: ChurnRisk, type: string }
+  semantic:
+    aliases: [customer, client, account, account holder]
+```
+
+**2. Backend API.** Declare the service that owns the model and the database behind it. The database is a reference; credentials stay with your host.
+
+```yaml
+services:
+- id: crm-api
+  persistence: { asset: crm-postgres, dbContext: CrmDbContext }
+  owns: [Customer@v1]
+  events: { topic: foundgine.api.crm-api.events, publishing: transactional-outbox }
+```
+
+**3. Stitching.** A composite model is built from parts that other services own. The service listens to their events, waits for the required parts, then joins them by the declared key. No service reads another service's tables.
+
+```yaml
+- id: customer-health-api
+  owns: [CustomerHealth@v1]
+  composition:
+    model: CustomerHealth@v1
+    completeness: { timeout: 10m, onTimeout: mark-incomplete }
+    parts:
+    - { model: Customer@v1,       joinProperty: CustomerNumber }
+    - { model: BillingAccount@v1, joinProperty: CustomerNumber }
+    - { model: Requester@v1,      joinProperty: AccountNumber, required: false }
+```
+
+**4. Workflow.** Or answer the question at request time: declare which field comes from which domain capability. Foundgine plans the steps, calls each domain with the caller's own permissions, and combines the results on Temporal.
+
+```yaml
+workflows:
+- name: customer-health
+  intent: { name: identify_customer_health }
+  domains: [crm, finance, support]
+  output:
+    entity: CustomerHealth
+    fields:
+    - { name: ChurnRisk,       from: crm.FindAtRiskCustomers.ChurnRisk }
+    - { name: OverdueBalance,  from: finance.FindOverdueInvoices.OverdueBalance }
+    - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }
+```
+
+**Where this stands today.** Compiling YAML into the semantic model, generated database schemas and migrations, event-capture configuration, composite projections and the stitched Temporal workflow are implemented in the Customer 360 sample, in Java and C#. Generating complete EF Core or JPA entity classes and a ready-to-run API host from YAML alone is planned work (see the [implementation plan](IMPLEMENTATION-PLAN-declarative-model-platform.md)). YAML complements fluent C# and Java configuration; it does not replace it, and it never carries credentials or grants permissions. See [YAML-first configuration](docs/architecture/yaml-configuration-v1.md) and [the platform extension](docs/architecture/yaml-configuration-platform.md).
+
+## Main sample: Customer 360 federation
+
+Customer 360 is the repository's main sample and the clearest way to see the whole platform. Three independently owned services (CRM in C#, Finance in Java, Support in C#) each own their models, vocabulary and database. One question spans all of them:
+
+> "Show me customers at risk of churn who have overdue invoices and open support issues."
+
+- **Each domain owns its truth.** Models, aliases, capabilities, storage and permissions stay in the owning service.
+- **One shared identity.** `Customer`, `BillingAccount` and `Requester` are anchored to one canonical customer.
+- **Grounded, never guessed.** Words are matched against every domain's vocabulary. Clear requests run; ambiguous ones return `NEEDS_CLARIFICATION` with the options; unknown subjects are `UNSUPPORTED`.
+- **Permissions twice.** The federation checks the caller before any domain is called, and each domain re-checks at its own boundary. Claims never come from the request text.
+- **Two ways to stitch.** A derived workflow joins the domains' answers at question time on Temporal; a composite `CustomerHealth` model is kept current from events.
+- **No dual writes.** Entity row and outbox row are written in one transaction, relayed by Debezium (or an outbox poller) through Kafka into an inbox that ignores repeats.
+- **Generated.** Database schemas and migrations, Debezium configs, the sync plan and the C# and Java catalogs come from the YAML; C# and Java must produce byte-identical results on shared scenarios.
+
+```sh
+dotnet build src/federation/csharp/Foundgine.Federation.Cli          # conformance host, no infrastructure
+docker compose -f src/federation/docker-compose.yml up -d --wait     # PostgreSQL + Kafka
+sh src/federation/python/run.sh                                      # migrate, seed, relay, consume, show CustomerHealth
+sh src/federation/e2e-temporal.sh                                    # whole federation over Temporal
+```
+
+Read the complete explanation in [docs/FEDERATION.md](docs/FEDERATION.md).
+
 ## Architecture at a glance
  
 ```

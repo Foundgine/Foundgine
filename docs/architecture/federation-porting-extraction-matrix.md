@@ -3,7 +3,7 @@
 Status: checkpoint 1 — source audit and extraction decisions.
 
 Reference implementation: `src/csharp/samples/Foundgine.SupplyChain.Advanced` and its YAML v1 pipeline.
-Federation source: `src/federation/{csharp,java}` and application declarations in `src/enterprise/federation/definitions`.
+Federation source: `src/federation/{csharp,java}` and application declarations in `src/federation/definitions`.
 
 ## Governing boundary
 
@@ -45,7 +45,7 @@ Do not move Customer360 names, CRM/Finance/Support concepts, sample endpoints, c
 
 | Current application source | Declares | Target ownership |
 |---|---|---|
-| `src/enterprise/federation/definitions/integration/enterprise.yaml` | Federation name/version, domain names, host languages, endpoint locations, links to contract/services/capture/callers/workflows | Application federation root. Preserve these as declarations; replace host-specific URLs with deployment/secret references where appropriate. |
+| `src/federation/definitions/integration/enterprise.yaml` | Federation name/version, domain names, host languages, endpoint locations, links to contract/services/capture/callers/workflows | Application federation root. Preserve these as declarations; replace host-specific URLs with deployment/secret references where appropriate. |
 | `.../domains/{crm,finance,support}/domain.yaml` | Domain identity, vocabulary/capabilities and domain version | Each domain owns its domain metadata. |
 | `.../domains/{crm,finance,support}/model.yaml` | Domain model/property/relationship definitions | Each domain owns its model contracts. Compile into one federation catalog without transferring domain ownership. |
 | `.../domains/*/data.yaml` | In-memory sample rows | Sample fixtures only; not production declarations or package inputs. |
@@ -55,7 +55,7 @@ Do not move Customer360 names, CRM/Finance/Support concepts, sample endpoints, c
 | `.../integration/dev-callers.yaml` | Development callers and tokens/claims | Sample-only caller fixtures. Production identity/claims must come from trusted host identity context, never YAML bearer tokens. |
 | `.../workflows/customer-health.yaml` | Intent, subject identity/capability, allowed domains, derived execution mode, combine policy, limits and output projection | Application-owned workflow declaration compiled into generic plan. |
 | `.../scenarios.yaml` | Demonstration scenarios | Sample tests/demo input. |
-| `src/enterprise/federation/definitions/customer360.yaml` | Foundgine Runtime semantic-model root; includes domain models and the canonical services declaration | Keep as the Runtime compiler root. `integration/enterprise.yaml` remains a separate host manifest for domain endpoints and federation-only references; the two roots have distinct consumers and must not duplicate model or service declarations. |
+| `src/federation/definitions/customer360.yaml` | Foundgine Runtime semantic-model root; includes domain models and the canonical services declaration | Keep as the Runtime compiler root. `integration/enterprise.yaml` remains a separate host manifest for domain endpoints and federation-only references; the two roots have distinct consumers and must not duplicate model or service declarations. |
 
 ## SupplyChain Advanced reference patterns
 

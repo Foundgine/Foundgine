@@ -31,7 +31,6 @@
 
     <!-- Built first, bundled by BundleExtensionAssemblies, never a package dependency. -->
     <ProjectReference Include="../Foundgine.Extensions.GraphQL/Foundgine.Extensions.GraphQL.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <ProjectReference Include="../Foundgine.Extensions.Temporal/Foundgine.Extensions.Temporal.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="../Foundgine.Extensions.Keycloak/Foundgine.Extensions.Keycloak.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 
     <!-- Third-party dependencies of the bundled assemblies (restored by consumers, never bundled). -->

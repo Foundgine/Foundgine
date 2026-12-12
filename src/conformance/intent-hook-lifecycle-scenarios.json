@@ -1,0 +1,323 @@
+{
+  "contract": "foundgine-intent-boundary-hooks-lifecycle-v1",
+  "notes": [
+    "Hand-maintained; no generator.",
+    "before: continue = complete with null; reject = complete with a forbidden failure (errorCode 'rule'); returnSuccess = complete with a successful result; throw = fail with message 'before'.",
+    "handler: succeed = a successful result; throw = fail with message 'boom'. after: ok = complete; throw = fail with message 'after'.",
+    "caller: authenticated = a caller is present; absent = null (Java) or an unauthenticated principal (C#).",
+    "Log tokens: before, handle (either operation), after:<lowercase outcome of the result, or the failure message when the intent threw>, error:<message> when the after hook failed.",
+    "expect.result is the returned outcome and error code, or null when the intent threw; expect.thrown is the message of the rethrown failure, or null."
+  ],
+  "scenarios": [
+    {
+      "id": "read_success",
+      "description": "Hooks surround a successful intent.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:succeeded"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "read_rejected",
+      "description": "A rejection skips the handler and still runs the after hook.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:forbidden"
+        ],
+        "result": {
+          "outcome": "forbidden",
+          "errorCode": "rule"
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "read_rejected_after_throws",
+      "description": "A failing after hook is reported and keeps the rejection.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "before",
+          "after:forbidden",
+          "error:after"
+        ],
+        "result": {
+          "outcome": "forbidden",
+          "errorCode": "rule"
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "read_hook_returns_success",
+      "description": "A before hook may not stand in for execution; the after hook sees the failure.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "returnSuccess",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:A before-intent hook may return only null or a failure result."
+        ],
+        "result": null,
+        "thrown": "A before-intent hook may return only null or a failure result."
+      }
+    },
+    {
+      "id": "read_before_throws",
+      "description": "A throwing before hook stops the intent, runs the after hook, then rethrows.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "throw",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:before"
+        ],
+        "result": null,
+        "thrown": "before"
+      }
+    },
+    {
+      "id": "read_handler_throws",
+      "description": "A failed intent runs the after hook with the failure, then rethrows.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "throw",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:boom"
+        ],
+        "result": null,
+        "thrown": "boom"
+      }
+    },
+    {
+      "id": "read_after_throws",
+      "description": "A failing after hook is reported and keeps the committed result.",
+      "operation": "read",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:succeeded",
+          "error:after"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "read_absent_caller",
+      "description": "With no caller, no hook runs and the handler answers directly.",
+      "operation": "read",
+      "caller": "absent",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "handle"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "mutation_success",
+      "description": "Hooks surround a successful intent.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:succeeded"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "mutation_rejected",
+      "description": "A rejection skips the handler and still runs the after hook.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:forbidden"
+        ],
+        "result": {
+          "outcome": "forbidden",
+          "errorCode": "rule"
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "mutation_rejected_after_throws",
+      "description": "A failing after hook is reported and keeps the rejection.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "before",
+          "after:forbidden",
+          "error:after"
+        ],
+        "result": {
+          "outcome": "forbidden",
+          "errorCode": "rule"
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "mutation_hook_returns_success",
+      "description": "A before hook may not stand in for execution; the after hook sees the failure.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "returnSuccess",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:A before-intent hook may return only null or a failure result."
+        ],
+        "result": null,
+        "thrown": "A before-intent hook may return only null or a failure result."
+      }
+    },
+    {
+      "id": "mutation_before_throws",
+      "description": "A throwing before hook stops the intent, runs the after hook, then rethrows.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "throw",
+      "handler": "succeed",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "after:before"
+        ],
+        "result": null,
+        "thrown": "before"
+      }
+    },
+    {
+      "id": "mutation_handler_throws",
+      "description": "A failed intent runs the after hook with the failure, then rethrows.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "throw",
+      "after": "ok",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:boom"
+        ],
+        "result": null,
+        "thrown": "boom"
+      }
+    },
+    {
+      "id": "mutation_after_throws",
+      "description": "A failing after hook is reported and keeps the committed result.",
+      "operation": "mutation",
+      "caller": "authenticated",
+      "before": "continue",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "before",
+          "handle",
+          "after:succeeded",
+          "error:after"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    },
+    {
+      "id": "mutation_absent_caller",
+      "description": "With no caller, no hook runs and the handler answers directly.",
+      "operation": "mutation",
+      "caller": "absent",
+      "before": "reject",
+      "handler": "succeed",
+      "after": "throw",
+      "expect": {
+        "log": [
+          "handle"
+        ],
+        "result": {
+          "outcome": "succeeded",
+          "errorCode": null
+        },
+        "thrown": null
+      }
+    }
+  ]
+}

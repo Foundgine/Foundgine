@@ -17,10 +17,17 @@ import java.util.TreeSet;
 public final class Orchestrator {
     private final Definitions.Federation federation;
     private final Map<String, DomainEndpoint> endpoints;
+    private final CallerClaimsResolver callerClaimsResolver;
 
     public Orchestrator(Definitions.Federation federation, List<DomainEndpoint> endpoints) {
+        this(federation, endpoints, DomainEndpoint.developmentCallerResolver(federation));
+    }
+
+    /** Production hosts inject their trusted identity-provider resolver; each endpoint still validates independently. */
+    public Orchestrator(Definitions.Federation federation, List<DomainEndpoint> endpoints, CallerClaimsResolver callerClaimsResolver) {
         this.federation = federation;
         this.endpoints = DomainEndpoint.byDomain(endpoints);
+        this.callerClaimsResolver = callerClaimsResolver;
     }
 
     public record Outcome(String status, String message, Planner.Result plan, List<Map<String, Object>> rows, List<String> diagnostics) {
@@ -36,8 +43,10 @@ public final class Orchestrator {
             var endpoint = endpoints.get(d.name());
             if (endpoint == null) { diagnostics.add(d.name() + ": no endpoint"); continue; }
             try {
-                var live = endpoint.fingerprint();
-                if (d.fingerprint().equalsIgnoreCase(live)) available.add(d.name());
+                var metadata = endpoint.metadata();
+                if (!d.name().equals(metadata.domain())) diagnostics.add(d.name() + ": metadata domain identity mismatch");
+                else if (!d.version().equals(metadata.version())) diagnostics.add(d.name() + ": metadata version mismatch");
+                else if (d.fingerprint().equalsIgnoreCase(metadata.fingerprint())) available.add(d.name());
                 else diagnostics.add(d.name() + ": metadata fingerprint mismatch");
             } catch (RuntimeException e) { diagnostics.add(d.name() + ": unavailable (" + e.getMessage() + ")"); }
         }
@@ -52,8 +61,7 @@ public final class Orchestrator {
         if (!plan.planned()) return new Outcome(plan.status(), plan.message(), plan, List.of(), List.copyOf(diagnostics));
 
         // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
-        var caller = bearerToken == null ? null : federation.callerByToken(bearerToken);
-        var claims = caller == null ? Set.<String>of() : Set.copyOf(caller.claims());
+        var claims = callerClaimsResolver.resolveClaims(bearerToken);
         var denied = plan.steps().stream().filter(s -> !claims.containsAll(s.requiredClaims()))
                 .map(s -> s.domain() + "." + s.capability()).toList();
         if (!denied.isEmpty())
@@ -66,8 +74,9 @@ public final class Orchestrator {
             for (var step : plan.steps()) {
                 var endpoint = endpoints.get(step.domain());
                 var response = endpoint.execute(step.capability(), universe, asOf, bearerToken);
-                if (!response.fingerprint().equalsIgnoreCase(step.metadataFingerprint()))
-                    throw new IllegalStateException(step.domain() + " answered with different metadata than the plan pinned");
+                if (!response.domain().equals(step.domain()) || !response.capability().equals(step.capability())
+                        || !response.fingerprint().equalsIgnoreCase(step.metadataFingerprint()))
+                    throw new IllegalStateException(step.domain() + " answered with a domain, capability or metadata fingerprint different from the plan pinned");
                 var ids = new LinkedHashSet<String>();
                 for (var row : response.rows()) {
                     ids.add(row.identity());
@@ -76,7 +85,7 @@ public final class Orchestrator {
                 }
                 if (universe == null) universe = List.copyOf(ids); else matched.add(ids);
             }
-        } catch (MemoryDomain.DeniedException e) {
+        } catch (DomainAccessDeniedException e) {
             return new Outcome("DENIED", e.getMessage(), plan, List.of(), List.copyOf(diagnostics));
         }
         var workflow2 = workflow;
@@ -85,7 +94,7 @@ public final class Orchestrator {
         for (var identity : new TreeSet<>(universe)) {
             if (!matched.stream().allMatch(s -> s.contains(identity))) continue;
             var row = new LinkedHashMap<String, Object>();
-            for (var field : workflow2.fields()) {
+            for (var field : workflow2.outputFields()) {
                 if (field.from().equals("identity")) { row.put(field.name(), identity); continue; }
                 var source = field.from().substring(0, field.from().lastIndexOf('.'));
                 if (ran.contains(source)) row.put(field.name(), values.get(identity).get(field.from()));

@@ -794,6 +794,8 @@
             <div class="submenu ovm" id="submenu-overview">
               <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
                 <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
@@ -880,9 +882,17 @@
   <div class="container">
   <aside class="ov-side" id="ov-side" aria-label="Contents">
     <div class="ov-side-head"><strong>Contents</strong><button type="button" class="ov-close">Close ✕</button></div>
-    <input type="search" class="ov-filter" placeholder="Filter 103 topics…" aria-label="Filter topics" autocomplete="off" />
+    <input type="search" class="ov-filter" placeholder="Filter 109 topics…" aria-label="Filter topics" autocomplete="off" />
     <nav aria-label="On this page">
-      <details open><summary>Start here</summary><ul>
+      <details open><summary>New: YAML platform &amp; federation</summary><ul>
+        <li><a href="#yaml-platform">YAML Platform (New)</a></li>
+        <li><a href="#federation-customer360">Main Sample: Customer 360</a></li>
+        <li><a href="#federation-identity-planning">Federation Identity &amp; Planning</a></li>
+        <li><a href="#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li>
+        <li><a href="#federation-security">Federation Security</a></li>
+        <li><a href="#federation-generated-run">Generated Artifacts &amp; Running It</a></li>
+      </ul></details>
+      <details><summary>Start here</summary><ul>
         <li><a href="#overview">Overview &amp; 12-Stage Rail</a></li>
         <li><a href="#product-architecture">Why Foundgine</a></li>
         <li><a href="#lifecycle">Lifecycle &amp; Architecture</a></li>
@@ -1040,6 +1050,10 @@
           Callers describe intent. The semantic model defines meaning. Authorization determines authority. Planning defines logical execution. Providers define physical execution.
         </blockquote>
 
+        <div class="callout signal">
+          <p><strong>New in 3.4.7.</strong> Foundgine is also an enterprise platform: declare models, ownership, storage and composition in YAML and get governed backend APIs and stitched workflows. Start with <a href="#yaml-platform">the YAML platform</a>, then read the main sample, <a href="#federation-customer360">Customer 360 federation</a>.</p>
+        </div>
+
         <div class="grid-3">
           <article class="card">
             <h3>Conventional Apps First</h3>
@@ -1057,12 +1071,215 @@
 
         <h3>What Foundgine Is Not</h3>
         <p>
-          Foundgine is not an ORM, a GraphQL server, an AI agent framework, an identity/authorization server, a workflow engine, a database engine, or a generic SQL builder. Its sole purpose is the governed boundary between semantic intent and controlled provider execution.
+          Foundgine is not an ORM, a GraphQL server, an AI agent framework, an identity/authorization server, a database engine, or a generic SQL builder, and it does not replace your workflow engine: it plans and stitches workflows and runs them on Temporal. It is an enterprise platform whose core is the governed boundary between semantic intent and controlled provider execution; YAML-declared services, composites and workflows compile into that boundary.
         </p>
       
 
       <!-- 2. LIFECYCLE & ARCHITECTURE DIAGRAM -->
       </section>
+
+      <section id="yaml-platform">
+        <h2>New in 3.4.7: The YAML Platform &mdash; Models, Services, Ownership &amp; Composition</h2>
+        <div class="callout signal">
+          <p><strong>In one sentence.</strong> You declare business models, which service owns each one, where its data is stored and how composite models are built; Foundgine validates the whole contract, compiles it into the same semantic model and metadata registry every other Foundgine feature uses, and generates the storage, messaging and catalog artifacts around it. YAML never carries credentials and never grants authority.</p>
+        </div>
+        <p>
+          The platform extension is part of the one YAML contract (<code>schemaVersion: 1</code>); there is no second schema version. It is activated by a document that declares a platform service or any model <code>ownership</code>; once active, every model must declare a <code>type</code> and an <code>ownership</code>. Documents that use neither (the Supply Chain, CRM and ERP samples) validate exactly as before.
+        </p>
+        <table>
+          <thead><tr><th>Construct</th><th>Where</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>type: atomic | composite</code></td><td>model</td><td>A locally owned entity, or a locally stored projection of models other services own.</td></tr>
+            <tr><td><code>ownership: {service}</code></td><td>model</td><td>The one service that owns the model. <code>services[].owns</code> and <code>models[].ownership</code> must agree in both directions.</td></tr>
+            <tr><td>platform service</td><td><code>services[]</code></td><td>A deployable service: <code>persistence</code> (one asset and one DbContext, never shared), <code>owns</code>, <code>events</code>, <code>runtimeTopic</code>, <code>subscriptions</code>, <code>composition</code>, <code>cache</code>.</td></tr>
+            <tr><td><code>persistence.inbox</code></td><td>platform service</td><td>Table in the service&rsquo;s own database where received events are recorded, deduplicated by event id, before anything is written to a composite.</td></tr>
+            <tr><td><code>composition.parts[]</code>, <code>completeness</code></td><td>platform service</td><td>Inbox-gated composition. A part joins by <code>joinProperty</code> or <code>via</code> another part&rsquo;s reference; <code>completeness</code> sets the wait for required parts and what happens on timeout.</td></tr>
+            <tr><td><code>references: Name@version</code></td><td>model property</td><td>The property holds the referenced model&rsquo;s identifier.</td></tr>
+            <tr><td><code>columns</code>, <code>identity</code>, <code>concurrency</code></td><td><code>kind: db</code> integration</td><td>Physical column names and lengths, value generation, identity-map scope and the optimistic-concurrency token used by sync version checks.</td></tr>
+            <tr><td><code>capture</code>, <code>sync</code></td><td>federation files</td><td>Which outbox table Debezium reads per service; the Kafka transport, relay, retry policy and projection aggregates.</td></tr>
+          </tbody>
+        </table>
+        <h3>Pipeline: declare, validate, materialize, execute</h3>
+        <ol>
+          <li><strong>Declare.</strong> Versioned YAML, split across files and merged with <code>include</code>.</li>
+          <li><strong>Validate.</strong> Schema, reference and ownership rules. Every error has the form <code>[code] $.yaml.path: message</code>, and a shared corpus requires each invalid fixture to report its exact reason code (for example <code>ownership-unknown-service</code>, <code>shared-persistence-asset</code>, <code>subscription-source-not-owner</code>, <code>composite-cycle</code>, <code>duplicate-column-name</code>).</li>
+          <li><strong>Materialize.</strong> The compiled contract gets a canonical fingerprint and is normalized into the existing semantic model and metadata registry. It does not create a second runtime and does not bypass authorization.</li>
+          <li><strong>Execute safely.</strong> Host identity, warrants and the existing providers still decide what runs.</li>
+        </ol>
+        <h3>Implementation status</h3>
+        <table>
+          <thead><tr><th>Capability</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>YAML v1 contract, include merge, fingerprint</td><td><span class="badge ok">Implemented</span> C#, Java and the Python reference, with shared conformance fixtures.</td></tr>
+            <tr><td>Platform rules (type, ownership, services, composition, capture, sync)</td><td><span class="badge ok">Implemented</span> Python reference, Java (<code>FoundgineYamlPlatformValidator</code>, <code>PlatformRules</code>) and C# (<code>PlatformRules</code>), checked against one shared corpus.</td></tr>
+            <tr><td>Generated database schemas and migrations, Debezium configs, sync plan, language catalogs</td><td><span class="badge ok">Implemented</span> In the Customer 360 sample; CI runs the generators in <code>--check</code> mode.</td></tr>
+            <tr><td>Stitched workflow on Temporal</td><td><span class="badge ok">Implemented</span> Compiled workflow registered directly with the Temporal adapters.</td></tr>
+            <tr><td>Complete EF Core / JPA entity classes and a ready-to-run API host from YAML alone</td><td><span class="badge">Planned</span> See <code>IMPLEMENTATION-PLAN-declarative-model-platform.md</code>.</td></tr>
+          </tbody>
+        </table>
+        <p>YAML complements fluent C# and Java configuration; it does not replace it. Read <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/architecture/yaml-configuration-platform.md" rel="noopener"><code>docs/architecture/yaml-configuration-platform.md</code></a> for the full rule list.</p>
+      </section>
+
+      <section id="federation-customer360">
+        <h2>Main Sample: Customer 360 Federation</h2>
+        <p>
+          Customer 360 is the repository&rsquo;s main sample. A business keeps customer data in three independently owned services and wants one answer across them: <em>&ldquo;Show me customers at risk of churn who have overdue invoices and open support issues.&rdquo;</em> No single service can answer it. Federation answers it without a shared database, without copying tables and without letting any service see data the caller may not see.
+        </p>
+        <table>
+          <thead><tr><th>Service</th><th>Host</th><th>Owns</th></tr></thead>
+          <tbody>
+            <tr><td><code>crm-api</code></td><td>C# (.NET 10)</td><td><code>Customer</code>: number, name, segment, churn risk</td></tr>
+            <tr><td><code>finance-api</code></td><td>Java</td><td><code>BillingAccount</code>, <code>Invoice</code>: balances, due dates, status</td></tr>
+            <tr><td><code>support-api</code></td><td>C# (.NET 10)</td><td><code>Requester</code>, <code>Ticket</code>: severity, status</td></tr>
+            <tr><td><code>customer-health-api</code></td><td>Composite owner</td><td><code>CustomerHealth</code>: one row per customer, built from the three above; not an intent-query endpoint</td></tr>
+          </tbody>
+        </table>
+        <div class="grid-3">
+          <article class="card"><h3>Each domain owns its truth</h3><p>Models, vocabulary, capabilities, storage and authorization stay inside the owning domain. The root only composes their contracts.</p></article>
+          <article class="card"><h3>One identity contract</h3><p>The same real customer is a <code>Customer</code>, a <code>BillingAccount</code> and a <code>Requester</code>. Declared anchors tie them together.</p></article>
+          <article class="card"><h3>Same behavior, two languages</h3><p>C# and Java hosts compile the same YAML and must produce byte-identical results on shared scenarios.</p></article>
+        </div>
+        <h3>What each file declares</h3>
+        <table>
+          <thead><tr><th>File</th><th>Declares</th></tr></thead>
+          <tbody>
+            <tr><td><code>domains/&lt;name&gt;/model.yaml</code></td><td>Models, properties, aliases, operations.</td></tr>
+            <tr><td><code>domains/&lt;name&gt;/domain.yaml</code></td><td>Capabilities (<code>FindAtRiskCustomers</code>), weighted aliases, required claims, filters.</td></tr>
+            <tr><td><code>domains/&lt;name&gt;/integration.yaml</code></td><td>Schema, table, key, columns and indexes; the source of the generated database schema.</td></tr>
+            <tr><td><code>integration/services.yaml</code></td><td>Services, ownership, assets, topics, subscriptions, composition.</td></tr>
+            <tr><td><code>integration/capture.yaml</code>, <code>sync.yaml</code></td><td>Outbox capture per service; Kafka transport, relay mode, retries, projection aggregates.</td></tr>
+            <tr><td><code>integration/enterprise.yaml</code></td><td>Host manifest: which domain runs where.</td></tr>
+            <tr><td><code>customer360.yaml</code></td><td>Root: includes, shared identities, relationships and the <code>customer-health</code> workflow.</td></tr>
+            <tr><td><code>scenarios.yaml</code></td><td>Shared conformance vectors for the C# and Java runners.</td></tr>
+          </tbody>
+        </table>
+        <p>The complete walkthrough, including every command, is in <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md" rel="noopener"><code>docs/FEDERATION.md</code></a>.</p>
+      </section>
+
+      <section id="federation-identity-planning">
+        <h2>Federation Identity, Domain Vocabularies, Planning &amp; Stitched Workflows</h2>
+        <h3>One canonical identity with an anchor per domain</h3>
+        <pre><code>identities:
+  - name: Customer
+    canonical: enterprise.Customer
+    owner: crm
+    anchors:
+      - { domain: crm,     model: Customer,       version: v1, property: CustomerNumber }
+      - { domain: finance, model: BillingAccount, version: v1, property: CustomerNumber }
+      - { domain: support, model: Requester,      version: v1, property: AccountNumber }
+relationships:
+  - name: customerInvoices
+    identity: Customer
+    target: { domain: finance, model: Invoice, version: v1 }
+    cardinality: many</code></pre>
+        <p>Anchors carry model versions, so subject grounding and catalog validation compare <code>domain/model@version</code>; a later version cannot silently satisfy an anchor written against an earlier one.</p>
+        <h3>Each domain owns its vocabulary</h3>
+        <p>CRM says &ldquo;at risk of churn&rdquo;, Finance says &ldquo;overdue&rdquo;, Support says &ldquo;unresolved cases&rdquo;. Each domain publishes weighted aliases and Foundgine grounds the words of a request against all of them. Ambiguity is returned to the caller, never guessed.</p>
+        <table>
+          <thead><tr><th>Request</th><th>Outcome</th></tr></thead>
+          <tbody>
+            <tr><td>&ldquo;Show me customers at risk of churn.&rdquo;</td><td><code>COMPLETED</code>, CRM only</td></tr>
+            <tr><td>&ldquo;&hellip;at risk of churn who have overdue invoices and open support issues.&rdquo;</td><td><code>COMPLETED</code>, three domains intersected</td></tr>
+            <tr><td>&ldquo;Show me clients who owe money and have unresolved cases.&rdquo;</td><td><code>COMPLETED</code>: different words, same capabilities</td></tr>
+            <tr><td>&ldquo;Show me accounts with problems.&rdquo;</td><td><code>NEEDS_CLARIFICATION</code>: &ldquo;problems&rdquo; matches a capability in every domain, so the options are listed</td></tr>
+            <tr><td>&ldquo;&hellip;overdue invoices or open tickets.&rdquo;</td><td><code>NEEDS_CLARIFICATION</code>: a disjunction is never silently turned into an intersection</td></tr>
+            <tr><td>&ldquo;Show me suppliers with late shipments.&rdquo;</td><td><code>UNSUPPORTED</code></td></tr>
+            <tr><td>An intent needing Finance, from a caller without <code>finance.read</code></td><td><code>DENIED</code>, before any domain is called</td></tr>
+          </tbody>
+        </table>
+        <h3>A declared, derived workflow</h3>
+        <pre><code>execution: { mode: derived, combine: intersect, maxSteps: 8 }
+output:
+  entity: CustomerHealth
+  fields:
+    - { name: ChurnRisk,       from: crm.FindAtRiskCustomers.ChurnRisk }
+    - { name: OverdueBalance,  from: finance.FindOverdueInvoices.OverdueBalance }
+    - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }</code></pre>
+        <p>The orchestrator plans the steps, calls each domain through its own endpoint (in process or over HTTP, in either language), joins results by the shared identity and returns one answer with evidence of what each domain contributed. The Temporal adapter registers the compiled workflow directly; it creates only the execution-plan contract the Temporal starter needs and no second federation workflow declaration. The same compiled workflow object is used by the planner, the Temporal registration and the intent-submission service; host-owned capability bindings stay separate execution configuration.</p>
+      </section>
+
+      <section id="composite-sync-outbox">
+        <h2>Composite Models, Transactional Outbox, Debezium &amp; Kafka Sync</h2>
+        <p>The second way to stitch is ahead of time. <code>CustomerHealth</code> is a <code>composite</code> model owned by <code>customer-health-api</code>: a locally stored projection built from parts other services own, never by copying a model between services.</p>
+        <pre><code>- id: customer-health-api
+  persistence: { asset: customer-health-postgres, dbContext: CustomerHealthDbContext,
+                 inbox: { table: customer_health_inbox } }
+  owns: [CustomerHealth@v1]
+  subscriptions:
+  - { model: Customer@v1,       from: crm-api,     consumerGroup: customer-health-api }
+  - { model: BillingAccount@v1, from: finance-api, consumerGroup: customer-health-api }
+  - { model: Requester@v1,      from: support-api, consumerGroup: customer-health-api }
+  composition:
+    model: CustomerHealth@v1
+    completeness: { timeout: 10m, onTimeout: mark-incomplete }
+    parts:
+    - { model: Customer@v1,       joinProperty: CustomerNumber }
+    - { model: BillingAccount@v1, joinProperty: CustomerNumber }
+    - { model: Requester@v1,      joinProperty: AccountNumber, required: false }</code></pre>
+        <ul>
+          <li><strong>First insert waits, updates do not.</strong> The first row waits until every required part has arrived (<code>Customer</code>, <code>BillingAccount</code>); <code>Requester</code> is optional. After the row exists, later events update it immediately. If required parts do not arrive within the timeout the row is marked incomplete instead of guessed.</li>
+          <li><strong>Smart joins.</strong> A part can join by a direct key or through another part&rsquo;s reference property.</li>
+          <li><strong>Aggregates.</strong> <code>OpenTickets</code> is a count of <code>Ticket</code> events with status <code>open</code> or <code>pending</code>, because there are many tickets per customer.</li>
+        </ul>
+        <h3>No dual writes</h3>
+        <div class="rail" aria-label="Outbox to composite flow">
+          <span class="chip">Owner transaction</span><span>→</span>
+          <span class="chip signal">Entity + outbox row</span><span>→</span>
+          <span class="chip">Debezium or poller</span><span>→</span>
+          <span class="chip signal">Kafka events topic</span><span>→</span>
+          <span class="chip">Inbox (dedup by event id)</span><span>→</span>
+          <span class="chip ok">CustomerHealth row</span>
+        </div>
+        <ul>
+          <li>The owner writes the entity row and its outbox row in one database transaction.</li>
+          <li>In production, Debezium captures the outbox table (<code>capture.yaml</code>) and routes rows to <code>foundgine.api.&lt;service&gt;.events</code>. Where Kafka Connect is not deployed, the outbox poller relays the same rows. Never run both against one database.</li>
+          <li>The Kafka key is <code>&lt;tenant&gt;:&lt;aggregate id&gt;</code>, so one aggregate stays ordered on one partition and tenants stay isolated.</li>
+          <li>The consumer records each event in the inbox before writing the composite, so redelivery is harmless; it retries up to 5 times, then dead-letters to a <code>.dlq</code> topic. Deletions propagate and a reconciliation pass repairs drift.</li>
+        </ul>
+        <p>This is the deliberate counterpart to the query-time workflow: a workflow is always current but asks every domain each time; a composite answers from one local table and is eventually consistent.</p>
+      </section>
+
+      <section id="federation-security">
+        <h2>Federation Security: Preflight, Per-Domain Authorization, Tenancy &amp; Pinned Contracts</h2>
+        <div class="grid-3">
+          <article class="card"><h3>Preflight before any call</h3><p>The federation checks the caller&rsquo;s claims for every capability a plan needs before any domain endpoint is invoked. A denied plan never reaches a domain.</p></article>
+          <article class="card"><h3>Every domain checks again</h3><p>Each domain endpoint independently revalidates the original bearer token at its own boundary. Bypassing the federation does not bypass Finance&rsquo;s own rules.</p></article>
+          <article class="card"><h3>Claims come from the host</h3><p>Never from intent text, workflow payloads or model output. The token is forwarded unchanged. The YAML caller table is for local demos only.</p></article>
+        </div>
+        <ul>
+          <li><strong>Tenant isolation.</strong> Each domain serves the caller&rsquo;s tenant only; conformance scenarios run the same intent as two tenants and require different data. Kafka keys carry the tenant.</li>
+          <li><strong>Pinned contracts.</strong> Discovery fails closed if a live domain&rsquo;s identity, version or SHA-256 fingerprint differs from the federation&rsquo;s pinned YAML; every response is checked against the expected domain, capability and fingerprint.</li>
+          <li><strong>Partial access still works.</strong> A caller without <code>finance.read</code> is denied for a plan that needs Finance but can run a plan that does not.</li>
+          <li><strong>Credentials by reference.</strong> Databases and Kafka are named (<code>secrets/crm-postgres</code>) and resolved by the host; never a literal in YAML.</li>
+        </ul>
+      </section>
+
+      <section id="federation-generated-run">
+        <h2>Generated Artifacts, Conformance &amp; Running the Federation</h2>
+        <table>
+          <thead><tr><th>Output</th><th>Generated from</th><th>Location</th></tr></thead>
+          <tbody>
+            <tr><td>PostgreSQL schema and migrations per service, with each outbox and the composite&rsquo;s inbox</td><td><code>integration.yaml</code>, <code>services.yaml</code></td><td><code>generated/db/&lt;service&gt;/V1__*_schema.sql</code></td></tr>
+            <tr><td>Debezium connector configs</td><td><code>capture.yaml</code></td><td><code>generated/debezium/</code></td></tr>
+            <tr><td>Sync plan</td><td><code>services.yaml</code>, <code>sync.yaml</code></td><td><code>generated/sync-plan.v1.json</code></td></tr>
+            <tr><td>C# and Java catalogs and orchestrator factory</td><td>All domain files</td><td><code>GeneratedFederationCatalog</code></td></tr>
+          </tbody>
+        </table>
+        <p>The generators run in the build and in <code>--check</code> mode in CI, so stale output fails instead of being silently repaired.</p>
+<pre><code># conformance hosts (no infrastructure)
+dotnet build src/federation/csharp/Foundgine.Federation.Cli
+mvn -f src/java/pom.xml -pl ../federation/java -am package
+python3 src/federation/tools/platform_check.py
+
+# sync with PostgreSQL and Kafka
+docker compose -f src/federation/docker-compose.yml up -d --wait
+sh src/federation/python/run.sh
+
+# the whole federation over Temporal
+sh src/federation/e2e-temporal.sh</code></pre>
+        <p>The shared <code>scenarios.yaml</code> and a differential harness require the C# and Java runners to produce byte-identical results, then check YAML edge cases against expected values (parity alone cannot catch a bug both ports share). Open items are tracked in <code>OUTSTANDING-WORK.md</code>.</p>
+      </section>
+
 
       <section id="product-architecture">
         <h2>Why Foundgine: One Governed Execution Boundary Across Every Interface</h2>

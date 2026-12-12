@@ -10,18 +10,56 @@ from decimal import Decimal
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-DEFAULT_PLAN = REPO / "src" / "enterprise" / "federation" / "generated" / "sync-plan.v1.json"
-DEFAULT_DEFINITIONS = REPO / "src" / "enterprise" / "federation" / "definitions"
+DEFAULT_PLAN = REPO / "src" / "federation" / "generated" / "sync-plan.v1.json"
+DEFAULT_DEFINITIONS = REPO / "src" / "federation" / "definitions"
+
+
+ENVELOPE_VERSION = 2          # 2: `tenant` is a required envelope field (generated/sync-plan.v1.json envelope.schemaVersion)
+DEFAULT_TENANT = "dev-tenant"  # the tenant of domains/<d>/data.yaml; data.<tenant>.yaml adds another tenant's rows
+MAX_TENANT_LENGTH = 128
 
 
 class PlanError(Exception):
     pass
 
 
+def check_tenant(value) -> str:
+    """A tenant id is a non-empty printable string without surrounding whitespace, at most 128 characters. It is data the
+    owner service vouches for (like every other field of its events); it is never taken from an unauthenticated source."""
+    if (not isinstance(value, str) or not value or len(value) > MAX_TENANT_LENGTH or not value.isprintable()
+            or value != value.strip()):
+        raise ValueError(f"invalid tenant {value!r}: expected 1-{MAX_TENANT_LENGTH} printable characters, no surrounding space")
+    return value
+
+
+def message_key(tenant: str, aggregate: str) -> str:
+    """Kafka key of an event: `<tenant>:<aggregate id>` (generated/sync-plan.v1.json tenancy.messageKey)."""
+    return f"{check_tenant(tenant)}:{aggregate}"
+
+
+def tenant_data_files(domain_dir: Path) -> dict[str, Path]:
+    """data.yaml is tenant DEFAULT_TENANT, data.<tenant>.yaml another tenant. The same rules the C# and Java providers apply:
+    an empty tenant name or a tenant given twice is an error, never silently merged or ignored."""
+    files: dict[str, Path] = {}
+    default = domain_dir / "data.yaml"
+    if default.is_file():
+        files[DEFAULT_TENANT] = default
+    for path in sorted(domain_dir.glob("data.*.yaml")):
+        tenant = path.name[len("data."):-len(".yaml")]
+        if not tenant or tenant in files:
+            raise PlanError(f"duplicate or empty tenant data file {path.name}")
+        files[check_tenant(tenant)] = path
+    return files
+
+
 class SyncPlan:
     def __init__(self, data: dict, path: Path | None = None):
         if data.get("schemaVersion") != 1:
             raise PlanError(f"unsupported sync plan schemaVersion {data.get('schemaVersion')!r}")
+        envelope_version = data.get("envelope", {}).get("schemaVersion")
+        if envelope_version != ENVELOPE_VERSION or not data.get("tenancy", {}).get("column"):
+            raise PlanError(f"sync plan envelope schemaVersion {envelope_version!r} is not the tenant-aware version "
+                            f"{ENVELOPE_VERSION}: regenerate it with src/federation/tools/sync_codegen.py")
         self.data, self.path = data, path
         self.services = {s["id"]: s for s in data["services"]}
         self.tables = {t["model"]: (s, t) for s in data["services"] for t in s["tables"]}
@@ -34,6 +72,10 @@ class SyncPlan:
     @property
     def fingerprint(self) -> str:
         return self.data["fingerprint"]
+
+    @property
+    def tenant_column(self) -> str:
+        return self.data["tenancy"]["column"]
 
     def service(self, service_id: str) -> dict:
         try:
@@ -118,13 +160,14 @@ def aggregate_id(table: dict, data: dict) -> str:
 
 
 def envelope(model: str, event: str, service: dict, instance: str, aggregate: str, version: int, data: dict,
-             correlation_id: str | None = None, causation_id: str | None = None) -> dict:
+             correlation_id: str | None = None, causation_id: str | None = None, *, tenant: str) -> dict:
     name, _, model_version = model.partition("@")
     event_id = str(uuid.uuid4())
     return {
         "id": event_id,
         "type": f"{name}.{event}",
-        "schemaVersion": 1,
+        "schemaVersion": ENVELOPE_VERSION,
+        "tenant": check_tenant(tenant),
         "model": {"name": name, "version": model_version},
         "origin": {"serviceId": service["id"], "instanceId": instance},
         "aggregate": {"id": aggregate, "version": version},

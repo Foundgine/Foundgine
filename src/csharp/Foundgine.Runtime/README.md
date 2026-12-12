@@ -53,6 +53,44 @@ The result carries a transport-neutral `FoundgineIntentOutcome` (`Succeeded`, `U
 
 The contract types are in the `Foundgine.Runtime` namespace. `ReadIntent` and its compiler remain in `Foundgine.Core`.
 
+## Intent handler template
+
+Most of an `IFoundgineIntentHandler` is the same in every domain API. `FoundgineIntentHandlerBase<TCaller>` implements that part, so an application writes only what is its own: how to resolve its caller and what the three read operations return.
+
+```csharp
+public sealed class OrdersIntentHandler(OrdersService service) : FoundgineIntentHandlerBase<OrdersCaller>
+{
+    protected override OrdersCaller ResolveCaller(ClaimsPrincipal principal) => OrdersCaller.From(principal);
+
+    protected override Task<object?> ExecuteAsync(
+        OrdersCaller caller, string intentJson, FoundgineIntentRequest request, CancellationToken ct) =>
+        service.ExecuteAsync(caller, intentJson, ct);
+
+    protected override object? Explain(OrdersCaller caller, string intentJson, FoundgineIntentRequest request) =>
+        service.Explain(caller, intentJson);
+
+    protected override object? Capabilities(OrdersCaller caller, FoundgineIntentRequest request) =>
+        service.Capabilities(caller);
+}
+```
+
+The base class handles the null and unauthenticated checks, requires a non-blank intent for execute and explain, honours cancellation (an `OperationCanceledException` propagates) and turns every other failure into a `FoundgineIntentResult`. `Classify` is the single place for that mapping. Its default answers with fixed, caller-safe text and never exposes exception messages: `UnauthorizedAccessException` is Unauthenticated, `ArgumentException`, `FormatException` and `JsonException` are InvalidIntent, `TimeoutException` is Timeout and anything else is Failed. Override it to map domain exceptions (for example to Forbidden) and call `base.Classify` for the rest. If an override of `Classify` itself throws, the exception escapes `HandleAsync`.
+
+Mutations fail closed with `mutation_not_supported` until the application overrides `SupportsMutations` to return true and implements `MutateAsync`. Register the finished handler as `IFoundgineIntentHandler` and add `AddFoundgineIntentHooks<THooks>()` for before and after logic. The Java runtime has the same template, and the `intent-handler-base-scenarios.json` conformance vectors keep the two in step.
+
+## Domain API intent hooks
+
+`FoundgineIntentBoundaryHooks` adds business logic around an intent in a domain API. Override `BeforeIntentAsync` to continue (return null) or to reject the intent with a failure result, and `AfterIntentAsync` for cleanup, audit or notification. The before method runs **before** the application boundary authorizes the intent, so it must not treat a request as permitted. A hook cannot return a successful result: it may not stand in for execution, and doing so fails the intent with `InvalidOperationException`.
+
+`FoundgineHookedIntentHandler` wraps an `IFoundgineIntentHandler` and `FoundgineHookedMutationDispatcher` wraps an `IFoundgineMutationDispatcher`. In an ASP.NET Core host, `AddFoundgineIntentHooks<THooks>()` (in `Foundgine.Providers.Tools.Http`) wraps both registrations, so the HTTP, GraphQL and MCP adapters all run the hooks. Call it after registering the handler and dispatcher. A dispatcher that delegates to the handler still counts as one intent, so its hooks run once.
+
+The lifecycle, which the Java runtime shares and the `intent-hook-lifecycle-scenarios.json` conformance vectors pin down:
+
+- Hooks run only for an authenticated caller. For any other caller the handler answers directly and no hook runs.
+- The after method always runs, including after a rejection, a failure of the before method or a failure of the intent itself. It receives a null result when the intent threw, and `scope.Failure` holds the exception, which is then rethrown.
+- The after method cannot change the outcome, because a mutation may already be committed. If it throws, `OnAfterIntentError` is called (the default writes to `Trace`) and the original result or failure stands.
+- The after method gets `CancellationToken.None`, so cleanup runs even when the caller has gone away.
+
 ## What it does not provide
 
 `Foundgine.Runtime` is not a storage provider and does not host GraphQL or MCP. It also does not supply an LLM client. Concrete integrations are supplied by `Foundgine.Providers` and `Foundgine.Extensions`.

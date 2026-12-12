@@ -66,7 +66,7 @@ def lines(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--definitions", default=str(HERE.parents[2] / "enterprise" / "federation" / "definitions"))
+    ap.add_argument("--definitions", default=str(HERE.parents[1] / "definitions"))
     ap.add_argument("--java-classes", required=True)
     ap.add_argument("--csharp-dll")
     args = ap.parse_args()

@@ -55,6 +55,7 @@
     <spring-boot.version>4.2.0</spring-boot.version>
     <spring-framework.version>7.1.0</spring-framework.version>
     <langchain4j.version>1.24.1</langchain4j.version>
+    <temporal-sdk.version>1.41.1</temporal-sdk.version>
 
     <maven.compiler.plugin.version>3.16.0</maven.compiler.plugin.version>
     <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
@@ -78,6 +79,8 @@
     <module>../federation/java</module>
     <module>foundgine-workflow-runtime</module>
     <module>foundgine-extensions</module>
+    <!-- Optional executable host; the core workflow and extensions remain SDK-independent. -->
+    <module>foundgine-temporal-worker</module>
     <module>security/foundgine-redteam</module>
     <!-- Keep the annotation-processor consumer in the same reactor as its
          build-time-only processor so Maven resolves it without Maven Central. -->

@@ -2,6 +2,8 @@
 
 For the buyer-facing product position, target audiences, business-value model and evidence plan, see [Product Positioning & Commercial Strategy](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md). This page remains the technical explanation of the execution boundary.
 
+Foundgine is an enterprise platform: you declare business models, ownership, storage and permissions in YAML (or fluent code), and it produces governed backend APIs and, where data spans services, workflows that stitch the parts together. The execution boundary described on this page is the part of the platform that keeps every one of those surfaces consistent.
+
 Foundgine exists to provide a stable execution boundary between **application intent** and **physical execution**.
 
 The problem is not that applications lack APIs. The problem is that every new intent source can otherwise become responsible for understanding the application's model, relationships, authorization rules, and provider-specific execution details.

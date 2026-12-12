@@ -4,19 +4,19 @@
   <head>
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
-    <title>Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java</title>
+    <title>Foundgine: Enterprise Platform for Governed APIs and Workflows, from YAML (.NET &amp; Java)</title>
     <meta content="#0a1020" name="theme-color" />
     <meta
-      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source enterprise platform for .NET and Java. Describe your business models in YAML and Foundgine compiles them into a governed backend API and, where data spans services, a workflow that stitches the parts together, with the same validation and permissions for apps, APIs, GraphQL, workflows and AI agents."
       name="description"
     />
     <link href="https://foundgine.io/" rel="canonical" />
     <meta
-      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
+      content="Foundgine: Enterprise Platform for Governed APIs and Workflows, from YAML (.NET &amp; Java)"
       property="og:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source enterprise platform for .NET and Java. Describe your business models in YAML and Foundgine compiles them into a governed backend API and, where data spans services, a workflow that stitches the parts together, with the same validation and permissions for apps, APIs, GraphQL, workflows and AI agents."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -30,11 +30,11 @@
     <meta content="630" property="og:image:height" />
     <meta content="summary_large_image" name="twitter:card" />
     <meta
-      content="Foundgine: YAML-Driven Semantic Execution for .NET &amp; Java"
+      content="Foundgine: Enterprise Platform for Governed APIs and Workflows, from YAML (.NET &amp; Java)"
       name="twitter:title"
     />
     <meta
-      content="Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
+      content="Open-source enterprise platform for .NET and Java. Describe your business models in YAML and Foundgine compiles them into a governed backend API and, where data spans services, a workflow that stitches the parts together, with the same validation and permissions for apps, APIs, GraphQL, workflows and AI agents."
       name="twitter:description"
     />
     <meta
@@ -53,8 +53,8 @@
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  "headline": "Foundgine: YAML-Driven Semantic Execution for .NET & Java",
-  "description": "Open-source semantic execution layer for .NET and Java, with YAML-driven integration configuration and cross-source stitching. Apply shared validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows.",
+  "headline": "Foundgine: Enterprise Platform for Governed APIs and Workflows, from YAML (.NET & Java)",
+  "description": "Open-source enterprise platform for .NET and Java. Describe your business models in YAML and Foundgine compiles them into a governed backend API and, where data spans services, a workflow that stitches the parts together, with the same validation and permissions for apps, APIs, GraphQL, workflows and AI agents.",
   "url": "https://foundgine.io/",
   "author": {
     "@type": "Organization",
@@ -73,7 +73,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareSourceCode",
         "name": "Foundgine",
-        "description": "Configurable semantic and execution boundary for application capabilities in .NET 10 and Java 27.",
+        "description": "Open-source enterprise platform for .NET 10 and Java 27: YAML-declared business models compiled into governed backend APIs and stitched workflows, with a semantic and execution boundary shared by every consumer.",
         "codeRepository": "https://github.com/Foundgine/Foundgine",
         "programmingLanguage": ["C#", "Java", "TypeScript", "Python", "Rust"],
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -83,6 +83,7 @@
     </script>
     <link href="/assets/site-chrome.css" rel="stylesheet" />
   <link href="/assets/code-tabs.css" rel="stylesheet" />
+  <link href="/assets/yaml-tabs.css" rel="stylesheet" />
     <link href="/assets/unified.css" rel="stylesheet" />
     <script type="application/ld+json" id="ld-site">
 {
@@ -131,6 +132,8 @@
             <div class="submenu ovm" id="submenu-overview">
               <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
               <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
                 <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
                 <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
@@ -208,14 +211,159 @@
           <div class="fx-hero-head">
             <p class="fx-version">v3.4.7 &middot; .NET 10 &amp; Java 27</p>
             <h1 id="hero-title">The same rules. Applied every time.</h1>
-            <p class="fx-lede">Foundgine is an open-source authorization and semantic execution layer for AI agents, MCP, GraphQL and APIs. Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
+            <p class="fx-lede">Foundgine is an open-source <strong>enterprise platform</strong> for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a <strong>backend API</strong> for each service and, when an answer needs data from several services, a <strong>workflow that stitches the parts together</strong>. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.</p>
             <div class="fx-cta">
               <a class="fx-btn primary" href="/getting-started/">Get started</a>
+              <a class="fx-btn ghost" href="#main-sample">Main sample: Customer 360</a>
               <a class="fx-btn ghost" href="/foundgine-overview">Read the technical overview</a>
               <a class="fx-btn ghost" href="/walkthrough/">See the walkthrough</a>
               <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine" rel="noopener">View on GitHub</a>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="fx-section" id="yaml-to-system" aria-labelledby="yaml-to-system-title">
+        <div class="fx-wrap">
+          <p class="fx-yaml-kicker">See what the YAML does</p>
+          <h2 id="yaml-to-system-title">From a few lines of YAML to a backend API, a workflow, or both.</h2>
+          <p class="fx-intro">You do not write a controller, a resolver and an agent tool for every business rule. You describe the business once. Foundgine reads the description, checks it, and runs it. Pick the tab you are curious about; every sample below is trimmed from the Customer 360 sample in the repository (<code>src/federation/definitions</code>).</p>
+          <div class="yt-cards">
+            <div><h3>A backend API</h3><p>Declare a model, the service that owns it and the database it lives in. Foundgine gives that service one governed way to read and change it, checked against the caller&rsquo;s permissions every time.</p></div>
+            <div><h3>A stitched workflow</h3><p>When an answer needs customers from one service, invoices from another and tickets from a third, declare the steps. Foundgine fetches each part from its owner, joins them by a declared key and returns one result.</p></div>
+            <div><h3>Both together</h3><p>Each service owns its own data and database. The workflow combines them at question time, or a composite model is kept up to date from events, so nobody copies another team&rsquo;s tables.</p></div>
+          </div>
+          <div class="yt" id="yaml-tabs">
+            <div class="yt-bar" role="tablist" aria-label="YAML sample steps">
+              <button role="tab" id="yt-t1" aria-controls="yt-p1" aria-selected="true">1 &middot; Model</button>
+              <button role="tab" id="yt-t2" aria-controls="yt-p2" aria-selected="false" tabindex="-1">2 &middot; Backend API</button>
+              <button role="tab" id="yt-t3" aria-controls="yt-p3" aria-selected="false" tabindex="-1">3 &middot; Stitching</button>
+              <button role="tab" id="yt-t4" aria-controls="yt-p4" aria-selected="false" tabindex="-1">4 &middot; Workflow</button>
+              <button role="tab" id="yt-t5" aria-controls="yt-p5" aria-selected="false" tabindex="-1">5 &middot; What you get</button>
+            </div>
+            <div class="yt-panel" role="tabpanel" id="yt-p1" aria-labelledby="yt-t1">
+              <p class="yt-what"><b>Say what a Customer is.</b> Name the fields, who owns the model, and the everyday words people use for it. Those words are how a person or an AI assistant can ask for &ldquo;clients at risk&rdquo; without knowing any table names.</p>
+              <span class="yt-file">domains/crm/model.yaml (trimmed)</span><pre><code>models:
+- name: Customer
+  version: v1
+  type: atomic                      # owned by one service
+  ownership: {service: crm-api}
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: CustomerNumber, type: string }
+  - { name: Name, type: string }
+  - { name: Segment, type: string }
+  - { name: ChurnRisk, type: string }
+  semantic:
+    aliases: [customer, client, account, account holder]   # how people and AI agents say it
+    dimensions: [Segment, ChurnRisk]
+  operations:
+  - { id: customer.read, type: read }</code></pre>
+            </div>
+            <div class="yt-panel" role="tabpanel" id="yt-p2" aria-labelledby="yt-t2" hidden>
+              <p class="yt-what"><b>Turn the model into a service.</b> Declare the service that owns it, the database behind it, and how each property maps to a column. The database is named by reference; credentials stay with your host and never appear in YAML.</p>
+              <span class="yt-file">integration/services.yaml (trimmed)</span><pre><code>assets:
+- { id: crm-postgres, kind: postgres, connectionStringRef: secrets/crm-postgres }   # a reference, never a password
+services:
+- id: crm-api
+  persistence: { asset: crm-postgres, dbContext: CrmDbContext }
+  owns: [Customer@v1]
+  events: { topic: foundgine.api.crm-api.events, publishing: transactional-outbox }</code></pre>
+              <span class="yt-file">domains/crm/integration.yaml (trimmed)</span><pre><code>integrations:
+- id: crm-customer-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: crm-postgres
+    schema: crm
+    table: customers
+    key: [Id]
+    columns:
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      ChurnRisk: { name: churn_risk, maxLength: 16, required: true }</code></pre>
+            </div>
+            <div class="yt-panel" role="tabpanel" id="yt-p3" aria-labelledby="yt-t3" hidden>
+              <p class="yt-what"><b>Stitch data that lives in different services.</b> A composite model (here, CustomerHealth) is built from parts that other services own. The service listens to their events, waits until the required parts exist, then joins them by the declared key. Nothing is copied by hand and no service reads another service&rsquo;s tables.</p>
+              <span class="yt-file">integration/services.yaml (trimmed)</span><pre><code>- id: customer-health-api
+  persistence: { asset: customer-health-postgres, dbContext: CustomerHealthDbContext,
+                 inbox: { table: customer_health_inbox } }
+  owns: [CustomerHealth@v1]
+  subscriptions:                       # listen to the services that own the parts
+  - { model: Customer@v1,       from: crm-api }
+  - { model: BillingAccount@v1, from: finance-api }
+  - { model: Requester@v1,      from: support-api }
+  composition:
+    model: CustomerHealth@v1
+    completeness: { timeout: 10m, onTimeout: mark-incomplete }
+    parts:
+    - { model: Customer@v1,       joinProperty: CustomerNumber }
+    - { model: BillingAccount@v1, joinProperty: CustomerNumber }
+    - { model: Requester@v1,      joinProperty: AccountNumber, required: false }</code></pre>
+            </div>
+            <div class="yt-panel" role="tabpanel" id="yt-p4" aria-labelledby="yt-t4" hidden>
+              <p class="yt-what"><b>Or answer it as a workflow, at question time.</b> Declare the question, the domains involved and which field comes from which capability. Foundgine plans the steps, calls each domain with the caller&rsquo;s own permissions and combines the results. The workflow runs on Temporal.</p>
+              <span class="yt-file">customer360.yaml (trimmed)</span><pre><code>workflows:
+- id: customer-health
+  engine: temporal
+  workflowType: foundgine.process
+extensions:
+  foundgine.federation:
+    workflows:
+      - name: customer-health
+        intent:
+          name: identify_customer_health
+          description: Customers filtered by churn risk, overdue money and open support work.
+        domains: [crm, finance, support]
+        execution: { mode: derived, combine: intersect, maxSteps: 8 }
+        output:
+          entity: CustomerHealth
+          fields:
+            - { name: Name,         from: crm.ListCustomers.Name }
+            - { name: ChurnRisk,    from: crm.FindAtRiskCustomers.ChurnRisk }
+            - { name: OverdueBalance, from: finance.FindOverdueInvoices.OverdueBalance }
+            - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }</code></pre>
+            </div>
+            <div class="yt-panel" role="tabpanel" id="yt-p5" aria-labelledby="yt-t5" hidden>
+              <div class="yt-out">
+                <p>Foundgine compiles and checks the YAML (schema, references, ownership rules, a fingerprint of the whole contract). From it the repository sample produces:</p>
+                <ul>
+                  <li><b>One service per owner</b> with its own database, its own authorization and its own event topic; no shared tables.</li>
+                  <li><b>Generated database schema and migrations</b> for each service, plus the transactional outbox and the event-capture configuration that keeps services in sync.</li>
+                  <li><b>A governed intent API</b> over the declared models and operations: the same checks apply to an app, GraphQL, MCP or an AI agent.</li>
+                  <li><b>A stitched answer</b> for the customer-health question: &ldquo;which clients are at risk of churn and also have overdue invoices and open support tickets?&rdquo;, with every domain enforcing its own permissions.</li>
+                  <li><b>The same behaviour in C# and Java</b>, checked against shared test data.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="yt-note">Trimmed for reading. The complete files are in <a href="https://github.com/Foundgine/Foundgine/tree/main/src/federation/definitions" rel="noopener">src/federation/definitions</a>.</p>
+          <p class="yt-status"><strong>Where this stands today.</strong> Compiling YAML into the semantic model, generated database schemas and migrations, event capture configuration, composite projections and the stitched Temporal workflow are implemented in the Customer 360 sample, in Java and C#. Generating complete EF Core or JPA entity classes and a ready-to-run API host from YAML alone is planned work; see the <a href="https://github.com/Foundgine/Foundgine/blob/main/IMPLEMENTATION-PLAN-declarative-model-platform.md" rel="noopener">implementation plan</a>. YAML complements fluent C# and Java configuration; it does not replace it, and it never carries credentials or grants permissions.</p>
+          <p class="fx-links"><a class="fx-btn primary" href="/architecture/#yaml-driven-configuration">Explore the YAML architecture</a> <a class="fx-btn ghost" href="/samples/">Browse the samples</a></p>
+        </div>
+      </section>
+
+      <section class="fx-section alt" id="main-sample" aria-labelledby="main-sample-title">
+        <div class="fx-wrap">
+          <p class="fx-yaml-kicker">The main sample</p>
+          <h2 id="main-sample-title">Customer 360: three services, one answer, no shared tables.</h2>
+          <p class="fx-intro">A business keeps customers in CRM, invoices in Finance and tickets in Support. Each is its own service with its own database, owned by a different team (CRM and Support in C#, Finance in Java). Someone asks: <em>&ldquo;Show me customers at risk of churn who have overdue invoices and open support issues.&rdquo;</em> No single service can answer that. Federation does, and it is the clearest way to see everything Foundgine does together.</p>
+          <div class="yt-cards">
+            <div><h3>1. Each domain owns its truth</h3><p>Models, vocabulary, storage and permissions stay inside the owning service. CRM says &ldquo;at risk of churn&rdquo;, Finance says &ldquo;overdue&rdquo;, Support says &ldquo;unresolved cases&rdquo;. Each publishes its own aliases.</p></div>
+            <div><h3>2. One identity ties them together</h3><p>The same customer is a <code>Customer</code>, a <code>BillingAccount</code> and a <code>Requester</code>. One declared identity anchors all three, so results can be joined safely.</p></div>
+            <div><h3>3. Understand the request</h3><p>Words are matched against every domain&rsquo;s vocabulary. Clear requests run; vague ones (&ldquo;accounts with problems&rdquo;) come back with the options instead of a guess; unknown ones are refused.</p></div>
+            <div><h3>4. Check permissions twice</h3><p>The federation checks the caller before any service is called, then every service checks again at its own door. Claims come from your identity provider, never from the request text.</p></div>
+            <div><h3>5. Stitch it, two ways</h3><p>At question time, a Temporal workflow asks each service and joins the answers. Ahead of time, a composite <code>CustomerHealth</code> row is kept current from events. Use either, or both.</p></div>
+            <div><h3>6. No lost or double updates</h3><p>A service saves its data and an outbox row in one transaction. Debezium relays the outbox through Kafka into an inbox that ignores repeats, so the composite stays correct.</p></div>
+          </div>
+          <div class="fx-yaml-flow" aria-label="Customer 360 flow">
+            <div><strong>01</strong><b>Ask</b><span>One question, in business words</span></div>
+            <div><strong>02</strong><b>Plan and check</b><span>Ground the words, preflight the claims</span></div>
+            <div><strong>03</strong><b>Ask each owner</b><span>CRM, Finance, Support, each enforcing its own rules</span></div>
+            <div><strong>04</strong><b>Stitch</b><span>Join by the shared identity, return one answer</span></div>
+          </div>
+          <p class="yt-note">What comes back for the same family of questions: <strong>COMPLETED</strong> with the matching customers; <strong>NEEDS_CLARIFICATION</strong> when a word is ambiguous or a request says &ldquo;or&rdquo;; <strong>UNSUPPORTED</strong> when no domain knows the subject; <strong>DENIED</strong> when the caller lacks a claim, before any data is read. C# and Java run the same shared scenarios and must produce byte-identical results.</p>
+          <p class="yt-status"><strong>Run it.</strong> <code>dotnet build src/federation/csharp/Foundgine.Federation.Cli</code> and the Java build run the conformance hosts with no infrastructure. <code>docker compose -f src/federation/docker-compose.yml up -d --wait</code> then <code>sh src/federation/python/run.sh</code> runs the outbox-to-composite sync on PostgreSQL and Kafka. <code>sh src/federation/e2e-temporal.sh</code> runs the whole federation over Temporal. Open items (the Java sync hosted worker and adapters, and full entity generation) are listed in the <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md#what-is-implemented-and-what-is-not" rel="noopener">federation guide</a>.</p>
+          <p class="fx-links"><a class="fx-btn primary" href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md" rel="noopener">Customer 360 explained completely</a> <a class="fx-btn ghost" href="/foundgine-overview#federation-customer360">Technical overview</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/tree/main/src/federation/definitions" rel="noopener">Browse the YAML</a></p>
         </div>
       </section>
 
@@ -754,6 +902,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js" defer></script>
+    <script src="/assets/yaml-tabs.js" defer></script>
     <script>
 (() => {
   "use strict";

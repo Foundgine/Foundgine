@@ -35,9 +35,58 @@ service, dependencies, capabilities, required claims and metadata fingerprint—
 The plan's domain metadata snapshots are pinned on the process definition and rechecked against worker discovery before
 any step executes; stale plans fail closed. The overload accepting `FoundgineYamlFederatedWorkflow` also retains the
 compiled workflow declaration—including participating domains, execution/combine policy, subject identity/capability,
-step limit and output projection—in the process and activity context. The Temporal engine does not interpret or apply
-that business projection itself; the host's registered operations remain responsible for producing authorized outputs.
-The application host owns the resolver and operation registrations.
+step limit and output projection—in the process and activity context. The host registers that compiled workflow with `AddFederatedWorkflow`. At invocation time,
+`StartFederatedAsync` accepts a grounded plan, maps each grounded subworkflow through the host-owned resolver, and starts
+the generic `foundgine.process` workflow with those dynamic steps. The caller cannot submit operation names or bindings.
+
+For a federated workflow, each operation returns a JSON `FoundgineFederatedCapabilityOutput` envelope containing
+`domain`, `capability`, `metadataFingerprint`, `identityProperty`, and `rows`. The identity property must match the
+anchor compiled from the federation YAML. After all planned activities succeed, the deterministic
+`FoundgineFederatedOutputStitcher` joins rows by that canonical identity, applies the declared `intersect`, `union`, or
+`merge` policy, and projects the configured output fields. A field whose capability was not part of the derived plan is
+returned as `null`; the workflow does not invent or execute unrequested capabilities. The final JSON array is placed in
+`FoundgineProcessResult.Outputs` under the configured output entity name. The application host owns the resolver and
+operation registrations; generic plan mapping, identity validation and stitching remain reusable Temporal integration behaviour.
+
+
+### Registering a YAML-derived federated workflow
+
+The host can compile the federation extension with `FoundgineYamlFederationCompiler.Compile(compilation)` and register a
+selected declaration with `AddFederatedWorkflow(federationPlan, workflowName, workflowVersion, resolver)`. For the
+Customer360 sample, the generated C# catalog already projects its enterprise manifest, relationship anchors and
+`workflows/customer-health.yaml` into that runtime declaration:
+
+```csharp
+services.AddFoundgineTemporalWorker()
+    .AddFederatedWorkflow(federationPlan, workflowName, workflowVersion, capabilityBindings)
+    .AddDomainApi("crm", new Uri("http://localhost:4801/"))
+    .AddDomainApi("finance", new Uri("http://localhost:4802/"))
+    .AddDomainApi("support", new Uri("http://localhost:4803/"));
+```
+
+The resolver is application-owned and maps grounded domain capabilities to registered Temporal operations. The request
+path first retrieves trusted domain metadata, composes and validates the user's intent with `WorkflowIntentComposer`,
+then calls `IFoundgineWorkflowStarter.StartFederatedAsync` with the resulting plan. Do not accept a caller-supplied plan
+or operation binding from an untrusted HTTP request; compose it inside the authenticated application host.
+
+A capability operation serializes its rows in this envelope shape (the identity property comes from the compiled YAML
+anchor for that domain):
+
+```json
+{
+  "domain": "finance",
+  "capability": "FindOverdueInvoices",
+  "metadataFingerprint": "<pinned-domain-fingerprint>",
+  "identityProperty": "CustomerNumber",
+  "rows": [
+    { "CustomerNumber": "C-100", "OverdueBalance": 125.50 }
+  ]
+}
+```
+
+The Temporal workflow verifies the envelope against the grounded step and YAML anchor before joining. A stale fingerprint,
+wrong capability, unknown identity anchor, duplicate identity row, or malformed result fails the process rather than
+silently producing a partial join.
 
 ## Security notes
 
@@ -81,3 +130,5 @@ services.AddFoundgineTemporalWorker()
 ```
 
 At workflow start, `foundgine.domain-metadata.discover` retrieves the catalogues and records their immutable snapshots in Temporal history. An integration-backed `FoundgineProcessStep` declares its `Integration` identifier. Its operation must return `FoundgineOperationResult` with an `ActivityMetadataEnvelope` created against the discovered domain snapshot. The workflow validates the envelope, fingerprint, metadata version and every referenced contract before accepting the activity result.
+
+The Temporal extension remains domain-agnostic. Federation samples can place their generic domain capability activity in a separate integration assembly (for example `Foundgine.Federation.Temporal`) and map all grounded capabilities to one host-registered operation. That integration assembly owns domain endpoint registrations and a service-credential provider; credentials and endpoint URLs must not be supplied in workflow input. Read-only capability activities should not register compensation operations.

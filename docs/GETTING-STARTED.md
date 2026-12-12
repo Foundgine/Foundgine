@@ -4,6 +4,16 @@ Foundgine has a .NET 10 implementation and a Java 27 implementation. Both follow
 
 The quickest way to understand it is to run the repository's Supply Chain sample and then inspect the same pipeline in the `src/` packages. The build section covers both runtimes; the application and adapter code examples below use the .NET 10 API. For Java API examples, start with the linked Java sample READMEs and [`src/java/BUILDING.md`](https://github.com/Foundgine/Foundgine/blob/main/src/java/BUILDING.md).
 
+## Try the main sample first: Customer 360 federation
+
+If you want to see what Foundgine does for a whole system rather than one model, start with the Customer 360 sample, the repository's main sample. The complete explanation is in [Federation: the Customer 360 sample](FEDERATION.md). Three services (CRM, Finance, Support) each own their models and database, and a composite `CustomerHealth` model plus a stitched workflow answer questions that span all three. Read the declarations in [`src/federation/definitions`](https://github.com/Foundgine/Foundgine/tree/main/src/federation/definitions), then build and run the conformance host from [`src/federation/README.md`](https://github.com/Foundgine/Foundgine/blob/main/src/federation/README.md):
+
+```sh
+dotnet build src/federation/csharp/Foundgine.Federation.Cli
+```
+
+The build generates and checks the catalogs from the YAML, so there is no separate generation step. The landing page walks through the same YAML in four tabs: [foundgine.io](https://foundgine.io/#yaml-to-system).
+
 ## Requirements
 
 - .NET: .NET 10 SDK.

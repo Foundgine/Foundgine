@@ -140,7 +140,7 @@ def check(document):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--definitions", default=str(HERE.parents[2] / "enterprise" / "federation" / "definitions"))
+    ap.add_argument("--definitions", default=str(HERE.parents[1] / "definitions"))
     definitions = pathlib.Path(ap.parse_args().definitions)
     document = load(definitions)
     failures = 0

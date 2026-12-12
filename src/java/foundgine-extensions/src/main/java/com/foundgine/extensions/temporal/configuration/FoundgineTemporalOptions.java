@@ -17,6 +17,9 @@ public final class FoundgineTemporalOptions {
     /** Temporal Cloud API key. Read it from a secret store; never commit it. */
     public String apiKey;
 
+    /** Runs {@code FoundgineIntentHooks} around every workflow started by this host. Off by default. */
+    public boolean intentHooks;
+
     public Duration activityStartToCloseTimeout = Duration.ofMinutes(2);
     public int activityMaximumAttempts = 5;
     public Duration activityInitialRetryInterval = Duration.ofSeconds(2);

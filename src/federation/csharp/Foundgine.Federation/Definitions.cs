@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Foundgine.Workflow;
+using Foundgine.Runtime.Configuration;
 
 namespace Foundgine.Federation;
 
@@ -24,37 +25,32 @@ public sealed record FederationCapability(string Name, string Version, string Ki
 
 public sealed record FederationDomain(string Name, string? Namespace, string Version, string? Description, string Host,
     string Endpoint, string Fingerprint, IReadOnlyList<FederationModel> Models, IReadOnlyList<FederationCapability> Capabilities,
-    IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> Data)
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>> TenantData)
 {
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> NoData =
+        new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>();
+
+    /// <summary>The rows this domain holds for one tenant; a tenant without data sees none.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> DataFor(string tenant) =>
+        TenantData.TryGetValue(tenant, out var data) ? data : NoData;
+
     public FederationModel? Model(string name) => Models.FirstOrDefault(m => m.Name == name);
+    public FederationModel? Model(string name, string version) => Models.FirstOrDefault(m => m.Name == name && m.Version == version);
     public FederationCapability? Capability(string name) => Capabilities.FirstOrDefault(c => c.Name == name);
 }
 
-public sealed record FederationAnchor(string Domain, string Model, string Property);
-
-public sealed record FederationIdentity(string Name, string Canonical, string Owner, IReadOnlyList<FederationAnchor> Anchors)
-{
-    public FederationAnchor? Anchor(string domain) => Anchors.FirstOrDefault(a => a.Domain == domain);
-}
-
-public sealed record FederationContractRelationship(string Name, string Identity, string TargetDomain, string TargetModel, string Cardinality);
-
-public sealed record FederationContract(IReadOnlyList<FederationIdentity> Identities, IReadOnlyList<FederationContractRelationship> Relationships)
-{
-    public FederationIdentity? Identity(string name) => Identities.FirstOrDefault(i => i.Name == name);
-}
-
-public sealed record FederationCaller(string Name, string Token, IReadOnlyList<string> Claims);
-public sealed record FederationOutputField(string Name, string From);
-
-public sealed record FederationWorkflow(string Name, string Version, string IntentName, string SubjectIdentity, string SubjectDomain,
-    string SubjectCapability, IReadOnlyList<string> Domains, string Combine, int MaxSteps, string OutputEntity,
-    IReadOnlyList<FederationOutputField> Fields);
-
+/// <summary>A development caller. <c>Tenant</c> is the tenant whose domain data the caller may read.</summary>
+public sealed record FederationCaller(string Name, string Token, IReadOnlyList<string> Claims, string Tenant);
 public sealed record FederationDefinition(string Root, string Name, string Version, IReadOnlyList<FederationDomain> Domains,
-    FederationContract Contract, IReadOnlyList<FederationCaller> Callers, IReadOnlyList<FederationWorkflow> Workflows)
+    IReadOnlyList<FederationCaller> Callers, FoundgineYamlFederationExecutionPlan RuntimePlan)
 {
+    // Federation identity and workflow declarations are the compiled YAML plan itself; no host-side copies.
+    public FoundgineYamlFederationPlan Plan => RuntimePlan.Federation;
+    public IReadOnlyList<FoundgineYamlFederatedIdentity> Identities => Plan.Identities;
+    public IReadOnlyList<FoundgineYamlFederatedRelationship> Relationships => Plan.Relationships;
+    public IReadOnlyList<FoundgineYamlFederatedWorkflow> Workflows => Plan.Workflows;
     public FederationDomain? Domain(string name) => Domains.FirstOrDefault(d => d.Name == name);
+    public FoundgineYamlFederatedIdentity? Identity(string name) => Identities.FirstOrDefault(i => i.Name == name);
     public FederationCaller? CallerByName(string name) => Callers.FirstOrDefault(c => c.Name == name);
     /// <summary>Compares every configured token in constant time per comparison, so a mismatch position does not leak.</summary>
     public FederationCaller? CallerByToken(string token)
@@ -65,12 +61,15 @@ public sealed record FederationDefinition(string Root, string Name, string Versi
             if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(c.Token), given) && found is null) found = c;
         return found;
     }
-    public FederationWorkflow? Workflow(string name) => Workflows.FirstOrDefault(w => w.Name == name);
+    public FoundgineYamlFederatedWorkflow? Workflow(string name) => Workflows.FirstOrDefault(w => w.Name == name);
 }
 
 /// <summary>Loads and validates the whole federation. Mirrors the Java <c>Definitions</c> class.</summary>
 public static class FederationDefinitions
 {
+    /// <summary>The tenant of <c>data.yaml</c> and of development callers that do not name one. <c>data.&lt;tenant&gt;.yaml</c> adds another tenant.</summary>
+    public const string DefaultTenant = "dev-tenant";
+
     public static FederationDefinition Load(string definitionsRoot)
     {
         var root = Path.GetFullPath(definitionsRoot);
@@ -84,15 +83,16 @@ public static class FederationDefinitions
             if (!dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) throw Invalid("domain path escapes the definitions root");
             domains.Add(LoadDomain(dir, Req(reference, "name"), Req(reference, "host"), Req(reference, "endpoint")));
         }
-        var contract = LoadContract(Map(Read(Path.Combine(root, Req(enterprise, "contract"))), "contract"));
+        var runtimeCompilation = FoundgineYamlConfigurationCompiler.CompileFile(Path.Combine(root, "customer360.yaml"));
+        var runtimePlan = FoundgineYamlFederationCompiler.CompileExecutionPlan(runtimeCompilation);
         var callers = Maps(Map(Read(Path.Combine(root, Req(enterprise, "callers"))), "callers").GetValueOrDefault("callers"), "callers")
-            .Select(c => new FederationCaller(Req(c, "name"), Req(c, "token"), Strings(c.GetValueOrDefault("claims")))).ToArray();
-        var workflows = Strings(enterprise.GetValueOrDefault("workflows")).Select(w => LoadWorkflow(Map(Read(Path.Combine(root, w)), w))).ToArray();
+            .Select(c => new FederationCaller(Req(c, "name"), Req(c, "token"), Strings(c.GetValueOrDefault("claims")), Str(c, "tenant") ?? DefaultTenant)).ToArray();
         var platformErrors = PlatformRules.Check(root, enterprise, Maps(enterprise.GetValueOrDefault("domains"), "domains"));
         platformErrors.AddRange(CaptureRules.Check(root, enterprise));
         if (platformErrors.Count > 0) throw Invalid("platform rules failed:\n" + string.Join("\n", platformErrors));
-        var federation = new FederationDefinition(root, Req(fed, "name"), Req(fed, "version"), domains, contract, callers, workflows);
+        var federation = new FederationDefinition(root, Req(fed, "name"), Req(fed, "version"), domains, callers, runtimePlan);
         Validate(federation);
+        GeneratedFederationCatalog.Validate(federation);
         return federation;
     }
 
@@ -129,40 +129,27 @@ public static class FederationDefinitions
                 Aliases(c.GetValueOrDefault("aliases")), Strings(c.GetValueOrDefault("intentExamples")), Strings(c.GetValueOrDefault("requiredClaims")),
                 where, Req(c, "identity"), measures));
         }
-        var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>(StringComparer.Ordinal);
+        var tenantData = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>>(StringComparer.Ordinal);
         var dataPath = Path.Combine(dir, "data.yaml");
-        if (File.Exists(dataPath))
-            foreach (var (model, rows) in Map(Map(Read(dataPath), "data.yaml").GetValueOrDefault("data"), "data"))
-                data[model] = Maps(rows, "data rows").Select(r => (IReadOnlyDictionary<string, string?>)r.ToDictionary(
-                    x => x.Key, x => x.Value?.ToString(), StringComparer.Ordinal)).ToArray();
-        return new FederationDomain(name, Str(header, "namespace"), Req(header, "version"), Str(header, "description"), host, endpoint,
-            Fingerprint(domainText, modelText), models, caps, data);
-    }
-
-    private static FederationContract LoadContract(Dictionary<string, object?> doc)
-    {
-        var ids = Maps(doc.GetValueOrDefault("identities"), "identities").Select(i => new FederationIdentity(Req(i, "name"), Req(i, "canonical"),
-            Req(i, "owner"), Maps(i.GetValueOrDefault("anchors"), "anchors").Select(a => new FederationAnchor(Req(a, "domain"), Req(a, "model"), Req(a, "property"))).ToArray())).ToArray();
-        var rels = Maps(doc.GetValueOrDefault("relationships"), "relationships").Select(r =>
+        if (File.Exists(dataPath)) tenantData[DefaultTenant] = ReadData(dataPath);
+        // data.<tenant>.yaml holds another tenant's rows; the domain serves a caller only its own tenant's file.
+        foreach (var path in Directory.GetFiles(dir, "data.*.yaml").Order(StringComparer.Ordinal))
         {
-            var target = Map(r.GetValueOrDefault("target"), "target");
-            return new FederationContractRelationship(Req(r, "name"), Req(r, "identity"), Req(target, "domain"), Req(target, "model"), Req(r, "cardinality"));
-        }).ToArray();
-        return new FederationContract(ids, rels);
+            var tenant = Path.GetFileName(path)["data.".Length..^".yaml".Length];
+            if (tenant.Length == 0 || tenantData.ContainsKey(tenant)) throw Invalid($"duplicate or empty tenant data file {Path.GetFileName(path)}");
+            tenantData[tenant] = ReadData(path);
+        }
+        return new FederationDomain(name, Str(header, "namespace"), Req(header, "version"), Str(header, "description"), host, endpoint,
+            Fingerprint(domainText, modelText), models, caps, tenantData);
     }
 
-    private static FederationWorkflow LoadWorkflow(Dictionary<string, object?> doc)
+    private static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> ReadData(string path)
     {
-        var intent = Map(doc.GetValueOrDefault("intent"), "intent");
-        var subject = Map(doc.GetValueOrDefault("subject"), "subject");
-        var execution = Map(doc.GetValueOrDefault("execution"), "execution");
-        var output = Map(doc.GetValueOrDefault("output"), "output");
-        if (Str(execution, "mode") != "derived") throw Invalid("workflow execution.mode must be 'derived'");
-        if (Str(execution, "combine") != "intersect") throw Invalid("workflow execution.combine must be 'intersect'");
-        var fields = Maps(output.GetValueOrDefault("fields"), "fields").Select(f => new FederationOutputField(Req(f, "name"), Req(f, "from"))).ToArray();
-        return new FederationWorkflow(Req(doc, "name"), Req(doc, "version"), Req(intent, "name"), Req(subject, "identity"), Req(subject, "domain"),
-            Req(subject, "capability"), Strings(doc.GetValueOrDefault("domains")), Str(execution, "combine")!,
-            int.Parse(Req(execution, "maxSteps"), System.Globalization.CultureInfo.InvariantCulture), Req(output, "entity"), fields);
+        var data = new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>(StringComparer.Ordinal);
+        foreach (var (model, rows) in Map(Map(Read(path), Path.GetFileName(path)).GetValueOrDefault("data"), "data"))
+            data[model] = Maps(rows, "data rows").Select(r => (IReadOnlyDictionary<string, string?>)r.ToDictionary(
+                x => x.Key, x => x.Value?.ToString(), StringComparer.Ordinal)).ToArray();
+        return data;
     }
 
     private static readonly HashSet<string> Ops = ["eq", "ne", "in", "before", "after"];
@@ -204,29 +191,29 @@ public static class FederationDefinitions
                     throw Invalid($"{d.Name}.{m.Name}.{r.Name}: relationship does not resolve");
             }
         }
-        foreach (var i in f.Contract.Identities)
+        foreach (var i in f.Identities)
         {
             if (f.Domain(i.Owner) is null) throw Invalid($"identity {i.Name}: unknown owner {i.Owner}");
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var a in i.Anchors)
             {
-                if (f.Domain(a.Domain)?.Model(a.Model)?.Property(a.Property) is null)
+                if (f.Domain(a.Domain)?.Model(a.Model, a.Version)?.Property(a.Property) is null)
                     throw Invalid($"identity {i.Name}: anchor {a.Domain}.{a.Model}.{a.Property} does not resolve");
                 if (!seen.Add(a.Domain)) throw Invalid($"identity {i.Name}: one anchor per domain");
             }
         }
-        foreach (var r in f.Contract.Relationships)
-            if (f.Contract.Identity(r.Identity) is null || f.Domain(r.TargetDomain)?.Model(r.TargetModel) is null)
+        foreach (var r in f.Relationships)
+            if (f.Identity(r.Identity) is null || f.Domain(r.Domain)?.Model(r.Model, r.Version) is null)
                 throw Invalid($"contract relationship {r.Name} does not resolve");
         var tokens = new HashSet<string>(StringComparer.Ordinal);
         foreach (var c in f.Callers) if (!tokens.Add(c.Token)) throw Invalid("duplicate caller token");
         foreach (var w in f.Workflows)
         {
-            var identity = f.Contract.Identity(w.SubjectIdentity) ?? throw Invalid($"{w.Name}: unknown subject identity {w.SubjectIdentity}");
+            var identity = f.Identity(w.SubjectIdentity) ?? throw Invalid($"{w.Name}: unknown subject identity {w.SubjectIdentity}");
             foreach (var dn in w.Domains)
             {
                 var d = f.Domain(dn) ?? throw Invalid($"{w.Name}: unknown domain {dn}");
-                var anchor = identity.Anchor(dn) ?? throw Invalid($"{w.Name}: domain {dn} has no anchor for {identity.Name}");
+                var anchor = identity.Anchors.FirstOrDefault(a => a.Domain == dn) ?? throw Invalid($"{w.Name}: domain {dn} has no anchor for {identity.Name}");
                 foreach (var c in d.Capabilities)
                 {
                     var target = ResolveIdentityTarget(d, d.Model(c.Model)!, c.Identity, dn + "." + c.Name);
@@ -238,7 +225,7 @@ public static class FederationDefinitions
             if (subject is null || subject.Kind != "entity") throw Invalid($"{w.Name}: subject capability must be an entity capability");
             if (w.SubjectDomain != identity.Owner) throw Invalid($"{w.Name}: subject domain must own the identity");
             var outputs = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var o in w.Fields)
+            foreach (var o in w.OutputFields)
             {
                 if (!outputs.Add(o.Name)) throw Invalid($"{w.Name}: duplicate output field {o.Name}");
                 if (o.From == "identity") continue;
@@ -273,7 +260,7 @@ public static class FederationDefinitions
             m.Relationships.Select(r => new IntentRelationshipMetadata(r.Name, r.Target, r.Cardinality, [])).ToArray(), ["memory"])).ToArray();
         var services = new List<IntentServiceMetadata>();
         var subworkflows = new List<IntentSubworkflowMetadata>();
-        foreach (var c in d.Capabilities.Where(c => c.Kind == "filter"))
+        foreach (var c in d.Capabilities)
         {
             string[] caps = [d.Name + "." + c.Name];
             var model = d.Model(c.Model)!;

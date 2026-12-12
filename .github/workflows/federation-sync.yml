@@ -5,12 +5,12 @@ on:
     branches: [main]
     paths:
       - "src/federation/**"
-      - "src/enterprise/federation/**"
+      - "src/csharp/Foundgine.Aot/**"
       - ".github/workflows/federation-sync.yml"
   pull_request:
     paths:
       - "src/federation/**"
-      - "src/enterprise/federation/**"
+      - "src/csharp/Foundgine.Aot/**"
       - ".github/workflows/federation-sync.yml"
   workflow_dispatch:
 
@@ -37,8 +37,20 @@ jobs:
         run: python -m pip install -r src/federation/python/requirements.txt
       - name: Platform and capture/sync rule checks
         run: python src/federation/tools/platform_check.py
+      - name: Foundgine.Aot code-generation engine tests
+        run: python -m unittest discover -s src/csharp/Foundgine.Aot/python/tests -v
+      - name: Federation catalog generator contract tests
+        run: python -m unittest discover -s src/federation/tools/tests -v
+      - name: Generated C# and Java federation catalogs are current
+        run: python src/federation/tools/generate_catalog.py --check
       - name: Generated sync plan, migrations, topics and connectors are current
         run: python src/federation/tools/sync_codegen.py --check
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build federation runtime (generation runs inside dotnet build)
+        run: dotnet build src/federation/csharp/Foundgine.Federation/Foundgine.Federation.csproj --configuration Release
 
   runtime:
     name: Sync runtime against PostgreSQL and Kafka
@@ -60,7 +72,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r src/federation/python/requirements.txt
       - name: Start Postgres and Kafka
-        run: docker compose -f src/enterprise/federation/docker-compose.yml up -d --wait
+        run: docker compose -f src/federation/docker-compose.yml up -d --wait
       - name: Sync tests (incl. Kafka round trip)
         env:
           FOUNDGINE_SECRET_KAFKA_BOOTSTRAP: 127.0.0.1:59092
@@ -68,10 +80,10 @@ jobs:
       - name: End-to-end demo over Kafka
         run: |
           sh src/federation/python/run.sh | tee demo.log
-          test "$(grep -c '"sync_status": "complete"' demo.log)" -eq 6
+          test "$(grep -c '"sync_status": "complete"' demo.log)" -eq 8
       - name: Compose logs on failure
         if: failure()
-        run: docker compose -f src/enterprise/federation/docker-compose.yml logs --no-color --tail 200
+        run: docker compose -f src/federation/docker-compose.yml logs --no-color --tail 200
       - name: Stop infrastructure
         if: always()
-        run: docker compose -f src/enterprise/federation/docker-compose.yml down -v
+        run: docker compose -f src/federation/docker-compose.yml down -v

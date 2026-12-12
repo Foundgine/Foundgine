@@ -203,8 +203,8 @@ src/csharp/benchmarks/**/reports/
 
 # The Customer360 federation's generated sync plan, migrations, topics, connectors and platform artifacts are
 # source-controlled; federation-sync.yml fails when they differ from a fresh sync_codegen.py generation.
-!src/enterprise/federation/generated/
-!src/enterprise/federation/generated/**
+!src/federation/generated/
+!src/federation/generated/**
 
 # =========================
 # Python
