@@ -502,6 +502,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
+      # Below Linux's ephemeral port range (32768-60999). A fixed port inside that range can be taken by any outgoing
+      # connection the runner makes, which fails the compose bind with "address already in use".
+      POSTGRES_PORT: "15432"
 
     steps:
       - name: Checkout
@@ -531,9 +534,17 @@ jobs:
       - name: Build
         run: dotnet build src/csharp/Foundgine.sln --no-restore --configuration Release
 
+      - name: Check the PostgreSQL host port is free
+        run: |
+          if ss -H -ltn "sport = :$POSTGRES_PORT" | grep -q .; then
+            echo "Host port $POSTGRES_PORT is already in use; the process holding it:"
+            sudo ss -ltnp "sport = :$POSTGRES_PORT" || true
+            exit 1
+          fi
+
       - name: Start PostgreSQL 17
         env:
-          POSTGRES_HOST_PORT: "55432"
+          POSTGRES_HOST_PORT: ${{ env.POSTGRES_PORT }}
         run: |
           docker compose -p foundgine-e2e -f docker-compose.postgres.yml down -v --remove-orphans || true
           docker compose -p foundgine-e2e -f docker-compose.postgres.yml \
@@ -541,7 +552,7 @@ jobs:
 
       - name: Verify PostgreSQL 17
         env:
-          POSTGRES_HOST_PORT: "55432"
+          POSTGRES_HOST_PORT: ${{ env.POSTGRES_PORT }}
         run: |
           docker compose -p foundgine-e2e -f docker-compose.postgres.yml \
             exec -T postgres \
@@ -552,8 +563,8 @@ jobs:
 
       - name: Run PostgreSQL E2E
         env:
-          FOUNDGINE_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=55432;Database=foundgine_e2e;Username=foundgine;Password=foundgine"
-          FOUNDGINE_POSTGRES_CONNECTION: "Host=localhost;Port=55432;Database=foundgine_e2e;Username=foundgine;Password=foundgine"
+          FOUNDGINE_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=${{ env.POSTGRES_PORT }};Database=foundgine_e2e;Username=foundgine;Password=foundgine"
+          FOUNDGINE_POSTGRES_CONNECTION: "Host=localhost;Port=${{ env.POSTGRES_PORT }};Database=foundgine_e2e;Username=foundgine;Password=foundgine"
         run: |
           dotnet test \
             src/csharp/tests/Foundgine.E2E.Tests/Foundgine.E2E.Tests.csproj \
@@ -565,8 +576,8 @@ jobs:
 
       - name: Run PostgreSQL Event Store
         env:
-          FOUNDGINE_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=55432;Database=foundgine_e2e;Username=foundgine;Password=foundgine"
-          FOUNDGINE_POSTGRES_CONNECTION: "Host=localhost;Port=55432;Database=foundgine_e2e;Username=foundgine;Password=foundgine"
+          FOUNDGINE_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=${{ env.POSTGRES_PORT }};Database=foundgine_e2e;Username=foundgine;Password=foundgine"
+          FOUNDGINE_POSTGRES_CONNECTION: "Host=localhost;Port=${{ env.POSTGRES_PORT }};Database=foundgine_e2e;Username=foundgine;Password=foundgine"
         run: |
           dotnet test \
             src/csharp/tests/Foundgine.EventStore.Tests/Foundgine.EventStore.Tests.csproj \
@@ -579,7 +590,7 @@ jobs:
       - name: PostgreSQL diagnostics on failure
         if: failure()
         env:
-          POSTGRES_HOST_PORT: "55432"
+          POSTGRES_HOST_PORT: ${{ env.POSTGRES_PORT }}
         run: |
           docker compose -p foundgine-e2e -f docker-compose.postgres.yml \
             logs --no-color postgres
@@ -587,7 +598,7 @@ jobs:
       - name: Stop PostgreSQL
         if: always()
         env:
-          POSTGRES_HOST_PORT: "55432"
+          POSTGRES_HOST_PORT: ${{ env.POSTGRES_PORT }}
         run: |
           docker compose -p foundgine-e2e -f docker-compose.postgres.yml \
             down \

@@ -205,7 +205,8 @@
           <pre><code>dotnet build src/federation/csharp/Foundgine.Federation.Cli
 mvn -f src/java/pom.xml -pl ../federation/java -am package</code></pre>
           <p>For the full picture with PostgreSQL and Kafka, run <code>docker compose -f src/federation/docker-compose.yml up -d --wait</code> and then <code>sh src/federation/python/run.sh</code>. The Temporal end-to-end is <code>sh src/federation/e2e-temporal.sh</code>.</p>
-          <p class="link-row"><a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md">Customer 360 explained completely</a> <a href="https://github.com/Foundgine/Foundgine/tree/main/src/federation">src/federation</a></p>
+          <p>To change the YAML and regenerate, or to clear all generated code and keep only the YAML for a clean start, use the one-command generator at the repository root: <code>python codegen/generate.py</code> regenerates everything, <code>python codegen/generate.py --check</code> verifies it, and <code>python codegen/generate.py --clean</code> deletes the generated code and leaves your YAML untouched (add <code>--dry-run</code> to preview). <code>codegen/snapshot/</code> is a copy-paste-ready copy of the output.</p>
+          <p class="link-row"><a href="https://github.com/Foundgine/Foundgine/blob/main/codegen/GENERATOR-GUIDE.md">Generator guide</a> <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/FEDERATION.md">Customer 360 explained completely</a> <a href="https://github.com/Foundgine/Foundgine/tree/main/src/federation">src/federation</a></p>
         </section>
         <section>
           <h2 id="what-you-will-build">What you will build</h2>
@@ -310,7 +311,7 @@ Foundgine.Providers → PostgreSQL</pre>
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.7 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.8 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>

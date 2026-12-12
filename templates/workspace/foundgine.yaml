@@ -1,0 +1,19 @@
+# Foundgine workspace settings. Written by `foundgine init`, read by `foundgine generate`.
+workspace:
+  name: {{Name}}
+  namespace: {{Namespace}}
+  foundgineVersion: {{FoundgineVersion}}
+languages:
+{{LanguagesYaml}}
+# Opt-in providers and extensions. Each needs its own infrastructure in docker-compose.yml.
+features:
+  api: [rest, graphql, mcp]      # served by the generated host; grpc, soap and odata have no runtime yet
+  workflow: temporal
+  providers:
+    postgresql: true
+    redis: false
+    elasticsearch: false
+    pgvector: false
+    kafka: false
+  extensions:
+    keycloak: false

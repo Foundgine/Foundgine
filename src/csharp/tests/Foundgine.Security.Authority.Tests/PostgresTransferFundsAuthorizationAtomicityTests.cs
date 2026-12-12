@@ -83,8 +83,9 @@ public sealed class PostgresTransferFundsAuthorizationAtomicityTests
 
                         // Give the competing writer time to reach the locked row.
                         // It cannot commit until this mutation transaction releases it.
-                        revocationStarted.Task.GetAwaiter().GetResult();
-                        Task.Delay(100).GetAwaiter().GetResult();
+                        if (!revocationStarted.Task.Wait(TimeSpan.FromSeconds(30)))
+                            throw new TimeoutException("The competing revocation never started.");
+                        Thread.Sleep(100);
                     }
                 },
                 authorizationContextStore: new PostgresAuthorizationContextStore(TestAuthorizationIntegrity

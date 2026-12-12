@@ -63,7 +63,7 @@
       "model": "Example.Integration.Customer@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -180,7 +180,7 @@
       "model": "Catalog.Product@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "mutation",
           "query",
@@ -361,7 +361,7 @@
       "model": "Catalog.Product@v1",
       "resolution": {
         "adapter": "foundgine-elasticsearch",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "index",
           "lexical_search",
@@ -459,7 +459,7 @@
       "model": "Catalog.Product@v1",
       "resolution": {
         "adapter": "foundgine-pgvector",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "structured_query",
           "vector_search"

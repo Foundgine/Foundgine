@@ -161,7 +161,7 @@ jobs:
       - name: Run Java YAML runtime suite
         run: >-
           mvn -f src/java/pom.xml --batch-mode --no-transfer-progress --errors
-          -Drevision=3.4.7 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml -am
+          -Drevision=3.4.8 -pl foundgine-runtime,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml -am
           -Dtest='FoundgineYaml*Test,YamlConfigurationTest,SupplyChainYamlTest'
           -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Verify Java test reports

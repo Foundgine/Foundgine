@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>{{Namespace}}.Definitions</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The YAML exists once, at the workspace root. It is embedded so the host needs no files at run time. -->
+    <EmbeddedResource Include="../../../definitions/**/*.yaml" LogicalName="{{Namespace}}.Definitions.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
+    <PackageReference Include="Foundgine.Runtime" Version="{{FoundgineVersion}}" />
+  </ItemGroup>
+</Project>

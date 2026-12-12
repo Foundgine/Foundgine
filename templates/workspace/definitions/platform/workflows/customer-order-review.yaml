@@ -1,0 +1,26 @@
+apiVersion: foundgine.io/v1
+kind: Workflow
+metadata:
+  name: customer-order-review
+  version: 1.0.0
+spec:
+  description: A customer with their orders.
+  input: { name: customer-order-review-request, version: 1.0.0 }
+  requiredClaims: [shop.read]
+  intent:
+    examples:
+      - Review the orders of a customer.
+      - Show me what a customer has ordered.
+    terms: [customer orders, order review]
+    aliasWeights:
+      customer orders: 100
+      order review: 90
+  steps:
+    - id: customer
+      operation: read
+      model: Customer@v1
+      capability: query
+      where:
+        Name: { input: customerName }
+    - { id: orders, operation: read, model: Order@v1, capability: query,
+        via: { from: customer, relationship: orders } }

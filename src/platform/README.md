@@ -26,6 +26,10 @@ py .\src\federation\tools\generate_catalog.py
 py .\src\federation\tools\sync_codegen.py
 ```
 
+To run all of the federation generators with one command, or to clear generated code, see [codegen/GENERATOR-GUIDE.md](../../codegen/GENERATOR-GUIDE.md).
+
+Or run all three with one command, and see every option (`--check`, `--clean`, `--dry-run`, `--yes`), in the [generator guide](../../codegen/README.md): `python codegen/generate.py`.
+
 The command compiles both the Product Catalog and Supply Chain examples, checks generated-artifact drift, and runs the compiler tests. `--regenerate` intentionally rewrites generated artifacts; normal CI only checks them.
 
 ## Layout

@@ -8,6 +8,8 @@ namespace Foundgine.Runtime.ControlPlane.Tests;
 
 public sealed class PostgresTransferFundsConcurrencyTests
 {
+    private static readonly TimeSpan HookTimeout = TimeSpan.FromSeconds(30);
+
     private readonly string? _connectionString = PostgresFactAttribute.PostgresConnectionString;
 
     [PostgresFact]
@@ -266,7 +268,8 @@ public sealed class PostgresTransferFundsConcurrencyTests
                 if (point != PostgresTransferFundsFaultPoint.AfterMutationBeforeCommit || !inject) return;
                 inject = false;
                 entered.TrySetResult();
-                release.Task.GetAwaiter().GetResult();
+                if (!release.Task.Wait(HookTimeout))
+                    throw new TimeoutException("The test never released the injected fault; failing instead of hanging.");
                 throw new InvalidOperationException("Injected concurrency fault before commit.");
             });
         var waitingExecutor = new PostgresTransferFundsExecutor(
@@ -276,6 +279,7 @@ public sealed class PostgresTransferFundsConcurrencyTests
         var waiting = new PostgresTransferFundsService(waitingExecutor);
         var command = new TransferFundsCommand(source, destination, 100m, "fault-concurrency-same-key");
 
+        using var releaseGuard = new ReleaseGuard(release);
         var failed = first.ExecuteAsync(actor, tenant, command);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -285,7 +289,7 @@ public sealed class PostgresTransferFundsConcurrencyTests
             "The second request should remain blocked by the first transaction's advisory lock.");
 
         release.TrySetResult();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => failed);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failed.WaitAsync(TimeSpan.FromSeconds(10)));
         var receipt = await replayCandidate.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.False(receipt.Replay);
@@ -319,7 +323,8 @@ public sealed class PostgresTransferFundsConcurrencyTests
                 if (point != PostgresTransferFundsFaultPoint.AfterMutationBeforeCommit || !inject) return;
                 inject = false;
                 entered.TrySetResult();
-                release.Task.GetAwaiter().GetResult();
+                if (!release.Task.Wait(HookTimeout))
+                    throw new TimeoutException("The test never released the injected fault; failing instead of hanging.");
                 throw new InvalidOperationException("Injected opposing-transfer fault before commit.");
             });
         var secondExecutor = new PostgresTransferFundsExecutor(
@@ -328,6 +333,7 @@ public sealed class PostgresTransferFundsConcurrencyTests
         var first = new PostgresTransferFundsService(firstExecutor);
         var second = new PostgresTransferFundsService(secondExecutor);
 
+        using var releaseGuard = new ReleaseGuard(release);
         var failed = first.ExecuteAsync(actor, tenant, new TransferFundsCommand(a, b, 100m, "fault-a-to-b"));
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var waiting = second.ExecuteAsync(actor, tenant, new TransferFundsCommand(b, a, 200m, "wait-b-to-a"));
@@ -336,7 +342,7 @@ public sealed class PostgresTransferFundsConcurrencyTests
         Assert.False(waiting.IsCompleted, "The opposing transfer should wait for the locked account rows.");
 
         release.TrySetResult();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => failed);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failed.WaitAsync(TimeSpan.FromSeconds(10)));
         var receipt = await waiting.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.False(receipt.Replay);
@@ -346,4 +352,14 @@ public sealed class PostgresTransferFundsConcurrencyTests
         Assert.Equal(1, state.IdempotencyCount);
         Assert.Equal(1, state.AuditCount);
     }
+}
+
+/// <summary>
+/// Releases a fault-injection gate when the test exits, pass or fail. The injected hook blocks a thread inside an open
+/// transaction; if an assertion throws before the explicit release, that transaction would otherwise keep its row and
+/// advisory locks forever and the whole test run would hang.
+/// </summary>
+internal sealed class ReleaseGuard(TaskCompletionSource gate) : IDisposable
+{
+    public void Dispose() => gate.TrySetResult();
 }

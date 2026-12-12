@@ -24,7 +24,7 @@ class Determinism(unittest.TestCase):
 
     def test_versions_and_security_are_recorded(self):
         manifest = compile_with(examples=True).artifacts["manifest.v1.json"]
-        self.assertEqual(manifest["dependencies"]["adapters"]["foundgine-pgvector"], "3.4.7")
+        self.assertEqual(manifest["dependencies"]["adapters"]["foundgine-pgvector"], "3.4.8")
         self.assertIn("pgvector", manifest["dependencies"]["extensions"])
         self.assertIn("vector_search", manifest["dependencies"]["capabilities"])
         self.assertTrue(manifest["security"]["groundingAuthorizationBeforeAiContext"])

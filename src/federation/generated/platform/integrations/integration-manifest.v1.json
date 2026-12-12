@@ -88,7 +88,7 @@
       "model": "Foundgine.Enterprise.Customer360.Customer@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -189,7 +189,7 @@
       "model": "Foundgine.Enterprise.Customer360.CustomerHealth@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -264,7 +264,7 @@
       "model": "Foundgine.Enterprise.Customer360.BillingAccount@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -365,7 +365,7 @@
       "model": "Foundgine.Enterprise.Customer360.Invoice@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -427,7 +427,7 @@
       "model": "Foundgine.Enterprise.Customer360.Requester@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],
@@ -528,7 +528,7 @@
       "model": "Foundgine.Enterprise.Customer360.Ticket@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.7",
+        "adapterVersion": "3.4.8",
         "capabilities": [
           "query"
         ],

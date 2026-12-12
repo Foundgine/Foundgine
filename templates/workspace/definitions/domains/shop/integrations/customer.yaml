@@ -1,0 +1,23 @@
+# Binds the model of models/customer.yaml to PostgreSQL. The model file is the contract; this file is the integration.
+integrations:
+- id: customer-v1-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: shop-postgres
+    schema: public
+    table: customers
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      Name: name
+      Email: email
+      TenantId: tenant_id
+  operations:
+    customer.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s

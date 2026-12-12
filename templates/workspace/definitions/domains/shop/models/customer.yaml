@@ -1,0 +1,40 @@
+models:
+- name: Customer
+  version: v1
+  contractVersion: v1
+  description: 'A person or company that places orders.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+    description: 'Customer identifier.'
+  - name: Name
+    type: string
+  - name: Email
+    type: string
+    classification: personal
+  - name: TenantId
+    type: string
+    classification: internal
+    description: 'Tenant that owns the customer.'
+  semantic:
+    description: 'A person or company that places orders.'
+    dimensions:
+    - TenantId
+    relationships:
+    - name: orders
+      target: Order
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+      description: 'Orders placed by the customer.'
+  operations:
+  - id: customer.read
+    type: read
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

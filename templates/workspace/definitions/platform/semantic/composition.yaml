@@ -1,0 +1,21 @@
+apiVersion: foundgine.io/v1
+kind: Composition
+metadata:
+  name: {{name}}-shop
+  version: 1.0.0
+spec:
+  domains:
+    - { name: shop, modelDomain: {{Namespace}}.Shop, taskQueue: {{name}}-shop }
+  links:
+    - { name: customer-orders, from: { domain: shop, entity: Customer }, relationship: orders }
+    - { name: order-customer, from: { domain: shop, entity: Order }, relationship: customer }
+  concepts:
+    - name: customer-orders
+      note: One customer with at most 50 of their orders.
+      subject: { domain: shop, entity: Customer, field: Id, selectedBy: Id }
+      anchors:
+        - { domain: shop, entity: Order }
+      fragments:
+        - { id: customer, domain: shop, entity: Customer, select: [Id], take: 1 }
+        - { id: orders, domain: shop, entity: Order, select: [Id], after: [customer],
+            link: customer-orders, bind: single, take: 50 }

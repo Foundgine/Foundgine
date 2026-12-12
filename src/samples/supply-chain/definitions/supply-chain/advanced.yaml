@@ -5,7 +5,7 @@ schemaVersion: 1
 domain:
   name: SupplyChainAdvanced
   namespace: Foundgine.Samples.SupplyChain
-  version: 3.4.7
+  version: 3.4.8
 include:
 - assets/supplychain-postgres.yaml
 - advanced/authorization.yaml

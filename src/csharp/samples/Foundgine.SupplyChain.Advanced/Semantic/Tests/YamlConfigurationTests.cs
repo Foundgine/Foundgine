@@ -14,7 +14,7 @@ public sealed class YamlConfigurationTests
     public void Yaml_overlay_is_applied_to_the_existing_metadata_pipeline(int productVersion, bool hasGoodsAlias)
     {
         var registry = new SupplyChainModel(productVersion).Build();
-        var integration = registry.GetIntegrationMetadata("SupplyChainAdvanced", "3.4.7");
+        var integration = registry.GetIntegrationMetadata("SupplyChainAdvanced", "3.4.8");
         Assert.Equal(17, integration.DatabaseSources.Count);
         var supplierJoin = integration.Models.Single(model => model.Name == "PurchaseOrder")
             .Relationships.Single(relationship => relationship.Name == "supplier");

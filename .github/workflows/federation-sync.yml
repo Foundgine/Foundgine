@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "src/federation/**"
+      - "codegen/**"
       - "src/csharp/Foundgine.Aot/**"
       - ".github/workflows/federation-sync.yml"
   pull_request:
     paths:
       - "src/federation/**"
+      - "codegen/**"
       - "src/csharp/Foundgine.Aot/**"
       - ".github/workflows/federation-sync.yml"
   workflow_dispatch:
@@ -45,6 +47,8 @@ jobs:
         run: python src/federation/tools/generate_catalog.py --check
       - name: Generated sync plan, migrations, topics and connectors are current
         run: python src/federation/tools/sync_codegen.py --check
+      - name: Root codegen snapshot is current
+        run: python codegen/generate.py --check --skip-validate
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:

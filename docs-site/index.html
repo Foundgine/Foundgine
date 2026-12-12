@@ -77,13 +77,13 @@
         "codeRepository": "https://github.com/Foundgine/Foundgine",
         "programmingLanguage": ["C#", "Java", "TypeScript", "Python", "Rust"],
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "version": "3.4.7",
+        "version": "3.4.8",
         "url": "https://foundgine.io/"
       }
     </script>
     <link href="/assets/site-chrome.css" rel="stylesheet" />
   <link href="/assets/code-tabs.css" rel="stylesheet" />
-  <link href="/assets/yaml-tabs.css" rel="stylesheet" />
+  <link href="/assets/yaml-tabs.css?v=2" rel="stylesheet" />
     <link href="/assets/unified.css" rel="stylesheet" />
     <script type="application/ld+json" id="ld-site">
 {
@@ -209,7 +209,7 @@
       <section class="fx-hero fx-hero-simple" aria-labelledby="hero-title">
         <div class="fx-wrap">
           <div class="fx-hero-head">
-            <p class="fx-version">v3.4.7 &middot; .NET 10 &amp; Java 27</p>
+            <p class="fx-version">v3.4.8 &middot; .NET 10 &amp; Java 27</p>
             <h1 id="hero-title">The same rules. Applied every time.</h1>
             <p class="fx-lede">Foundgine is an open-source <strong>enterprise platform</strong> for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a <strong>backend API</strong> for each service and, when an answer needs data from several services, a <strong>workflow that stitches the parts together</strong>. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.</p>
             <div class="fx-cta">
@@ -235,11 +235,11 @@
           </div>
           <div class="yt" id="yaml-tabs">
             <div class="yt-bar" role="tablist" aria-label="YAML sample steps">
-              <button role="tab" id="yt-t1" aria-controls="yt-p1" aria-selected="true">1 &middot; Model</button>
-              <button role="tab" id="yt-t2" aria-controls="yt-p2" aria-selected="false" tabindex="-1">2 &middot; Backend API</button>
-              <button role="tab" id="yt-t3" aria-controls="yt-p3" aria-selected="false" tabindex="-1">3 &middot; Stitching</button>
-              <button role="tab" id="yt-t4" aria-controls="yt-p4" aria-selected="false" tabindex="-1">4 &middot; Workflow</button>
-              <button role="tab" id="yt-t5" aria-controls="yt-p5" aria-selected="false" tabindex="-1">5 &middot; What you get</button>
+              <button type="button" role="tab" id="yt-t1" aria-controls="yt-p1" aria-selected="true">1 &middot; Model</button>
+              <button type="button" role="tab" id="yt-t2" aria-controls="yt-p2" aria-selected="false" tabindex="-1">2 &middot; Backend API</button>
+              <button type="button" role="tab" id="yt-t3" aria-controls="yt-p3" aria-selected="false" tabindex="-1">3 &middot; Stitching</button>
+              <button type="button" role="tab" id="yt-t4" aria-controls="yt-p4" aria-selected="false" tabindex="-1">4 &middot; Workflow</button>
+              <button type="button" role="tab" id="yt-t5" aria-controls="yt-p5" aria-selected="false" tabindex="-1">5 &middot; What you get</button>
             </div>
             <div class="yt-panel" role="tabpanel" id="yt-p1" aria-labelledby="yt-t1">
               <p class="yt-what"><b>Say what a Customer is.</b> Name the fields, who owns the model, and the everyday words people use for it. Those words are how a person or an AI assistant can ask for &ldquo;clients at risk&rdquo; without knowing any table names.</p>
@@ -898,11 +898,11 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.7 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.8 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js" defer></script>
-    <script src="/assets/yaml-tabs.js" defer></script>
+    <script src="/assets/yaml-tabs.js?v=2" defer></script>
     <script>
 (() => {
   "use strict";

@@ -166,6 +166,18 @@ python3 src/federation/tools/differential.py --definitions src/federation/defini
     --csharp-dll src/federation/csharp/Foundgine.Federation.Cli/bin/Release/net10.0/federation.dll
 ```
 
+Generate, check or clear the generated code with one command from the repository root (the full command reference is the [generator guide](https://github.com/Foundgine/Foundgine/blob/main/codegen/GENERATOR-GUIDE.md)):
+
+```sh
+pip install -r codegen/requirements.txt          # PyYAML only
+python codegen/generate.py                       # validate the YAML, regenerate everything, refresh codegen/snapshot/
+python codegen/generate.py --check               # verify only; exit 1 if anything is stale (what CI runs)
+python codegen/generate.py --clean --dry-run     # preview a clean start: lists every generated file it would delete
+python codegen/generate.py --clean               # delete all generated code and keep the YAML (asks first; add --yes to skip)
+```
+
+`codegen/snapshot/` is a copy-paste-ready tree of everything generated. `--clean` never touches the YAML under `src/federation/definitions`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
+
 Run the sync with real infrastructure (PostgreSQL and Kafka in Docker):
 
 ```sh

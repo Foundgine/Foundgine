@@ -3,7 +3,7 @@ message: "If you use Foundgine, please cite it using these metadata."
 title: "Foundgine"
 abstract: "Open-source enterprise platform for .NET 10 and Java 27: YAML-declared business models compiled into governed backend APIs and stitched workflows. Built on a semantic and execution boundary that separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them."
 type: software
-version: "3.4.7"
+version: "3.4.8"
 license: Apache-2.0
 authors:
   - name: "Foundgine"
