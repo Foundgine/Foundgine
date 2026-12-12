@@ -9,7 +9,7 @@ public sealed class PlanException(string message) : Exception(message);
 public sealed class InvalidEventException(string message) : Exception(message);
 
 /// <summary>
-/// Tenancy rules of the sync plane (generated/sync-plan.v1.json <c>tenancy</c>): every row, event and projection record belongs to
+/// Tenancy rules of the sync plane (codegen/output/sync/sync-plan.v1.json <c>tenancy</c>): every row, event and projection record belongs to
 /// exactly one tenant, and the tenant is the first column of every key. Same rules as the Python runtime.
 /// </summary>
 public static class Tenancy

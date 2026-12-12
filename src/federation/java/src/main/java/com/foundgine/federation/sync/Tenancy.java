@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Tenancy rules of the sync plane (generated/sync-plan.v1.json {@code tenancy}): every row, event and projection record belongs to
+ * Tenancy rules of the sync plane (codegen/output/sync/sync-plan.v1.json {@code tenancy}): every row, event and projection record belongs to
  * exactly one tenant, and the tenant is the first column of every key. Same rules as the Python and C# runtimes.
  */
 public final class Tenancy {

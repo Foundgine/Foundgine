@@ -1,6 +1,6 @@
 # Federation sync runtime: how the declared events (services.yaml) travel and how the CustomerHealth projection is derived.
 # Federation-specific like capture.yaml; checked by src/federation/tools/platform_check.py (sync_errors) and compiled into
-# generated/sync-plan.v1.json by src/federation/tools/sync_codegen.py.
+# codegen/output/sync/sync-plan.v1.json by src/federation/tools/sync_codegen.py.
 schemaVersion: 1
 sync:
   transport:

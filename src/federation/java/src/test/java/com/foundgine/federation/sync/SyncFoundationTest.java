@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class SyncFoundationTest {
     private static SyncPlan plan() {
         // surefire runs in the module directory: src/federation/java
-        return SyncPlan.load(Path.of("..", "generated", "sync-plan.v1.json"));
+        return SyncPlan.load(Path.of("..", "..", "..", "codegen", "output", "sync", "sync-plan.v1.json"));
     }
 
     @Test

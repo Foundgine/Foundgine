@@ -1,8 +1,8 @@
 """Command line of the federation sync runtime.
 
   python -m foundgine_federation_sync [--memory] <command>
-    migrate [--service S]       apply generated/db/<service>/V*.sql (checksummed, once)
-    topics                      create the topics of generated/kafka/topics.v1.json
+    migrate [--service S]       apply codegen/output/sync/db/<service>/V*.sql (checksummed, once)
+    topics                      create the topics of codegen/output/sync/kafka/topics.v1.json
     seed [--service S] [--tenant T]   write domains/<d>/data.yaml (tenant dev-tenant) and data.<tenant>.yaml through the owner
                                 write path (entity + outbox); --tenant limits it to the named tenants
     snapshot [--service S] [--tenant T] [--model M]   one `snapshot` event per current row (initial load / reconciliation)

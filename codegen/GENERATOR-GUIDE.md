@@ -20,7 +20,7 @@ pip install -r codegen/requirements.txt     # PyYAML only
 | Delete all generated code, keep the YAML | `python codegen/generate.py --clean` |
 | Same, without the confirmation prompt | `python codegen/generate.py --clean --yes` |
 | Generate without the rule checks | `python codegen/generate.py --skip-validate` |
-| Write the snapshot to another folder | `python codegen/generate.py --snapshot-dir <dir>` |
+| Write the output to another folder | `python codegen/generate.py --output-dir <dir>` |
 | Show the built-in help | `python codegen/generate.py --help` |
 
 Shell wrappers do the same thing and pass every flag through:
@@ -38,8 +38,10 @@ Without flags it runs, in order, and stops at the first failure:
    capture and sync rules, negative cases).
 2. `src/federation/tools/generate_catalog.py`: writes the C# and Java application catalogs.
 3. `src/federation/tools/sync_codegen.py`: writes the sync plan, PostgreSQL migrations, Kafka topics, Debezium
-   connectors and platform artifacts to `src/federation/generated/`.
-4. Copies the result into `codegen/snapshot/`.
+   connectors and platform artifacts to `codegen/output/sync/`.
+4. Writes `codegen/output/SHA256SUMS`.
+
+Everything is written next to the generator, in `codegen/output/`, never inside `src/`.
 
 The only input is `src/federation/definitions/*.yaml`. Edit the YAML, never the generated output.
 
@@ -47,9 +49,9 @@ The only input is `src/federation/definitions/*.yaml`. Edit the YAML, never the 
 
 | Flag | Applies to | Meaning |
 |---|---|---|
-| `--check` | generate | Verify only. Runs each tool's own `--check` and compares `codegen/snapshot/` with the canonical output. Writes nothing. Exit 1 if anything is stale. This is what CI runs. |
+| `--check` | generate | Verify only. Runs each tool's own `--check` and verifies `codegen/output/SHA256SUMS`. Writes nothing. Exit 1 if anything is stale. This is what CI runs. |
 | `--skip-validate` | generate, check | Skip step 1 (`platform_check.py`). CI runs that check as its own step, so its codegen step uses this. |
-| `--snapshot-dir DIR` | generate, check, clean | Use `DIR` instead of `codegen/snapshot`. |
+| `--output-dir DIR` | generate, check, clean | Use `DIR` instead of `codegen/output`. The repository's builds only read `codegen/output`. |
 | `--clean` | | Delete all generated code and keep the YAML. Cannot be combined with `--check`. |
 | `--dry-run` | `--clean` only | List what would be deleted; delete nothing. |
 | `--yes`, `-y` | `--clean` only | Do not ask for confirmation. Required when there is no terminal (scripts, CI). |
@@ -67,18 +69,18 @@ The only input is `src/federation/definitions/*.yaml`. Edit the YAML, never the 
 
 ## Copy and paste
 
-`codegen/snapshot/` is a ready-to-copy tree. `SHA256SUMS` lets you verify a copy.
+`codegen/output/` is a ready-to-copy tree. `SHA256SUMS` lets you verify a copy.
 
 | Path | Contents |
 |---|---|
-| `snapshot/sync/sync-plan.v1.json` | Language-neutral sync plan the runtimes consume |
-| `snapshot/sync/db/<service>/` | Per-service PostgreSQL migrations |
-| `snapshot/sync/kafka/topics.v1.json` | Kafka topic plan |
-| `snapshot/sync/debezium/` | Debezium outbox connector configs |
-| `snapshot/sync/platform/` | Platform compiler artifacts and manifest |
-| `snapshot/catalogs/` | `GeneratedFederationCatalog.g.cs` (C#) and `GeneratedFederationCatalog.java` (Java) |
+| `output/sync/sync-plan.v1.json` | Language-neutral sync plan the runtimes consume |
+| `output/sync/db/<service>/` | Per-service PostgreSQL migrations |
+| `output/sync/kafka/topics.v1.json` | Kafka topic plan |
+| `output/sync/debezium/` | Debezium outbox connector configs |
+| `output/sync/platform/` | Platform compiler artifacts and manifest |
+| `output/catalogs/csharp/`, `output/catalogs/java/` | `GeneratedFederationCatalog.g.cs` (C#) and `GeneratedFederationCatalog.java` (Java) |
 
-Verify a copy on Linux/macOS: `cd codegen/snapshot && sha256sum -c SHA256SUMS`.
+Verify a copy on Linux/macOS: `cd codegen/output && sha256sum -c SHA256SUMS`.
 
 ## Start clean (keep only the YAML)
 
@@ -90,8 +92,7 @@ python codegen/generate.py --clean             # 2. delete (asks: Delete these f
 python codegen/generate.py                     # 3. later: generate fresh code from your YAML
 ```
 
-`--clean` deletes only the generators' own outputs: `src/federation/generated/`, the two `GeneratedFederationCatalog`
-files, `codegen/snapshot/` and Python bytecode caches of the generator tools. `src/federation/definitions/` and every
+`--clean` deletes only the generators' own outputs: `codegen/output/` and Python bytecode caches of the generator tools. `src/federation/definitions/` and every
 other YAML file are never touched, and a YAML file found inside a deleted folder is kept. Without a terminal and
 without `--yes` it refuses to delete anything.
 
@@ -104,12 +105,13 @@ These are what `generate.py` calls. Use them to work on a single step.
 
 ```sh
 python src/federation/tools/platform_check.py                  # validate the YAML only
-python src/federation/tools/generate_catalog.py                # write the C# and Java catalogs
+python src/federation/tools/generate_catalog.py                # write the C# and Java catalogs to codegen/output/catalogs
 python src/federation/tools/generate_catalog.py --check        # fail if the catalogs are stale
-python src/federation/tools/sync_codegen.py                    # write src/federation/generated/
+python src/federation/tools/generate_catalog.py --out DIR      # write somewhere else (default: codegen/output/catalogs)
+python src/federation/tools/sync_codegen.py                    # write codegen/output/sync/
 python src/federation/tools/sync_codegen.py --check            # fail if the generated tree is stale
 python src/federation/tools/sync_codegen.py --definitions DIR  # use another definitions folder
-python src/federation/tools/sync_codegen.py --out DIR          # write somewhere else (default: <definitions>/../generated)
+python src/federation/tools/sync_codegen.py --out DIR          # write somewhere else (default: codegen/output/sync)
 ```
 
 Their tests, as CI runs them:
@@ -124,9 +126,9 @@ python -m unittest discover -s src/federation/tools/tests -v              # cata
 - **I changed a YAML file:** `python codegen/generate.py`, then commit the YAML and everything it regenerated.
 - **CI says "stale generated files":** someone changed the YAML or a generator without regenerating. Run
   `python codegen/generate.py` and commit the result.
-- **CI says "codegen snapshot is stale":** the same fix; the snapshot is refreshed by the same command.
-- **Generate into a scratch folder:** `python codegen/generate.py --snapshot-dir /tmp/snap`. The canonical output
-  is still rewritten; only the snapshot copy goes elsewhere.
+- **CI says "codegen/output checksums are stale":** the same fix; `python codegen/generate.py` rewrites everything.
+- **Generate into a scratch folder:** `python codegen/generate.py --output-dir /tmp/out`. The repository builds do not
+  read that folder; copy its files where you need them.
 - **Use it in a script:** `python codegen/generate.py --clean --yes && python codegen/generate.py`.
 
 ## Where things live
@@ -135,5 +137,18 @@ python -m unittest discover -s src/federation/tools/tests -v              # cata
 |---|---|
 | Input (the only thing you edit) | `src/federation/definitions/` |
 | Generators | `src/federation/tools/`, driven by `codegen/generate.py` |
-| Canonical outputs the builds consume (do not move) | `src/federation/generated/` and the two `GeneratedFederationCatalog` files under `src/federation/csharp` and `src/federation/java` |
-| Snapshot (copy of the above, verified in CI, never edit by hand) | `codegen/snapshot/` |
+| Generated output (the builds consume it, verified in CI, never edit by hand) | `codegen/output/` (`sync/` and `catalogs/`), next to the generator, not inside `src/` |
+
+## Using the generated code in your own project: point it at the real packages
+
+The generated code in `codegen/output/` is compiled inside this repository, against the sibling source projects:
+
+- the C# catalog is compiled by `src/federation/csharp/Foundgine.Federation` (it references `Foundgine.Workflow` and `Foundgine.Runtime` as projects);
+- the Java catalog is added as a source root of `src/federation/java` (`foundgine-workflow` and `foundgine-runtime` come from this repository's `src/java`).
+
+The generators do not pin a Foundgine version. When you copy the generated code into your own solution you must point
+it at the real Foundgine packages yourself:
+
+1. Replace the project references with the published packages at the version you use: NuGet `Foundgine.Workflow` and `Foundgine.Runtime`, Maven `io.foundgine:foundgine-workflow` and `io.foundgine:foundgine-runtime`.
+2. The catalogs also use the federation engine (`Orchestrator`, `Definitions`, `DomainEndpoint` and related types) from `src/federation`. It is not published as a package, so copy or reference that source as well.
+3. Regenerate with `python codegen/generate.py --output-dir <dir>` whenever the YAML changes and copy the files over.

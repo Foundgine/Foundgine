@@ -2,7 +2,7 @@
 # (docs/architecture/yaml-configuration-platform.md). Each domain is an ATOMIC owner: it owns its models and its own
 # database. The customer-health workflow owns no data; it is a query-time composition and declares no projection.
 # Each asset is a real database: the tables come from the domains' `kind: db` integrations (domains/<n>/integration.yaml,
-# integration/customer-health-db.yaml) and are created by the generated migrations under ../generated/db/<service>/.
+# integration/customer-health-db.yaml) and are created by the generated migrations under codegen/output/sync/db/<service>/.
 # connectionStringRef is resolved by the host (FOUNDGINE_SECRET_<NAME>); never a connection string here.
 # Checked by tools/platform_check.py against the repository's Python reference validator (tools/yaml-pipeline).
 assets:

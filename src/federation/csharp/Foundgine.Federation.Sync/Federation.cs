@@ -118,9 +118,9 @@ public static class FederationCommands
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            var candidate = System.IO.Path.Combine(dir.FullName, "src", "federation", "generated", "sync-plan.v1.json");
+            var candidate = System.IO.Path.Combine(dir.FullName, "codegen", "output", "sync", "sync-plan.v1.json");
             if (File.Exists(candidate)) return candidate;
-            candidate = System.IO.Path.Combine(dir.FullName, "generated", "sync-plan.v1.json");
+            candidate = System.IO.Path.Combine(dir.FullName, "sync", "sync-plan.v1.json");
             if (File.Exists(candidate)) return candidate;
         }
         return null;

@@ -8,8 +8,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 GENERATOR = ROOT / "src/federation/tools/generate_catalog.py"
-CSHARP = ROOT / "src/federation/csharp/Foundgine.Federation/GeneratedFederationCatalog.g.cs"
-JAVA = ROOT / "src/federation/java/src/main/java/com/foundgine/federation/GeneratedFederationCatalog.java"
+CATALOGS = ROOT / "codegen/output/catalogs"
+CSHARP = CATALOGS / "csharp/GeneratedFederationCatalog.g.cs"
+JAVA = CATALOGS / "java/com/foundgine/federation/GeneratedFederationCatalog.java"
 CUSTOMER360 = ROOT / "src/federation/definitions/customer360.yaml"
 
 

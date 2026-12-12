@@ -16,7 +16,7 @@ capture policy and sync behavior remain in their dedicated integration files.
 - `definitions/integration/services.yaml` is the single source for service/model ownership, persistence and event declarations. It is
   included by the Runtime root and referenced by the federation host manifest; there is no separate fragment/wrapper pair.
 - `definitions/integration/capture.yaml` declares the Debezium outbox capture; `sync.yaml` declares the transport, the outbox poller, the
-  consumers and the CustomerHealth projection. `tools/sync_codegen.py` compiles both into `generated/` (sync plan, migrations, topics,
+  consumers and the CustomerHealth projection. `tools/sync_codegen.py` compiles both into `codegen/output/sync/` (sync plan, migrations, topics,
   connector configs).
 - Domain `domain.yaml` files own vocabulary and capabilities; `model.yaml` files own model contracts; `data.yaml` files are in-memory demo rows for tenant `dev-tenant`, and `data.<tenant>.yaml` adds another tenant's rows.
 - `definitions/scenarios.yaml` is the shared C#/Java conformance corpus. The derived workflow is declared in `customer360.yaml`.
