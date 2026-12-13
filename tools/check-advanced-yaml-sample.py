@@ -10,7 +10,7 @@ import collections, json, pathlib, re, sys
 import jsonschema, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SAMPLE = ROOT / "src/samples/supply-chain/definitions/supply-chain"
+SAMPLE = ROOT / "codegen/samples/supply-chain/definitions/supply-chain"
 SCHEMA = ROOT / "src/conformance/configuration/schema/foundgine.schema.json"
 JOIN_TYPES = {"string", "int32", "int64", "uuid"}
 
@@ -54,7 +54,7 @@ for m in doc["models"]:
 
 # schema.sql must declare exactly the mapped tables and columns (v1 and v2 Product share a table).
 ddl = {m.group(1): set(re.findall(r"^\s{2}(\w+) ", m.group(2), re.M)) - {"PRIMARY"}
-       for m in re.finditer(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", (ROOT / "src/samples/supply-chain/database/schema.sql").read_text(), re.S)}
+       for m in re.finditer(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", (ROOT / "codegen/samples/supply-chain/database/schema.sql").read_text(), re.S)}
 yaml_tables = {i["db"]["table"]: set(i["db"]["propertyMappings"].values()) for i in doc["integrations"] if i["kind"] == "db"}
 if ddl != yaml_tables: problems.append(f"schema.sql differs from YAML mappings: {sorted(set(ddl) ^ set(yaml_tables)) or 'columns differ'}")
 

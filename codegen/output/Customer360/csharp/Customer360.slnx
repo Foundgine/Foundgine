@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="shared/Foundgine.Federation/Foundgine.Federation.csproj" />
+    <Project Path="shared/Foundgine.Federation.Cli/Foundgine.Federation.Cli.csproj" />
+    <Project Path="shared/Foundgine.Federation.JwtChecks/Foundgine.Federation.JwtChecks.csproj" />
+    <Project Path="shared/Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
+    <Project Path="shared/Foundgine.Federation.Temporal/Foundgine.Federation.Temporal.csproj" />
+    <Project Path="shared/Foundgine.Federation.Host/Foundgine.Federation.Host.csproj" />
+    <Project Path="shared/Foundgine.Federation.Tests/Foundgine.Federation.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/">
+    <Project Path="services/crm-api/crm-api.csproj" />
+    <Project Path="services/finance-api/finance-api.csproj" />
+    <Project Path="services/support-api/support-api.csproj" />
+    <Project Path="services/customer-health-api/customer-health-api.csproj" />
+  </Folder>
+</Solution>

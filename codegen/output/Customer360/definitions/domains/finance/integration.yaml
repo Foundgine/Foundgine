@@ -1,0 +1,35 @@
+# Binds the Finance model contracts to the finance-api database (storage facts only; the models stay pure contracts).
+integrations:
+- id: finance-billing-account-db
+  kind: db
+  model: BillingAccount@v1
+  db:
+    connectionRef: finance-postgres
+    schema: finance
+    table: billing_accounts
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      Currency: { name: currency, maxLength: 3, required: true }
+    indexes:
+    - { name: ux_billing_accounts_customer_number, properties: [CustomerNumber], unique: true }
+- id: finance-invoice-db
+  kind: db
+  model: Invoice@v1
+  db:
+    connectionRef: finance-postgres
+    schema: finance
+    table: invoices
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      BillingAccountId: { name: billing_account_id, maxLength: 32, required: true }
+      Amount: { name: amount, precision: 18, scale: 2, required: true }
+      DueDate: { name: due_date, required: true }
+      Status: { name: status, maxLength: 16, required: true }
+    indexes:
+    - { name: ix_invoices_billing_account_id, properties: [BillingAccountId] }
+    - { name: ix_invoices_status_due_date, properties: [Status, DueDate] }
+    foreignKeys:
+    - { name: fk_invoices_billing_account, properties: [BillingAccountId], references: BillingAccount@v1, onDelete: restrict }

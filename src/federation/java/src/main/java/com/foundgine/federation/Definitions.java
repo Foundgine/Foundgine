@@ -79,7 +79,7 @@ public final class Definitions {
             if (!dir.startsWith(root)) throw invalid("domain path escapes the definitions root");
             domains.add(loadDomain(dir, req(ref, "name"), req(ref, "host"), req(ref, "endpoint")));
         }
-        var runtimeCompilation = FoundgineYamlConfigurationCompiler.compileFile(root.resolve("customer360.yaml"));
+        var runtimeCompilation = FoundgineYamlConfigurationCompiler.compileFile(root.resolve("federation.yaml"));
         var runtimePlan = FoundgineYamlFederationCompiler.compileExecutionPlan(runtimeCompilation);
         var callers = new ArrayList<Caller>();
         for (var c : maps(map(read(root.resolve(req(enterprise, "callers"))), "callers").get("callers"), "callers"))

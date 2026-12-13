@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <!-- Federated intent orchestration over YAML-defined domains. The Java implementation for
-       src/federation/csharp/Foundgine.Federation; both run src/federation/definitions/scenarios.yaml and must produce
+       src/federation/csharp/Foundgine.Federation; both run codegen/definitions/Customer360/scenarios.yaml and must produce
        identical summaries (see ../tools/differential.py). Depends only on foundgine-workflow: no third-party libraries,
        the YAML reader is built in.
        Build from src/java:  mvn -pl ../federation/java -am package
@@ -19,11 +19,13 @@
   <properties>
     <!-- The parent compiles at release 27; the federation module stays at the same floor as foundgine-workflow. -->
     <maven.compiler.release>21</maven.compiler.release>
+    <!-- The codegen/definitions/<set> whose catalog this host compiles. -->
+    <foundgine.definitionSet>Customer360</foundgine.definitionSet>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <build>
     <plugins>
-      <!-- GeneratedFederationCatalog.java is written by codegen/generate.py to codegen/output/catalogs/java (next to the
+      <!-- GeneratedFederationCatalog.java is written by codegen/generate.py to codegen/output/<set>/catalogs/java (next to the
            generator, not inside src/); add that directory as a source root. -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
@@ -36,7 +38,7 @@
             <goals><goal>add-source</goal></goals>
             <configuration>
               <sources>
-                <source>${project.basedir}/../../../codegen/output/catalogs/java</source>
+                <source>${project.basedir}/../../../codegen/output/${foundgine.definitionSet}/catalogs/java</source>
               </sources>
             </configuration>
           </execution>
@@ -54,6 +56,12 @@
       <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

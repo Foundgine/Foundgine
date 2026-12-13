@@ -7,7 +7,7 @@ share the name:
   described below.
 - **`ToolRegistry/`, `RiskScoring/`, `PolicyGateway/`, `Approvals/`,
   `AuditLog/`, `ToolCallGovernor.cs`** — AI-agent tool-call governance. See
-  [`GOVERNANCE.md`](./GOVERNANCE.md) in this folder for that subsystem.
+  [`GOVERNANCE.md`](GOVERNANCE.md) in this folder for that subsystem.
 
 The rest of this README covers `Recovery/` only.
 

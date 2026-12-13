@@ -1,0 +1,7 @@
+data:
+  CarrierAccount:
+  - { Id: CA-1, SupplierCode: S-2001, Incoterm: FOB }
+  - { Id: CA-2, SupplierCode: S-2002, Incoterm: CIF }
+  Shipment:
+  - { Id: SH-1, CarrierAccountId: CA-1, DueDate: '2026-10-20', Status: in-transit }
+  - { Id: SH-2, CarrierAccountId: CA-2, DueDate: '2027-02-10', Status: in-transit }

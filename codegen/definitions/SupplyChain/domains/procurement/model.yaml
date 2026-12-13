@@ -1,0 +1,40 @@
+models:
+- name: Supplier
+  version: v1
+  type: atomic
+  ownership: {service: procurement-api}
+  contractVersion: v1
+  description: 'A company that supplies goods.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: SupplierCode, type: string }
+  - { name: Name, type: string }
+  - { name: Country, type: string }
+  - { name: Tier, type: string }
+  - { name: RiskRating, type: string }
+  semantic:
+    description: 'A company that supplies goods.'
+    aliases: [supplier, vendor]
+    dimensions: [Country, Tier, RiskRating]
+  operations:
+  - { id: supplier.read, type: read }
+- name: PurchaseOrder
+  version: v1
+  type: atomic
+  ownership: {service: procurement-api}
+  contractVersion: v1
+  description: 'An order placed with a supplier.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: SupplierId, type: string }
+  - { name: Amount, type: decimal }
+  - { name: PlacedOn, type: date }
+  - { name: Status, type: string }
+  semantic:
+    description: 'An order placed with a supplier.'
+    aliases: [purchase order, order]
+    measures: [Amount]
+    relationships:
+    - { name: supplier, target: Supplier, cardinality: one, sourceProperty: SupplierId, targetProperty: Id }
+  operations:
+  - { id: purchaseorder.read, type: read }

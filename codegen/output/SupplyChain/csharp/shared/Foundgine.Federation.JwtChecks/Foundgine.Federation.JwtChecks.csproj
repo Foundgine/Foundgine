@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Self-checks for JwtCallerClaimsResolver; compiles only the resolver and its interface. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Foundgine.Federation.JwtChecks</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Foundgine.Federation/CallerClaimsResolver.cs" />
+    <Compile Include="../Foundgine.Federation/JwtCallerClaimsResolver.cs" />
+  </ItemGroup>
+</Project>

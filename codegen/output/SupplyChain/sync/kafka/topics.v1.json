@@ -1,0 +1,144 @@
+{
+  "bootstrapServersRef": "secrets/kafka-bootstrap",
+  "consumerGroups": [
+    {
+      "group": "supplier-health-api",
+      "models": [
+        "CarrierAccount@v1",
+        "ComplianceIncident@v1",
+        "ComplianceProfile@v1",
+        "Supplier@v1"
+      ],
+      "service": "supplier-health-api",
+      "topics": [
+        "foundgine.api.compliance-api.events",
+        "foundgine.api.logistics-api.events",
+        "foundgine.api.procurement-api.events"
+      ]
+    }
+  ],
+  "fingerprint": "d48ce90b60d21ee8b8fc48a0241334d7e0ac189a2c2ddc4a096f2b50e3fca239",
+  "topics": [
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.compliance-api.events",
+      "owner": "compliance-api",
+      "partitions": 3,
+      "purpose": "events",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "1209600000"
+      },
+      "name": "foundgine.api.compliance-api.events.dlq",
+      "owner": "supplier-health-api",
+      "partitions": 1,
+      "purpose": "dead-letter",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.compliance-api.runtime",
+      "owner": "compliance-api",
+      "partitions": 3,
+      "purpose": "runtime",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.logistics-api.events",
+      "owner": "logistics-api",
+      "partitions": 3,
+      "purpose": "events",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "1209600000"
+      },
+      "name": "foundgine.api.logistics-api.events.dlq",
+      "owner": "supplier-health-api",
+      "partitions": 1,
+      "purpose": "dead-letter",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.logistics-api.runtime",
+      "owner": "logistics-api",
+      "partitions": 3,
+      "purpose": "runtime",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.procurement-api.events",
+      "owner": "procurement-api",
+      "partitions": 3,
+      "purpose": "events",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "1209600000"
+      },
+      "name": "foundgine.api.procurement-api.events.dlq",
+      "owner": "supplier-health-api",
+      "partitions": 1,
+      "purpose": "dead-letter",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.procurement-api.runtime",
+      "owner": "procurement-api",
+      "partitions": 3,
+      "purpose": "runtime",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.supplier-health-api.events",
+      "owner": "supplier-health-api",
+      "partitions": 3,
+      "purpose": "events",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.supplier-health-api.runtime",
+      "owner": "supplier-health-api",
+      "partitions": 3,
+      "purpose": "runtime",
+      "replicationFactor": 1
+    }
+  ]
+}

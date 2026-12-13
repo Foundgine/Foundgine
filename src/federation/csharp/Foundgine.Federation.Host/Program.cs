@@ -16,7 +16,7 @@ if (role is not ("api" or "worker"))
 
 var builder = WebApplication.CreateBuilder(args[1..]);
 var configuration = builder.Configuration;
-var federation = FederationDefinitions.Load(configuration["Federation:Definitions"] ?? "src/federation/definitions");
+var federation = FederationDefinitions.Load(configuration["Federation:Definitions"] ?? "codegen/definitions/Customer360");
 var endpoints = federation.Domains
     .Select(domain => (IDomainEndpoint)new HttpDomainEndpoint(domain.Name, new Uri(domain.Endpoint)))
     .ToArray();
@@ -33,8 +33,8 @@ if (role == "worker")
 {
     if (development)
     {
-        var caller = federation.CallerByName("analyst")
-            ?? throw new InvalidOperationException("dev-callers.yaml has no 'analyst' caller.");
+        var caller = federation.CallerByName(configuration["Federation:DevelopmentCaller"] ?? "analyst")
+            ?? throw new InvalidOperationException("dev-callers.yaml has no 'analyst' caller (or set Federation:DevelopmentCaller).");
         builder.Services.AddSingleton<IFederationDomainCredentialProvider>(new DevelopmentDomainCredentialProvider(caller.Token));
     }
     else

@@ -3,10 +3,10 @@
 set -eu
 cd "$(dirname "$0")"
 export PYTHONPATH="$PWD/compiler${PYTHONPATH:+:$PYTHONPATH}"
-EXAMPLE=examples/product-catalog
+EXAMPLE=../../codegen/samples/platform-examples/product-catalog
 V1=../conformance/configuration/valid/customer-integration.yaml
-SUPPLY=examples/supply-chain
-SUPPLY_V1=../samples/supply-chain/definitions/supply-chain/advanced.yaml
+SUPPLY=../../codegen/samples/platform-examples/supply-chain
+SUPPLY_V1=../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml
 if [ "${1:-}" = "--regenerate" ]; then
   python3 tools/write_schemas.py
   python3 tools/write_registries.py

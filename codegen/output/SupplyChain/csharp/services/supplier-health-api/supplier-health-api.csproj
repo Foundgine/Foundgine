@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Stitching worker of supplier-health-api: a Temporal workflow that keeps the composite up to date (asset supplier-health-postgres). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Foundgine.Federation.Stitching</RootNamespace>
+    <AssemblyName>supplier-health-api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" Version="2.11.0" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Temporalio" Version="1.21.1" />
+    <ProjectReference Include="../../shared/Foundgine.Federation/Foundgine.Federation.csproj" />
+    <ProjectReference Include="../../shared/Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
+    <Content Include="../../../sync/db/supplier-health-api/*.sql" Link="db/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

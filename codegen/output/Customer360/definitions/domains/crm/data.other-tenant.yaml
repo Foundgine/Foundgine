@@ -1,0 +1,5 @@
+# Rows for tenant "other-tenant". A domain serves a caller only the file of the tenant in the caller's verified token.
+data:
+  Customer:
+  - { Id: '1', CustomerNumber: CUST-2001, Name: Waitomo Dairy, Segment: enterprise, ChurnRisk: high }
+  - { Id: '2', CustomerNumber: CUST-2002, Name: Kereru Tools, Segment: smb, ChurnRisk: low }

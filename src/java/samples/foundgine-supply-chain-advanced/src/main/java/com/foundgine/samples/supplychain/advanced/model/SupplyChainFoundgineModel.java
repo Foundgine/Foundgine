@@ -74,7 +74,7 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.integrationMetadata(yaml.integrationMetadata());
 
         // Role grants, actor claim bindings, row filters, field/relationship permissions and
-        // named capabilities are generated from the shared src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
+        // named capabilities are generated from the shared codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
         SupplyChainAuthorizationConfiguration.configure(model);
     }
 }

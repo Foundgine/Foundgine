@@ -40,11 +40,11 @@ public sealed class FederatedIntentSubmissionService(
         ArgumentException.ThrowIfNullOrWhiteSpace(intent);
         ArgumentNullException.ThrowIfNull(payloadJson);
         using (JsonDocument.Parse(payloadJson)) { }
-        var requestPayload = JsonSerializer.Deserialize<FederatedCustomerHealthRequest>(payloadJson,
+        var requestPayload = JsonSerializer.Deserialize<FederatedIntentRequest>(payloadJson,
             new JsonSerializerOptions(JsonSerializerDefaults.Web));
         if (requestPayload is null || !DateOnly.TryParseExact(requestPayload.AsOf, "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
-            throw new ArgumentException("The CustomerHealth payload must contain an ISO 'asOf' date in yyyy-MM-dd format.", nameof(payloadJson));
+            throw new ArgumentException("The workflow payload must contain an ISO 'asOf' date in yyyy-MM-dd format.", nameof(payloadJson));
 
         var available = new HashSet<string>(StringComparer.Ordinal);
         foreach (var domainName in workflow.Domains)

@@ -144,6 +144,12 @@
       "schema": "valid",
       "semantic": "valid",
       "canonicalFingerprint": "66ac08d464016e0cfa41749654f205c9a88ff2d025b55af447cc8f805e08d4ff"
+    },
+    {
+      "path": "invalid/unsupported-schema-version.yaml",
+      "schema": "invalid",
+      "semantic": "invalid",
+      "reason": "schema-version-must-be-1"
     }
   ]
 }

@@ -1,0 +1,58 @@
+# Platform services of the SupplyChain federation, in the declarative model platform shape. Each domain is an ATOMIC owner with
+# its own database; the supplier-health composite is built from events and owns the SupplierHealth projection.
+# connectionStringRef is resolved by the host (FOUNDGINE_SECRET_<NAME>); never a connection string here. The secrets, ports
+# and topics are distinct from Customer360's so both sets can run side by side.
+assets:
+- { id: procurement-postgres, kind: postgres, connectionStringRef: secrets/procurement-postgres }
+- { id: logistics-postgres, kind: postgres, connectionStringRef: secrets/logistics-postgres }
+- { id: compliance-postgres, kind: postgres, connectionStringRef: secrets/compliance-postgres }
+- { id: supplier-health-postgres, kind: postgres, connectionStringRef: secrets/supplier-health-postgres }
+services:
+- id: procurement-api
+  persistence: { asset: procurement-postgres, dbContext: ProcurementDbContext }
+  owns: [Supplier@v1, PurchaseOrder@v1]
+  events: { topic: foundgine.api.procurement-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.procurement-api.runtime
+- id: logistics-api
+  persistence: { asset: logistics-postgres, dbContext: LogisticsDbContext }
+  owns: [CarrierAccount@v1, Shipment@v1]
+  events: { topic: foundgine.api.logistics-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.logistics-api.runtime
+- id: compliance-api
+  persistence: { asset: compliance-postgres, dbContext: ComplianceDbContext }
+  owns: [ComplianceProfile@v1, ComplianceIncident@v1]
+  events: { topic: foundgine.api.compliance-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.compliance-api.runtime
+- id: supplier-health-api
+  persistence: { asset: supplier-health-postgres, dbContext: SupplierHealthDbContext, inbox: { table: supplier_health_inbox } }
+  owns: [SupplierHealth@v1]
+  events: { topic: foundgine.api.supplier-health-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.supplier-health-api.runtime
+  subscriptions:
+  - { model: Supplier@v1, from: procurement-api, consumerGroup: supplier-health-api }
+  - { model: CarrierAccount@v1, from: logistics-api, consumerGroup: supplier-health-api }
+  - { model: ComplianceProfile@v1, from: compliance-api, consumerGroup: supplier-health-api }
+  - { model: ComplianceIncident@v1, from: compliance-api, consumerGroup: supplier-health-api }   # aggregated into OpenIncidents (sync.yaml)
+  composition:
+    model: SupplierHealth@v1
+    initialLoad: snapshot
+    incremental: events
+    deletionPropagation: true
+    reconciliation: { enabled: true, interval: 15m }
+    completeness: { timeout: 10m, onTimeout: mark-incomplete }
+    parts:
+    - { model: Supplier@v1, joinProperty: SupplierCode }
+    - { model: CarrierAccount@v1, joinProperty: SupplierCode }
+    - { model: ComplianceProfile@v1, joinProperty: VendorCode, required: false }
+models:
+- name: SupplierHealth
+  version: v1
+  type: composite
+  ownership: { service: supplier-health-api }
+  properties:
+  - { name: SupplierCode, type: string, classification: identifier }
+  - { name: Name, type: string }
+  - { name: Country, type: string }
+  - { name: Incoterm, type: string }
+  - { name: Certification, type: string }
+  - { name: OpenIncidents, type: int32 }

@@ -6,19 +6,19 @@ A reproducible end-to-end supply-chain reference application exercising the Foun
 > way_ — claims/authorization, high-assurance read scenarios, ambiguity
 > ("grounding") resolution, retrieval strategies, and adversarial security
 > testing, each tied to the exact test files that prove it — see
-> [`docs/00-Overview-And-Setup.md`](./docs/00-Overview-And-Setup.md).
+> [`docs/00-Overview-And-Setup.md`](docs/00-Overview-And-Setup.md).
 
-[Cross-language scope and C#-only demonstrations](./CROSS-LANGUAGE-SCOPE.md) records which optional agent, benchmark, and database examples intentionally remain C#-only.
+[Cross-language scope and C#-only demonstrations](CROSS-LANGUAGE-SCOPE.md) records which optional agent, benchmark, and database examples intentionally remain C#-only.
 
 ## Canonical YAML contract
 
-The shared contract is visible at the sample root: [`advanced.yaml`](../../../samples/supply-chain/definitions/supply-chain/advanced.yaml). It is the **shared root contract**, with included model, integration, authorization and asset YAML fragments, used by both Advanced implementations. C# embeds the shared tree; Java's Maven resource configuration maps this same file to `/foundgine/advanced.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
+The shared contract is visible at the sample root: [`advanced.yaml`](../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml). It is the **shared root contract**, with included model, integration, authorization and asset YAML fragments, used by both Advanced implementations. C# embeds the shared tree; Java's Maven resource configuration maps this same file to `/foundgine/advanced.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
 
 The contract owns the 17 semantic entities, weighted entity/relationship aliases, direct relationships, explicit join keys, Product v1/v2 selection and provider-neutral source table inventory. C# and Java keep idiomatic fluent configuration for host identity types, field refinements, persistence constraints, authorization and provider-specific execution. Both persistence mappings are checked against the YAML table inventory.
 
 ## Configuration options, from simple to advanced
 
-The host-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](./Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, YAML semantic topology and integration join keys, physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
+The host-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, YAML semantic topology and integration join keys, physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
 
 ## Two execution paths in this folder
 

@@ -1,0 +1,35 @@
+models:
+- name: Requester
+  version: v1
+  type: atomic
+  ownership: {service: support-api}
+  contractVersion: v1
+  description: 'The organisation that raises tickets.'
+  properties:
+  - { name: AccountNumber, type: string, classification: identifier }
+  - { name: DisplayName, type: string }
+  semantic:
+    description: 'The organisation that raises tickets.'
+    aliases: [requester, customer, account holder]
+  operations:
+  - { id: requester.read, type: read }
+- name: Ticket
+  version: v1
+  type: atomic
+  ownership: {service: support-api}
+  contractVersion: v1
+  description: 'A support case raised by a requester.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: RequesterAccount, type: string }
+  - { name: Severity, type: string }
+  - { name: Status, type: string }
+  - { name: Subject, type: string }
+  semantic:
+    description: 'A support case raised by a requester.'
+    aliases: [ticket, case, issue]
+    dimensions: [Severity, Status]
+    relationships:
+    - { name: requester, target: Requester, cardinality: one, sourceProperty: RequesterAccount, targetProperty: AccountNumber }
+  operations:
+  - { id: ticket.read, type: read }

@@ -12,7 +12,8 @@ sys.path.insert(0, str(PLATFORM / "compiler"))
 
 from foundgine_platform.compiler import compile_platform  # noqa: E402
 
-EXAMPLES = PLATFORM / "examples" / "product-catalog"
+SAMPLES = PLATFORM.parents[1] / "codegen" / "samples"  # the YAML-driven samples live under codegen/samples
+EXAMPLES = SAMPLES / "platform-examples" / "product-catalog"
 V1_CUSTOMER = PLATFORM.parent / "conformance" / "configuration" / "valid" / "customer-integration.yaml"
 PRODUCT_MODEL = (EXAMPLES / "models" / "product.yaml").read_text(encoding="utf-8")
 
@@ -51,8 +52,8 @@ def example_grounding(mutate=None, name="probe-grounding"):
     return yaml.safe_dump(body, sort_keys=False)
 
 
-SUPPLY_EXAMPLES = PLATFORM / "examples" / "supply-chain"
-SUPPLY_V1 = PLATFORM.parent / "samples" / "supply-chain" / "definitions" / "supply-chain" / "advanced.yaml"
+SUPPLY_EXAMPLES = SAMPLES / "platform-examples" / "supply-chain"
+SUPPLY_V1 = SAMPLES / "supply-chain" / "definitions" / "supply-chain" / "advanced.yaml"
 
 
 def compile_supply(*snippets, example=True):

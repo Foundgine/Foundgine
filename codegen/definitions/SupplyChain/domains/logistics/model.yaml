@@ -1,0 +1,35 @@
+models:
+- name: CarrierAccount
+  version: v1
+  type: atomic
+  ownership: {service: logistics-api}
+  contractVersion: v1
+  description: 'The shipping account of a supplier.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: SupplierCode, type: string }
+  - { name: Incoterm, type: string }
+  semantic:
+    description: 'The shipping account of a supplier.'
+    aliases: [carrier account, shipper, shipping account]
+  operations:
+  - { id: carrieraccount.read, type: read }
+- name: Shipment
+  version: v1
+  type: atomic
+  ownership: {service: logistics-api}
+  contractVersion: v1
+  description: 'Goods sent through a carrier account.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: CarrierAccountId, type: string }
+  - { name: DueDate, type: date }
+  - { name: Status, type: string }
+  semantic:
+    description: 'Goods sent through a carrier account.'
+    aliases: [shipment, delivery]
+    dimensions: [Status]
+    relationships:
+    - { name: account, target: CarrierAccount, cardinality: one, sourceProperty: CarrierAccountId, targetProperty: Id }
+  operations:
+  - { id: shipment.read, type: read }

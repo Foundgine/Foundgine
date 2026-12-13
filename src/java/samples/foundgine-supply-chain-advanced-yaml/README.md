@@ -1,7 +1,7 @@
 # foundgine-supply-chain-advanced-yaml
 
 Java host for the Advanced Supply Chain domain declared **entirely in YAML**. The YAML files are **not copied**: the Maven build
-packages them from `src/samples/supply-chain/definitions/supply-chain/`, so the .NET and Java hosts compile the same contract.
+packages them from `codegen/samples/supply-chain/definitions/supply-chain/`, so the .NET and Java hosts compile the same contract.
 The original [`foundgine-supply-chain-advanced`](../foundgine-supply-chain-advanced/README.md) sample is unchanged.
 
 ## What the YAML declares and its limits

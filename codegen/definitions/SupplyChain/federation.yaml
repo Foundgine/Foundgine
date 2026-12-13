@@ -1,0 +1,101 @@
+# Canonical Foundgine.Runtime configuration for the federated SupplyChain semantic model.
+# Procurement, logistics and compliance each own their models and their database; a shared supplier identity joins them.
+# This is a second definition set next to Customer360: nothing here is shared with it (own ports, topics and secrets).
+schemaVersion: 1
+domain:
+  name: SupplyChain
+  namespace: Foundgine.Federation.SupplyChain
+  version: 1.0.0
+  description: Federated procurement, logistics and compliance semantic model.
+include:
+- domains/procurement/model.yaml
+- domains/logistics/model.yaml
+- domains/compliance/model.yaml
+- domains/procurement/integration.yaml
+- domains/logistics/integration.yaml
+- domains/compliance/integration.yaml
+- integration/services.yaml
+- integration/supplier-health-db.yaml
+workflows:
+- id: supplier-health
+  engine: temporal
+  workflowType: foundgine.process
+  activityServiceRefs: [supplier-health-api]
+integrations:
+- id: supplychain-supplier
+  kind: workflow
+  model: Supplier@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-purchase-order
+  kind: workflow
+  model: PurchaseOrder@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-carrier-account
+  kind: workflow
+  model: CarrierAccount@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-shipment
+  kind: workflow
+  model: Shipment@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-compliance-profile
+  kind: workflow
+  model: ComplianceProfile@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-compliance-incident
+  kind: workflow
+  model: ComplianceIncident@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+- id: supplychain-supplier-health
+  kind: workflow
+  model: SupplierHealth@v1
+  workflow: { workflowRef: supplier-health, taskQueue: supplier-health }
+extensions:
+  foundgine.federation:
+    domains:
+      - id: procurement
+        models: [{ name: Supplier, version: v1 }, { name: PurchaseOrder, version: v1 }]
+      - id: logistics
+        models: [{ name: CarrierAccount, version: v1 }, { name: Shipment, version: v1 }]
+      - id: compliance
+        models: [{ name: ComplianceProfile, version: v1 }, { name: ComplianceIncident, version: v1 }]
+      - id: supplier-health
+        models: [{ name: SupplierHealth, version: v1 }]
+    identities:
+      - name: Supplier
+        canonical: enterprise.Supplier
+        owner: procurement
+        anchors:
+          - { domain: procurement, model: Supplier, version: v1, property: SupplierCode }
+          - { domain: logistics, model: CarrierAccount, version: v1, property: SupplierCode }
+          - { domain: compliance, model: ComplianceProfile, version: v1, property: VendorCode }
+    relationships:
+      - name: supplierShipments
+        identity: Supplier
+        target: { domain: logistics, model: Shipment, version: v1 }
+        cardinality: many
+        description: Shipments sent by the supplier through its carrier account.
+      - name: supplierIncidents
+        identity: Supplier
+        target: { domain: compliance, model: ComplianceIncident, version: v1 }
+        cardinality: many
+        description: Compliance incidents recorded against the supplier.
+    workflows:
+      - name: supplier-health
+        version: v1
+        intent:
+          name: identify_supplier_health
+          description: Suppliers filtered by risk rating, late shipments and compliance incidents.
+        subject: { identity: Supplier, domain: procurement, capability: ListSuppliers }
+        domains: [procurement, logistics, compliance]
+        execution: { mode: derived, combine: intersect, maxSteps: 8 }
+        output:
+          entity: SupplierHealth
+          fields:
+            - { name: SupplierCode, from: identity }
+            - { name: Name, from: procurement.ListSuppliers.Name }
+            - { name: Country, from: procurement.ListSuppliers.Country }
+            - { name: RiskRating, from: procurement.FindHighRiskSuppliers.RiskRating }
+            - { name: LateShipmentCount, from: logistics.FindLateShipments.LateShipmentCount }
+            - { name: OpenIncidentCount, from: compliance.FindOpenIncidents.OpenIncidentCount }
+            - { name: SevereIncidentCount, from: compliance.FindSevereIncidents.SevereIncidentCount }

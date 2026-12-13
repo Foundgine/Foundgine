@@ -1,0 +1,8 @@
+# Rows for tenant "other-tenant". A domain serves a caller only the file of the tenant in the caller's verified token.
+data:
+  BillingAccount:
+  - { Id: BA-1, CustomerNumber: CUST-2001, Currency: NZD }
+  - { Id: BA-2, CustomerNumber: CUST-2002, Currency: NZD }
+  Invoice:
+  - { Id: INV-1, BillingAccountId: BA-1, Amount: '7000.00', DueDate: '2026-10-15', Status: open }
+  - { Id: INV-2, BillingAccountId: BA-2, Amount: '120.00', DueDate: '2027-02-01', Status: open }

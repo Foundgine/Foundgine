@@ -8,10 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 GENERATOR = ROOT / "src/federation/tools/generate_catalog.py"
-CATALOGS = ROOT / "codegen/output/catalogs"
+CATALOGS = ROOT / "codegen/output/Customer360/catalogs"
 CSHARP = CATALOGS / "csharp/GeneratedFederationCatalog.g.cs"
 JAVA = CATALOGS / "java/com/foundgine/federation/GeneratedFederationCatalog.java"
-CUSTOMER360 = ROOT / "src/federation/definitions/customer360.yaml"
+CUSTOMER360 = ROOT / "codegen/definitions/Customer360/federation.yaml"
 
 
 class FederationCatalogGeneratorTests(unittest.TestCase):
@@ -49,8 +49,8 @@ class FederationCatalogGeneratorTests(unittest.TestCase):
         self.assertEqual(3, len(federation["identities"][0]["anchors"]))
         self.assertEqual(2, len(federation["relationships"]))
         self.assertEqual("customer-health", federation["workflows"][0]["name"])
-        self.assertFalse((ROOT / "src/federation/definitions/integration/relationships.yaml").exists())
-        self.assertFalse((ROOT / "src/federation/definitions/workflows/customer-health.yaml").exists())
+        self.assertFalse((ROOT / "codegen/definitions/Customer360/integration/relationships.yaml").exists())
+        self.assertFalse((ROOT / "codegen/definitions/Customer360/workflows/customer-health.yaml").exists())
 
     def test_runtime_model_versions_survive_direct_plan_consumption(self) -> None:
         csharp = (ROOT / "src/federation/csharp/Foundgine.Federation/Definitions.cs").read_text(encoding="utf-8")

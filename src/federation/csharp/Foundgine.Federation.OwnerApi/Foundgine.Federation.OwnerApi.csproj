@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Write API of one owning service (crm-api or support-api): entity change + outbox event in one transaction. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Foundgine.Federation.OwnerApi</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <ProjectReference Include="../Foundgine.Federation/Foundgine.Federation.csproj" />
+    <ProjectReference Include="../Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
+  </ItemGroup>
+</Project>

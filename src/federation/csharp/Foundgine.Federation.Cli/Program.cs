@@ -68,7 +68,7 @@ static async Task ServeDomain(FederationDefinition federation, string domainName
 {
     var domain = federation.Domain(domainName) ?? throw new ArgumentException("unknown domain " + domainName);
     if (domain.Host != "csharp") throw new ArgumentException(domainName + " is not assigned to the C# host");
-    if (port == 0) port = domainName == "crm" ? 4801 : domainName == "support" ? 4803 : throw new ArgumentException("--port is required for this domain");
+    if (port == 0) port = new Uri(domain.Endpoint).Port;   // enterprise.yaml domains[].endpoint
     var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder();
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
     var app = builder.Build();
@@ -86,6 +86,11 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
 {
     var doc = (Dictionary<string, object?>)Yaml.Parse(File.ReadAllText(Path.Combine(federation.Root, "scenarios.yaml"), Encoding.UTF8))!;
     var asOf = (string)doc["asOf"]!;
+    // scenarios.yaml names what is specific to this federation: the row's identity field and the boundary probe.
+    var identityField = (string)doc["identityField"]!;
+    var boundary = (Dictionary<string, object?>)doc["boundary"]!;
+    var guarded = (string)boundary["domain"]!;
+    var probe = (string)boundary["intent"]!;
     var failures = 0;
     var summary = new List<string>();
     foreach (var raw in (List<object?>)doc["scenarios"]!)
@@ -98,9 +103,10 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         var outcome = InProcess(federation, unavailable).Ask(GeneratedFederationCatalog.WorkflowName, (string)s["intent"]!, caller.Token, asOf);
         var problems = new List<string>();
         Check(problems, "status", expect["status"], outcome.Status);
-        if (expect.ContainsKey("domains")) Check(problems, "domains", expect["domains"], outcome.Domains);
+        if (expect.ContainsKey("domains")) // the outcome lists domains alphabetically; the YAML may list them in any order
+            Check(problems, "domains", ((List<object?>)expect["domains"]!).Cast<string>().Order(StringComparer.Ordinal).ToList(), outcome.Domains);
         if (expect.ContainsKey("identities"))
-            Check(problems, "identities", expect["identities"], outcome.Rows.Select(r => (string?)r.Get("CustomerNumber")).ToList());
+            Check(problems, "identities", expect["identities"], outcome.Rows.Select(r => (string?)r.Get(identityField)).ToList());
         if (expect.ContainsKey("options"))
             Check(problems, "options", ((List<object?>)expect["options"]!).Cast<string>().Order(StringComparer.Ordinal).ToList(), Options(outcome));
         Console.WriteLine((problems.Count == 0 ? "PASS " : "FAIL ") + id + " -> " + outcome.Status + " " + Show(outcome.Domains)
@@ -108,19 +114,19 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         if (problems.Count > 0) failures++;
         summary.Add(Summarize(id, outcome));
     }
-    // Prove the finance domain independently rejects a token even when the orchestrator preflight accepts it.
+    // Prove the guarded domain independently rejects a token even when the orchestrator preflight accepts it.
     var allClaims = new HashSet<string>(federation.Callers.SelectMany(c => c.Claims), StringComparer.Ordinal);
     var endpoints = federation.Domains.Select(d => DomainEndpoints.InProcess(new MemoryDomain(d),
-        d.Name == "finance" ? new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal)) : DomainEndpoints.ForDevelopmentCallers(federation))).ToArray();
-    var analyst = federation.CallerByName("analyst")!;
+        d.Name == guarded ? new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal)) : DomainEndpoints.ForDevelopmentCallers(federation))).ToArray();
+    var analyst = federation.CallerByName((string)boundary["caller"]!)!;
     var boundaryOutcome = GeneratedFederationCatalog.CreateOrchestrator(federation, endpoints, new StaticClaimsResolver(allClaims))
-        .Ask(GeneratedFederationCatalog.WorkflowName, "Show me customers with overdue invoices.", analyst.Token, asOf);
+        .Ask(GeneratedFederationCatalog.WorkflowName, probe, analyst.Token, asOf);
     if (boundaryOutcome.Status != "DENIED")
     {
         failures++;
         Console.WriteLine("FAIL independent-domain-authorization -> expected DENIED but was " + boundaryOutcome.Status);
     }
-    else Console.WriteLine("PASS independent-domain-authorization -> finance rejected the caller at its own boundary");
+    else Console.WriteLine("PASS independent-domain-authorization -> " + guarded + " rejected the caller at its own boundary");
 
     // Authorization is a federation-wide preflight: no domain may execute until every planned step is authorized.
     var executionCounters = new List<CountingEndpoint>();
@@ -130,7 +136,7 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         executionCounters.Add(new CountingEndpoint(inner));
     }
     var preflightOutcome = new Orchestrator(federation, executionCounters, new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal)))
-        .Ask(GeneratedFederationCatalog.WorkflowName, "Show me customers with overdue invoices.", analyst.Token, asOf);
+        .Ask(GeneratedFederationCatalog.WorkflowName, probe, analyst.Token, asOf);
     if (preflightOutcome.Status != "DENIED" || preflightOutcome.Plan is null || !preflightOutcome.Plan.Planned || executionCounters.Sum(x => x.ExecuteCalls) != 0)
     {
         failures++;

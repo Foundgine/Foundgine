@@ -1,0 +1,46 @@
+{
+  "format": "foundgine.canonical-ir",
+  "version": 1,
+  "cases": [
+    {
+      "name": "api-endpoints",
+      "source": "valid/api-endpoints.yaml"
+    },
+    {
+      "name": "api-entity",
+      "source": "valid/api-entity.yaml"
+    },
+    {
+      "name": "customer-integration",
+      "source": "valid/customer-integration.yaml"
+    },
+    {
+      "name": "db-entity",
+      "source": "valid/db-entity.yaml"
+    },
+    {
+      "name": "db-storage",
+      "source": "valid/db-storage.yaml"
+    },
+    {
+      "name": "federation",
+      "source": "valid/federation.yaml"
+    },
+    {
+      "name": "services",
+      "source": "valid/services.yaml"
+    },
+    {
+      "name": "versioned-customer",
+      "source": "valid/versioned-customer.yaml"
+    },
+    {
+      "name": "customer360",
+      "source": "../../../codegen/definitions/Customer360/federation.yaml"
+    },
+    {
+      "name": "split-customer-integration",
+      "source": "split/customer-integration.yaml"
+    }
+  ]
+}

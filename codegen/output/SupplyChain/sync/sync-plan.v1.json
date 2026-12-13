@@ -1,0 +1,694 @@
+{
+  "consumers": {
+    "deadLetterSuffix": ".dlq",
+    "maxAttempts": 5
+  },
+  "envelope": {
+    "eventTypes": [
+      "upserted",
+      "deleted",
+      "snapshot"
+    ],
+    "fields": [
+      "id",
+      "type",
+      "schemaVersion",
+      "tenant",
+      "model",
+      "origin",
+      "aggregate",
+      "correlationId",
+      "causationId",
+      "timestamp",
+      "data"
+    ],
+    "schemaVersion": 2
+  },
+  "federation": "SupplyChain",
+  "fingerprint": "d48ce90b60d21ee8b8fc48a0241334d7e0ac189a2c2ddc4a096f2b50e3fca239",
+  "platformFingerprint": "dcc71e1c0c2cfde45a4ad8727c2d3899cc1c655b49ccdef249c5df5f64e3674e",
+  "relay": {
+    "batchSize": 100,
+    "intervalMs": 500,
+    "mode": "outbox-poller"
+  },
+  "schemaVersion": 1,
+  "services": [
+    {
+      "composition": null,
+      "database": {
+        "asset": "procurement-postgres",
+        "dbContext": "ProcurementDbContext",
+        "environment": "FOUNDGINE_SECRET_PROCUREMENT_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/procurement-postgres"
+      },
+      "domain": "procurement",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.procurement-api.events"
+      },
+      "id": "procurement-api",
+      "inbox": null,
+      "outbox": {
+        "table": "procurement_outbox"
+      },
+      "runtimeTopic": "foundgine.api.procurement-api.runtime",
+      "schema": "procurement",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "supplier_code",
+              "property": "SupplierCode",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "name",
+              "property": "Name",
+              "required": true,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            },
+            {
+              "column": "country",
+              "property": "Country",
+              "required": true,
+              "sqlType": "varchar(2)",
+              "type": "string"
+            },
+            {
+              "column": "tier",
+              "property": "Tier",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            },
+            {
+              "column": "risk_rating",
+              "property": "RiskRating",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [
+            {
+              "columns": [
+                "supplier_code"
+              ],
+              "name": "ux_suppliers_supplier_code",
+              "unique": true
+            },
+            {
+              "columns": [
+                "risk_rating"
+              ],
+              "name": "ix_suppliers_risk_rating",
+              "unique": false
+            }
+          ],
+          "integration": "procurement-supplier-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Supplier@v1",
+          "name": "Supplier",
+          "schema": "procurement",
+          "table": "suppliers",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "supplier_id",
+              "property": "SupplierId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "amount",
+              "property": "Amount",
+              "required": true,
+              "sqlType": "numeric(18,2)",
+              "type": "decimal"
+            },
+            {
+              "column": "placed_on",
+              "property": "PlacedOn",
+              "required": true,
+              "sqlType": "date",
+              "type": "date"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "supplier_id"
+              ],
+              "name": "fk_purchase_orders_supplier",
+              "onDelete": "restrict",
+              "references": "Supplier@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "suppliers"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "supplier_id"
+              ],
+              "name": "ix_purchase_orders_supplier_id",
+              "unique": false
+            }
+          ],
+          "integration": "procurement-purchase-order-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "PurchaseOrder@v1",
+          "name": "PurchaseOrder",
+          "schema": "procurement",
+          "table": "purchase_orders",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": null,
+      "database": {
+        "asset": "logistics-postgres",
+        "dbContext": "LogisticsDbContext",
+        "environment": "FOUNDGINE_SECRET_LOGISTICS_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/logistics-postgres"
+      },
+      "domain": "logistics",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.logistics-api.events"
+      },
+      "id": "logistics-api",
+      "inbox": null,
+      "outbox": {
+        "table": "logistics_outbox"
+      },
+      "runtimeTopic": "foundgine.api.logistics-api.runtime",
+      "schema": "logistics",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "supplier_code",
+              "property": "SupplierCode",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "incoterm",
+              "property": "Incoterm",
+              "required": true,
+              "sqlType": "varchar(3)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [
+            {
+              "columns": [
+                "supplier_code"
+              ],
+              "name": "ux_carrier_accounts_supplier_code",
+              "unique": true
+            }
+          ],
+          "integration": "logistics-carrier-account-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "CarrierAccount@v1",
+          "name": "CarrierAccount",
+          "schema": "logistics",
+          "table": "carrier_accounts",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "carrier_account_id",
+              "property": "CarrierAccountId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "due_date",
+              "property": "DueDate",
+              "required": true,
+              "sqlType": "date",
+              "type": "date"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "carrier_account_id"
+              ],
+              "name": "fk_shipments_carrier_account",
+              "onDelete": "restrict",
+              "references": "CarrierAccount@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "carrier_accounts"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "carrier_account_id"
+              ],
+              "name": "ix_shipments_carrier_account_id",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status",
+                "due_date"
+              ],
+              "name": "ix_shipments_status_due_date",
+              "unique": false
+            }
+          ],
+          "integration": "logistics-shipment-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Shipment@v1",
+          "name": "Shipment",
+          "schema": "logistics",
+          "table": "shipments",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": null,
+      "database": {
+        "asset": "compliance-postgres",
+        "dbContext": "ComplianceDbContext",
+        "environment": "FOUNDGINE_SECRET_COMPLIANCE_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/compliance-postgres"
+      },
+      "domain": "compliance",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.compliance-api.events"
+      },
+      "id": "compliance-api",
+      "inbox": null,
+      "outbox": {
+        "table": "compliance_outbox"
+      },
+      "runtimeTopic": "foundgine.api.compliance-api.runtime",
+      "schema": "compliance",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "vendor_code",
+              "property": "VendorCode",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "certification",
+              "property": "Certification",
+              "required": true,
+              "sqlType": "varchar(64)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [],
+          "integration": "compliance-profile-db",
+          "key": [
+            "VendorCode"
+          ],
+          "keyColumns": [
+            "vendor_code"
+          ],
+          "model": "ComplianceProfile@v1",
+          "name": "ComplianceProfile",
+          "schema": "compliance",
+          "table": "compliance_profiles",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "vendor_code",
+              "property": "VendorCode",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "severity",
+              "property": "Severity",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(16)",
+              "type": "string"
+            },
+            {
+              "column": "summary",
+              "property": "Summary",
+              "required": true,
+              "sqlType": "varchar(400)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "vendor_code"
+              ],
+              "name": "fk_compliance_incidents_profile",
+              "onDelete": "restrict",
+              "references": "ComplianceProfile@v1",
+              "targetColumns": [
+                "vendor_code"
+              ],
+              "targetTable": "compliance_profiles"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "vendor_code"
+              ],
+              "name": "ix_compliance_incidents_vendor_code",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status",
+                "severity"
+              ],
+              "name": "ix_compliance_incidents_status_severity",
+              "unique": false
+            }
+          ],
+          "integration": "compliance-incident-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "ComplianceIncident@v1",
+          "name": "ComplianceIncident",
+          "schema": "compliance",
+          "table": "compliance_incidents",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": {
+        "aggregates": [
+          {
+            "count": "ComplianceIncident@v1",
+            "joinProperty": "VendorCode",
+            "property": "OpenIncidents",
+            "where": {
+              "in": [
+                "open"
+              ],
+              "property": "Status"
+            }
+          }
+        ],
+        "completeness": {
+          "onTimeout": "mark-incomplete",
+          "timeoutMs": 600000
+        },
+        "copies": [
+          {
+            "from": "Supplier@v1",
+            "property": "Name"
+          },
+          {
+            "from": "Supplier@v1",
+            "property": "Country"
+          },
+          {
+            "from": "CarrierAccount@v1",
+            "property": "Incoterm"
+          },
+          {
+            "from": "ComplianceProfile@v1",
+            "property": "Certification"
+          }
+        ],
+        "deletionPropagation": true,
+        "key": "SupplierCode",
+        "model": "SupplierHealth@v1",
+        "parts": [
+          {
+            "joinProperty": "SupplierCode",
+            "model": "Supplier@v1",
+            "required": true
+          },
+          {
+            "joinProperty": "SupplierCode",
+            "model": "CarrierAccount@v1",
+            "required": true
+          },
+          {
+            "joinProperty": "VendorCode",
+            "model": "ComplianceProfile@v1",
+            "required": false
+          }
+        ],
+        "pendingTable": "supplier_health_pending",
+        "reconciliation": {
+          "enabled": true,
+          "intervalMs": 900000
+        },
+        "sourcesTable": "supplier_health_sources"
+      },
+      "database": {
+        "asset": "supplier-health-postgres",
+        "dbContext": "SupplierHealthDbContext",
+        "environment": "FOUNDGINE_SECRET_SUPPLIER_HEALTH_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/supplier-health-postgres"
+      },
+      "domain": null,
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.supplier-health-api.events"
+      },
+      "id": "supplier-health-api",
+      "inbox": {
+        "table": "supplier_health_inbox"
+      },
+      "outbox": {
+        "table": "supplier_health_outbox"
+      },
+      "runtimeTopic": "foundgine.api.supplier-health-api.runtime",
+      "schema": "supplier_health",
+      "subscriptions": [
+        {
+          "consumerGroup": "supplier-health-api",
+          "from": "procurement-api",
+          "model": "Supplier@v1",
+          "topic": "foundgine.api.procurement-api.events"
+        },
+        {
+          "consumerGroup": "supplier-health-api",
+          "from": "logistics-api",
+          "model": "CarrierAccount@v1",
+          "topic": "foundgine.api.logistics-api.events"
+        },
+        {
+          "consumerGroup": "supplier-health-api",
+          "from": "compliance-api",
+          "model": "ComplianceProfile@v1",
+          "topic": "foundgine.api.compliance-api.events"
+        },
+        {
+          "consumerGroup": "supplier-health-api",
+          "from": "compliance-api",
+          "model": "ComplianceIncident@v1",
+          "topic": "foundgine.api.compliance-api.events"
+        }
+      ],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "supplier_code",
+              "property": "SupplierCode",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "name",
+              "property": "Name",
+              "required": false,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            },
+            {
+              "column": "country",
+              "property": "Country",
+              "required": false,
+              "sqlType": "varchar(2)",
+              "type": "string"
+            },
+            {
+              "column": "incoterm",
+              "property": "Incoterm",
+              "required": false,
+              "sqlType": "varchar(3)",
+              "type": "string"
+            },
+            {
+              "column": "certification",
+              "property": "Certification",
+              "required": false,
+              "sqlType": "varchar(64)",
+              "type": "string"
+            },
+            {
+              "column": "open_incidents",
+              "property": "OpenIncidents",
+              "required": true,
+              "sqlType": "integer",
+              "type": "int32"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [],
+          "integration": "supplier-health-projection-db",
+          "key": [
+            "SupplierCode"
+          ],
+          "keyColumns": [
+            "supplier_code"
+          ],
+          "model": "SupplierHealth@v1",
+          "name": "SupplierHealth",
+          "schema": "supplier_health",
+          "table": "supplier_health",
+          "type": "composite",
+          "version": "v1"
+        }
+      ]
+    }
+  ],
+  "tenancy": {
+    "column": "tenant_id",
+    "defaultTenant": "dev-tenant",
+    "envelopeField": "tenant",
+    "maxLength": 128,
+    "messageKey": "{tenant}:{aggregate}"
+  },
+  "transport": {
+    "bootstrapServersRef": "secrets/kafka-bootstrap",
+    "engine": "kafka",
+    "environment": "FOUNDGINE_SECRET_KAFKA_BOOTSTRAP",
+    "partitionKey": "aggregate-id",
+    "partitions": 3,
+    "replicationFactor": 1
+  }
+}

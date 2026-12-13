@@ -4,7 +4,7 @@ Per message, in ONE database transaction: inbox insert (idempotency) -> origin/o
 upsert -> recomputation of the affected composites -> the composite's own outbox event. The Kafka offset is committed only
 after that transaction commits, so a crash replays the message and the inbox turns the replay into a no-op.
 
-Rules (services.yaml composition, sync.yaml projections, all compiled into codegen/output/sync/sync-plan.v1.json):
+Rules (services.yaml composition, sync.yaml projections, all compiled into codegen/output/<set>/sync/sync-plan.v1.json):
   * a source event is accepted only from the service that owns its model and only on that service's events topic
     (forged origins are recorded as `rejected`); events this service published itself are recorded as `own-origin`;
   * per aggregate, an event whose version is not above the stored version is `stale` (snapshot at the same version: `unchanged`);
@@ -247,7 +247,8 @@ class ProjectionConsumer:
         if missing and not force_incomplete:
             tombstoned = [m for m in missing if self._sources(tenant, m, join, include_deleted=True)]
             if current is None:
-                if (any_part or values.get("OpenTickets")) and not (self.composition["deletionPropagation"] and tombstoned):
+                aggregated = any(values.get(a["property"]) for a in self.composition["aggregates"])
+                if (any_part or aggregated) and not (self.composition["deletionPropagation"] and tombstoned):
                     self.conn.execute(sql.SQL("INSERT INTO {} ({}, join_value) VALUES (%s, %s) ON CONFLICT DO NOTHING")
                                       .format(self.q["pending"], self.tenant), (tenant, join))
                     return "pending"

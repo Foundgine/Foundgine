@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Composite projection consumer (customer-health-api): transport events + inbox -> locally persisted composite rows. Per message, in
+ * Composite projection consumer (the composition service): transport events + inbox -> locally persisted composite rows. Per message, in
  * ONE database transaction: inbox insert (idempotency) -> origin/ownership checks -> versioned source-state upsert -> recomputation
  * of the affected composites -> the composite's own outbox event. The offset is committed only after that transaction commits.
  * Every event belongs to exactly one tenant; nothing is joined, counted or deleted across tenants.

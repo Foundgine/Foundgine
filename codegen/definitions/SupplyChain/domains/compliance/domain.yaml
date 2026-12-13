@@ -1,0 +1,42 @@
+schemaVersion: 1
+domain:
+  name: compliance
+  namespace: Foundgine.Federation.Compliance
+  version: 1.0.0
+  description: Compliance profiles and incidents.
+capabilities:
+- name: FindOpenIncidents
+  version: v1
+  kind: filter
+  model: ComplianceIncident
+  description: Suppliers with compliance incidents that are still open.
+  aliases:
+  - { value: open compliance incidents, weight: 1.0 }
+  - { value: open incidents, weight: 1.0 }
+  - { value: unresolved violations, weight: 1.0 }
+  - { value: problems, weight: 0.6 }
+  intentExamples: [suppliers with open compliance incidents]
+  requiredClaims: [compliance.read]
+  where:
+  - { property: Status, op: eq, value: open }
+  identity: profile.VendorCode
+  measures:
+  - { name: OpenIncidentCount, count: true }
+- name: FindSevereIncidents
+  version: v1
+  kind: filter
+  model: ComplianceIncident
+  description: Suppliers with high or critical severity incidents still open.
+  aliases:
+  - { value: severe compliance incidents, weight: 1.0 }
+  - { value: serious violations, weight: 1.0 }
+  - { value: critical incidents, weight: 1.0 }
+  - { value: severe violations, weight: 0.9 }
+  intentExamples: [suppliers with critical incidents]
+  requiredClaims: [compliance.read]
+  where:
+  - { property: Status, op: eq, value: open }
+  - { property: Severity, op: in, values: [high, critical] }
+  identity: profile.VendorCode
+  measures:
+  - { name: SevereIncidentCount, count: true }
