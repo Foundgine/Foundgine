@@ -23,7 +23,7 @@ def load(definitions):
     sync = load_with_includes(definitions / federation["sync"]) if federation.get("sync") else None
     models += services.get("models", [])  # composite projections owned by a platform service (integration/services.yaml)
     # Storage facts: the `kind: db` integrations included by the Runtime root (domains/<n>/integration.yaml, customer-health-db.yaml).
-    runtime = load_with_includes(definitions / "customer360.yaml")
+    runtime = load_with_includes(definitions / "federation.yaml")
     integrations = [i for i in runtime.get("integrations", []) if i.get("kind") == "db"]
     return {"schemaVersion": 1, "domain": {"name": federation["federation"]["name"], "namespace": "Foundgine.Federation", "version": "v1"},
             "assets": services["assets"], "services": services["services"], "models": models, "integrations": integrations,
@@ -138,39 +138,10 @@ def check(document):
     models = {f"{m['name']}@{m['version']}": m for m in document["models"]}
     return platform_errors(document, models) + capture_errors(document) + storage_errors(document) + sync_errors(document)
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--definitions", default=str(HERE.parents[1] / "definitions"))
-    definitions = pathlib.Path(ap.parse_args().definitions)
-    document = load(definitions)
+def self_test(document) -> tuple[int, int]:
+    """(cases, failures): every rule must reject its broken variant. The mutations assume the Customer360 shape."""
     failures = 0
     cases = 0
-
-    # The same domain-owned model files are also compiled as one cross-domain Foundgine.Runtime catalog.
-    # This guards the integration root against drift from the platform ownership declarations.
-    runtime = load_with_includes(definitions / "customer360.yaml")
-    runtime_models = {f"{m['name']}@{m['version']}": m for m in runtime.get("models", [])}
-    expected_models = {f"{m['name']}@{m['version']}" for m in document["models"]}
-    if set(runtime_models) != expected_models:
-        failures += 1
-        print("Customer360 Runtime catalog model identities differ from the federation platform declarations.")
-    runtime_errors = platform_errors(runtime, runtime_models)
-    if runtime_errors:
-        failures += 1
-        print("Customer360 Runtime catalog platform validation failed:")
-        [print("  " + error) for error in runtime_errors]
-    workflow_ids = {workflow["id"] for workflow in runtime.get("workflows", [])}
-    for integration in (i for i in runtime.get("integrations", []) if i.get("kind") == "workflow"):
-        workflow_ref = integration.get("workflow", {}).get("workflowRef")
-        if workflow_ref not in workflow_ids:
-            failures += 1
-            print(f"Runtime integration '{integration.get('id')}' references unknown workflow '{workflow_ref}'.")
-
-    assert is_platform_document(document)
-    errors = check(document)
-    if errors:
-        failures += 1
-        print("baseline is not valid under the platform rules:"); [print("  " + e) for e in errors]
 
     def mutated(label, expected, change):
         nonlocal failures, cases
@@ -247,8 +218,54 @@ def main():
     mutated("aggregate filter on an unknown property", "aggregate-unknown-where", lambda d: agg(d)["where"].update(property="Nope"))
     mutated("composition cycle", "composite-cycle", lambda d: d["services"][0].update(
         subscriptions=[{"model": "CustomerHealth@v1", "from": "customer-health-api"}], composition={"model": "Customer@v1"}))
+    return cases, failures
 
-    print(f"{len(document['models'])} models, {len(document['services'])} services, {cases} negative cases, {failures} failure(s)")
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--definitions", default=str(HERE.parents[3] / "codegen" / "definitions" / "Customer360"))
+    ap.add_argument("--self-test", action="store_true",
+                    help="also prove the rules reject broken variants of the Customer360 declarations")
+    args = ap.parse_args()
+    definitions = pathlib.Path(args.definitions)
+    name = definitions.resolve().name
+    document = load(definitions)
+    failures = 0
+
+    # The same domain-owned model files are also compiled as one cross-domain Foundgine.Runtime catalog.
+    # This guards the integration root against drift from the platform ownership declarations.
+    runtime = load_with_includes(definitions / "federation.yaml")
+    runtime_models = {f"{m['name']}@{m['version']}": m for m in runtime.get("models", [])}
+    expected_models = {f"{m['name']}@{m['version']}" for m in document["models"]}
+    if set(runtime_models) != expected_models:
+        failures += 1
+        print(f"{name}: Runtime catalog model identities differ from the federation platform declarations.")
+    runtime_errors = platform_errors(runtime, runtime_models)
+    if runtime_errors:
+        failures += 1
+        print(f"{name}: Runtime catalog platform validation failed:")
+        [print("  " + error) for error in runtime_errors]
+    workflow_ids = {workflow["id"] for workflow in runtime.get("workflows", [])}
+    for integration in (i for i in runtime.get("integrations", []) if i.get("kind") == "workflow"):
+        workflow_ref = integration.get("workflow", {}).get("workflowRef")
+        if workflow_ref not in workflow_ids:
+            failures += 1
+            print(f"Runtime integration '{integration.get('id')}' references unknown workflow '{workflow_ref}'.")
+
+    assert is_platform_document(document)
+    errors = check(document)
+    if errors:
+        failures += 1
+        print("baseline is not valid under the platform rules:"); [print("  " + e) for e in errors]
+
+    cases = 0
+    if args.self_test and not errors:
+        if name != "Customer360":
+            ap.error("--self-test mutates the Customer360 declarations; point --definitions at that set")
+        cases, broken = self_test(document)
+        failures += broken
+
+    print(f"{name}: {len(document['models'])} models, {len(document['services'])} services, {cases} negative cases, {failures} failure(s)")
     return 1 if failures else 0
 
 if __name__ == "__main__":

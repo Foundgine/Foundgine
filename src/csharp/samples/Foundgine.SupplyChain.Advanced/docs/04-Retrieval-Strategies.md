@@ -143,4 +143,4 @@ and from the tie-break case earlier in this walkthrough:
 
 ---
 
-Previous: [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md) · Next: [`05-Adversarial-Security-Testing.md`](./05-Adversarial-Security-Testing.md)
+Previous: [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md) · Next: [`05-Adversarial-Security-Testing.md`](05-Adversarial-Security-Testing.md)

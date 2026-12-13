@@ -3,8 +3,8 @@
 This is Foundgine's main sample. For the complete, plain-language explanation read [docs/FEDERATION.md](../../docs/FEDERATION.md); this file holds the working notes for the runners and generators.
 
 The Customer360 sample composes three independently owned domains. Its application declarations live under
-`src/federation/definitions`; the C# and Java runners under `src/federation` are parity/conformance hosts.
-`customer360.yaml` is the canonical Foundgine.Runtime configuration and contains the provider-neutral
+`codegen/definitions/Customer360`; the C# and Java runners under `src/federation` are parity/conformance hosts.
+`federation.yaml` is the canonical Foundgine.Runtime configuration and contains the provider-neutral
 `extensions.foundgine.federation` declaration: model ownership (including the composite `customer-health` projection owner),
 shared identities and anchors, cross-domain relationships, and the derived customer-health workflow. Both runners compile that same document through
 `FoundgineYamlFederationCompiler.CompileExecutionPlan`; no sample-specific compiler defines federation ownership or workflow semantics.
@@ -21,7 +21,7 @@ Three independently defined domains, one identity contract and one derived-step 
 | customer-health | Composite service owner | CustomerHealth projection; not an intent-query domain endpoint |
 
 ```text
-src/federation/definitions/
+codegen/definitions/Customer360/
 ├── domains/<crm|finance|support>/domain.yaml   # vocabulary (aliases) and capabilities
 ├── domains/<...>/model.yaml                    # models in the existing Foundgine YAML model shape
 ├── domains/<...>/data[.<tenant>].yaml          # in-memory demo rows per tenant (not fingerprinted)
@@ -29,7 +29,7 @@ src/federation/definitions/
 ├── integration/services.yaml                   # one canonical service/ownership declaration
 ├── integration/capture.yaml                    # outbox capture policy (declaration only)
 ├── integration/dev-callers.yaml                # DEV ONLY bearer tokens -> claims
-├── customer360.yaml                            # canonical Runtime root + extensions.foundgine.federation
+├── federation.yaml                            # canonical Runtime root + extensions.foundgine.federation
 └── scenarios.yaml                              # shared C#/Java conformance vectors
 ```
 
@@ -46,7 +46,7 @@ The C# and Java application catalogs are generated and validated automatically b
 dotnet build src/federation/csharp/Foundgine.Federation.Cli
 ```
 
-No separate code-generation command is required. The build invokes the shared `Foundgine.Aot` Python engine, writes both generated catalogs, checks that the outputs are current, and includes the generated C# source in compilation. Python 3 and PyYAML (install with `python -m pip install -r src/federation/tools/requirements-codegen.txt`) must be installed; on Windows installations that expose only the Python launcher, pass `-p:FoundginePython=py`. CI runs the generator in `--check` mode before building so stale committed output fails rather than being silently repaired. Build and run the C# and Java `FederationCli` conformance commands against `src/federation/definitions`, then compare both summary files. The Python differential harness additionally exercises the shared intent corpus and YAML edge cases.
+No separate code-generation command is required. The build invokes the shared `Foundgine.Aot` Python engine, writes both generated catalogs, checks that the outputs are current, and includes the generated C# source in compilation. Python 3 and PyYAML (install with `python -m pip install -r src/federation/tools/requirements-codegen.txt`) must be installed; on Windows installations that expose only the Python launcher, pass `-p:FoundginePython=py`. CI runs the generator in `--check` mode before building so stale committed output fails rather than being silently repaired. Build and run the C# and Java `FederationCli` conformance commands against `codegen/definitions/Customer360`, then compare both summary files. The Python differential harness additionally exercises the shared intent corpus and YAML edge cases.
 
 `differential.py` runs both CLIs over a corpus of intents and requires byte-identical output, then checks YAML edge cases against
 expected values (parity cannot catch a bug both ports share) and YAML limits (nesting depth, unknown escapes). The service ownership
@@ -61,8 +61,8 @@ Known limits: a clause with no separator is rejected only when it splits into tw
 
 Generated language catalogs:
 
-- C#: `../../codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs` (compiled into `Foundgine.Federation`)
-- Java: `../../codegen/output/catalogs/java/com/foundgine/federation/GeneratedFederationCatalog.java` (added as a source root of the Java module)
+- C#: `../../codegen/output/<set>/catalogs/csharp/GeneratedFederationCatalog.g.cs` (compiled into `Foundgine.Federation`)
+- Java: `../../codegen/output/<set>/catalogs/java/com/foundgine/federation/GeneratedFederationCatalog.java` (added as a source root of the Java module)
 - Generator: `tools/generate_catalog.py`
 - Run, check or clean every generator with one command from the repository root: `python codegen/generate.py` (flags and recipes in [codegen/GENERATOR-GUIDE.md](../../codegen/GENERATOR-GUIDE.md))
 - One command for all generators (generate, `--check`, `--clean` to start from only the YAML): see the [generator guide](../../codegen/README.md)
@@ -102,17 +102,17 @@ Local HTTP demonstration (from the repository root, in three terminals):
 
 ```sh
 # CRM C# host
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve src/federation/definitions --domain crm
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/definitions/Customer360 --domain crm
 # Finance Java host (after Maven package; use the federation/workflow module classpath)
-java -cp <federation-and-workflow-classpath> com.foundgine.federation.FederationCli serve src/federation/definitions --domain finance
+java -cp <federation-and-workflow-classpath> com.foundgine.federation.FederationCli serve codegen/definitions/Customer360 --domain finance
 # Support C# host
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve src/federation/definitions --domain support
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/definitions/Customer360 --domain support
 ```
 
 Then run the same generated workflow against the remote hosts:
 
 ```sh
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- ask-http src/federation/definitions --caller analyst "Show me customers with overdue invoices and open support tickets."
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- ask-http codegen/definitions/Customer360 --caller analyst "Show me customers with overdue invoices and open support tickets."
 # Java equivalent: FederationCli ask-http <definitions> --caller analyst <intent>
 ```
 
@@ -122,7 +122,7 @@ Temporal integration progress:
 
 - `Foundgine.Extensions.Temporal` can register a compiled Runtime federation workflow with host-owned operation bindings and start it from a validated, metadata-grounded `WorkflowIntentComposer.Plan` (`AddFederatedWorkflow` / `StartFederatedAsync`). The caller never supplies Temporal operation names.
 - The generic Temporal workflow validates each capability result against the grounded domain/capability/fingerprint and YAML identity anchor, then applies the declared identity join and projects YAML output fields into the configured output entity. A grounded subworkflow may now return multiple capability envelopes, allowing one semantic subworkflow to expose multiple output measures without hardcoding those measures in Temporal.
-- The generated C# catalog bridges the canonical `customer360.yaml` Runtime federation declaration into a `FoundgineYamlFederatedWorkflow` declaration.
+- The generated C# catalog bridges the canonical `federation.yaml` Runtime federation declaration into a `FoundgineYamlFederatedWorkflow` declaration.
 - `Foundgine.Federation.Temporal` now provides the sample-side generic capability activity, a resolver constrained by the generated capability catalogue, and a submission service that discovers live domain fingerprints, plans from the Federation YAML, preflights caller claims, maps the plan into the shared Temporal contract and starts the workflow. It uses a short-lived domain-scoped credential provider at execution time; user bearer tokens are not placed in Temporal history.
 - Both C# and Java domain hosts now publish the shared intent metadata contract at `/.well-known/foundgine/domain-metadata` separately from the Federation transport metadata at `/.well-known/foundgine/federation-domain-metadata`.
 - The Java sample remains a domain host; the repository does not yet contain a Java Temporal host equivalent to `Foundgine.Extensions.Temporal`.
@@ -179,7 +179,7 @@ Remaining integration work:
 
 ## Data sync runtime (`python/`)
 
-`foundgine_federation_sync` executes `codegen/output/sync/sync-plan.v1.json` (compiled from `services.yaml`, `capture.yaml` and `sync.yaml` by
+`foundgine_federation_sync` executes `codegen/output/<set>/sync/sync-plan.v1.json` (compiled from `services.yaml`, `capture.yaml` and `sync.yaml` by
 `tools/sync_codegen.py`):
 
 ```text

@@ -5,13 +5,12 @@ import argparse, pathlib, sys
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'src/csharp/Foundgine.Aot/python'))
+sys.path.insert(0, str(ROOT / 'codegen'))
 from foundgine_aot import (JAVA_GENERATED_ANNOTATION, JAVA_GENERATED_IMPORT, csharp_string as cs, java_string as jstr, render_lines, write_outputs)
 
-DEFS = ROOT / 'src/federation/definitions'
-# Default output: codegen/output/catalogs, next to codegen/generate.py (not inside src/). The C# project and the Java
-# module compile these files from there.
-DEFAULT_OUT = ROOT / 'codegen/output/catalogs'
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import definition_sets
+# Default output: codegen/output/<set>/catalogs, next to codegen/generate.py (not inside src/).
 CS_RELATIVE = pathlib.Path('csharp/GeneratedFederationCatalog.g.cs')
 JAVA_RELATIVE = pathlib.Path('java/com/foundgine/federation/GeneratedFederationCatalog.java')
 
@@ -19,14 +18,16 @@ def load(path):
     with path.open(encoding='utf-8') as f: return yaml.safe_load(f) or {}
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--check', action='store_true')
-    ap.add_argument('--out', type=pathlib.Path, default=DEFAULT_OUT, help='default: codegen/output/catalogs')
+    ap.add_argument('--definitions', type=pathlib.Path, default=definition_sets.DEFINITIONS_DIR / definition_sets.DEFAULT_SET)
+    ap.add_argument('--out', type=pathlib.Path, help='default: codegen/output/<set>/catalogs')
     a=ap.parse_args()
-    out=a.out.resolve(); CS=out/CS_RELATIVE; JAVA=out/JAVA_RELATIVE
+    DEFS=a.definitions.resolve(); SET=definition_sets.name_of(DEFS)
+    out=(a.out or definition_sets.OUTPUT_DIR/SET/'catalogs').resolve(); CS=out/CS_RELATIVE; JAVA=out/JAVA_RELATIVE
     enterprise=load(DEFS/'integration/enterprise.yaml'); fed=enterprise['federation']
-    runtime_root=load(DEFS/'customer360.yaml')
+    runtime_root=load(DEFS/definition_sets.ROOT_FILE)
     federation=runtime_root.get('extensions',{}).get('foundgine.federation')
     if not federation:
-        raise ValueError('customer360.yaml must declare extensions.foundgine.federation')
+        raise ValueError('federation.yaml must declare extensions.foundgine.federation')
     domains=[]; models=[]; capabilities=[]
     refs={item['id']:item for item in federation['domains']}
     for ref in enterprise['domains']:
@@ -97,7 +98,7 @@ def main():
     c += [f'        ({cs(d)}, {cs(m)}, {cs(v)}, {cs(prop)}),' for d,m,v,prop in identity_anchors]
     c += ['    ];','    public static readonly (string Workflow, string Name, string From)[] OutputFields =','    [']
     c += [f'        ({cs(w)}, {cs(n)}, {cs(src)}),' for w,n,src in fields]
-    c += ['    ];','', '    /// <summary>Creates the Customer360 sample host from generated declarations and generic domain endpoints.</summary>',
+    c += ['    ];','', f'    /// <summary>Creates the {SET} host from generated declarations and generic domain endpoints.</summary>',
           '    public static Orchestrator CreateOrchestrator(FederationDefinition definition, IEnumerable<string>? unavailableDomains = null)',
           '    {', '        Validate(definition);',
           '        var unavailable = new HashSet<string>(unavailableDomains ?? Array.Empty<string>(), StringComparer.Ordinal);',
@@ -132,7 +133,7 @@ def main():
     j += ['    static final List<Identity> IDENTITIES = List.of(' + ', '.join(f'new Identity({jstr(i["name"])}, {jstr(i["canonical"])}, {jstr(i["owner"])})' for i in identities) + ');']
     j += ['    static final List<IdentityAnchor> IDENTITY_ANCHORS = List.of(' + ', '.join(f'new IdentityAnchor({jstr(d)}, {jstr(m)}, {jstr(v)}, {jstr(prop)})' for d,m,v,prop in identity_anchors) + ');']
     j += ['    static final List<OutputField> OUTPUT_FIELDS = List.of(' + ', '.join(f'new OutputField({jstr(w)}, {jstr(n)}, {jstr(src)})' for w,n,src in fields) + ');']
-    j += ['    /** Creates the Customer360 sample host from generated declarations and generic domain endpoints. */',
+    j += [f'    /** Creates the {SET} host from generated declarations and generic domain endpoints. */',
           '    static Orchestrator createOrchestrator(Definitions.Federation definition, Collection<String> unavailableDomains) {',
           '        validate(definition);',
           '        var unavailable = unavailableDomains == null ? java.util.Set.<String>of() : java.util.Set.copyOf(unavailableDomains);',

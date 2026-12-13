@@ -1,0 +1,23 @@
+# Generated. Source it:  . ./env.sh   (a variable you already set wins). Development credentials only.
+: "${FOUNDGINE_DEFINITION_SET:=Customer360}"
+export FOUNDGINE_DEFINITION_SET
+: "${FOUNDGINE_SECRET_KAFKA_BOOTSTRAP:=127.0.0.1:59801}"
+export FOUNDGINE_SECRET_KAFKA_BOOTSTRAP
+: "${FOUNDGINE_OPERATOR_TOKEN:=dev-operator-token}"
+export FOUNDGINE_OPERATOR_TOKEN
+: "${FOUNDGINE_TEMPORAL:=localhost:7801}"
+export FOUNDGINE_TEMPORAL
+: "${FOUNDGINE_SECRET_CRM_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/crm?user=foundgine&password=foundgine}"
+export FOUNDGINE_SECRET_CRM_POSTGRES
+: "${FOUNDGINE_SECRET_FINANCE_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/finance?user=foundgine&password=foundgine}"
+export FOUNDGINE_SECRET_FINANCE_POSTGRES
+: "${FOUNDGINE_SECRET_SUPPORT_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/support?user=foundgine&password=foundgine}"
+export FOUNDGINE_SECRET_SUPPORT_POSTGRES
+: "${FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/customer_health?user=foundgine&password=foundgine}"
+export FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES
+: "${FOUNDGINE_CRM_API:=http://localhost:4811}"
+export FOUNDGINE_CRM_API
+: "${FOUNDGINE_FINANCE_API:=http://localhost:4812}"
+export FOUNDGINE_FINANCE_API
+: "${FOUNDGINE_SUPPORT_API:=http://localhost:4813}"
+export FOUNDGINE_SUPPORT_API

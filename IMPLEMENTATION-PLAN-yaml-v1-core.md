@@ -1,6 +1,6 @@
 # Implementation plan: YAML v1 contract in the C# and Java cores
 
-Status: YAML v1 core checkpoint 7; checkpoints 16–20 add generated CRM persistence, ERP JPA mappings, and YAML-generated Advanced Supply Chain semantic/authorization adapters (see OUTSTANDING-WORK.md). SDK-dependent application builds remain unverified in the current sandbox. **YAML v1: C# and Java both verified (see section 8). Stitch evidence: library, fixture, both languages and the open-intent workflow done; Temporal workflow tests written but not run (no Temporal SDK offline).**
+Status: YAML v1 core checkpoint 7; checkpoints 16–20 add generated CRM persistence, ERP JPA mappings, and YAML-generated Advanced Supply Chain semantic/authorization adapters (see the historical checkpoint log in `docs/implementation/archive/OUTSTANDING-WORK-2026-12-11.md` and the current `IMPLEMENTATION-PLAN-enterprise-platform.md`). SDK-dependent application builds remain unverified in the current sandbox. **YAML v1: C# and Java both verified (see section 8). Stitch evidence: library, fixture, both languages and the open-intent workflow done; Temporal workflow tests written but not run (no Temporal SDK offline).**
 Contract sources of truth: `docs/architecture/yaml-configuration-v1.md`, `src/conformance/configuration/schema/foundgine.schema.json`,
 `tools/yaml-pipeline/yaml_contract.py`, `src/conformance/configuration/fixture-manifest.json`.
 

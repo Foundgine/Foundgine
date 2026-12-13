@@ -3,7 +3,7 @@
 Status: checkpoint 1 — source audit and extraction decisions.
 
 Reference implementation: `src/csharp/samples/Foundgine.SupplyChain.Advanced` and its YAML v1 pipeline.
-Federation source: `src/federation/{csharp,java}` and application declarations in `src/federation/definitions`.
+Federation source: `src/federation/{csharp,java}` and application declarations in `codegen/definitions/Customer360`.
 
 ## Governing boundary
 
@@ -45,26 +45,26 @@ Do not move Customer360 names, CRM/Finance/Support concepts, sample endpoints, c
 
 | Current application source | Declares | Target ownership |
 |---|---|---|
-| `src/federation/definitions/integration/enterprise.yaml` | Federation name/version, domain names, host languages, endpoint locations, links to contract/services/capture/callers/workflows | Application federation root. Preserve these as declarations; replace host-specific URLs with deployment/secret references where appropriate. |
+| `codegen/definitions/Customer360/integration/enterprise.yaml` | Federation name/version, domain names, host languages, endpoint locations, links to contract/services/capture/callers/workflows | Application federation root. Preserve these as declarations; replace host-specific URLs with deployment/secret references where appropriate. |
 | `.../domains/{crm,finance,support}/domain.yaml` | Domain identity, vocabulary/capabilities and domain version | Each domain owns its domain metadata. |
 | `.../domains/{crm,finance,support}/model.yaml` | Domain model/property/relationship definitions | Each domain owns its model contracts. Compile into one federation catalog without transferring domain ownership. |
 | `.../domains/*/data.yaml` | In-memory sample rows | Sample fixtures only; not production declarations or package inputs. |
 | `.../integration/relationships.yaml` | Canonical identity, per-domain anchors, cross-domain relationships | Application federation declarations. Generic compiler validates and compiles them. |
-| `.../integration/services.yaml` | Service, endpoint, operation and event metadata | Single canonical service declaration; it is included by `customer360.yaml` and referenced by the federation host manifest. The redundant fragment/wrapper split was removed. |
+| `.../integration/services.yaml` | Service, endpoint, operation and event metadata | Single canonical service declaration; it is included by `federation.yaml` and referenced by the federation host manifest. The redundant fragment/wrapper split was removed. |
 | `.../integration/capture.yaml` | Debezium/outbox source declarations | Application-owned capture declarations; connector adapter interprets provider-specific fields. |
 | `.../integration/dev-callers.yaml` | Development callers and tokens/claims | Sample-only caller fixtures. Production identity/claims must come from trusted host identity context, never YAML bearer tokens. |
 | `.../workflows/customer-health.yaml` | Intent, subject identity/capability, allowed domains, derived execution mode, combine policy, limits and output projection | Application-owned workflow declaration compiled into generic plan. |
 | `.../scenarios.yaml` | Demonstration scenarios | Sample tests/demo input. |
-| `src/federation/definitions/customer360.yaml` | Foundgine Runtime semantic-model root; includes domain models and the canonical services declaration | Keep as the Runtime compiler root. `integration/enterprise.yaml` remains a separate host manifest for domain endpoints and federation-only references; the two roots have distinct consumers and must not duplicate model or service declarations. |
+| `codegen/definitions/Customer360/federation.yaml` | Foundgine Runtime semantic-model root; includes domain models and the canonical services declaration | Keep as the Runtime compiler root. `integration/enterprise.yaml` remains a separate host manifest for domain endpoints and federation-only references; the two roots have distinct consumers and must not duplicate model or service declarations. |
 
 ## SupplyChain Advanced reference patterns
 
 The C# sample demonstrates the intended application boundary:
 
-- `src/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns the root `domain`, version and ordered `include` list.
-- `src/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml` owns model declarations and semantic relationships.
-- `src/samples/supply-chain/definitions/supply-chain/advanced/integrations/*.yaml` owns model-to-source mappings and operations.
-- `src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml` owns application policy declarations.
+- `codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns the root `domain`, version and ordered `include` list.
+- `codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml` owns model declarations and semantic relationships.
+- `codegen/samples/supply-chain/definitions/supply-chain/advanced/integrations/*.yaml` owns model-to-source mappings and operations.
+- `codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml` owns application policy declarations.
 - `Semantic/Configuration/SupplyChainYamlConfiguration.cs` is host binding code: it selects model versions, supplies CLR property types, and invokes generic Runtime compilers. It does not implement YAML parsing or domain discovery.
 
 Federation should follow the same pattern: root + included application declarations + thin host bindings. The Customer360 domain must not be represented by a new `Customer360RuntimeConfiguration` in a package.

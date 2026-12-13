@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Sync runtime: owner writes with a transactional outbox, relay, tenant-scoped projection consumer, migrations, seeding. -->
+  <PropertyGroup>
+    <RootNamespace>Foundgine.Federation.Sync</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Foundgine.Federation/Yaml.cs" Link="Yaml.cs" />
+  </ItemGroup>
+</Project>

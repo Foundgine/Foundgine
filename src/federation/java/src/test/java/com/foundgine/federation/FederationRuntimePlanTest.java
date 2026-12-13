@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class FederationRuntimePlanTest {
     @Test
     void loadsTheCanonicalCustomer360FederationDeclarationOnce() {
-        var definitions = Definitions.load(Path.of("../definitions").toAbsolutePath().normalize());
+        var definitions = Definitions.load(Path.of("../../../codegen/definitions/Customer360").toAbsolutePath().normalize());
         var plan = definitions.runtimePlan();
         var federation = plan.federation();
 
@@ -35,7 +35,7 @@ class FederationRuntimePlanTest {
     }
     @Test
     void authorizationPreflightDeniesBeforeAnyDomainExecution() {
-        var definitions = Definitions.load(Path.of("../definitions").toAbsolutePath().normalize());
+        var definitions = Definitions.load(Path.of("../../../codegen/definitions/Customer360").toAbsolutePath().normalize());
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         var endpoints = definitions.domains().stream().<DomainEndpoint>map(domain -> {
             var delegate = DomainEndpoint.inProcess(new MemoryDomain(domain), DomainEndpoint.developmentCallerResolver(definitions));

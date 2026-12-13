@@ -390,7 +390,7 @@ in-memory `DomainMutationProvider` — swap it in when you construct the pipelin
 The schema is currently owned by the handwritten Flyway baseline. The repository now includes
 `foundgine-migrations` and uses it for the starter sample, but the Advanced model is not yet
 reconciled with its physical tables; do not generate or apply an Advanced migration until the
-[Advanced schema audit](./ADVANCED-SCHEMA-AUDIT.md) is completed. With PostgreSQL up, the JPA path
+[Advanced schema audit](ADVANCED-SCHEMA-AUDIT.md) is completed. With PostgreSQL up, the JPA path
 (`AdvancedJpaReads`) applies them on start: `SUPPLYCHAIN_MIGRATE_ON_START` (default true) runs `db/migration`, and
 `SUPPLYCHAIN_SEED_DEMO` (default true here) also runs the repeatable demo data in `db/demo`. Hibernate only validates.
 
@@ -455,4 +455,4 @@ as the next parity work for this module.
 
 ## YAML-first semantic topology
 
-The canonical `src/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/advanced.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.
+The canonical `codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/advanced.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.

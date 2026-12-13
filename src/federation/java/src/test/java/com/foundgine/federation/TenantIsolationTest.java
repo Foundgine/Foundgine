@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** A domain serves a caller only the rows of the tenant in the caller's verified credential. */
 class TenantIsolationTest {
     private static final String AS_OF = "2026-12-11";
-    private static final Path DEFINITIONS = Path.of("../definitions").toAbsolutePath().normalize();
+    private static final Path DEFINITIONS = Path.of("../../../codegen/definitions/Customer360").toAbsolutePath().normalize();
 
     private static Definitions.Federation definitions() { return Definitions.load(DEFINITIONS); }
 

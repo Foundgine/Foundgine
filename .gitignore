@@ -198,8 +198,8 @@ src/csharp/benchmarks/**/reports/
 *.rej
 
 # Deterministic platform compiler outputs are source-controlled conformance artifacts.
-!src/platform/examples/**/generated/
-!src/platform/examples/**/generated/**/*.json
+!codegen/samples/platform-examples/**/generated/
+!codegen/samples/platform-examples/**/generated/**/*.json
 
 # The Customer360 federation's generated catalogs, sync plan, migrations, topics, connectors and platform artifacts
 # live in codegen/output/ (next to codegen/generate.py) and are source-controlled; federation-sync.yml fails when they

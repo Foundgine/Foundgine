@@ -112,4 +112,4 @@ that xUnit gives at test time.
 
 ---
 
-Previous: [`01-Claims-And-Authorization.md`](./01-Claims-And-Authorization.md) · Next: [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md)
+Previous: [`01-Claims-And-Authorization.md`](01-Claims-And-Authorization.md) · Next: [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md)

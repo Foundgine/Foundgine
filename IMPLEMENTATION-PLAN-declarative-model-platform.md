@@ -1,7 +1,7 @@
 # Implementation plan: declarative distributed model platform (YAML → generated models, EF Core, sync, Kafka, Redis)
 
 Status: IN PROGRESS. Phase 1 slice 1 is done in the Python reference only (see `docs/architecture/yaml-configuration-platform.md`: schema, semantic rules, shared platform fixtures). Remaining in Phase 1: C# and Java compilers, Supply Chain sample migration, file-level error locations. Phases 2-10 not started. Builds on the YAML v1 contract (`IMPLEMENTATION-PLAN-yaml-v1-core.md`, `docs/architecture/yaml-configuration-v1.md`)
-and on checkpoints 16–20 in `OUTSTANDING-WORK.md` (generated CRM persistence/EF storage, generated Advanced Supply Chain semantic and
+and on checkpoints 16–20 in `docs/implementation/archive/OUTSTANDING-WORK-2026-12-11.md` (generated CRM persistence/EF storage, generated Advanced Supply Chain semantic and
 authorization configuration).
 
 Core rule: **YAML defines the model; Foundgine compiles and operates it. C# and Java define capabilities; YAML declares instances of them.**

@@ -12,13 +12,15 @@
   <PropertyGroup>
     <!-- Override with -p:FoundginePython=py on Windows installations using the launcher. -->
     <FoundginePython Condition="'$(FoundginePython)' == ''">python</FoundginePython>
+    <!-- The codegen/definitions/<set> whose catalog this host compiles. -->
+    <FoundgineDefinitionSet Condition="'$(FoundgineDefinitionSet)' == ''">Customer360</FoundgineDefinitionSet>
     <FoundgineFederationGenerator>$(MSBuildThisFileDirectory)../../tools/generate_catalog.py</FoundgineFederationGenerator>
-    <!-- The generated catalog is written next to codegen/generate.py (codegen/output/catalogs), not inside src/. -->
-    <FoundgineGeneratedCatalog>$(MSBuildThisFileDirectory)../../../../codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs</FoundgineGeneratedCatalog>
+    <!-- The generated catalog is written next to codegen/generate.py (codegen/output/<set>/catalogs), not inside src/. -->
+    <FoundgineGeneratedCatalog>$(MSBuildThisFileDirectory)../../../../codegen/output/$(FoundgineDefinitionSet)/catalogs/csharp/GeneratedFederationCatalog.g.cs</FoundgineGeneratedCatalog>
   </PropertyGroup>
   <Target Name="GenerateAndValidateFederationCatalog" BeforeTargets="CoreCompile">
-    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
-    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot; --check" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
+    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot; --definitions codegen/definitions/$(FoundgineDefinitionSet)" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
+    <Exec Command="&quot;$(FoundginePython)&quot; &quot;$(FoundgineFederationGenerator)&quot; --definitions codegen/definitions/$(FoundgineDefinitionSet) --check" WorkingDirectory="$(MSBuildThisFileDirectory)../../../.." />
     <ItemGroup>
       <Compile Include="$(FoundgineGeneratedCatalog)" Link="GeneratedFederationCatalog.g.cs" />
     </ItemGroup>

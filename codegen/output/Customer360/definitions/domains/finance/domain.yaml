@@ -1,0 +1,47 @@
+# Finance owns billing accounts and invoices. It calls customers debtors or bill-to accounts
+# and anchors them to the enterprise identity through BillingAccount.CustomerNumber.
+schemaVersion: 1
+domain:
+  name: finance
+  namespace: Foundgine.Federation.Finance
+  version: 1.0.0
+  description: Billing accounts, invoices, payments and balances.
+capabilities:
+- name: FindOutstandingBalances
+  version: v1
+  kind: filter
+  model: Invoice
+  description: Debtors with unpaid invoices and their outstanding balance.
+  aliases:
+  - { value: owe money, weight: 1.0 }
+  - { value: money owed, weight: 1.0 }
+  - { value: outstanding balance, weight: 1.0 }
+  - { value: unpaid invoices, weight: 1.0 }
+  - { value: debt, weight: 0.8 }
+  intentExamples: [debtors with an outstanding balance]
+  requiredClaims: [finance.read]
+  where:
+  - { property: Status, op: eq, value: open }
+  identity: account.CustomerNumber
+  measures:
+  - { name: OutstandingBalance, sum: Amount }
+- name: FindOverdueInvoices
+  version: v1
+  kind: filter
+  model: Invoice
+  description: Debtors with unpaid invoices past their due date.
+  aliases:
+  - { value: overdue invoices, weight: 1.0 }
+  - { value: overdue balance, weight: 1.0 }
+  - { value: late payments, weight: 0.9 }
+  - { value: past due, weight: 0.9 }
+  - { value: problems, weight: 0.6 }
+  intentExamples: [bill-to accounts with overdue invoices]
+  requiredClaims: [finance.read]
+  where:
+  - { property: Status, op: eq, value: open }
+  - { property: DueDate, op: before, value: $asOf }
+  identity: account.CustomerNumber
+  measures:
+  - { name: OverdueBalance, sum: Amount }
+  - { name: OverdueInvoiceCount, count: true }

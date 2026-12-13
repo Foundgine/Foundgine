@@ -81,7 +81,7 @@
         <directory>src/main/resources</directory>
       </resource>
       <resource>
-        <directory>${project.basedir}/../../../samples/supply-chain/definitions/supply-chain</directory>
+        <directory>${project.basedir}/../../../../codegen/samples/supply-chain/definitions/supply-chain</directory>
         <targetPath>foundgine</targetPath>
         <includes>
           <include>advanced.yaml</include>

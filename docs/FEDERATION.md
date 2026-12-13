@@ -6,7 +6,7 @@ Customer 360 is Foundgine's **main sample**. It shows the whole platform working
 
 No single service can answer that. CRM knows who is at risk, Finance knows who owes money, Support knows who has open tickets. Federation is how Foundgine answers it without copying anyone's tables, without a shared database, and without letting any service see data its caller is not allowed to see.
 
-Everything described here lives in [`src/federation`](../src/federation) and is declared in YAML under [`src/federation/definitions`](../src/federation/definitions).
+Everything described here lives in [`src/federation`](../src/federation) and is declared in YAML under [`codegen/definitions/Customer360`](../codegen/definitions/Customer360).
 
 ## The cast
 
@@ -32,7 +32,7 @@ Everything is YAML. Each file has one job.
 | `integration/capture.yaml` | Which outbox table Debezium reads for each service. |
 | `integration/sync.yaml` | The Kafka transport, relay mode, consumer retry policy and how the composite's aggregates are computed. |
 | `integration/enterprise.yaml` | The host manifest: which domain runs where. |
-| `customer360.yaml` | The root: it includes the files above, declares shared identities, cross-domain relationships and the `customer-health` workflow. |
+| `federation.yaml` | The root: it includes the files above, declares shared identities, cross-domain relationships and the `customer-health` workflow. |
 | `scenarios.yaml` | Shared conformance vectors that the C# and Java runners must both satisfy identically. |
 
 Credentials never appear in these files. A database or Kafka cluster is named by reference (for example `secrets/crm-postgres`) and the host resolves it from its own secret store.
@@ -140,11 +140,11 @@ owner service ──(one transaction)──▶ entity table + outbox table
 
 | Output | From | Location |
 |---|---|---|
-| PostgreSQL schema and migrations per service, including each outbox (and the composite's inbox) | `integration.yaml`, `services.yaml` | `codegen/output/sync/db/<service>/V1__*_schema.sql` |
-| Debezium connector configs, one per outbox | `capture.yaml` | `codegen/output/sync/debezium/` |
-| The sync plan | `services.yaml`, `sync.yaml` | `codegen/output/sync/sync-plan.v1.json` |
-| C# and Java application catalogs and the orchestrator factory | all domain files | `codegen/output/catalogs/csharp/GeneratedFederationCatalog.g.cs`, `codegen/output/catalogs/java/.../GeneratedFederationCatalog.java` |
-| Stitching model, vocabulary, workflows, schemas | the compiled contract | `codegen/output/sync/platform/` |
+| PostgreSQL schema and migrations per service, including each outbox (and the composite's inbox) | `integration.yaml`, `services.yaml` | `codegen/output/<set>/sync/db/<service>/V1__*_schema.sql` |
+| Debezium connector configs, one per outbox | `capture.yaml` | `codegen/output/<set>/sync/debezium/` |
+| The sync plan | `services.yaml`, `sync.yaml` | `codegen/output/<set>/sync/sync-plan.v1.json` |
+| C# and Java application catalogs and the orchestrator factory | all domain files | `codegen/output/<set>/catalogs/csharp/GeneratedFederationCatalog.g.cs`, `codegen/output/<set>/catalogs/java/.../GeneratedFederationCatalog.java` |
+| Stitching model, vocabulary, workflows, schemas | the compiled contract | `codegen/output/<set>/sync/platform/` |
 
 The generators run during the build and in `--check` mode in CI, so stale generated output fails the build instead of being silently repaired.
 
@@ -161,7 +161,7 @@ Check the ownership, capture and sync rules, then prove C# and Java agree byte f
 
 ```sh
 python3 src/federation/tools/platform_check.py
-python3 src/federation/tools/differential.py --definitions src/federation/definitions \
+python3 src/federation/tools/differential.py --definitions codegen/definitions/Customer360 \
     --java-classes src/federation/java/target/classes \
     --csharp-dll src/federation/csharp/Foundgine.Federation.Cli/bin/Release/net10.0/federation.dll
 ```
@@ -176,7 +176,7 @@ python codegen/generate.py --clean --dry-run     # preview a clean start: lists 
 python codegen/generate.py --clean               # delete all generated code and keep the YAML (asks first; add --yes to skip)
 ```
 
-`codegen/output/` (next to the generator, not inside `src/`) holds everything generated. `--clean` never touches the YAML under `src/federation/definitions`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
+`codegen/output/` (next to the generator, not inside `src/`) holds everything generated. `--clean` never touches the YAML under `codegen/definitions/Customer360`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
 
 Run the sync with real infrastructure (PostgreSQL and Kafka in Docker):
 
@@ -198,7 +198,7 @@ sh src/federation/e2e-temporal.sh      # needs Docker, .NET 10, a JDK and Maven,
 
 Implemented and covered by shared tests: the YAML contract and platform rules in Python, C# and Java (ownership, one database per service, composition shape, capture and sync rules); the generated catalogs; vocabulary grounding, planning and the scenario outcomes above; federation preflight plus per-domain authorization; the HTTP domain transport in both languages; Temporal registration of the compiled workflow; generated schemas, Debezium configs and the sync plan; and the runnable reference sync runtime.
 
-Still in progress, tracked in [`OUTSTANDING-WORK.md`](../OUTSTANDING-WORK.md): the Java hosted worker, JDBC and Kafka adapters and CLI for the sync runtime; generating complete EF Core or JPA entities and a ready-to-run API host from YAML alone; and a few planner limits (the clause splitter's thresholds are tuned to these three domains, and the YAML reader is a subset reader for trusted definitions).
+Still in progress, tracked in [`IMPLEMENTATION-PLAN-enterprise-platform.md`](../IMPLEMENTATION-PLAN-enterprise-platform.md): the Java hosted worker, JDBC and Kafka adapters and CLI for the sync runtime; generating complete EF Core or JPA entities and a ready-to-run API host from YAML alone; and a few planner limits (the clause splitter's thresholds are tuned to these three domains, and the YAML reader is a subset reader for trusted definitions).
 
 ## Where to read next
 

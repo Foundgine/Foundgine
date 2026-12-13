@@ -1,0 +1,14 @@
+data:
+  Requester:
+  - { AccountNumber: CUST-1001, DisplayName: Aroha Logistics Ltd }
+  - { AccountNumber: CUST-1002, DisplayName: Kauri Foods }
+  - { AccountNumber: CUST-1003, DisplayName: Tui Health }
+  - { AccountNumber: CUST-1005, DisplayName: Harbour Freight }
+  - { AccountNumber: CUST-1006, DisplayName: Ruru Software }
+  Ticket:
+  - { Id: T-1, RequesterAccount: CUST-1001, Severity: high, Status: open, Subject: Shipment API timeouts }
+  - { Id: T-2, RequesterAccount: CUST-1001, Severity: low, Status: pending, Subject: Invoice PDF layout }
+  - { Id: T-3, RequesterAccount: CUST-1002, Severity: critical, Status: open, Subject: Portal outage }
+  - { Id: T-4, RequesterAccount: CUST-1003, Severity: medium, Status: open, Subject: SSO setup }
+  - { Id: T-5, RequesterAccount: CUST-1005, Severity: low, Status: resolved, Subject: Password reset }
+  - { Id: T-6, RequesterAccount: CUST-1006, Severity: high, Status: open, Subject: Data export failing }

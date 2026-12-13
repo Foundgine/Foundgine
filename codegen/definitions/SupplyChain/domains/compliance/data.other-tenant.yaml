@@ -1,0 +1,7 @@
+data:
+  ComplianceProfile:
+  - { VendorCode: S-2001, Certification: ISO 9001 }
+  - { VendorCode: S-2002, Certification: FSC }
+  ComplianceIncident:
+  - { Id: I-1, VendorCode: S-2001, Severity: high, Status: open, Summary: Unsafe machine guarding }
+  - { Id: I-2, VendorCode: S-2002, Severity: low, Status: resolved, Summary: Missing signage }

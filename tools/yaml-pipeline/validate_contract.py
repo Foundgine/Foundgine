@@ -130,7 +130,7 @@ def main() -> int:
 
     platform_valid, platform_invalid = check_platform_fixtures(validator)
 
-    csharp_advanced_yaml = ROOT / "src/samples/supply-chain/definitions/supply-chain/advanced.yaml"
+    csharp_advanced_yaml = ROOT / "codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml"
     java_project = ROOT / "src/java/samples/foundgine-supply-chain-advanced"
     java_pom = java_project / "pom.xml"
     if not csharp_advanced_yaml.is_file() or not java_pom.is_file():
@@ -152,7 +152,7 @@ def main() -> int:
 
     # Both Supply Chain variants share the same definitions root and the same physical PostgreSQL asset.
     # Verify all four hosts package the expected roots/fragments instead of carrying local YAML copies.
-    shared_root = ROOT / "src/samples/supply-chain/definitions/supply-chain"
+    shared_root = ROOT / "codegen/samples/supply-chain/definitions/supply-chain"
     yaml_only_root = shared_root / "yaml-only.yaml"
     csharp_advanced_project = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic"
     csharp_advanced_csproj = csharp_advanced_project / "Foundgine.SupplyChain.Advanced.csproj"

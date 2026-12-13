@@ -1,14 +1,14 @@
 # Foundgine Java samples
 
-The Advanced YAML definition is shared with .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
+The Advanced YAML definition is shared with .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
 
 The Java Supply Chain path has two maintained entry points: a starter application and an advanced proving ground.
 
 | Sample | Purpose | Start with |
 |---|---|---|
-| [`foundgine-supply-chain`](./foundgine-supply-chain/README.md) | Starter: fluent semantic/persistence model, JPA/Hibernate, PostgreSQL, authorization and schema migrations. | [README](./foundgine-supply-chain/README.md) |
-| [`foundgine-supply-chain-advanced`](./foundgine-supply-chain-advanced/README.md) | Advanced: semantic authorization, mutation, MCP, PostgreSQL and adversarial tests. | [README](./foundgine-supply-chain-advanced/README.md) · [Advanced tutorial](./foundgine-supply-chain-advanced/SupplyChain-Advanced-Tutorial.md) |
-| [`foundgine-supply-chain-advanced-yaml`](./foundgine-supply-chain-advanced-yaml/README.md) | The Advanced domain declared entirely in YAML (shared with the .NET sample) with a thin host. | [README](./foundgine-supply-chain-advanced-yaml/README.md) |
+| [`foundgine-supply-chain`](foundgine-supply-chain/README.md) | Starter: fluent semantic/persistence model, JPA/Hibernate, PostgreSQL, authorization and schema migrations. | [README](foundgine-supply-chain/README.md) |
+| [`foundgine-supply-chain-advanced`](foundgine-supply-chain-advanced/README.md) | Advanced: semantic authorization, mutation, MCP, PostgreSQL and adversarial tests. | [README](foundgine-supply-chain-advanced/README.md) · [Advanced tutorial](foundgine-supply-chain-advanced/SupplyChain-Advanced-Tutorial.md) |
+| [`foundgine-supply-chain-advanced-yaml`](foundgine-supply-chain-advanced-yaml/README.md) | The Advanced domain declared entirely in YAML (shared with the .NET sample) with a thin host. | [README](foundgine-supply-chain-advanced-yaml/README.md) |
 
 The starter's previous annotation-based tutorials were removed because they no longer matched its fluent model. The README is the current maintained guide. The advanced tutorial remains, but its build/run instructions need validation against the current reactor.
 

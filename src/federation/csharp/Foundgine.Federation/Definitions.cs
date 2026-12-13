@@ -83,7 +83,7 @@ public static class FederationDefinitions
             if (!dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) throw Invalid("domain path escapes the definitions root");
             domains.Add(LoadDomain(dir, Req(reference, "name"), Req(reference, "host"), Req(reference, "endpoint")));
         }
-        var runtimeCompilation = FoundgineYamlConfigurationCompiler.CompileFile(Path.Combine(root, "customer360.yaml"));
+        var runtimeCompilation = FoundgineYamlConfigurationCompiler.CompileFile(Path.Combine(root, "federation.yaml"));
         var runtimePlan = FoundgineYamlFederationCompiler.CompileExecutionPlan(runtimeCompilation);
         var callers = Maps(Map(Read(Path.Combine(root, Req(enterprise, "callers"))), "callers").GetValueOrDefault("callers"), "callers")
             .Select(c => new FederationCaller(Req(c, "name"), Req(c, "token"), Strings(c.GetValueOrDefault("claims")), Str(c, "tenant") ?? DefaultTenant)).ToArray();

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Owner write API of support-api: entity change + outbox event in one transaction (asset support-postgres). -->
+  <PropertyGroup>
+    <RootNamespace>Foundgine.Federation.Services.SupportApi</RootNamespace>
+    <AssemblyName>support-api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <ProjectReference Include="../../shared/Foundgine.Federation/Foundgine.Federation.csproj" />
+    <ProjectReference Include="../../shared/Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
+    <Content Include="../../../sync/db/support-api/*.sql" Link="db/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

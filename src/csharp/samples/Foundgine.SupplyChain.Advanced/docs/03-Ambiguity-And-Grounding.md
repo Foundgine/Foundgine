@@ -100,4 +100,4 @@ has to be a tested guarantee, not an assumption.
 
 ---
 
-Previous: [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md) · Next: [`04-Retrieval-Strategies.md`](./04-Retrieval-Strategies.md)
+Previous: [`02-High-Assurance-Scenarios.md`](02-High-Assurance-Scenarios.md) · Next: [`04-Retrieval-Strategies.md`](04-Retrieval-Strategies.md)

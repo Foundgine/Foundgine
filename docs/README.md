@@ -28,7 +28,7 @@ This is a suggested reading path. Start at [Getting started](GETTING-STARTED.md)
 13. [Runtime](RUNTIME.md) — how a request actually moves through resolution, planning, and execution.
 14. [Semantic model versioning](SEMANTIC-MODEL-VERSIONING.md) — human labels, contract fingerprints, and version-specific runtime resolution in C# and Java.
 15. [.NET AOT](AOT.md) — the .NET source-generator path; the [AOT overview](wiki/aot.md) compares .NET and Java.
-    - Authorization generation contract: [shared authorization IR](architecture/aot/authorization-generation-contract.md) and [version 1 schema](architecture/aot/authorization-ir.schema.json).
+    - Authorization generation contract: [shared authorization IR](architecture/aot/authorization-generation-contract.md) and [version 1 schema](architecture/aot/authorization-generation-contract.md).
 16. [Public API](PUBLIC-API.md) — the shape of the day-to-day application surface.
 17. [AI agents](AI-AGENT.md) — exposing capabilities to agents and MCP without granting database authority.
 18. [PostgreSQL E2E](POSTGRES-E2E.md) — the real database integration path.

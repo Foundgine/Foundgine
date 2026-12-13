@@ -51,7 +51,7 @@ Done:
   qualified as <domain>.Name@version; relationships resolve inside their own domain first. tests/test_enterprise_bridge.py checks that
   the enterprise CRM/ERP YAML compiled here agrees with the committed enterprise vocabularies (names, keys, aliases, relationships).
 - examples/product-catalog (25 artifacts) and examples/supply-chain (24 artifacts, baseline
-  src/samples/supply-chain/definitions/supply-chain/advanced.yaml), both with committed generated/ artifacts.
+  codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml), both with committed generated/ artifacts.
 - tests: unittest cases for all of the above. `./run.sh` checks both examples for drift, then runs everything.
 
 Inferred, not specified (the platform spec text was never provided; these shapes come from the enterprise artifacts and the

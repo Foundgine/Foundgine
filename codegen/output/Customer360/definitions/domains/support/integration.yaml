@@ -1,0 +1,32 @@
+# Binds the Support model contracts to the support-api database.
+integrations:
+- id: support-requester-db
+  kind: db
+  model: Requester@v1
+  db:
+    connectionRef: support-postgres
+    schema: support
+    table: requesters
+    key: [AccountNumber]
+    columns:
+      AccountNumber: { name: account_number, maxLength: 32, required: true }
+      DisplayName: { name: display_name, maxLength: 200, required: true }
+- id: support-ticket-db
+  kind: db
+  model: Ticket@v1
+  db:
+    connectionRef: support-postgres
+    schema: support
+    table: tickets
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      RequesterAccount: { name: requester_account, maxLength: 32, required: true }
+      Severity: { name: severity, maxLength: 16, required: true }
+      Status: { name: status, maxLength: 16, required: true }
+      Subject: { name: subject, maxLength: 400, required: true }
+    indexes:
+    - { name: ix_tickets_requester_account, properties: [RequesterAccount] }
+    - { name: ix_tickets_status_severity, properties: [Status, Severity] }
+    foreignKeys:
+    - { name: fk_tickets_requester, properties: [RequesterAccount], references: Requester@v1, onDelete: restrict }

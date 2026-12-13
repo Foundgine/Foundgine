@@ -37,7 +37,7 @@ wait_for 127.0.0.1 7233
 
 CLI=src/federation/csharp/Foundgine.Federation.Cli/bin/Release/net10.0/federation.dll
 HOST=src/federation/csharp/Foundgine.Federation.Host/bin/Release/net10.0/Foundgine.Federation.Host.dll
-DEFS=src/federation/definitions
+DEFS=codegen/definitions/Customer360
 
 dotnet "$CLI" serve "$DEFS" --domain crm >"$LOGS/crm.log" 2>&1 & PIDS="$PIDS $!"
 java -cp "$JAVA_CP" com.foundgine.federation.FederationCli serve "$DEFS" --domain finance >"$LOGS/finance.log" 2>&1 & PIDS="$PIDS $!"

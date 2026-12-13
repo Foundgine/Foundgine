@@ -1,0 +1,36 @@
+models:
+- name: BillingAccount
+  version: v1
+  type: atomic
+  ownership: {service: finance-api}
+  contractVersion: v1
+  description: 'The bill-to account of a debtor.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: CustomerNumber, type: string }
+  - { name: Currency, type: string }
+  semantic:
+    description: 'The bill-to account of a debtor.'
+    aliases: [debtor, bill-to customer, account, billing account]
+  operations:
+  - { id: billingaccount.read, type: read }
+- name: Invoice
+  version: v1
+  type: atomic
+  ownership: {service: finance-api}
+  contractVersion: v1
+  description: 'An amount billed to a billing account.'
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: BillingAccountId, type: string }
+  - { name: Amount, type: decimal }
+  - { name: DueDate, type: date }
+  - { name: Status, type: string }
+  semantic:
+    description: 'An amount billed to a billing account.'
+    aliases: [invoice, bill]
+    measures: [Amount]
+    relationships:
+    - { name: account, target: BillingAccount, cardinality: one, sourceProperty: BillingAccountId, targetProperty: Id }
+  operations:
+  - { id: invoice.read, type: read }

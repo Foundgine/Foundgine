@@ -38,7 +38,7 @@ The caller's identity, tenant, audience and warrant come from your host applicat
 
 **Enforced in**
 
-- [`src/csharp/Foundgine.Core/Semantic/Security/Execution/SecurityExecutionContextProviderExtensions.cs`](../src/csharp/Foundgine.Core/Semantic/Security/Execution/SecurityExecutionContextProviderExtensions.cs): throws when the host supplies no security context
+- [`src/csharp/Foundgine.Core/Semantic/Security/Execution/SecurityExecutionContextProviderExtensions.cs`](../src/csharp/Foundgine.Runtime/Security/SecurityExecutionContextProviderExtensions.cs): throws when the host supplies no security context
 - [`src/csharp/Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs`](../src/csharp/Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs): intent is rebuilt with the host's Security
 - [`src/csharp/Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs`](../src/csharp/Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs): host context replaces whatever the request carried
 - [`src/csharp/Foundgine.Runtime/Hosting/IFoundgineIntentPrincipalProvider.cs`](../src/csharp/Foundgine.Runtime/Hosting/IFoundgineIntentPrincipalProvider.cs): your application owns the principal
@@ -126,8 +126,8 @@ The site promises no percentage of savings. It gives you a way to measure work d
 
 **Enforced in**
 
-- [`docs/wiki/why-foundgine.md`](../docs/wiki/why-foundgine.md): business and architecture case
-- [`docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md`](../docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md): commercial strategy and measurement model
+- [`docs/wiki/why-foundgine.md`](wiki/why-foundgine.md): business and architecture case
+- [`docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md`](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md): commercial strategy and measurement model
 
 **Scope**
 

@@ -27,8 +27,8 @@ public sealed class FederationDomainEndpointCatalog
         : throw new InvalidOperationException($"No trusted endpoint is registered for federation domain '{domain}'.");
 }
 
-/// <summary>Payload contract for the sample workflow's evaluation date.</summary>
-public sealed record FederatedCustomerHealthRequest(string AsOf);
+/// <summary>Payload contract for a federated workflow's evaluation date.</summary>
+public sealed record FederatedIntentRequest(string AsOf);
 
 /// <summary>
 /// One generic activity adapter executes any grounded domain capability. Domain and capability names come from
@@ -56,10 +56,10 @@ public sealed class FederatedDomainCapabilityOperation(
             string.Equals(x.Domain, grounding.Domain, StringComparison.OrdinalIgnoreCase))
             ?? throw new FoundgineNonRetryableOperationException($"No identity anchor is configured for '{grounding.Domain}'.");
 
-        FederatedCustomerHealthRequest request;
+        FederatedIntentRequest request;
         try
         {
-            request = JsonSerializer.Deserialize<FederatedCustomerHealthRequest>(context.PayloadJson, Json)
+            request = JsonSerializer.Deserialize<FederatedIntentRequest>(context.PayloadJson, Json)
                 ?? throw new JsonException("The workflow payload is empty.");
         }
         catch (JsonException ex)

@@ -8,24 +8,24 @@ at a time, and point to the tests that exercise each claim.
 
 Read them in order — each one assumes the previous one's vocabulary:
 
-1. [`01-Claims-And-Authorization.md`](./01-Claims-And-Authorization.md) —
+1. [`01-Claims-And-Authorization.md`](01-Claims-And-Authorization.md) —
    identity vs. caller-asserted claims, the claim-validation pipeline, and
    the five-rule authorization policy (entity / field / relationship /
    predicate / named-operation).
-2. [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md) —
+2. [`02-High-Assurance-Scenarios.md`](02-High-Assurance-Scenarios.md) —
    two read-side business scenarios (recursive BOM supplier risk,
    fulfillment planning) that stay correct and bounded against cycles,
    unbounded depth, and cross-tenant leakage; plus the executable
    adversarial-invariant check.
-3. [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md) — why
+3. [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md) — why
    an ambiguous or unrecognized phrase must make grounding refuse
    (`Unresolved` / `BudgetExceeded`) rather than guess.
-4. [`04-Retrieval-Strategies.md`](./04-Retrieval-Strategies.md) — where the
+4. [`04-Retrieval-Strategies.md`](04-Retrieval-Strategies.md) — where the
    candidate interpretations that feed grounding come from: five retrieval
    strategies (`Fuzzy`, `FullText`, `Search`, `GraphSimilarity`, `Vector`),
    what each needs, and how each degrades gracefully when its backing
    capability is absent.
-5. [`05-Adversarial-Security-Testing.md`](./05-Adversarial-Security-Testing.md) —
+5. [`05-Adversarial-Security-Testing.md`](05-Adversarial-Security-Testing.md) —
    the mechanisms underneath all of the above: bounded graph traversal,
    graph-level (subtree) authorization pruning, fail-closed open-intent
    mutation authoring, and the field/join-key leak boundary at execution

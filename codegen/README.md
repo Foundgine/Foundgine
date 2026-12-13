@@ -1,4 +1,4 @@
-# codegen: generate or copy the Customer360 federation artifacts
+# codegen: generate or copy the federation artifacts
 
 Everything the federation generators produce is reachable from this folder, so you can either **copy it** or
 **regenerate it** without knowing where the individual tools live.
@@ -15,6 +15,7 @@ python codegen/generate.py --clean          # delete all generated code, keep th
 | [`GENERATOR-GUIDE.md`](GENERATOR-GUIDE.md) | **The generator guide: every command, flag, exit code and recipe** |
 | `generate.py`, `generate.sh`, `generate.ps1` | The entry point and its shell wrappers |
 | `requirements.txt` | Python dependency (PyYAML) |
-| `output/` | The generated code (`sync/`, `catalogs/`) with `SHA256SUMS`; the builds consume it; never edit by hand |
+| `definitions/<set>/` | The inputs: one folder per federation (`Customer360`, `SupplyChain`) |
+| `output/<set>/` | The generated code of each set (`sync/`, `catalogs/`, `java/` and/or `csharp/`) with `SHA256SUMS`; the builds consume it; never edit by hand |
 
-The only input is `src/federation/definitions/*.yaml`.
+The only input is `codegen/definitions/<set>/`; each set is generated on its own. See the definition-sets section of the guide.

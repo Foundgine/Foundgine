@@ -37,7 +37,7 @@
     <resources>
       <!-- The YAML contract is shared with the .NET sample; this module owns no copy of it. -->
       <resource>
-        <directory>${project.basedir}/../../../samples/supply-chain/definitions/supply-chain</directory>
+        <directory>${project.basedir}/../../../../codegen/samples/supply-chain/definitions/supply-chain</directory>
         <targetPath>foundgine</targetPath>
         <includes>
           <include>yaml-only.yaml</include>

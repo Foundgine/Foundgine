@@ -47,11 +47,26 @@ public final class FederationCli {
                 System.out.println(Json.canonical(toJson(outcome)));
                 if (!outcome.status().equals("COMPLETED")) System.exit(1);
             }
+            case "api" -> {
+                // api <definitions> --service <service-id> --port <n> [--plan file]; the service's database variable (the plan's
+                // database.environment, FOUNDGINE_SECRET_<ASSET>) is a JDBC URL. No default: every definition set names its own services and ports.
+                var serviceId = required(args, "--service");
+                var planFile = option(args, "--plan") != null ? option(args, "--plan") : "codegen/output/Customer360/sync/sync-plan.v1.json";
+                var plan = com.foundgine.federation.sync.SyncPlan.load(java.nio.file.Path.of(planFile));
+                var environment = (String) com.foundgine.federation.sync.SyncPlan.map(plan.service(serviceId).get("database")).get("environment");
+                var jdbcUrl = System.getenv(environment);
+                if (jdbcUrl == null || jdbcUrl.isBlank()) throw new IllegalArgumentException("set " + environment + " to a JDBC URL");
+                var port = Integer.parseInt(required(args, "--port"));
+                var server = OwnerApiHost.start(new java.net.InetSocketAddress("127.0.0.1", port), plan, serviceId, jdbcUrl,
+                        callerResolver(federation, args));
+                System.out.println("serving " + serviceId + " write API on port " + server.getAddress().getPort());
+                Thread.currentThread().join();
+            }
             case "serve" -> {
                 var domainName = required(args, "--domain");
                 var domain = federation.domain(domainName);
                 if (domain == null || !domain.host().equals("java")) throw new IllegalArgumentException(domainName + " is not assigned to the Java host");
-                var port = option(args, "--port") == null ? (domainName.equals("finance") ? 4802 : 0) : Integer.parseInt(option(args, "--port"));
+                var port = option(args, "--port") == null ? java.net.URI.create(federation.domains().stream().filter(d -> d.name().equals(domainName)).findFirst().orElseThrow().endpoint()).getPort() : Integer.parseInt(option(args, "--port"));
                 if (port == 0) throw new IllegalArgumentException("--port is required for this domain");
                 var server = DomainHttpHost.start(new java.net.InetSocketAddress("0.0.0.0", port), new MemoryDomain(domain), callerResolver(federation, args));
                 System.out.println("Federation domain " + domainName + " listening on http://0.0.0.0:" + port);
@@ -69,6 +84,11 @@ public final class FederationCli {
     static int conformance(Definitions.Federation federation, String summaryPath) throws Exception {
         var doc = (Map<String, Object>) Yaml.parse(Files.readString(federation.root().resolve("scenarios.yaml"), StandardCharsets.UTF_8));
         var asOf = (String) doc.get("asOf");
+        // scenarios.yaml names what is specific to this federation: the row's identity field and the boundary probe.
+        var identityField = (String) doc.get("identityField");
+        var boundary = (Map<String, Object>) doc.get("boundary");
+        var guarded = (String) boundary.get("domain");
+        var probe = (String) boundary.get("intent");
         int failures = 0;
         var summary = new ArrayList<String>();
         for (var raw : (List<Object>) doc.get("scenarios")) {
@@ -80,9 +100,10 @@ public final class FederationCli {
             var outcome = inProcess(federation, unavailable).ask(GeneratedFederationCatalog.WORKFLOW_NAME, (String) s.get("intent"), caller.token(), asOf);
             var problems = new ArrayList<String>();
             check(problems, "status", expect.get("status"), outcome.status());
-            if (expect.containsKey("domains")) check(problems, "domains", expect.get("domains"), outcome.domains());
+            if (expect.containsKey("domains")) // the outcome lists domains alphabetically; the YAML may list them in any order
+                check(problems, "domains", new TreeSet<>((List<String>) expect.get("domains")).stream().toList(), outcome.domains());
             if (expect.containsKey("identities"))
-                check(problems, "identities", expect.get("identities"), outcome.rows().stream().map(r -> (String) r.get("CustomerNumber")).toList());
+                check(problems, "identities", expect.get("identities"), outcome.rows().stream().map(r -> (String) r.get(identityField)).toList());
             if (expect.containsKey("options"))
                 check(problems, "options", new TreeSet<>((List<String>) expect.get("options")).stream().toList(), options(outcome));
             System.out.println((problems.isEmpty() ? "PASS " : "FAIL ") + id + " -> " + outcome.status() + " " + outcome.domains()
@@ -90,17 +111,17 @@ public final class FederationCli {
             if (!problems.isEmpty()) failures++;
             summary.add(summarize(id, outcome));
         }
-        // Prove the finance domain independently rejects a token even when the orchestrator preflight accepts it.
+        // Prove the boundary domain (scenarios.yaml `boundary`) independently rejects a token even when the orchestrator preflight accepts it.
         var allClaims = federation.callers().stream().flatMap(c -> c.claims().stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         var endpoints = federation.domains().stream().map(d -> DomainEndpoint.inProcess(new MemoryDomain(d),
-                d.name().equals("finance") ? token -> java.util.Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();
-        var analyst = federation.callerByName("analyst");
+                d.name().equals(guarded) ? token -> java.util.Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();
+        var analyst = federation.callerByName((String) boundary.get("caller"));
         var boundaryOutcome = GeneratedFederationCatalog.createOrchestrator(federation, endpoints, token -> allClaims)
-                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, "Show me customers with overdue invoices.", analyst.token(), asOf);
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, probe, analyst.token(), asOf);
         if (!boundaryOutcome.status().equals("DENIED")) {
             failures++;
             System.out.println("FAIL independent-domain-authorization -> expected DENIED but was " + boundaryOutcome.status());
-        } else System.out.println("PASS independent-domain-authorization -> finance rejected the caller at its own boundary");
+        } else System.out.println("PASS independent-domain-authorization -> " + guarded + " rejected the caller at its own boundary");
 
         // Authorization is a federation-wide preflight: no domain may execute until every planned step is authorized.
         var executionCalls = new java.util.concurrent.atomic.AtomicInteger();
@@ -116,7 +137,7 @@ public final class FederationCli {
             };
         }).toList();
         var preflightOutcome = new Orchestrator(federation, countingEndpoints, token -> Set.of())
-                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, "Show me customers with overdue invoices.", analyst.token(), asOf);
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, probe, analyst.token(), asOf);
         if (!preflightOutcome.status().equals("DENIED") || preflightOutcome.plan() == null || !preflightOutcome.plan().planned() || executionCalls.get() != 0) {
             failures++;
             System.out.println("FAIL authorization-preflight-before-execution -> status " + preflightOutcome.status() + ", executions " + executionCalls.get());
@@ -207,6 +228,6 @@ public final class FederationCli {
         return new JwtCallerClaimsResolver(new JwtCallerClaimsResolver.Options(issuer, audience, jwks, null));
     }
     static void usage() {
-        System.err.println("usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | serve <definitions> --domain <name> [--port port] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]");
+        System.err.println("usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | api <definitions> --service <service-id> --port <port> [--plan file] | serve <definitions> --domain <name> [--port port] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]");
     }
 }

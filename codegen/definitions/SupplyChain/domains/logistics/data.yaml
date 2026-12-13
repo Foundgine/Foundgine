@@ -1,0 +1,16 @@
+data:
+  CarrierAccount:
+  - { Id: CA-1, SupplierCode: S-1001, Incoterm: FOB }
+  - { Id: CA-2, SupplierCode: S-1002, Incoterm: CIF }
+  - { Id: CA-3, SupplierCode: S-1003, Incoterm: DAP }
+  - { Id: CA-4, SupplierCode: S-1004, Incoterm: EXW }
+  - { Id: CA-5, SupplierCode: S-1005, Incoterm: FOB }
+  - { Id: CA-6, SupplierCode: S-1006, Incoterm: DAP }
+  Shipment:
+  - { Id: SH-1, CarrierAccountId: CA-1, DueDate: '2026-11-10', Status: in-transit }
+  - { Id: SH-2, CarrierAccountId: CA-1, DueDate: '2026-11-25', Status: in-transit }
+  - { Id: SH-3, CarrierAccountId: CA-2, DueDate: '2027-01-10', Status: in-transit }
+  - { Id: SH-4, CarrierAccountId: CA-3, DueDate: '2026-10-05', Status: in-transit }
+  - { Id: SH-5, CarrierAccountId: CA-5, DueDate: '2026-11-28', Status: delivered }
+  - { Id: SH-6, CarrierAccountId: CA-5, DueDate: '2026-12-20', Status: in-transit }
+  - { Id: SH-7, CarrierAccountId: CA-6, DueDate: '2026-12-01', Status: in-transit }

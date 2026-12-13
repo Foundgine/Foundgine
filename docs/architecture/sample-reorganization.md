@@ -6,14 +6,14 @@ Date: 2026-12-11
 
 - C# implementation, project files, tests and host configuration stay under `src/csharp/samples/`.
 - Java implementation, Maven configuration, tests and host configuration stay under `src/java/samples/`.
-- `src/samples/` contains only shared, language-neutral definitions and fixtures; it is not a miscellaneous source-code location.
+- `codegen/samples/` contains only shared, language-neutral definitions and fixtures; it is not a miscellaneous source-code location.
 - `src/platform/` contains platform compiler code, platform tests, platform-specific declarations and generated platform artifacts. It does not contain C# or Java application implementations.
 - `src/conformance/configuration/` remains the established shared compiler-fixture corpus.
 
 ## Final shared Supply Chain layout
 
 ```text
-src/samples/
+codegen/samples/
 ├── README.md
 └── supply-chain/
     ├── README.md
@@ -39,11 +39,11 @@ The Advanced and YAML-only roots remain separate because they are different cont
 ## Reconciled duplicates and moves
 
 - Moved the Advanced root YAML and its authorization, model and integration fragments out of `src/csharp/samples/Foundgine.SupplyChain.Advanced/` into the shared definitions tree.
-- Moved the YAML-only root and its fragments from the previous top-level `src/samples/supply-chain/definitions/` layout into the same shared definitions root.
+- Moved the YAML-only root and its fragments from the previous top-level `codegen/samples/supply-chain/definitions/` layout into the same shared definitions root.
 - Removed the second byte-identical `supplychain-postgres.yaml`; both roots now include the one canonical asset.
-- Moved the generated/reference `schema.sql` out of `definitions/` into `src/samples/supply-chain/database/`, keeping `definitions/` language-neutral YAML only.
+- Moved the generated/reference `schema.sql` out of `definitions/` into `codegen/samples/supply-chain/database/`, keeping `definitions/` language-neutral YAML only.
 - Removed project-local YAML ownership from the C# Advanced and YAML-only projects. Their project files embed the shared source; Java Maven resource mappings package the same shared files without local copies.
-- Kept platform workflows, services, evidence, composition declarations and generated manifests under `src/platform/examples/`; these are platform examples, not duplicate C# or Java implementations.
+- Kept platform workflows, services, evidence, composition declarations and generated manifests under `codegen/samples/platform-examples/`; these are platform examples, not duplicate C# or Java implementations.
 
 ## References and generated files updated
 
