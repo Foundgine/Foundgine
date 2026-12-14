@@ -105,4 +105,4 @@ jobs:
           npm --version
           TARBALL="$(find "$RUNNER_TEMP/pack" -maxdepth 1 -name '*.tgz' -print -quit)"
           test -n "$TARBALL"
-          npm publish "$TARBALL" --access public
+          npm publish "$TARBALL" --access public --provenance

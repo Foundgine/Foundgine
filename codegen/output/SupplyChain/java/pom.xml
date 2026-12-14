@@ -19,9 +19,19 @@
     <postgresql.version>42.7.15</postgresql.version>
     <temporal-sdk.version>1.41.1</temporal-sdk.version>
     <kafka.version>3.9.1</kafka.version>
+    <guava.version>33.8.0-android</guava.version>
+    <micrometer.version>1.16.9</micrometer.version>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
+  <!-- Security pins for transitive dependencies brought in by temporal-sdk (it ships guava 33.4.x-android and micrometer 1.9.x, both in
+       advisory ranges: GHSA-xxph-c9ww-hj94, GHSA-g3pr-3p32-fp23). Drop these once temporal-sdk's own versions are past the fixes. -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>${guava.version}</version></dependency>
+      <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-core</artifactId><version>${micrometer.version}</version></dependency>
+    </dependencies>
+  </dependencyManagement>
   <modules>
     <module>shared/supplychain-federation</module>
     <module>services/procurement-api</module>

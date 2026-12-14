@@ -59,7 +59,9 @@ public class FoundgineIntentBoundaryHooks
         var correlationId = scope.CorrelationId;
         if (correlationId is not null)
         {
-            correlationId = new string(correlationId.Where(character => !char.IsControl(character)).Take(128).ToArray());
+            correlationId = new string(correlationId.Where(character => !char.IsControl(character)).Take(128).ToArray())
+                .Replace("\r", string.Empty, StringComparison.Ordinal)
+                .Replace("\n", string.Empty, StringComparison.Ordinal);
         }
 
         Trace.TraceError(

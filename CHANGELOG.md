@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Log forging (CodeQL cs/log-forging)
+- `FoundgineIntentBoundaryHooks.OnAfterIntentError` removes carriage returns and line feeds from the correlation id with an explicit `Replace` after the existing control-character strip, so CodeQL recognizes the sanitizer. Behavior is unchanged.
+
+### Release signing and fuzzing
+- npm packages (`@foundgine/typescript`, `@foundgine/wasm`) publish with `--provenance`; PyPI publishing sets `attestations: true`. Maven artifacts were already GPG-signed. NuGet author signing and build attestations for NuGet and Maven are not done; see `docs/security/RELEASE-SIGNING.md`.
+- New Hypothesis property tests for the Python SSE parser (`src/python/tests/test_sse_properties.py`); `hypothesis` is a dev dependency of the Python SDK.
+
+### Security: dependency advisories
+- `src/wasm/Cargo.lock`: `serde_json` 1.0.154 to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
+- `foundgine-langchain4j` no longer overrides `langchain4j.version` with 1.0.0, which pulled in an `opennlp-tools` inside the ranges of GHSA-4v8g-86x5-3vrc, GHSA-659w-93r5-9j6m and GHSA-cx4m-2p55-rw7j; it inherits the parent's 1.24.1.
+- `foundgine-spring` no longer overrides Spring Boot 4.0.7 and Spring Framework 7.0.9 (Tomcat 11.0.22 and Jackson 3.1.4 were affected by the Tomcat advisories GHSA-5v3h-fjv2-54fg, GHSA-9xv2-5v5q-p794, GHSA-f525-44xv-f2qj, GHSA-gcx9-497g-6cp6, GHSA-h3x4-894j-xpx5, GHSA-h792-v28v-ppgr, GHSA-mqg3-r7h5-24x4); it inherits the parent's Spring Boot 4.2.0 and Spring Framework 7.1.0.
+- `temporal-sdk` brings in Guava 33.4.x-android and Micrometer 1.9.x (GHSA-xxph-c9ww-hj94, GHSA-g3pr-3p32-fp23): `src/java/pom.xml` and the generated `codegen/output/*/java/pom.xml` (from `generate_java.py`) now manage `guava` 33.8.0-android and `micrometer-core` 1.16.9.
+- `spring-shop` comparison baseline: Spring Boot 3.5.0 to 3.5.16 with `tomcat.version` 10.1.59, `jackson-bom.version` 2.21.10 and `log4j2.version` 2.25.5 (GHSA-qv9r-c865-cp47 and the Tomcat and Jackson advisories above). Not fixable on Spring Framework 6.2.x: GHSA-j9f9-w8pj-32f8 and GHSA-pc63-qcmh-9cmg, which are fixed only in Spring Framework 7.0.9 and later.
+- Workflows and `codegen/requirements.txt`: `PyYAML` and `jsonschema` are pinned to exact versions.
+
 ### App generator form: simple by default, hard concepts on request
 - The form's first block (entities, fields, relationships, intents) now produces only entities, a PostgreSQL binding and the questions you list. Multi-tenancy, permission claims, roles, related-record composition and create/update/delete are each switched on by a checkbox whose settings appear only when it is ticked; an unticked box leaves no trace in the YAML or the brief. **Behaviour change:** earlier versions always added a `TenantId` column, tenant claims, a same-tenant policy and (for `has many`) a composition.
 - New choices: identifier type (int32, int64, uuid; foreign keys follow it), snake_case or as-declared table and column names, schema name, roles (`definitions/authorization.yaml`, deny by default, with a tenant row filter when tenancy is on), `name*` required and `nickname?` optional fields, `Customer (aka client)` aliases, and REST, GraphQL, MCP, Temporal, Redis, Elasticsearch, pgvector, Kafka and Keycloak choices recorded under `features` in `foundgine.yaml`.
@@ -31,7 +46,7 @@
 - Reconciled the current outstanding-work index with the supplied source tree, preserved the prior checkpoint notes under `docs/implementation/archive/`, corrected three broken local documentation references, removed Python interpreter caches from the source archive, and regenerated the repository index. Link audit and repository-index freshness checks pass.
 - Added a command-level verification record distinguishing passing Python/Java 21 checks from blocked .NET, Maven/JDK 27, Temporal, database, Kafka/CDC, Redis, CI and release gates.
 
-## 3.4.8
+## 3.4.8 — December 13, 2026
 
 - Fixed: the C# YAML compiler rejected platform services, model ownership and column names that Java accepts, so the C# CRM and Support federation domains failed to start. C# now applies the same platform rules as Java, checked against the shared fixtures.
 - Fixed: website YAML samples were unreadable (light text on a white background) on desktop and mobile; they now wrap on small screens.

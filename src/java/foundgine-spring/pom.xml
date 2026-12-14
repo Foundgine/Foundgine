@@ -11,9 +11,7 @@
   <name>Foundgine Spring</name>
 
   <properties>
-    <spring-boot.version>4.0.7</spring-boot.version>
 	<assertj.version>3.27.7</assertj.version>
-    <spring-framework.version>7.0.9</spring-framework.version>
   </properties>
 
   <dependencies>
