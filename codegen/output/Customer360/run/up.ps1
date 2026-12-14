@@ -1,4 +1,4 @@
-# Generated. Starts Customer360 locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+# Generated. Starts Customer360 locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   ./up.ps1 [-NoBuild]     logs: run/logs/<service>.log     stop: ./down.ps1
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
@@ -31,11 +31,13 @@ function Start-Svc($id, [scriptblock]$cmd) {
   $p.Id | Set-Content "pids/$id.pid"
 }
 function Wait-Port($port) { foreach ($i in 1..60) { if (Test-NetConnection 127.0.0.1 -Port $port -InformationLevel Quiet -WarningAction SilentlyContinue) { return }; Start-Sleep 1 }; throw "port $port did not open; see logs/" }
-Start-Svc crm-api { mvn -B -q -f "./../java/pom.xml" -pl services/crm-api exec:java }
-Start-Svc finance-api { mvn -B -q -f "./../java/pom.xml" -pl services/finance-api exec:java }
-Start-Svc support-api { mvn -B -q -f "./../java/pom.xml" -pl services/support-api exec:java }
+Start-Svc crm-api { dotnet run --no-build --project "./../csharp/services/crm-api" }
+Start-Svc finance-api { dotnet run --no-build --project "./../csharp/services/finance-api" }
+Start-Svc support-api { dotnet run --no-build --project "./../csharp/services/support-api" }
 Wait-Port 4811
 Wait-Port 4812
 Wait-Port 4813
-Start-Svc customer-health-api { mvn -B -q -f "./../java/pom.xml" -pl services/customer-health-api exec:java "-Dexec.args=worker --temporal $env:FOUNDGINE_TEMPORAL" }
-Write-Host "up: Temporal UI http://localhost:8801"
+Start-Svc customer-health-api { dotnet run --no-build --project "./../csharp/services/customer-health-api" -- worker --temporal $env:FOUNDGINE_TEMPORAL }
+Start-Svc customer-health-api-mutations { dotnet run --no-build --project "./../csharp/services/customer-health-api" -- mutations --port 4819 --temporal $env:FOUNDGINE_TEMPORAL }
+Wait-Port 4819
+Write-Host "up: owner APIs crm-api:4811, finance-api:4812, support-api:4813; mutations http://localhost:4819/api/mutations; Temporal UI http://localhost:8801"

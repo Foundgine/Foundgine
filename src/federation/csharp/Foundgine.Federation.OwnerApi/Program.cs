@@ -37,7 +37,7 @@ builder.WebHost.UseUrls($"http://localhost:{Option("--port") ?? defaultPort.ToSt
 var app = builder.Build();
 
 // The tenant and claims come only from the verified credential, never from the request.
-IResult Write(HttpRequest request, Func<OwnerStore, string, IResult> action)
+IResult Guard(HttpRequest request, Func<NpgsqlConnection, string, IResult> action)
 {
     var header = request.Headers.Authorization.ToString();
     var caller = resolver.Resolve(header.StartsWith("Bearer ", StringComparison.Ordinal) ? header[7..] : null);
@@ -47,7 +47,11 @@ IResult Write(HttpRequest request, Func<OwnerStore, string, IResult> action)
     {
         using var connection = new NpgsqlConnection(connectionString);
         connection.Open();
-        return action(new OwnerStore(plan, serviceId!, connection, Federation.InstanceId(serviceId!)), caller.Tenant);
+        return action(connection, caller.Tenant);
+    }
+    catch (MutationStore.Conflict error)
+    {
+        return Results.Json(new { error = error.Message }, statusCode: 409);
     }
     catch (Exception error) when (error is ArgumentException or PlanException or FormatException or OverflowException)
     {
@@ -55,8 +59,36 @@ IResult Write(HttpRequest request, Func<OwnerStore, string, IResult> action)
     }
 }
 
+IResult Write(HttpRequest request, Func<OwnerStore, string, IResult> action) =>
+    Guard(request, (connection, tenant) => action(new OwnerStore(plan, serviceId!, connection, Federation.InstanceId(serviceId!)), tenant));
+
 app.MapPost("/api/snapshot", (HttpRequest request) =>
     Write(request, (store, tenant) => Results.Ok(new { snapshot = store.Snapshot(tenant: tenant) })));
+
+// Saga steps: the saga worker states whose behalf it acts on; its own credential must be for that tenant.
+app.MapPost("/api/mutations/{action}", (string action, JsonElement body, HttpRequest request) =>
+    Guard(request, (connection, tenant) =>
+    {
+        if (request.Headers["X-Foundgine-Tenant"].FirstOrDefault() != tenant)
+            return Results.Json(new { error = "credential is not for the requested tenant" }, statusCode: 403);
+        if (body.ValueKind != JsonValueKind.Object) throw new ArgumentException("body must be a JSON object");
+        var mutationId = Text(body, "mutationId");
+        var stepId = Text(body, "stepId");
+        var store = new MutationStore(plan, serviceId!, connection, Federation.InstanceId(serviceId!));
+        switch (action)
+        {
+            case "apply":
+                if (!body.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+                    throw new ArgumentException("data must be a JSON object");
+                var applied = store.Apply(mutationId, stepId, Text(body, "model"),
+                    data.EnumerateObject().ToDictionary(p => p.Name, p => Scalar(p.Value), StringComparer.Ordinal), tenant);
+                return Results.Ok(new { status = "applied", eventId = applied.EventId, version = applied.Version });
+            case "compensate":
+                return Results.Ok(new { status = store.Compensate(mutationId, stepId, tenant) ? "compensated" : "nothing_to_compensate" });
+            default:
+                return Results.Json(new { error = "unknown route" }, statusCode: 404);
+        }
+    }));
 
 app.MapPut("/api/{model}", (string model, Dictionary<string, JsonElement> body, HttpRequest request) =>
     Write(request, (store, tenant) =>
@@ -78,6 +110,9 @@ app.MapDelete("/api/{model}/{key}", (string model, string key, HttpRequest reque
     }));
 
 app.Run();
+
+static string Text(JsonElement body, string name) =>
+    body.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : throw new ArgumentException($"{name} must be a string");
 
 static object? Scalar(JsonElement value) => value.ValueKind switch
 {

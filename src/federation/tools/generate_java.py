@@ -209,7 +209,7 @@ def build_files(catalogs: pathlib.Path, model: dict, domain: str) -> dict[str, s
                 if owner not in ports:
                     raise GenerationError(f"{sid} subscribes to {owner}, which has no owner write API port")
                 env = "FOUNDGINE_" + re.sub(r"[^A-Za-z0-9]+", "_", owner).upper()
-                entries.append(f"            new OwnerEndpoint({jstr(env)}, {jstr(f'http://localhost:{ports[owner]}')})")
+                entries.append(f"            new OwnerEndpoint({jstr(owner)}, {jstr(env)}, {jstr(f'http://localhost:{ports[owner]}')})")
             files[main] = ensure_imports(
                 f"package com.foundgine.federation.services.{pkg};\n\n"
                 "import com.foundgine.federation.GeneratedPaths;\nimport com.foundgine.federation.stitching.OwnerEndpoint;\n"
@@ -218,7 +218,7 @@ def build_files(catalogs: pathlib.Path, model: dict, domain: str) -> dict[str, s
                 "public final class Main {\n    private Main() {}\n\n"
                 "    public static void main(String[] args) throws Exception {\n"
                 f"        System.exit(StitchingWorker.run(args, {jstr(sid)}, List.of(\n" + ",\n".join(entries) + "),\n"
-                "                GeneratedPaths.syncPlan()));\n    }\n}\n", index)
+                "                GeneratedPaths.syncPlan(), GeneratedPaths.definitions()));\n    }\n}\n", index)
             readme = common.service_readme(svc).replace(
                 f"dotnet run --project services/{sid} -- worker", f"mvn -pl services/{sid} -am package exec:java -Dexec.args=worker").replace(
                 "(copied to `db/` next to the binary)", "(applied by the worker at start-up)")

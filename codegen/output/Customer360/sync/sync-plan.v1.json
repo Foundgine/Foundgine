@@ -25,7 +25,7 @@
     "schemaVersion": 2
   },
   "federation": "Customer360",
-  "fingerprint": "a0f79dc2284959b408f654e45f28c0dfc22ea3ab97d2c0b12df781f6d0b86acf",
+  "fingerprint": "cd9c924db7e65bdaab03220564d3c666703cab0943d96c8bc0ce62f6e11843f9",
   "platformFingerprint": "a15300bb87df1cefc5c65bcbc1ec732da0b8efe95083a94470f0b60b6acc921d",
   "relay": {
     "batchSize": 100,
@@ -50,6 +50,10 @@
       },
       "id": "crm-api",
       "inbox": null,
+      "mutationLedger": {
+        "steps": "mutation_steps",
+        "versions": "aggregate_versions"
+      },
       "outbox": {
         "table": "crm_outbox"
       },
@@ -144,6 +148,10 @@
       },
       "id": "finance-api",
       "inbox": null,
+      "mutationLedger": {
+        "steps": "mutation_steps",
+        "versions": "aggregate_versions"
+      },
       "outbox": {
         "table": "finance_outbox"
       },
@@ -300,6 +308,10 @@
       },
       "id": "support-api",
       "inbox": null,
+      "mutationLedger": {
+        "steps": "mutation_steps",
+        "versions": "aggregate_versions"
+      },
       "outbox": {
         "table": "support_outbox"
       },

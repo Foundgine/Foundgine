@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generated. Starts SupplyChain locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+# Generated. Starts SupplyChain locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   bash up.sh [--no-build]     logs: run/logs/<service>.log     stop: bash down.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -32,4 +32,6 @@ wait_port 4861
 wait_port 4862
 wait_port 4863
 start supplier-health-api mvn -B -q -f "$HERE/../java/pom.xml" -pl services/supplier-health-api exec:java -Dexec.args="worker --temporal $FOUNDGINE_TEMPORAL"
+
+
 echo "up: owner APIs procurement-api:4861, logistics-api:4862, compliance-api:4863; Temporal UI http://localhost:8851"

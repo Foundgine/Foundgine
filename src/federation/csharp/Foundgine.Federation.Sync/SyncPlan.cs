@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Foundgine.Federation.Sync;
 
-/// <summary>codegen/output/<set>/sync/sync-plan.v1.json: services, tables, subscriptions, composition and the tenancy rules, as the generator wrote them.</summary>
+/// <summary>codegen/output/&lt;set&gt;/sync/sync-plan.v1.json: services, tables, subscriptions, composition and the tenancy rules, as the generator wrote them.</summary>
 public sealed class SyncPlan
 {
     public JsonObject Data { get; }
@@ -32,7 +32,7 @@ public sealed class SyncPlan
     public static SyncPlan Load(string path) =>
         new(JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { AllowTrailingCommas = false })!.AsObject(), path);
 
-    /// <summary>The directory of the generated files (codegen/output/<set>/sync/), next to the plan.</summary>
+    /// <summary>The directory of the generated files (codegen/output/&lt;set&gt;/sync/), next to the plan.</summary>
     public string GeneratedDirectory => System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path ?? throw new PlanException("plan has no path")))!;
 
     public string Fingerprint => Data.Str("fingerprint");

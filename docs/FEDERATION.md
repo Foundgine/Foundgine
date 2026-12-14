@@ -194,6 +194,31 @@ Run the whole federation over Temporal, with CRM (C#), Finance (Java) and Suppor
 sh src/federation/e2e-temporal.sh      # needs Docker, .NET 10, a JDK and Maven, Python 3 with PyYAML
 ```
 
+## Federated mutations (preview)
+
+One business intent can write models of several domains. `integration/mutations.yaml` declares them (Customer360 has
+`OnboardCustomer`), and the stitching service hosts the endpoint and its Temporal worker:
+
+```sh
+# Java: from codegen/output/Customer360/java, with PostgreSQL, Temporal and the three owner APIs running
+mvn -pl services/customer-health-api -am package exec:java -Dexec.args="mutations --port 4819"
+
+# C#: from codegen/output/Customer360/csharp, same prerequisites
+dotnet run --project services/customer-health-api -- mutations --port 4819
+```
+
+Both runtimes execute the same compiled `sync/mutation-plan.v1.json`. Java and C# can host the stitching service interchangeably; the owners behind it can be in either language.
+
+- `POST /api/mutations` takes `mutationId`, `mutation` or `intent`, and `input`; `GET /api/mutations/{id}` reports the result.
+- `FOUNDGINE_OPERATOR_TOKEN` is the credential the worker uses with the owners. It carries one tenant, so one host writes for
+  one tenant; a submitter from another tenant is refused by the owners and nothing is written.
+- Steps run in order. When one fails, it and the earlier ones are compensated, newest first. There is no isolation: readers
+  can see a step before it is undone.
+- A status of `COMPENSATION_FAILED` names the steps that need repair by hand.
+- A workflow terminated by an operator keeps reporting `RUNNING`.
+
+C# status: the planner, saga and HTTP layers are tested against fake owner services. The Temporal layer (`MutationWorkflow`, `MutationActivities`, `MutationRunner`, `MutationHost`) has not yet been compiled against the Temporalio package or run against a Temporal server, so treat the C# `mutations` command as untried end to end until `OnboardCustomer` has run through it.
+
 ## What is implemented, and what is not
 
 Implemented and covered by shared tests: the YAML contract and platform rules in Python, C# and Java (ownership, one database per service, composition shape, capture and sync rules); the generated catalogs; vocabulary grounding, planning and the scenario outcomes above; federation preflight plus per-domain authorization; the HTTP domain transport in both languages; Temporal registration of the compiled workflow; generated schemas, Debezium configs and the sync plan; and the runnable reference sync runtime.

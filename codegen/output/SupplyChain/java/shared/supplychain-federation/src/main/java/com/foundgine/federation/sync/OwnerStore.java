@@ -90,6 +90,79 @@ public final class OwnerStore {
         return new Current(row, ((Number) record[record.length - 1]).longValue());
     }
 
+    /** Quoted tombstone table, or null when the service takes part in no mutation. */
+    private String versions() {
+        var ledger = SyncPlan.map(service.get("mutationLedger"));
+        return ledger == null ? null : Sql.q(SyncPlan.str(service, "schema"), SyncPlan.str(ledger, "versions"));
+    }
+
+    /** Version of a new row: above the last delete of the same key, so projections do not drop it as stale. */
+    private long nextVersion(Unit unit, Map<String, Object> table, String tenant, Map<String, Object> row) {
+        if (versions() == null) return 1;
+        var a = new Sql.Args();
+        var last = unit.one("SELECT row_version FROM " + versions() + " WHERE " + Sql.q(plan.tenantColumn()) + " = " + a.add(tenant)
+                + " AND model = " + a.add(SyncPlan.str(table, "model")) + " AND aggregate_id = " + a.add(Values.aggregateId(table, row))
+                + " FOR UPDATE", a);
+        return last == null ? 1 : ((Number) last[0]).longValue() + 1;
+    }
+
+    private void tombstone(Unit unit, Map<String, Object> table, String tenant, Map<String, Object> row, long version) {
+        if (versions() == null) return;
+        var a = new Sql.Args();
+        unit.exec("INSERT INTO " + versions() + " (" + Sql.q(plan.tenantColumn()) + ", model, aggregate_id, row_version) VALUES ("
+                + a.add(tenant) + ", " + a.add(SyncPlan.str(table, "model")) + ", " + a.add(Values.aggregateId(table, row)) + ", "
+                + a.add(version) + ") ON CONFLICT (" + Sql.q(plan.tenantColumn()) + ", model, aggregate_id) DO UPDATE SET row_version = EXCLUDED.row_version", a);
+    }
+
+    private void insertRow(Unit unit, Map<String, Object> table, String tenant, Map<String, Object> row, long version) {
+        var a = new Sql.Args();
+        var names = new ArrayList<String>();
+        var placeholders = new ArrayList<String>();
+        names.add(Sql.q(plan.tenantColumn()));
+        placeholders.add(a.add(tenant));
+        for (var c : SyncPlan.objects(table.get("columns"))) {
+            names.add(Sql.q(SyncPlan.str(c, "column")));
+            placeholders.add(Values.bind(a, c, row.get(SyncPlan.str(c, "property"))));
+        }
+        names.add("row_version");
+        placeholders.add(a.add(version));
+        unit.exec("INSERT INTO " + Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table")) + " (" + String.join(", ", names)
+                + ") VALUES (" + String.join(", ", placeholders) + ")", a);
+    }
+
+    /** Create-only write inside the caller's transaction; null when the key exists. Returns the outbox event. */
+    Map<String, Object> insert(Unit unit, Map<String, Object> table, Map<String, Object> data, String correlationId, String tenant) {
+        var row = row(table, data);
+        if (select(unit, table, tenant, SyncPlan.strings(table.get("key")).stream().map(row::get).toList()) != null) return null;
+        var version = nextVersion(unit, table, tenant, row);
+        insertRow(unit, table, tenant, row, version);
+        var event = Envelope.build(SyncPlan.str(table, "model"), "upserted", service, instance, Values.aggregateId(table, row), version,
+                Values.toJson(table, row), correlationId, null, tenant);
+        writeOutbox(unit, plan, service, event);
+        return event;
+    }
+
+    /**
+     * Deletes a row inside the caller's transaction, only while it is still at {@code expectedVersion} (-1: any).
+     * False when the row is already gone.
+     */
+    boolean remove(Unit unit, Map<String, Object> table, Map<String, Object> key, long expectedVersion, String correlationId, String tenant) {
+        List<Object> keyValues = new ArrayList<>();
+        for (var k : SyncPlan.strings(table.get("key"))) keyValues.add(Values.normalize(keyColumn(table, k), key.get(k)));
+        var current = select(unit, table, tenant, keyValues);
+        if (current == null) return false;
+        if (expectedVersion >= 0 && current.version() != expectedVersion)
+            throw new MutationStore.Conflict(table.get("model") + " was changed after this mutation wrote it; it is not deleted");
+        var a = new Sql.Args();
+        unit.exec("DELETE FROM " + Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table")) + " WHERE "
+                + keyFilter(table, a, tenant, keyValues), a);
+        tombstone(unit, table, tenant, current.row(), current.version() + 1);
+        // The delete event carries the last state (join values) and a version above the last write.
+        writeOutbox(unit, plan, service, Envelope.build(SyncPlan.str(table, "model"), "deleted", service, instance,
+                Values.aggregateId(table, current.row()), current.version() + 1, Values.toJson(table, current.row()), correlationId, null, tenant));
+        return true;
+    }
+
     /** Insert or update one row of {@code tenant} and append its {@code upserted} event; null when nothing changed. */
     public Map<String, Object> upsert(String model, Map<String, Object> data, String correlationId, String tenant) {
         tenant = Tenancy.check(tenant);
@@ -103,17 +176,8 @@ public final class OwnerStore {
             var target = Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table"));
             long version;
             if (current == null) {
-                var a = new Sql.Args();
-                var names = new ArrayList<String>();
-                var placeholders = new ArrayList<String>();
-                names.add(Sql.q(plan.tenantColumn()));
-                placeholders.add(a.add(tenant));
-                for (var c : columns) {
-                    names.add(Sql.q(SyncPlan.str(c, "column")));
-                    placeholders.add(Values.bind(a, c, row.get(SyncPlan.str(c, "property"))));
-                }
-                unit.exec("INSERT INTO " + target + " (" + String.join(", ", names) + ") VALUES (" + String.join(", ", placeholders) + ")", a);
-                version = 1;
+                version = nextVersion(unit, table, tenant, row);
+                insertRow(unit, table, tenant, row, version);
             } else {
                 if (Values.same(current.row(), row)) return null;
                 var a = new Sql.Args();
@@ -148,6 +212,7 @@ public final class OwnerStore {
             var a = new Sql.Args();
             unit.exec("DELETE FROM " + Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table")) + " WHERE "
                     + keyFilter(table, a, tenant, keyValues), a);
+            tombstone(unit, table, tenant, current.row(), current.version() + 1);
             // The delete event carries the last state (join values) and a version above the last write.
             var event = Envelope.build(SyncPlan.str(table, "model"), "deleted", service, instance, Values.aggregateId(table, current.row()),
                     current.version() + 1, Values.toJson(table, current.row()), correlationId, null, tenant);

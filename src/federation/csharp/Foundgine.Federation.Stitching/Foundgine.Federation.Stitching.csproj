@@ -12,6 +12,7 @@
     <PackageReference Include="Confluent.Kafka" Version="2.11.0" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="Temporalio" Version="1.21.1" />
+    <ProjectReference Include="../Foundgine.Federation/Foundgine.Federation.csproj" />
     <ProjectReference Include="../Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
   </ItemGroup>
 </Project>

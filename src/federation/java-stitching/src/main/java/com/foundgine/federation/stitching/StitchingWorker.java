@@ -16,12 +16,14 @@ import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 /**
  * Entry point of a generated stitching service.
  * Usage: worker|reconcile|stop [--plan sync-plan.v1.json] [--temporal host:port] [--debezium]
+ *        mutations --port n [--plan file] [--temporal host:port] [--definitions dir] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]
  * Environment: the database JDBC URL named by the sync plan, FOUNDGINE_SECRET_KAFKA_BOOTSTRAP,
  *              FOUNDGINE_OPERATOR_TOKEN (claims of every owner's write role), optional per-owner URL overrides.
  */
@@ -39,15 +41,31 @@ public final class StitchingWorker {
         return value;
     }
 
-    public static int run(String[] args, String serviceId, List<OwnerEndpoint> owners, String defaultPlan) throws Exception {
+    private static URI url(OwnerEndpoint owner) {
+        var override = System.getenv(owner.environmentVariable());
+        return URI.create(override != null ? override : owner.defaultUrl());
+    }
+
+    public static int run(String[] args, String serviceId, List<OwnerEndpoint> owners, String defaultPlan,
+                          String defaultDefinitions) throws Exception {
         var command = args.length > 0 ? args[0] : "";
-        if (!List.of("worker", "reconcile", "stop").contains(command)) {
-            System.err.println("usage: worker|reconcile|stop [--plan file] [--temporal host:port] [--debezium]");
+        if (!List.of("worker", "reconcile", "stop", "mutations").contains(command)) {
+            System.err.println("usage: worker|reconcile|stop [--plan file] [--temporal host:port] [--debezium] | mutations --port n");
             return 2;
         }
+        if (command.equals("mutations") && option(args, "--port") == null) throw new IllegalArgumentException("--port is required");
         var service = WorkflowServiceStubs.newServiceStubs(WorkflowServiceStubsOptions.newBuilder()
                 .setTarget(option(args, "--temporal") != null ? option(args, "--temporal") : "localhost:7233").build());
         var client = WorkflowClient.newInstance(service);
+
+        if (command.equals("mutations")) {
+            var endpoints = new HashMap<String, URI>();
+            for (var o : owners) endpoints.put(o.serviceId(), url(o));
+            var definitions = option(args, "--definitions") != null ? option(args, "--definitions") : defaultDefinitions;
+            MutationHost.run(client, SyncPlan.load(Path.of(option(args, "--plan") != null ? option(args, "--plan") : defaultPlan)),
+                    Path.of(definitions), endpoints, required("FOUNDGINE_OPERATOR_TOKEN"), Integer.parseInt(option(args, "--port")), args);
+            return 0;
+        }
 
         if (!command.equals("worker")) {
             var handle = client.newWorkflowStub(StitchingWorkflow.class, StitchingWorkflow.WORKFLOW_ID);
@@ -58,8 +76,7 @@ public final class StitchingWorker {
         var plan = SyncPlan.load(Path.of(option(args, "--plan") != null ? option(args, "--plan") : defaultPlan));
         var database = Federation.connectionString(plan, serviceId);
         var token = required("FOUNDGINE_OPERATOR_TOKEN");
-        var targets = owners.stream().map(o -> new StitchingActivitiesImpl.SnapshotTarget(
-                URI.create(System.getenv(o.environmentVariable()) != null ? System.getenv(o.environmentVariable()) : o.defaultUrl()), token)).toList();
+        var targets = owners.stream().map(o -> new StitchingActivitiesImpl.SnapshotTarget(url(o), token)).toList();
 
         try (var connection = DriverManager.getConnection(database)) {
             Migrator.migrate(connection, plan, serviceId); // idempotent, checksummed, advisory-locked

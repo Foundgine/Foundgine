@@ -71,6 +71,8 @@ def build_files(defs: pathlib.Path, out: pathlib.Path) -> dict[str, str]:
         if dom and dom.get("endpoint") and not sv.get("composition"):
             owners[sv["id"]] = int(str(dom["endpoint"]).rsplit(":", 1)[-1]) + definition_sets.OWNER_PORT_OFFSET
     workers = [sv["id"] for sv in services if sv["id"] not in owners]
+    mutations_port = ports[0] + 18  # 4801 -> 4819, the port docs/FEDERATION.md uses; disjoint from the owner APIs (+10..+12)
+    mutation_hosts = workers if enterprise.get("mutations") else []  # the stitching service hosts POST /api/mutations
 
     f: dict[str, str] = {}
     f["postgres-init.sql"] = (f"-- One local PostgreSQL server for the {len(services)} service databases of {name}. Each service owns its own database;\n"
@@ -148,7 +150,17 @@ volumes:
         root = "$HERE" if shell == "sh" else "."  # the PowerShell child starts in run/
         if lang == "java":
             return f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java' + (' -Dexec.args="worker --temporal $FOUNDGINE_TEMPORAL"' if worker and shell == "sh" else ' "-Dexec.args=worker --temporal $env:FOUNDGINE_TEMPORAL"' if worker else "")
-        return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}"' + (" -- worker" if worker else "")
+        temporal = "$FOUNDGINE_TEMPORAL" if shell == "sh" else "$env:FOUNDGINE_TEMPORAL"
+        return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}"' + (f" -- worker --temporal {temporal}" if worker else "")
+
+    def mutations_command(sid: str, lang: str, shell: str) -> str:
+        """The federated-mutation endpoint and its Temporal worker, hosted by the stitching service (see docs/FEDERATION.md)."""
+        root = "$HERE" if shell == "sh" else "."
+        temporal = "$FOUNDGINE_TEMPORAL" if shell == "sh" else "$env:FOUNDGINE_TEMPORAL"
+        if lang == "java":
+            args = f"mutations --port {mutations_port} --temporal {temporal}"
+            return f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java ' + (f'-Dexec.args="{args}"' if shell == "sh" else f'"-Dexec.args={args}"')
+        return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}" -- mutations --port {mutations_port} --temporal {temporal}'
 
     lang_of = {sid: next((l for l in langs if (out / l / "services" / sid).is_dir()), None) for sid in [*owners, *workers]}
     topic_lines = "".join(
@@ -159,10 +171,15 @@ volumes:
     workers_sh = "".join(f'start {i} {command(i, lang_of[i], "sh")}\n' for i in workers if lang_of[i])
     owners_ps = "".join(f'Start-Svc {i} {{ {command(i, lang_of[i], "ps")} }}\n' for i in owners if lang_of[i])
     workers_ps = "".join(f'Start-Svc {i} {{ {command(i, lang_of[i], "ps")} }}\n' for i in workers if lang_of[i])
+    mutations_sh = "".join(f'start {i}-mutations {mutations_command(i, lang_of[i], "sh")}\n' for i in mutation_hosts if lang_of[i])
+    mutations_ps = "".join(f'Start-Svc {i}-mutations {{ {mutations_command(i, lang_of[i], "ps")} }}\n' for i in mutation_hosts if lang_of[i])
+    mutations_wait_sh = f"wait_port {mutations_port}\n" if mutations_sh else ""
+    mutations_wait_ps = f"Wait-Port {mutations_port}\n" if mutations_ps else ""
+    mutations_note = f"; mutations http://localhost:{mutations_port}/api/mutations" if mutations_sh else ""
     wait_ps = "".join(f'Wait-Port {p}\n' for i, p in owners.items() if lang_of[i])
     wait_sh = "".join(f'wait_port {p}\n' for i, p in owners.items() if lang_of[i])
     f["up.sh"] = f"""#!/usr/bin/env bash
-# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   bash up.sh [--no-build]     logs: run/logs/<service>.log     stop: bash down.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -181,9 +198,11 @@ wait_port() {{ i=0; until (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null; do i=$((i
 {owners_sh.rstrip()}
 {wait_sh.rstrip()}
 {workers_sh.rstrip()}
-echo "up: owner APIs {', '.join(f'{i}:{p}' for i, p in owners.items())}; Temporal UI http://localhost:{ui}"
+{mutations_sh.rstrip()}
+{mutations_wait_sh.rstrip()}
+echo "up: owner APIs {', '.join(f'{i}:{p}' for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
 """
-    f["up.ps1"] = f"""# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+    f["up.ps1"] = f"""# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   ./up.ps1 [-NoBuild]     logs: run/logs/<service>.log     stop: ./down.ps1
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
@@ -208,7 +227,9 @@ function Wait-Port($port) {{ foreach ($i in 1..60) {{ if (Test-NetConnection 127
 {owners_ps.rstrip()}
 {wait_ps.rstrip()}
 {workers_ps.rstrip()}
-Write-Host "up: Temporal UI http://localhost:{ui}"
+{mutations_ps.rstrip()}
+{mutations_wait_ps.rstrip()}
+Write-Host "up: owner APIs {', '.join(f'{i}:{p}' for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
 """
     f["down.sh"] = """#!/bin/sh
 # Generated. Stops the services started by up.sh and the infrastructure. --volumes also deletes the databases and topics.
@@ -243,7 +264,9 @@ bash build.sh    # only restore the packages and build
 | Kafka (from the host) | `127.0.0.1:{kafka}` |
 | Temporal / UI | `localhost:{temporal}` / http://localhost:{ui} |
 """ + "".join(f"| `{i}` owner write API | http://localhost:{p} |\n" for i, p in owners.items()) + "".join(
-        f"| `{i}` stitching worker | Temporal task queue (no HTTP port) |\n" for i in workers) + """
+        f"| `{i}` stitching worker | Temporal task queue (no HTTP port) |\n" for i in workers) + "".join(
+        f"| `{i}` federated mutations | `POST http://localhost:{mutations_port}/api/mutations` (needs `FOUNDGINE_OPERATOR_TOKEN`, set by `env.sh`) |\n"
+        for i in mutation_hosts if lang_of[i]) + """
 Each service applies its own migrations (`../sync/db/<service>/`) when it starts. Per-service logs: `logs/<service>.log`.
 Host ports derive from the set's lowest domain port, so two sets can run side by side.
 """

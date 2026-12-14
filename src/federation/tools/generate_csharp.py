@@ -280,7 +280,8 @@ def build_model() -> dict:
         raise GenerationError("a composite service needs a workflow with `engine: temporal` in federation.yaml")
     resolve_service_languages(services, enterprise)
     ports = {s["id"]: s["port"] for s in services if s["port"]}
-    return {"sync": sync, "temporal": temporal, "services": services, "ports": ports, "federation": enterprise["federation"]}
+    return {"sync": sync, "temporal": temporal, "services": services, "ports": ports, "federation": enterprise["federation"],
+            "mutations": bool(enterprise.get("mutations"))}
 
 
 def domain_name() -> str:
@@ -447,18 +448,22 @@ def stitching_service(svc: dict, ports: dict[str, int], model: dict, index: dict
     workflow = "StitchingWorkflow.cs"
     files[workflow] = replace_once(files[workflow], 'Name = "customer-health-stitching"', f"Name = {cs(stitching_name(svc['id']))}", workflow)
     program = files["Program.cs"]
-    program = replace_once(program, '?? "codegen/output/Customer360/sync/sync-plan.v1.json"', "?? GeneratedPaths.SyncPlan()", "Stitching/Program.cs")
+    plan_default = '?? "codegen/output/Customer360/sync/sync-plan.v1.json"'
+    if program.count(plan_default) != 2:  # the worker and the mutations command each load the sync plan
+        raise GenerationError("Stitching/Program.cs: expected two sync plan defaults; the generic source changed, update generate_csharp.py")
+    program = program.replace(plan_default, "?? GeneratedPaths.SyncPlan()")
+    program = replace_once(program, '?? "codegen/definitions/Customer360"', "?? GeneratedPaths.Definitions()", "Stitching/Program.cs")
     sources_from = sorted({s["from"] for s in svc["subscriptions"]} | {s["id"] for s in model["services"] if s["kind"] == "owner" and s["id"] != svc["id"]})
-    owners = ["var owners = new[]", "{"]
+    owners = ["var ownerEndpoints = new[]", "{"]
     for owner in sources_from:
         if owner not in ports:
             raise GenerationError(f"{svc['id']} subscribes to {owner}, which has no owner write API port")
         env = "FOUNDGINE_" + re.sub(r"[^A-Za-z0-9]+", "_", owner).upper()
-        owners.append(f"    ({cs(env)}, {cs(f'http://localhost:{ports[owner]}')}),")
-    owners.append("}.Select(o => new SnapshotTarget")
-    program, count = re.subn(r"var owners = new\[\]\n\{.*?\n\}\.Select\(o => new SnapshotTarget", "\n".join(owners), program, count=1, flags=re.S)
+        owners.append(f"    ({cs(owner)}, {cs(env)}, {cs(f'http://localhost:{ports[owner]}')}),")
+    owners.append("};")
+    program, count = re.subn(r"var ownerEndpoints = new\[\]\n\{.*?\n\};", lambda _: "\n".join(owners), program, count=1, flags=re.S)
     if count != 1:
-        raise GenerationError("Stitching/Program.cs owners block changed shape; update generate_csharp.py")
+        raise GenerationError("Stitching/Program.cs ownerEndpoints block changed shape; update generate_csharp.py")
     files["Program.cs"] = ensure_usings(program, index)
     for name, text in files.items():  # every generic source of the worker keeps (or gains) the usings it needs
         if name != "Program.cs":
@@ -489,7 +494,7 @@ def service_projects(model: dict, index: dict[str, set[str]]) -> tuple[dict[str,
         files[f"{base}/{sid}.csproj"] = text
         for rel, source in code.items():
             files[f"{base}/{rel}"] = source
-        files[f"{base}/README.md"] = service_readme(svc)
+        files[f"{base}/README.md"] = service_readme(svc, mutations=model["mutations"])
         projects.append(f"{base}/{sid}.csproj")
     return files, projects
 
@@ -502,7 +507,7 @@ def secret_env(ref: str) -> str:
     return "FOUNDGINE_SECRET_" + re.sub(r"[^A-Za-z0-9]+", "_", ref.removeprefix("secrets/")).upper()
 
 
-def service_readme(svc: dict) -> str:
+def service_readme(svc: dict, *, mutations: bool = False) -> str:
     asset = svc["asset"]
     env = secret_env(asset["connectionStringRef"])
     lines = [f"# {svc['id']}", "", f"Generated from `codegen/definitions/{domain_name()}/integration/services.yaml`. Do not edit.", "",
@@ -515,6 +520,10 @@ def service_readme(svc: dict) -> str:
     else:
         subs = ", ".join(f"`{s['model']}` from `{s['from']}`" for s in svc["subscriptions"])
         lines += [f"- Subscribes to: {subs}", "", "```sh", f"dotnet run --project services/{svc['id']} -- worker", "```"]
+        if mutations:
+            lines += ["", "Federated mutations (`integration/mutations.yaml`): `POST /api/mutations` and `GET /api/mutations/{id}`, with a Temporal worker for the saga.",
+                      "Needs PostgreSQL, Temporal and the owner write APIs running, and `FOUNDGINE_OPERATOR_TOKEN` (the credential of one tenant).", "",
+                      "```sh", f"dotnet run --project services/{svc['id']} -- mutations --port 4819", "```"]
     return "\n".join(lines) + "\n"
 
 

@@ -20,8 +20,6 @@ domains:
   host: java
   endpoint: http://localhost:4853
 services: integration/services.yaml
-serviceHosts:
-  customer-health-api: csharp
 capture: integration/capture.yaml
 sync: integration/sync.yaml
 callers: integration/dev-callers.yaml

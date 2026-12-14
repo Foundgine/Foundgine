@@ -51,7 +51,7 @@ public sealed class OutboxRelay
     }
 
     /// <summary>Compact JSON with keys sorted at every level (the Python relay's sort_keys, separators (",", ":")).</summary>
-    public static string Canonical(string json) => Sort(JsonNode.Parse(json)).ToJsonString();
+    public static string Canonical(string json) => Sort(JsonNode.Parse(json))!.ToJsonString();
 
     private static JsonNode? Sort(JsonNode? node) => node switch
     {

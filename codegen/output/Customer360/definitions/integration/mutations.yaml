@@ -1,0 +1,34 @@
+# Federated mutations: one business intent that writes models of several domains as a saga.
+# Compiled with the sync plan into codegen/output/<set>/sync/mutation-plan.v1.json, which the Java and C# runtimes execute.
+#
+# - nodes run in declaration order; a failed node compensates it and every earlier one, newest first.
+# - `bind` takes a property from an earlier single-valued node; the caller must not send a bound property.
+# - every node creates a row; an existing key is a conflict (create-only, so compensation is a delete).
+# - `phrases` ground a natural-language intent. The whole intent, without filler words, must equal one phrase,
+#   so "do not onboard a customer" grounds to nothing.
+schemaVersion: 1
+fillerWords: [please, can, you, i, we, want, to, need, a, an, the, new, this, for, me, us, our]
+mutations:
+- name: OnboardCustomer
+  version: v1
+  description: Create a customer with its billing account, opening invoices, support requester and tickets.
+  phrases: [onboard customer, register customer, set up customer, open customer account]
+  nodes:
+  - name: customer
+    model: Customer@v1
+  - name: account
+    model: BillingAccount@v1
+    bind: { CustomerNumber: customer.CustomerNumber }
+  - name: invoices
+    model: Invoice@v1
+    many: true
+    optional: true
+    bind: { BillingAccountId: account.Id }
+  - name: requester
+    model: Requester@v1
+    bind: { AccountNumber: customer.CustomerNumber, DisplayName: customer.Name }
+  - name: tickets
+    model: Ticket@v1
+    many: true
+    optional: true
+    bind: { RequesterAccount: requester.AccountNumber }

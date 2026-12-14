@@ -12,3 +12,10 @@ Generated from `codegen/definitions/Customer360/integration/services.yaml`. Do n
 ```sh
 dotnet run --project services/customer-health-api -- worker
 ```
+
+Federated mutations (`integration/mutations.yaml`): `POST /api/mutations` and `GET /api/mutations/{id}`, with a Temporal worker for the saga.
+Needs PostgreSQL, Temporal and the owner write APIs running, and `FOUNDGINE_OPERATOR_TOKEN` (the credential of one tenant).
+
+```sh
+dotnet run --project services/customer-health-api -- mutations --port 4819
+```

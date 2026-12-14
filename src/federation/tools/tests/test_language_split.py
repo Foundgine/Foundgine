@@ -71,7 +71,7 @@ class ImportCompletionTests(unittest.TestCase):
     def test_java_main_gets_the_imports_it_is_missing(self) -> None:
         index = jv.java_type_index([jv.SRC, jv.STITCHING])
         source = ('package com.foundgine.federation.services.x;\n\nimport java.util.List;\n\npublic final class Main {\n'
-                  '    void f() { var a = new ArrayList<String>(List.of("x")); StitchingWorker.run(null, "x", List.of(), GeneratedPaths.syncPlan()); }\n'
+                  '    void f() { var a = new ArrayList<String>(List.of("x")); StitchingWorker.run(null, "x", List.of(), GeneratedPaths.syncPlan(), GeneratedPaths.definitions()); }\n'
                   '    String s = "FederationCli"; // Files\n}\n')
         fixed = jv.ensure_imports(source, index)
         for line in ("import java.util.ArrayList;", "import com.foundgine.federation.stitching.StitchingWorker;", "import com.foundgine.federation.GeneratedPaths;"):
