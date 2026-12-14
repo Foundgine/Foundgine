@@ -12,6 +12,7 @@ jobs:
   update-nuget-downloads:
     name: Calculate aggregate Foundgine NuGet downloads
     runs-on: ubuntu-latest
+    # Required only for committing the generated download-count JSON.
     permissions:
       contents: write
 

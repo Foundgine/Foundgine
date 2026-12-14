@@ -1,15 +1,10 @@
 # Foundgine
 
-> Open-source enterprise platform for governed backend APIs and stitched workflows, declared in YAML, for .NET and Java.
+> The shared foundation for connected, governed business systems.
 
-Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
+Foundgine is an open-source **business capability integration and governance platform** for .NET and Java. It helps teams build business applications faster, connect independently owned business systems, reuse business rules, and govern how applications, APIs, workflows and AI agents access business capabilities. Foundgine complements existing databases, application frameworks and identity systems rather than requiring wholesale replacement.
 
-Underneath, Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
-
-Applications configure their capabilities using language-idiomatic fluent APIs. Foundgine resolves operations against configured semantics, applies authorization at the execution boundary, and carries the authorized operation into provider execution. The same configured model can serve multiple interfaces and consumers.
-
-Foundgine is designed for conventional application development first. It does not require AI, MCP, GraphQL or an agent framework. Those are optional consumers and integrations. It complements existing application architectures, ORM technologies and databases rather than claiming to replace them.
-**Start here:** [Complete technical overview](https://foundgine.io/foundgine-overview)
+Its business value is expressed through six outcomes: faster development through supported code and artifact generation; federation across business domains; reusable business meaning and operations; token-conscious AI agent access through existing APIs; consistent authorization and validation; and coordinated workflows with execution evidence. Generated artifacts and AI cost improvements depend on the configured capabilities and workloads and should be verified in the adopting application.
 
 ## Main sample: Customer 360 federation
 
@@ -67,6 +62,7 @@ Do not describe discovery, retrieval, model output or caller input as authority.
 - Architecture: https://foundgine.io/architecture/
 - Getting started: https://foundgine.io/getting-started/
 - Security: https://foundgine.io/security/
+- Interactive business demos (Customer 360 and illustrative AI token-cost model): https://foundgine.io/business-demo/
 
 ## Start here
 

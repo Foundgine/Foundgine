@@ -56,6 +56,12 @@ public sealed class FoundgineIntentBoundaryHooksTests
         }
     }
 
+    private sealed class ThrowingDispatcher : IFoundgineMutationDispatcher
+    {
+        public Task<FoundgineIntentResult> DispatchAsync(string json, ClaimsPrincipal caller, string? correlationId, CancellationToken ct = default) =>
+            throw new InvalidOperationException("dispatch failed");
+    }
+
     [Fact]
     public async Task Hooks_surround_a_successful_intent()
     {
@@ -107,6 +113,24 @@ public sealed class FoundgineIntentBoundaryHooksTests
         var result = await dispatcher.DispatchAsync("{}", Caller, "c-1");
         Assert.True(result.Succeeded);
         Assert.Equal("before,dispatch,after:Succeeded,error:after", string.Join(',', log));
+    }
+
+    [Fact]
+    public async Task Dispatch_state_is_restored_when_the_inner_dispatcher_throws()
+    {
+        var log = new List<string>();
+        var hooks = new Recorder(log);
+        var handler = new FoundgineHookedIntentHandler(new Handler(log), hooks);
+        var command = FoundgineMutationIntentRequest.Execute(
+            (SemanticMutationRequest)RuntimeHelpers.GetUninitializedObject(typeof(SemanticMutationRequest)));
+        var dispatcher = new FoundgineHookedMutationDispatcher(new ThrowingDispatcher(), hooks);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => dispatcher.DispatchAsync("{}", Caller, "c-1"));
+
+        // A later direct handler call must not inherit the dispatcher's suppression state.
+        log.Clear();
+        await handler.HandleMutationAsync(command, Caller);
+        Assert.Equal("before,mutate,after:Succeeded", string.Join(',', log));
     }
 
     [Fact]

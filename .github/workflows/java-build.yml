@@ -1130,6 +1130,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 10
 
+    # Required only for publishing the generated Wiki content to this repository.
     permissions:
       contents: write
 
