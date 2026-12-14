@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/ecosystem/provider.v1.schema.json",
+  "title": "Provider",
+  "description": "External technology (spec 5.2). A catalogue entry is not an implementation: status and lifecycle are checked against the Adapter Registry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Provider"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "integrationKinds",
+        "status",
+        "lifecycle"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "relational-databases",
+            "nosql-databases",
+            "analytics-warehouses",
+            "cloud-platforms",
+            "crm",
+            "erp",
+            "hr-workforce",
+            "finance-accounting",
+            "ecommerce",
+            "messaging-events",
+            "workflow-orchestration",
+            "file-document",
+            "object-storage",
+            "search-indexing",
+            "identity-secrets",
+            "data-integration",
+            "business-intelligence",
+            "ai-ml-vector",
+            "observability",
+            "communication"
+          ]
+        },
+        "additionalFamilies": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "relational-databases",
+              "nosql-databases",
+              "analytics-warehouses",
+              "cloud-platforms",
+              "crm",
+              "erp",
+              "hr-workforce",
+              "finance-accounting",
+              "ecommerce",
+              "messaging-events",
+              "workflow-orchestration",
+              "file-document",
+              "object-storage",
+              "search-indexing",
+              "identity-secrets",
+              "data-integration",
+              "business-intelligence",
+              "ai-ml-vector",
+              "observability",
+              "communication"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "integrationKinds": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "capabilityTargets": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+          },
+          "uniqueItems": true
+        },
+        "parent": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "status": {
+          "enum": [
+            "registered",
+            "adapter-implemented",
+            "capabilities-declared",
+            "configuration-validated",
+            "conformance-tested",
+            "certified",
+            "supported"
+          ]
+        },
+        "lifecycle": {
+          "$ref": "../common/common.v1.schema.json#/$defs/lifecycle"
+        },
+        "tier": {
+          "$ref": "../common/common.v1.schema.json#/$defs/tier"
+        }
+      }
+    }
+  }
+}

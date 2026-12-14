@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using {{Namespace}}.Api.Authorization;
 using Foundgine.Core.Abstractions;
+using Foundgine.Core.Semantic.Authorization;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -29,7 +30,7 @@ public sealed class ApiTests(WebApplicationFactory<Program> factory) : IClassFix
     [Fact]
     public void Placeholder_policy_denies_everything()
     {
-        var policy = new DenyAllAuthorizationPolicy();
+        ISemanticAuthorizationPolicy policy = new DenyAllAuthorizationPolicy();
         var entity = EntityId.Create("Customer");
         Assert.False(policy.CanAccessEntity(entity));
         Assert.False(policy.CanWriteEntity(entity));

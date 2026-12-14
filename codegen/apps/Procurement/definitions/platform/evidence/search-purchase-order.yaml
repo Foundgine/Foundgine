@@ -1,0 +1,26 @@
+apiVersion: "foundgine.io/v1"
+kind: "Evidence"
+metadata:
+  name: "search-purchase-order-request"
+  version: "1.0.0"
+spec:
+  description: "Input: Search purchase orders."
+  fields:
+  - name: "purchaseOrderId"
+    type: "int32"
+    required: true
+---
+apiVersion: "foundgine.io/v1"
+kind: "Evidence"
+metadata:
+  name: "search-purchase-order-result"
+  version: "1.0.0"
+spec:
+  description: "Result: Search purchase orders."
+  fields:
+  - name: "purchaseOrderId"
+    type: "int32"
+    required: true
+  - name: "recordCount"
+    type: "int32"
+    required: true

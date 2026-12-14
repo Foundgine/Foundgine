@@ -1,0 +1,104 @@
+{
+  "entries": {
+    "review-supplier": {
+      "capabilities": [
+        "query"
+      ],
+      "description": "Review supplier orders.",
+      "implementation": {
+        "type": "workflow",
+        "workflow": "review-supplier"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "review-supplier-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Review supplier orders."
+        ],
+        "terms": [
+          "review supplier"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "recordCount",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "review-supplier-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "procurement.read"
+      ],
+      "version": "1.0.0"
+    },
+    "search-purchase-order": {
+      "capabilities": [
+        "query"
+      ],
+      "description": "Search purchase orders.",
+      "implementation": {
+        "type": "workflow",
+        "workflow": "search-purchase-order"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "purchaseOrderId",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "search-purchase-order-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Search purchase orders."
+        ],
+        "terms": [
+          "search purchase order"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "purchaseOrderId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "recordCount",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "search-purchase-order-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "procurement.read"
+      ],
+      "version": "1.0.0"
+    }
+  }
+}

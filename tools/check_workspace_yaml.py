@@ -12,6 +12,7 @@ doc["models"], doc["integrations"], assets = [], [], []
 for inc in root["include"]:
     part = yaml.safe_load((defs / inc).read_text())
     doc["models"] += part.get("models", []); doc["integrations"] += part.get("integrations", []); assets += part.get("assets", [])
+    if "authorization" in part: doc["authorization"] = part["authorization"]
 schema = json.loads((repo / "src/conformance/configuration/schema/foundgine.schema.json").read_text())
 problems = [f"schema: {e.message[:160]}" for e in jsonschema.Draft202012Validator(schema).iter_errors(doc)]
 asset_ids = {a["id"] for a in assets}
@@ -33,5 +34,10 @@ for m in doc["models"]:
         s = props.get(r["sourceProperty"])
         t = {p["type"] for tm in by_name[r["target"]] for p in tm["properties"] if p["name"] == r["targetProperty"]}
         if s not in {"string", "int32", "int64", "uuid"} or t != {s}: problems.append(f"{n}.{r['name']}: join {s} -> {t}")
+known = {m["name"].lower() for m in doc["models"]}
+for role, rules in ((doc.get("authorization") or {}).get("roles") or {}).items():
+    for section in ("read", "create", "update", "delete"):
+        for entity in rules.get(section, []):
+            if entity.lower() not in known: problems.append(f"role {role}: {section} names unknown entity {entity}")
 print("\n".join(problems) or f"OK: {len(doc['models'])} models, {len(doc['integrations'])} integrations")
 sys.exit(1 if problems else 0)

@@ -33,8 +33,10 @@ from foundgine_aot import write_outputs  # noqa: E402
 PG_USER = PG_PASSWORD = "foundgine"
 
 
-def lf(text: str) -> str:
-    return text.replace("\r\n", "\n")
+def line_endings(name: str, text: str) -> str:
+    """LF, except PowerShell scripts: .gitattributes checks *.ps1 out with CRLF, so --check must expect CRLF."""
+    text = text.replace("\r\n", "\n")
+    return text.replace("\n", "\r\n") if name.endswith(".ps1") else text
 
 
 def db_name(asset: str) -> str:
@@ -283,7 +285,7 @@ def main() -> int:
     out = (a.out or definition_sets.ROOT / "codegen" / "output" / definition_sets.name_of(defs)).resolve()
     files = build_files(defs, out)
     run = out / "run"
-    stale = write_outputs({run / k: lf(v) for k, v in files.items()}, check=a.check, root=run, prune=True)
+    stale = write_outputs({run / k: line_endings(k, v) for k, v in files.items()}, check=a.check, root=run, prune=True)
     if not a.check:
         for p in run.glob("*.sh"):
             p.chmod(0o755)

@@ -1,0 +1,38 @@
+models:
+- name: "OrderLine"
+  version: "v1"
+  contractVersion: "v1"
+  description: "OrderLine"
+  properties:
+  - name: "Id"
+    type: "int32"
+    classification: "identifier"
+  - name: "PurchaseOrderId"
+    type: "int32"
+  - name: "Quantity"
+    type: "int32"
+  - name: "UnitPrice"
+    type: "decimal"
+  - name: "TenantId"
+    type: "string"
+    classification: "internal"
+  semantic:
+    description: "OrderLine"
+    dimensions:
+    - "TenantId"
+    relationships:
+    - name: "purchaseOrder"
+      target: "PurchaseOrder"
+      cardinality: "one"
+      sourceProperty: "PurchaseOrderId"
+      targetProperty: "Id"
+  operations:
+  - id: "orderline.read"
+    type: "read"
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - "tenant_id"
+        tenantRequired: true
+        policyRef: "same-tenant"

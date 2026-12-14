@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### App generator form: simple by default, hard concepts on request
+- The form's first block (entities, fields, relationships, intents) now produces only entities, a PostgreSQL binding and the questions you list. Multi-tenancy, permission claims, roles, related-record composition and create/update/delete are each switched on by a checkbox whose settings appear only when it is ticked; an unticked box leaves no trace in the YAML or the brief. **Behaviour change:** earlier versions always added a `TenantId` column, tenant claims, a same-tenant policy and (for `has many`) a composition.
+- New choices: identifier type (int32, int64, uuid; foreign keys follow it), snake_case or as-declared table and column names, schema name, roles (`definitions/authorization.yaml`, deny by default, with a tenant row filter when tenancy is on), `name*` required and `nickname?` optional fields, `Customer (aka client)` aliases, and REST, GraphQL, MCP, Temporal, Redis, Elasticsearch, pgvector, Kafka and Keycloak choices recorded under `features` in `foundgine.yaml`.
+- The page shows what is included and what is left out as you type, and the brief gains a Scope section that tells the assistant not to add what was not requested.
+- SQL Server is not offered: the schema lists it, but the platform compiler and code generator have no binding for it (`IMPORT_ASSET_KIND_UNSUPPORTED`), so any other database is bound as PostgreSQL with a warning.
+- `tools/check_workspace_yaml.py` also reads and checks `authorization`. New `codegen/tests/test_app_generator_options.py` and `spec_form_ui.js`.
+- `foundgine init --from` now carries the `features` block of the downloaded `foundgine.yaml` into the workspace (name, namespace, version and languages stay the tool's; no `features` in the download keeps the template's). Python reference and .NET tool use the same text rule; the .NET change is **not compiled or run** (no SDK available), and `tools/test_dotnet_cli.py` has a parity test for it.
+- Not done: the generated .NET host does not read `features` yet (checkpoint 3).
+
 ### Codegen: definition sets
 - `SupplyChain` domains moved to 4851-4853 (owner APIs 4861-4863): its former 4811-4813 collided with Customer360's owner write APIs. `definition_sets.py` now claims domain port and domain port + 10 for every set.
 - New `codegen/output/<Set>/run/` (`generate_run.py`): docker-compose (PostgreSQL, Kafka, Temporal), env, build, up/down scripts for bash and PowerShell. Project metadata (license, URL, SCM, description) is written into the generated `pom.xml` and `Directory.Build.props`.

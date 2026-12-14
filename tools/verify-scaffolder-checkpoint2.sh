@@ -3,7 +3,7 @@
 # Optional: if tree-sitter-c-sharp is installed, also parses every generated .cs file. Needs: python3, pyyaml, jsonschema.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-(cd "$ROOT/tools" && python3 -m unittest test_scaffolder -v 2>&1 | tail -4)
+(cd "$ROOT/tools" && python3 -m unittest test_scaffolder test_spec_workspace -v 2>&1 | tail -4)
 sh "$ROOT/tools/verify-scaffolder-checkpoint1.sh" 2>&1 | grep -v '^WARNING'
 if python3 -c "import tree_sitter_c_sharp" 2>/dev/null; then
   TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

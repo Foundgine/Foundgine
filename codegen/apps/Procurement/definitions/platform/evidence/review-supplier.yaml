@@ -1,0 +1,26 @@
+apiVersion: "foundgine.io/v1"
+kind: "Evidence"
+metadata:
+  name: "review-supplier-request"
+  version: "1.0.0"
+spec:
+  description: "Input: Review supplier orders."
+  fields:
+  - name: "supplierName"
+    type: "string"
+    required: true
+---
+apiVersion: "foundgine.io/v1"
+kind: "Evidence"
+metadata:
+  name: "review-supplier-result"
+  version: "1.0.0"
+spec:
+  description: "Result: Review supplier orders."
+  fields:
+  - name: "supplierName"
+    type: "string"
+    required: true
+  - name: "recordCount"
+    type: "int32"
+    required: true

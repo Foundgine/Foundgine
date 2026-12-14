@@ -1,0 +1,237 @@
+{
+  "entries": {
+    "order-line-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "PurchaseOrderId",
+          "target": {
+            "name": "purchase_order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "quantity",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "internal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "UnitPrice",
+          "target": {
+            "name": "unit_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Procurement.Procurement.OrderLine@v1",
+      "validationMode": "strict"
+    },
+    "purchase-order-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "PlacedOn",
+          "target": {
+            "name": "placed_on",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "date"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Status",
+          "target": {
+            "name": "status",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SupplierId",
+          "target": {
+            "name": "supplier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "internal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Total",
+          "target": {
+            "name": "total",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Procurement.Procurement.PurchaseOrder@v1",
+      "validationMode": "strict"
+    },
+    "supplier-v1-db": {
+      "mappings": [
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Rating",
+          "target": {
+            "name": "rating",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "internal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Procurement.Procurement.Supplier@v1",
+      "validationMode": "strict"
+    }
+  }
+}

@@ -73,6 +73,9 @@ def clean_targets(output: pathlib.Path) -> tuple[list[pathlib.Path], list[pathli
     for root in (TOOLS, ROOT / "codegen"):
         if root.is_dir():
             candidates += [f for cache in root.rglob("__pycache__") for f in cache.rglob("*") if f.is_file()]
+    apps_output = ROOT / "codegen" / "apps-output"
+    if output == DEFAULT_OUTPUT and apps_output.is_dir():
+        candidates += [f for f in apps_output.rglob("*") if f.is_file()]
     seen: dict[pathlib.Path, None] = dict.fromkeys(candidates)
     kept = [f for f in seen if f.suffix.lower() in YAML_SUFFIXES]
     return [f for f in seen if f not in kept], kept
@@ -143,6 +146,10 @@ def main() -> None:
         if unknown:
             ap.error(f"unknown definition set(s): {', '.join(unknown)}; found: {', '.join(s.name for s in sets)}")
         selected = [s for s in sets if s.name in args.only]
+
+    # Applications (codegen/apps/<name>/definitions, from the app generator): YAML -> typed C#/Java for every contract kind.
+    if not args.only and output == DEFAULT_OUTPUT:
+        run("codegen/generate_contracts.py", *(["--check"] if args.check else []))
 
     for definitions in selected:
         print(f"== {definitions.name}", flush=True)

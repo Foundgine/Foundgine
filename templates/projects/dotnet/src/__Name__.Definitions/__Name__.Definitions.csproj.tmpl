@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The YAML exists once, at the workspace root. It is embedded so the host needs no files at run time. -->
-    <EmbeddedResource Include="../../../definitions/**/*.yaml" LogicalName="{{Namespace}}.Definitions.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../definitions/**/*.yaml" LogicalName="{{Namespace}}.Definitions.Configuration.%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
     <PackageReference Include="Foundgine.Runtime" Version="{{FoundgineVersion}}" />
   </ItemGroup>
 </Project>

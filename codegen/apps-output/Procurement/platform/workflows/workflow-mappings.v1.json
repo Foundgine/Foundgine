@@ -1,0 +1,212 @@
+{
+  "entries": {
+    "review-supplier": {
+      "description": "Review supplier orders.",
+      "input": {
+        "name": "review-supplier-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Review supplier orders."
+        ],
+        "terms": [
+          "review supplier"
+        ]
+      },
+      "requiredClaims": [
+        "procurement.read"
+      ],
+      "steps": [
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [],
+          "capability": "query",
+          "id": "supplier",
+          "inputBindings": {
+            "Name": "supplierName"
+          },
+          "integration": "supplier-v1-db",
+          "joinFields": [
+            "Id"
+          ],
+          "model": "Procurement.Procurement.Supplier@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "procurement.read"
+          ],
+          "select": [
+            "Id",
+            "Name",
+            "Rating",
+            "TenantId"
+          ]
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "supplier"
+          ],
+          "capability": "query",
+          "id": "purchase-orders",
+          "integration": "purchase-order-v1-db",
+          "joinFields": [
+            "SupplierId"
+          ],
+          "model": "Procurement.Procurement.PurchaseOrder@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "procurement.read"
+          ],
+          "select": [
+            "Id",
+            "PlacedOn",
+            "Status",
+            "SupplierId",
+            "TenantId",
+            "Total"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "SupplierId",
+            "from": "supplier",
+            "parentProperty": "Id",
+            "relationship": "purchaseOrders"
+          }
+        }
+      ],
+      "waves": [
+        [
+          "supplier"
+        ],
+        [
+          "purchase-orders"
+        ]
+      ]
+    },
+    "search-purchase-order": {
+      "description": "Search purchase orders.",
+      "input": {
+        "name": "search-purchase-order-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Search purchase orders."
+        ],
+        "terms": [
+          "search purchase order"
+        ]
+      },
+      "requiredClaims": [
+        "procurement.read"
+      ],
+      "steps": [
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [],
+          "capability": "query",
+          "id": "purchase-order",
+          "inputBindings": {
+            "Id": "purchaseOrderId"
+          },
+          "integration": "purchase-order-v1-db",
+          "joinFields": [
+            "Id",
+            "SupplierId"
+          ],
+          "model": "Procurement.Procurement.PurchaseOrder@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "procurement.read"
+          ],
+          "select": [
+            "Id",
+            "PlacedOn",
+            "Status",
+            "SupplierId",
+            "TenantId",
+            "Total"
+          ]
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "purchase-order"
+          ],
+          "capability": "query",
+          "id": "supplier",
+          "integration": "supplier-v1-db",
+          "joinFields": [
+            "Id"
+          ],
+          "model": "Procurement.Procurement.Supplier@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "procurement.read"
+          ],
+          "select": [
+            "Id",
+            "Name",
+            "Rating",
+            "TenantId"
+          ],
+          "via": {
+            "cardinality": "one",
+            "childProperty": "Id",
+            "from": "purchase-order",
+            "parentProperty": "SupplierId",
+            "relationship": "supplier"
+          }
+        },
+        {
+          "adapter": "foundgine-postgresql",
+          "after": [
+            "purchase-order"
+          ],
+          "capability": "query",
+          "id": "order-lines",
+          "integration": "order-line-v1-db",
+          "joinFields": [
+            "PurchaseOrderId"
+          ],
+          "model": "Procurement.Procurement.OrderLine@v1",
+          "operation": "read",
+          "provider": "postgresql",
+          "requiredClaims": [
+            "procurement.read"
+          ],
+          "select": [
+            "Id",
+            "PurchaseOrderId",
+            "Quantity",
+            "TenantId",
+            "UnitPrice"
+          ],
+          "via": {
+            "cardinality": "many",
+            "childProperty": "PurchaseOrderId",
+            "from": "purchase-order",
+            "parentProperty": "Id",
+            "relationship": "orderLines"
+          }
+        }
+      ],
+      "waves": [
+        [
+          "purchase-order"
+        ],
+        [
+          "order-lines",
+          "supplier"
+        ]
+      ]
+    }
+  }
+}

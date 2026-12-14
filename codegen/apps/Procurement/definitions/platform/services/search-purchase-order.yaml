@@ -1,0 +1,25 @@
+apiVersion: "foundgine.io/v1"
+kind: "Service"
+metadata:
+  name: "search-purchase-order"
+  version: "1.0.0"
+spec:
+  description: "Search purchase orders."
+  intent:
+    examples:
+    - "Search purchase orders."
+    terms:
+    - "search purchase order"
+  input:
+    name: "search-purchase-order-request"
+    version: "1.0.0"
+  output:
+    name: "search-purchase-order-result"
+    version: "1.0.0"
+  capabilities:
+  - "query"
+  requiredClaims:
+  - "procurement.read"
+  implementation:
+    type: "workflow"
+    workflow: "search-purchase-order"
