@@ -13,17 +13,18 @@ federation:
 domains:
 - name: crm
   path: domains/crm
-  host: java
+  host: csharp
   endpoint: http://localhost:4801
 - name: finance
   path: domains/finance
-  host: java
+  host: csharp
   endpoint: http://localhost:4802
 - name: support
   path: domains/support
-  host: java
+  host: csharp
   endpoint: http://localhost:4803
 services: integration/services.yaml
 capture: integration/capture.yaml
 sync: integration/sync.yaml
+mutations: integration/mutations.yaml
 callers: integration/dev-callers.yaml

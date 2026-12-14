@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generated. Starts Customer360 locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+# Generated. Starts Customer360 locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   bash up.sh [--no-build]     logs: run/logs/<service>.log     stop: bash down.sh
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -25,11 +25,13 @@ create() { name=$1; parts=$2; rf=$3; shift 3; cfg=""; for c in "$@"; do cfg="$cf
 mkdir -p logs pids
 start() { id=$1; shift; echo "== starting $id"; "$@" >"logs/$id.log" 2>&1 & echo $! >"pids/$id.pid"; }
 wait_port() { i=0; until (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null; do i=$((i+1)); [ $i -gt 60 ] && { echo "port $1 did not open; see logs/" >&2; exit 1; }; sleep 1; done; }
-start crm-api mvn -B -q -f "$HERE/../java/pom.xml" -pl services/crm-api exec:java
-start finance-api mvn -B -q -f "$HERE/../java/pom.xml" -pl services/finance-api exec:java
-start support-api mvn -B -q -f "$HERE/../java/pom.xml" -pl services/support-api exec:java
+start crm-api dotnet run --no-build --project "$HERE/../csharp/services/crm-api"
+start finance-api dotnet run --no-build --project "$HERE/../csharp/services/finance-api"
+start support-api dotnet run --no-build --project "$HERE/../csharp/services/support-api"
 wait_port 4811
 wait_port 4812
 wait_port 4813
-start customer-health-api mvn -B -q -f "$HERE/../java/pom.xml" -pl services/customer-health-api exec:java -Dexec.args="worker --temporal $FOUNDGINE_TEMPORAL"
-echo "up: owner APIs crm-api:4811, finance-api:4812, support-api:4813; Temporal UI http://localhost:8801"
+start customer-health-api dotnet run --no-build --project "$HERE/../csharp/services/customer-health-api" -- worker --temporal $FOUNDGINE_TEMPORAL
+start customer-health-api-mutations dotnet run --no-build --project "$HERE/../csharp/services/customer-health-api" -- mutations --port 4819 --temporal $FOUNDGINE_TEMPORAL
+wait_port 4819
+echo "up: owner APIs crm-api:4811, finance-api:4812, support-api:4813; mutations http://localhost:4819/api/mutations; Temporal UI http://localhost:8801"

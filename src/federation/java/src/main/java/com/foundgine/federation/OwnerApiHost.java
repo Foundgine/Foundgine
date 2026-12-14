@@ -1,5 +1,7 @@
 package com.foundgine.federation;
 
+import com.foundgine.federation.mutation.HttpStepPort;
+import com.foundgine.federation.sync.MutationStore;
 import com.foundgine.federation.sync.OwnerStore;
 import com.foundgine.federation.sync.PlanException;
 import com.foundgine.federation.sync.SyncPlan;
@@ -39,6 +41,8 @@ public final class OwnerApiHost {
             Reply reply;
             try {
                 reply = route(exchange, plan, serviceId, domain, jdbcUrl, resolver);
+            } catch (MutationStore.Conflict error) {
+                reply = new Reply(409, Map.of("error", error.getMessage()));
             } catch (IllegalArgumentException | PlanException error) {
                 reply = new Reply(400, Map.of("error", String.valueOf(error.getMessage())));
             } catch (SQLException | RuntimeException error) {
@@ -72,6 +76,29 @@ public final class OwnerApiHost {
         if (method.equals("POST") && parts.length == 1 && parts[0].equals("snapshot"))
             return write(jdbcUrl, plan, serviceId, (store, t) ->
                     new Reply(200, Map.of("snapshot", store.snapshot(null, correlation, t))), tenant);
+
+        if (method.equals("POST") && parts.length == 2 && parts[0].equals("mutations")) {
+            // The saga worker states whose behalf it acts on; its own credential must be for that tenant.
+            if (!tenant.equals(exchange.getRequestHeaders().getFirst(HttpStepPort.TENANT_HEADER)))
+                return new Reply(403, Map.of("error", "credential is not for the requested tenant"));
+            var bytes = exchange.getRequestBody().readNBytes(MAX_BODY + 1);
+            if (bytes.length > MAX_BODY) return new Reply(413, Map.of("error", "body too large"));
+            var body = SyncPlan.map(Json.parse(new String(bytes, StandardCharsets.UTF_8)));
+            if (body == null) throw new IllegalArgumentException("body must be a JSON object");
+            var mutationId = SyncPlan.str(body, "mutationId");
+            var stepId = SyncPlan.str(body, "stepId");
+            try (Connection connection = DriverManager.getConnection(jdbcUrl)) {
+                var store = new MutationStore(plan, serviceId, connection, serviceId + "-" + ProcessHandle.current().pid());
+                if (parts[1].equals("apply")) {
+                    var data = SyncPlan.map(body.get("data"));
+                    if (data == null) throw new IllegalArgumentException("data must be a JSON object");
+                    var applied = store.apply(mutationId, stepId, SyncPlan.str(body, "model"), data, tenant);
+                    return new Reply(200, Map.of("status", "applied", "eventId", applied.eventId(), "version", applied.version()));
+                }
+                if (parts[1].equals("compensate"))
+                    return new Reply(200, Map.of("status", store.compensate(mutationId, stepId, tenant) ? "compensated" : "nothing_to_compensate"));
+            }
+        }
 
         if (method.equals("PUT") && parts.length == 1) {
             var bytes = exchange.getRequestBody().readNBytes(MAX_BODY + 1);

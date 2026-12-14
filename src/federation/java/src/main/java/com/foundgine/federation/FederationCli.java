@@ -57,6 +57,9 @@ public final class FederationCli {
                 var jdbcUrl = System.getenv(environment);
                 if (jdbcUrl == null || jdbcUrl.isBlank()) throw new IllegalArgumentException("set " + environment + " to a JDBC URL");
                 var port = Integer.parseInt(required(args, "--port"));
+                try (var connection = java.sql.DriverManager.getConnection(jdbcUrl)) {
+                    com.foundgine.federation.sync.Migrator.migrate(connection, plan, serviceId); // idempotent, advisory-locked
+                }
                 var server = OwnerApiHost.start(new java.net.InetSocketAddress("127.0.0.1", port), plan, serviceId, jdbcUrl,
                         callerResolver(federation, args));
                 System.out.println("serving " + serviceId + " write API on port " + server.getAddress().getPort());
@@ -214,7 +217,7 @@ public final class FederationCli {
         return v;
     }
     /** Development tokens unless the JWT settings are given; real deployments pass all three (or the FEDERATION_* variables). */
-    static CallerClaimsResolver callerResolver(Definitions.Federation federation, String[] args) {
+    public static CallerClaimsResolver callerResolver(Definitions.Federation federation, String[] args) {
         var issuer = option(args, "--jwt-issuer") != null ? option(args, "--jwt-issuer") : System.getenv("FEDERATION_JWT_ISSUER");
         var audience = option(args, "--jwt-audience") != null ? option(args, "--jwt-audience") : System.getenv("FEDERATION_JWT_AUDIENCE");
         var jwks = option(args, "--jwks-uri") != null ? option(args, "--jwks-uri") : System.getenv("FEDERATION_JWKS_URI");

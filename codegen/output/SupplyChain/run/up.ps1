@@ -1,4 +1,4 @@
-# Generated. Starts SupplyChain locally: infrastructure, topics, build, owner write APIs, then the stitching worker.
+# Generated. Starts SupplyChain locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   ./up.ps1 [-NoBuild]     logs: run/logs/<service>.log     stop: ./down.ps1
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
@@ -38,4 +38,6 @@ Wait-Port 4861
 Wait-Port 4862
 Wait-Port 4863
 Start-Svc supplier-health-api { mvn -B -q -f "./../java/pom.xml" -pl services/supplier-health-api exec:java "-Dexec.args=worker --temporal $env:FOUNDGINE_TEMPORAL" }
-Write-Host "up: Temporal UI http://localhost:8851"
+
+
+Write-Host "up: owner APIs procurement-api:4861, logistics-api:4862, compliance-api:4863; Temporal UI http://localhost:8851"

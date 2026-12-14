@@ -1,0 +1,249 @@
+{
+  "federation": "Customer360",
+  "fillerWords": [
+    "a",
+    "an",
+    "can",
+    "for",
+    "i",
+    "me",
+    "need",
+    "new",
+    "our",
+    "please",
+    "the",
+    "this",
+    "to",
+    "us",
+    "want",
+    "we",
+    "you"
+  ],
+  "fingerprint": "11da556aede4292dbc22aa61cbd0520b46303c351d330d66bfaf94249f60100f",
+  "mutations": [
+    {
+      "claims": [
+        "crm.write",
+        "finance.write",
+        "support.write"
+      ],
+      "description": "Create a customer with its billing account, opening invoices, support requester and tickets.",
+      "name": "OnboardCustomer",
+      "nodes": [
+        {
+          "bind": {},
+          "columns": [
+            {
+              "property": "Id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "CustomerNumber",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Segment",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "ChurnRisk",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "domain": "crm",
+          "key": [
+            "Id"
+          ],
+          "many": false,
+          "maxItems": 100,
+          "model": "Customer@v1",
+          "modelName": "Customer",
+          "name": "customer",
+          "optional": false,
+          "service": "crm-api"
+        },
+        {
+          "bind": {
+            "CustomerNumber": {
+              "node": "customer",
+              "property": "CustomerNumber"
+            }
+          },
+          "columns": [
+            {
+              "property": "Id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "CustomerNumber",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Currency",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "domain": "finance",
+          "key": [
+            "Id"
+          ],
+          "many": false,
+          "maxItems": 100,
+          "model": "BillingAccount@v1",
+          "modelName": "BillingAccount",
+          "name": "account",
+          "optional": false,
+          "service": "finance-api"
+        },
+        {
+          "bind": {
+            "BillingAccountId": {
+              "node": "account",
+              "property": "Id"
+            }
+          },
+          "columns": [
+            {
+              "property": "Id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "BillingAccountId",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Amount",
+              "required": true,
+              "type": "decimal"
+            },
+            {
+              "property": "DueDate",
+              "required": true,
+              "type": "date"
+            },
+            {
+              "property": "Status",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "domain": "finance",
+          "key": [
+            "Id"
+          ],
+          "many": true,
+          "maxItems": 100,
+          "model": "Invoice@v1",
+          "modelName": "Invoice",
+          "name": "invoices",
+          "optional": true,
+          "service": "finance-api"
+        },
+        {
+          "bind": {
+            "AccountNumber": {
+              "node": "customer",
+              "property": "CustomerNumber"
+            },
+            "DisplayName": {
+              "node": "customer",
+              "property": "Name"
+            }
+          },
+          "columns": [
+            {
+              "property": "AccountNumber",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "DisplayName",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "domain": "support",
+          "key": [
+            "AccountNumber"
+          ],
+          "many": false,
+          "maxItems": 100,
+          "model": "Requester@v1",
+          "modelName": "Requester",
+          "name": "requester",
+          "optional": false,
+          "service": "support-api"
+        },
+        {
+          "bind": {
+            "RequesterAccount": {
+              "node": "requester",
+              "property": "AccountNumber"
+            }
+          },
+          "columns": [
+            {
+              "property": "Id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "RequesterAccount",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Severity",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Status",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "property": "Subject",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "domain": "support",
+          "key": [
+            "Id"
+          ],
+          "many": true,
+          "maxItems": 100,
+          "model": "Ticket@v1",
+          "modelName": "Ticket",
+          "name": "tickets",
+          "optional": true,
+          "service": "support-api"
+        }
+      ],
+      "phrases": [
+        "onboard customer",
+        "register customer",
+        "set up customer",
+        "open customer account"
+      ],
+      "version": "v1"
+    }
+  ],
+  "schemaVersion": 1,
+  "syncPlanFingerprint": "cd9c924db7e65bdaab03220564d3c666703cab0943d96c8bc0ce62f6e11843f9"
+}

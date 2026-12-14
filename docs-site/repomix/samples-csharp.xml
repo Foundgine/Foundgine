@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>273 files, 1031198 characters</stats>
+<stats>273 files, 1031301 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -5107,9 +5107,9 @@ services:
   </PropertyGroup>
   <ItemGroup>
     <!-- The whole contract is YAML, embedded so the host needs no files at run time. -->
-    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/yaml-only.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only.yaml" />
-    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/yaml-only/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only/%(RecursiveDir)%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../../samples/supply-chain/definitions/supply-chain/assets/supplychain-postgres.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.assets/supplychain-postgres.yaml" />
+    <EmbeddedResource Include="../../../../codegen/samples/supply-chain/definitions/supply-chain/yaml-only.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only.yaml" />
+    <EmbeddedResource Include="../../../../codegen/samples/supply-chain/definitions/supply-chain/yaml-only/**/*.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.yaml-only/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../../codegen/samples/supply-chain/definitions/supply-chain/assets/supplychain-postgres.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.assets/supplychain-postgres.yaml" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
@@ -5147,7 +5147,7 @@ foreach (var entity in contract.SemanticModel.Entities.OrderBy(entity => entity.
 The Advanced Supply Chain domain declared **entirely in YAML**, with a thin .NET host. The original
 [`Foundgine.SupplyChain.Advanced`](../Foundgine.SupplyChain.Advanced/README.md) sample is unchanged; this one is a separate project.
 
-What the YAML declares (`src/samples/supply-chain/definitions/supply-chain/`): 17 models (Product has v1 and v2), every property with
+What the YAML declares (`codegen/samples/supply-chain/definitions/supply-chain/`): 17 models (Product has v1 and v2), every property with
 type, nullability and classification, entity and relationship aliases with weights, 34 relationships with join properties,
 dimensions and measures, the PostgreSQL asset, DB bindings (table, key, column mappings), 27 operations (timeout, retry, required
 claims) and read-security requirements (`tenantRequired`, claims, `policyRef`) for the tenant-owned models.
@@ -5163,17 +5163,17 @@ Product v1 or v2 is selected explicitly; there is no fallback.
 - YAML fields use the compiler's scalar types (`int32`, `decimal`, ...). The original sample maps typed ids (`ProductId`, ...) with host property types; this one does not.
 - Nothing here opens a database connection or executes an operation. `supplychain-postgres` is a reference the host must resolve; the authorization
   policy named `same-tenant` must be registered by the host. Compiling successfully does not prove either exists.
-- `src/samples/supply-chain/database/schema.sql` creates the 17 tables the YAML maps (generated from the YAML; checked to parse as PostgreSQL, not executed). It is not the Java Advanced Flyway schema: that one's `suppliers` and `purchase_orders` use different columns, so give this sample its own database or schema. No seed data is shipped. Table names match the Advanced sample's persistence mappings.
+- `codegen/samples/supply-chain/database/schema.sql` creates the 17 tables the YAML maps (generated from the YAML; checked to parse as PostgreSQL, not executed). It is not the Java Advanced Flyway schema: that one's `suppliers` and `purchase_orders` use different columns, so give this sample its own database or schema. No seed data is shipped. Table names match the Advanced sample's persistence mappings.
 
 ## Checking the YAML without .NET or Java
 
 `python3 tools/check-advanced-yaml-sample.py` (needs `pyyaml` and `jsonschema`) validates the merged YAML against the v1 JSON Schema, re-checks the
-semantic rules and confirms `src/samples/supply-chain/database/schema.sql` declares exactly the tables and columns the YAML maps. It is a drift check, not a replacement for the compiler tests below.
+semantic rules and confirms `codegen/samples/supply-chain/database/schema.sql` declares exactly the tables and columns the YAML maps. It is a drift check, not a replacement for the compiler tests below.
 
 ## Java counterpart
 
 [`foundgine-supply-chain-advanced-yaml`](../../../java/samples/foundgine-supply-chain-advanced-yaml/README.md) is the Java host for this same contract.
-The YAML lives only in `src/samples/supply-chain/definitions/supply-chain/`: the Maven build packages these files, so both hosts compile identical input and must report the same
+The YAML lives only in `codegen/samples/supply-chain/definitions/supply-chain/`: the Maven build packages these files, so both hosts compile identical input and must report the same
 fingerprint, entity count (17), relationship count (34), database sources (17) and operations (27). The two hosts and their test suites
 mirror each other one to one (`SupplyChainYamlHost`, `Program`/`SupplyChainYamlMain`, `SupplyChainYamlTests`/`SupplyChainYamlTest`).
 Change the YAML or a host behaviour in both places together.
@@ -6230,7 +6230,7 @@ These are intentionally documented as C#-only rather than ported as superficial 
 
 ## Shared requirements and contract ownership
 
-The Advanced C# and Java samples use one shared root contract and its included fragments: [`advanced.yaml`](../../../samples/supply-chain/definitions/supply-chain/advanced.yaml). C# embeds the shared definitions tree; the Java Maven build maps that same file to `/foundgine/advanced.yaml`. Do not add a Java-local copy. The YAML pipeline enforces the resource mapping and checks that the 17 C# and Java persistence table declarations match the YAML inventory.
+The Advanced C# and Java samples use one shared root contract and its included fragments: [`advanced.yaml`](../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml). C# embeds the shared definitions tree; the Java Maven build maps that same file to `/foundgine/advanced.yaml`. Do not add a Java-local copy. The YAML pipeline enforces the resource mapping and checks that the 17 C# and Java persistence table declarations match the YAML inventory.
 
 Both implementations are expected to satisfy the same semantic and execution requirements:
 
@@ -6442,19 +6442,19 @@ A reproducible end-to-end supply-chain reference application exercising the Foun
 > way_ — claims/authorization, high-assurance read scenarios, ambiguity
 > ("grounding") resolution, retrieval strategies, and adversarial security
 > testing, each tied to the exact test files that prove it — see
-> [`docs/00-Overview-And-Setup.md`](./docs/00-Overview-And-Setup.md).
+> [`docs/00-Overview-And-Setup.md`](docs/00-Overview-And-Setup.md).
 
-[Cross-language scope and C#-only demonstrations](./CROSS-LANGUAGE-SCOPE.md) records which optional agent, benchmark, and database examples intentionally remain C#-only.
+[Cross-language scope and C#-only demonstrations](CROSS-LANGUAGE-SCOPE.md) records which optional agent, benchmark, and database examples intentionally remain C#-only.
 
 ## Canonical YAML contract
 
-The shared contract is visible at the sample root: [`advanced.yaml`](../../../samples/supply-chain/definitions/supply-chain/advanced.yaml). It is the **shared root contract**, with included model, integration, authorization and asset YAML fragments, used by both Advanced implementations. C# embeds the shared tree; Java's Maven resource configuration maps this same file to `/foundgine/advanced.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
+The shared contract is visible at the sample root: [`advanced.yaml`](../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml). It is the **shared root contract**, with included model, integration, authorization and asset YAML fragments, used by both Advanced implementations. C# embeds the shared tree; Java's Maven resource configuration maps this same file to `/foundgine/advanced.yaml` on the runtime classpath. The YAML pipeline verifies that mapping and rejects a second Java copy.
 
 The contract owns the 17 semantic entities, weighted entity/relationship aliases, direct relationships, explicit join keys, Product v1/v2 selection and provider-neutral source table inventory. C# and Java keep idiomatic fluent configuration for host identity types, field refinements, persistence constraints, authorization and provider-specific execution. Both persistence mappings are checked against the YAML table inventory.
 
 ## Configuration options, from simple to advanced
 
-The host-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](./Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, YAML semantic topology and integration join keys, physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
+The host-configuration ladder is documented in [`Semantic/CONFIGURATION-COOKBOOK.md`](Semantic/CONFIGURATION-COOKBOOK.md): convention-only registration, inline builders, reusable configuration classes, separate model/storage mapping, YAML semantic topology and integration join keys, physical relationships, model-to-entity connections, conversions, and authorization predicates. It also inventories the REST, GraphQL and MCP transport setup and calls out cross-language API gaps rather than implying parity where it does not exist.
 
 ## Two execution paths in this folder
 
@@ -8387,8 +8387,8 @@ public sealed record ComplianceIncident(
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.advanced.yaml" />
-    <EmbeddedResource Include="../../../../samples/supply-chain/definitions/supply-chain/**/*.yaml" Exclude="../../../../samples/supply-chain/definitions/supply-chain/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.advanced.yaml" />
+    <EmbeddedResource Include="../../../../../codegen/samples/supply-chain/definitions/supply-chain/**/*.yaml" Exclude="../../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- These directories contain separate projects. Keep their source
@@ -10442,7 +10442,7 @@ public static partial class SupplyChainAuthorizationConfiguration
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.g.cs">
 // <auto-generated />
-// Generated by scripts/generate-supply-chain-authorization.py from src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
+// Generated by scripts/generate-supply-chain-authorization.py from codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
 using System.Globalization;
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.Runtime.Authorization.Claims;
@@ -10677,7 +10677,7 @@ public sealed class SupplyChainModelConnections : FoundgineModelConnectionConfig
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Semantics/Configuration/SupplyChainSemanticConfiguration.g.cs">
 // <auto-generated />
-// Generated by scripts/generate-supply-chain-semantic-config.py from src/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml.
+// Generated by scripts/generate-supply-chain-semantic-config.py from codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml.
 using Foundgine.Core.Semantic.Configuration;
 using Foundgine.SupplyChain.Advanced.Domain;
 namespace Foundgine.SupplyChain.Advanced.Semantics.Configuration;
@@ -10784,13 +10784,13 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 
 | Concern | File |
 | --- | --- |
-| Entity names, aliases, field aliases, constraints, capabilities and direct semantic relationships | `src/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml` (compiled into the semantic overlay) |
-| Dimensions, event markers, alias thresholds | `src/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml`, emitted into `SupplyChainSemanticConfiguration.g.cs` for C# and Java by `scripts/generate-supply-chain-semantic-config.py` |
+| Entity names, aliases, field aliases, constraints, capabilities and direct semantic relationships | `codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml` (compiled into the semantic overlay) |
+| Dimensions, event markers, alias thresholds | `codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml`, emitted into `SupplyChainSemanticConfiguration.g.cs` for C# and Java by `scripts/generate-supply-chain-semantic-config.py` |
 | Persistence tables, keys and indexes | `Configuration/<Entity>Configuration.cs` (provider/host mapping only) |
 | Model member to storage member | none to write: the records are also the storage shape, so each entity file ends with `.IdentityMap<T>()` |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
 | Model-to-entity connection, field maps, conversions and connection authorization | `SupplyChainModelConnections.cs` |
-| Shared role grants, actor claim binding, row filters, claim scopes, field/relationship permissions and named capabilities | `src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml`, generated into `SupplyChainAuthorizationConfiguration.g.cs` by `scripts/generate-supply-chain-authorization.py` |
+| Shared role grants, actor claim binding, row filters, claim scopes, field/relationship permissions and named capabilities | `codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml`, generated into `SupplyChainAuthorizationConfiguration.g.cs` by `scripts/generate-supply-chain-authorization.py` |
 | Host-side client-claim validation | `SupplyChainAuthorizationConfiguration.cs` (`ClaimSchemaBuilder`) |
 | Registration | `SupplyChainModel.cs` |
 
@@ -10875,7 +10875,7 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         model.Configure<SupplyChainModelConnections>();
 
         // Shared role grants, actor claims, claim scopes, field/relationship grants and capability evidence
-        // are generated from src/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
+        // are generated from codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
         model.ConfigureSupplyChainAuthorization();
 
         // YAML is authoritative for entity aliases, direct semantic relationships and field-level semantic contracts.
@@ -16641,24 +16641,24 @@ at a time, and point to the tests that exercise each claim.
 
 Read them in order — each one assumes the previous one's vocabulary:
 
-1. [`01-Claims-And-Authorization.md`](./01-Claims-And-Authorization.md) —
+1. [`01-Claims-And-Authorization.md`](01-Claims-And-Authorization.md) —
    identity vs. caller-asserted claims, the claim-validation pipeline, and
    the five-rule authorization policy (entity / field / relationship /
    predicate / named-operation).
-2. [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md) —
+2. [`02-High-Assurance-Scenarios.md`](02-High-Assurance-Scenarios.md) —
    two read-side business scenarios (recursive BOM supplier risk,
    fulfillment planning) that stay correct and bounded against cycles,
    unbounded depth, and cross-tenant leakage; plus the executable
    adversarial-invariant check.
-3. [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md) — why
+3. [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md) — why
    an ambiguous or unrecognized phrase must make grounding refuse
    (`Unresolved` / `BudgetExceeded`) rather than guess.
-4. [`04-Retrieval-Strategies.md`](./04-Retrieval-Strategies.md) — where the
+4. [`04-Retrieval-Strategies.md`](04-Retrieval-Strategies.md) — where the
    candidate interpretations that feed grounding come from: five retrieval
    strategies (`Fuzzy`, `FullText`, `Search`, `GraphSimilarity`, `Vector`),
    what each needs, and how each degrades gracefully when its backing
    capability is absent.
-5. [`05-Adversarial-Security-Testing.md`](./05-Adversarial-Security-Testing.md) —
+5. [`05-Adversarial-Security-Testing.md`](05-Adversarial-Security-Testing.md) —
    the mechanisms underneath all of the above: bounded graph traversal,
    graph-level (subtree) authorization pruning, fail-closed open-intent
    mutation authoring, and the field/join-key leak boundary at execution
@@ -16994,7 +16994,7 @@ that xUnit gives at test time.
 
 ---
 
-Previous: [`01-Claims-And-Authorization.md`](./01-Claims-And-Authorization.md) · Next: [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md)
+Previous: [`01-Claims-And-Authorization.md`](01-Claims-And-Authorization.md) · Next: [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md)
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/03-Ambiguity-And-Grounding.md">
@@ -17100,7 +17100,7 @@ has to be a tested guarantee, not an assumption.
 
 ---
 
-Previous: [`02-High-Assurance-Scenarios.md`](./02-High-Assurance-Scenarios.md) · Next: [`04-Retrieval-Strategies.md`](./04-Retrieval-Strategies.md)
+Previous: [`02-High-Assurance-Scenarios.md`](02-High-Assurance-Scenarios.md) · Next: [`04-Retrieval-Strategies.md`](04-Retrieval-Strategies.md)
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/04-Retrieval-Strategies.md">
@@ -17249,7 +17249,7 @@ and from the tie-break case earlier in this walkthrough:
 
 ---
 
-Previous: [`03-Ambiguity-And-Grounding.md`](./03-Ambiguity-And-Grounding.md) · Next: [`05-Adversarial-Security-Testing.md`](./05-Adversarial-Security-Testing.md)
+Previous: [`03-Ambiguity-And-Grounding.md`](03-Ambiguity-And-Grounding.md) · Next: [`05-Adversarial-Security-Testing.md`](05-Adversarial-Security-Testing.md)
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/docs/05-Adversarial-Security-Testing.md">
@@ -21393,15 +21393,15 @@ g.write(sys.argv[1] if len(sys.argv) > 1 else "Migrations")
 
 ## Supply Chain learning path
 
-The Advanced YAML definition is shared by Java and .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
+The Advanced YAML definition is shared by Java and .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
 
-- [`Foundgine.SupplyChain`](./Foundgine.SupplyChain/README.md) — starter: one application, fluent semantic model, EF Core persistence, PostgreSQL, MCP.
-- [`Foundgine.SupplyChain.Advanced`](./Foundgine.SupplyChain.Advanced/README.md) — advanced semantic/security proving ground with MCP, tests, retrieval and agent tooling.
-- [`Foundgine.SupplyChain.Advanced.Yaml`](./Foundgine.SupplyChain.Advanced.Yaml/README.md) — the same domain declared entirely in YAML with a thin host.
+- [`Foundgine.SupplyChain`](Foundgine.SupplyChain/README.md) — starter: one application, fluent semantic model, EF Core persistence, PostgreSQL, MCP.
+- [`Foundgine.SupplyChain.Advanced`](Foundgine.SupplyChain.Advanced/README.md) — advanced semantic/security proving ground with MCP, tests, retrieval and agent tooling.
+- [`Foundgine.SupplyChain.Advanced.Yaml`](Foundgine.SupplyChain.Advanced.Yaml/README.md) — the same domain declared entirely in YAML with a thin host.
 
 ## Extension integration sketch
 
-- [`Foundgine.Extensions.Temporal`](./Foundgine.Extensions.Temporal/README.md) — API + worker integration sketches for Temporal workflows and Keycloak-backed warrants. **Not a standalone runnable sample yet**; host registrations are placeholders.
+- [`Foundgine.Extensions.Temporal`](Foundgine.Extensions.Temporal/README.md) — API + worker integration sketches for Temporal workflows and Keycloak-backed warrants. **Not a standalone runnable sample yet**; host registrations are placeholders.
 
 Provider gateway samples are maintained with the provider projects in [`Foundgine.Providers/Samples`](../Foundgine.Providers/Samples/README.md).
 </file>

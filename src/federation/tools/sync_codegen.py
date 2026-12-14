@@ -32,6 +32,7 @@ sys.path.insert(0, str(REPO / "src" / "platform" / "compiler"))
 sys.path.insert(0, str(REPO / "codegen"))
 from foundgine_aot import write_outputs  # noqa: E402
 import platform_check  # noqa: E402
+import mutation_plan  # noqa: E402
 import definition_sets  # noqa: E402
 from yaml_contract import load_with_includes  # noqa: E402  (path added by platform_check)
 from foundgine_platform.compiler import compile_platform  # noqa: E402
@@ -195,6 +196,10 @@ def build_plan(definitions: pathlib.Path, platform_mappings: dict, platform_fing
             entry["composition"] = composition_plan(sid, composition, by_model[composition["model"]], models,
                                                     projections.get(composition["model"], {}))
         services.append(entry)
+
+    for entry in services:
+        if mutation_plan.writes(definitions, federation, entry):
+            entry["mutationLedger"] = {"steps": "mutation_steps", "versions": "aggregate_versions"}
 
     transport = sync["transport"]
     plan = {
@@ -411,7 +416,12 @@ def render(definitions: pathlib.Path) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     files["sync-plan.v1.json"] = canonical(plan)
     files["kafka/topics.v1.json"] = canonical(topics_plan(plan))
+    mutations = mutation_plan.build(definitions, plan)
+    if mutations is not None:
+        files["mutation-plan.v1.json"] = canonical(mutations)
     for service in plan["services"]:
+        if "mutationLedger" in service:
+            files[f"db/{service['id']}/V2__mutation_ledger.sql"] = mutation_plan.ledger_sql(service, TENANT_COLUMN_SQL).encode("utf-8")
         files[f"db/{service['id']}/V1__{service['schema']}_schema.sql"] = migration_sql(service).replace("@SET@", APPLIED_HEADER_SOURCE.get(set_name, f"codegen/definitions/{set_name}")).encode("utf-8")
         if service["outbox"]:
             files[f"debezium/{service['id']}-outbox.json"] = canonical(debezium_connector(plan, service))
@@ -428,7 +438,7 @@ def main(argv=None) -> int:
     out = args.out or definition_sets.OUTPUT_DIR / name / "sync"
     try:
         files = render(args.definitions.resolve())
-    except GenerationError as error:
+    except (GenerationError, mutation_plan.MutationError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     outputs = {out / relative: data for relative, data in files.items()}

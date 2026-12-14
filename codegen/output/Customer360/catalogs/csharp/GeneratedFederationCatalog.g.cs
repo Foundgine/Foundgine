@@ -13,9 +13,9 @@ public static class GeneratedFederationCatalog
     public const string OutputEntity = "CustomerHealth";
     public static readonly (string Name, string Host, string Endpoint)[] Domains =
     [
-        ("crm", "java", "http://localhost:4801"),
-        ("finance", "java", "http://localhost:4802"),
-        ("support", "java", "http://localhost:4803"),
+        ("crm", "csharp", "http://localhost:4801"),
+        ("finance", "csharp", "http://localhost:4802"),
+        ("support", "csharp", "http://localhost:4803"),
     ];
     public static readonly (string Domain, string Name, string Version, string[] Properties)[] Models =
     [

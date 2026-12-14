@@ -11,9 +11,9 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         System.exit(StitchingWorker.run(args, "supplier-health-api", List.of(
-            new OwnerEndpoint("FOUNDGINE_COMPLIANCE_API", "http://localhost:4863"),
-            new OwnerEndpoint("FOUNDGINE_LOGISTICS_API", "http://localhost:4862"),
-            new OwnerEndpoint("FOUNDGINE_PROCUREMENT_API", "http://localhost:4861")),
-                GeneratedPaths.syncPlan()));
+            new OwnerEndpoint("compliance-api", "FOUNDGINE_COMPLIANCE_API", "http://localhost:4863"),
+            new OwnerEndpoint("logistics-api", "FOUNDGINE_LOGISTICS_API", "http://localhost:4862"),
+            new OwnerEndpoint("procurement-api", "FOUNDGINE_PROCUREMENT_API", "http://localhost:4861")),
+                GeneratedPaths.syncPlan(), GeneratedPaths.definitions()));
     }
 }

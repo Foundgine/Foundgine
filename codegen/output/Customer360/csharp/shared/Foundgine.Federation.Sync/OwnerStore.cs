@@ -1,4 +1,4 @@
-// UNCOMPILED: written without a .NET SDK in the sandbox. Port of src/federation/python/foundgine_federation_sync/store.py.
+// UNCOMPILED: written without a .NET SDK in the sandbox. Port of src/federation/python/foundgine_federation_sync/store.py; mutation support (Insert, Remove, tombstone versions) ported from the Java OwnerStore.
 using System.Data.Common;
 using System.Globalization;
 using System.Text.Json.Nodes;
@@ -56,6 +56,85 @@ public sealed class OwnerStore(SyncPlan plan, string serviceId, DbConnection con
         return (row, Convert.ToInt64(record[^1], CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Quoted tombstone table, or null when the service takes part in no mutation.</summary>
+    private string? Versions() =>
+        service["mutationLedger"] is JsonObject ledger ? Sql.Q(service.Str("schema"), ledger.Str("versions")) : null;
+
+    /// <summary>Version of a new row: above the last delete of the same key, so projections do not drop it as stale.</summary>
+    private long NextVersion(Unit unit, JsonObject table, string tenant, IReadOnlyDictionary<string, object?> row)
+    {
+        var versions = Versions();
+        if (versions is null) return 1;
+        var args = new Args();
+        var last = unit.One($"SELECT row_version FROM {versions} WHERE {Sql.Q(plan.TenantColumn)} = {args.Add(tenant)} " +
+                            $"AND model = {args.Add(table.Str("model"))} AND aggregate_id = {args.Add(Values.AggregateId(table, row))} FOR UPDATE", args);
+        return last is null ? 1 : Convert.ToInt64(last[0], CultureInfo.InvariantCulture) + 1;
+    }
+
+    private void Tombstone(Unit unit, JsonObject table, string tenant, IReadOnlyDictionary<string, object?> row, long version)
+    {
+        var versions = Versions();
+        if (versions is null) return;
+        var args = new Args();
+        unit.Exec($"INSERT INTO {versions} ({Sql.Q(plan.TenantColumn)}, model, aggregate_id, row_version) VALUES (" +
+                  $"{args.Add(tenant)}, {args.Add(table.Str("model"))}, {args.Add(Values.AggregateId(table, row))}, {args.Add(version)}) " +
+                  $"ON CONFLICT ({Sql.Q(plan.TenantColumn)}, model, aggregate_id) DO UPDATE SET row_version = EXCLUDED.row_version", args);
+    }
+
+    private void InsertRow(Unit unit, JsonObject table, string tenant, IReadOnlyDictionary<string, object?> row, long version)
+    {
+        var args = new Args();
+        var names = new List<string> { Sql.Q(plan.TenantColumn) };
+        var placeholders = new List<string> { args.Add(tenant) };
+        foreach (var c in table["columns"].Objects()) { names.Add(Sql.Q(c.Str("column"))); placeholders.Add(Values.Bind(args, c, row[c.Str("property")])); }
+        names.Add("row_version");
+        placeholders.Add(args.Add(version));
+        unit.Exec($"INSERT INTO {Sql.Q(table.Str("schema"), table.Str("table"))} ({string.Join(", ", names)}) VALUES ({string.Join(", ", placeholders)})", args);
+    }
+
+    /// <summary>Deletes the row, records the tombstone and appends the <c>deleted</c> event (last state, version above the last write).</summary>
+    private JsonObject DeleteRow(Unit unit, JsonObject table, string tenant, IReadOnlyList<object?> keyValues,
+        IReadOnlyDictionary<string, object?> row, long version, string? correlationId)
+    {
+        var args = new Args();
+        unit.Exec($"DELETE FROM {Sql.Q(table.Str("schema"), table.Str("table"))} WHERE {KeyFilter(table, args, tenant, keyValues)}", args);
+        Tombstone(unit, table, tenant, row, version + 1);
+        var evt = Envelope.Build(table.Str("model"), "deleted", service, instance, Values.AggregateId(table, row),
+            version + 1, Values.ToJson(table, row), correlationId, null, tenant);
+        WriteOutbox(unit, plan, service, evt);
+        return evt;
+    }
+
+    /// <summary>Create-only write inside the caller's transaction; null when the key exists. Returns the outbox event.</summary>
+    internal JsonObject? Insert(Unit unit, JsonObject table, IReadOnlyDictionary<string, object?> data, string? correlationId, string tenant)
+    {
+        var row = Row(table, data);
+        if (Select(unit, table, tenant, table["key"].Strings().Select(k => row[k]).ToList()) is not null) return null;
+        var version = NextVersion(unit, table, tenant, row);
+        InsertRow(unit, table, tenant, row, version);
+        var evt = Envelope.Build(table.Str("model"), "upserted", service, instance, Values.AggregateId(table, row), version,
+            Values.ToJson(table, row), correlationId, null, tenant);
+        WriteOutbox(unit, plan, service, evt);
+        return evt;
+    }
+
+    /// <summary>
+    /// Deletes a row inside the caller's transaction, only while it is still at <paramref name="expectedVersion"/> (-1: any).
+    /// False when the row is already gone.
+    /// </summary>
+    internal bool Remove(Unit unit, JsonObject table, IReadOnlyDictionary<string, object?> key, long expectedVersion, string? correlationId, string tenant)
+    {
+        var columns = table["columns"].Objects().ToList();
+        var keyValues = table["key"].Strings()
+            .Select(k => Values.Normalize(columns.First(c => c.Str("property") == k), key.GetValueOrDefault(k))).ToList();
+        var current = Select(unit, table, tenant, keyValues);
+        if (current is null) return false;
+        if (expectedVersion >= 0 && current.Value.Version != expectedVersion)
+            throw new MutationStore.Conflict($"{table.Str("model")} was changed after this mutation wrote it; it is not deleted");
+        DeleteRow(unit, table, tenant, keyValues, current.Value.Row, current.Value.Version, correlationId);
+        return true;
+    }
+
     /// <summary>Insert or update one row of <paramref name="tenant"/> and append its <c>upserted</c> event; null when nothing changed.</summary>
     public JsonObject? Upsert(string model, IReadOnlyDictionary<string, object?> data, string? correlationId = null, string? tenant = null)
     {
@@ -70,12 +149,8 @@ public sealed class OwnerStore(SyncPlan plan, string serviceId, DbConnection con
         long version;
         if (current is null)
         {
-            var args = new Args();
-            var names = new List<string> { Sql.Q(plan.TenantColumn) };
-            var placeholders = new List<string> { args.Add(tenant) };
-            foreach (var c in columns) { names.Add(Sql.Q(c.Str("column"))); placeholders.Add(Values.Bind(args, c, row[c.Str("property")])); }
-            unit.Exec($"INSERT INTO {target} ({string.Join(", ", names)}) VALUES ({string.Join(", ", placeholders)})", args);
-            version = 1;
+            version = NextVersion(unit, table, tenant, row);
+            InsertRow(unit, table, tenant, row, version);
         }
         else
         {
@@ -105,15 +180,11 @@ public sealed class OwnerStore(SyncPlan plan, string serviceId, DbConnection con
         using var unit = new Unit(connection);
         var current = Select(unit, table, tenant, keyValues);
         if (current is null) return null;
-        var args = new Args();
-        unit.Exec($"DELETE FROM {Sql.Q(table.Str("schema"), table.Str("table"))} WHERE {KeyFilter(table, args, tenant, keyValues)}", args);
-        // The delete event carries the last state (join values) and a version above the last write.
-        var evt = Envelope.Build(table.Str("model"), "deleted", service, instance, Values.AggregateId(table, current.Value.Row),
-            current.Value.Version + 1, Values.ToJson(table, current.Value.Row), correlationId, null, tenant);
-        WriteOutbox(unit, plan, service, evt);
+        var evt = DeleteRow(unit, table, tenant, keyValues, current.Value.Row, current.Value.Version, correlationId);
         unit.Commit();
         return evt;
     }
+
 
     /// <summary>Initial load / reconciliation: one <c>snapshot</c> event per current row, at the row's current version.</summary>
     public int Snapshot(string? model = null, string? correlationId = null, string? tenant = null)

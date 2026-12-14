@@ -11,9 +11,9 @@ public sealed class ServiceContractTests
 
     private static readonly Case[] Cases =
     [
-        new("crm-api", "owner", "crm", "java", 4811, "crm-postgres", "foundgine.api.crm-api.events", []),
-        new("finance-api", "owner", "finance", "java", 4812, "finance-postgres", "foundgine.api.finance-api.events", []),
-        new("support-api", "owner", "support", "java", 4813, "support-postgres", "foundgine.api.support-api.events", []),
+        new("crm-api", "owner", "crm", "csharp", 4811, "crm-postgres", "foundgine.api.crm-api.events", []),
+        new("finance-api", "owner", "finance", "csharp", 4812, "finance-postgres", "foundgine.api.finance-api.events", []),
+        new("support-api", "owner", "support", "csharp", 4813, "support-postgres", "foundgine.api.support-api.events", []),
         new("customer-health-api", "stitching", null, null, 0, "customer-health-postgres", "foundgine.api.customer-health-api.events", ["crm-api|Customer@v1", "finance-api|BillingAccount@v1", "support-api|Requester@v1", "support-api|Ticket@v1"]),
     ];
 

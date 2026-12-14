@@ -4,7 +4,7 @@ Generated from `codegen/definitions/Customer360/integration/services.yaml`. Do n
 
 - Asset: `support-postgres` (postgres), connection string in `FOUNDGINE_SECRET_SUPPORT_POSTGRES`
 - Owns: `Requester@v1`, `Ticket@v1`
-- Domain: `support` (declared host in enterprise.yaml: `java`)
+- Domain: `support` (declared host in enterprise.yaml: `csharp`)
 - Events topic: `foundgine.api.support-api.events`
 - Migrations: `../../../sync/db/support-api/` (copied to `db/` next to the binary)
 - Listens on: `http://localhost:4813`
