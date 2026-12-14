@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/workflows/workflow.v1.schema.json",
+  "title": "Workflow",
+  "description": "Workflow mapping (compiler pass workflow-mapping-generation). Binds each step to a model, an integration and a capability, and traverses model relationships. Steps run in dependency waves.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Workflow"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "requiredClaims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+          },
+          "uniqueItems": true
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "../common/common.v1.schema.json#/$defs/slug"
+            },
+            "version": {
+              "$ref": "../common/common.v1.schema.json#/$defs/semver"
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "intent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "examples"
+          ],
+          "properties": {
+            "examples": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 500
+              },
+              "minItems": 1,
+              "maxItems": 32,
+              "uniqueItems": true
+            },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "uniqueItems": true
+            },
+            "aliasWeights": {
+              "$ref": "../models/model.v1.schema.json#/$defs/aliasWeights"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "operation",
+        "model",
+        "capability"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "operation": {
+          "enum": [
+            "read",
+            "search"
+          ]
+        },
+        "model": {
+          "$ref": "../common/common.v1.schema.json#/$defs/modelRef"
+        },
+        "integration": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "capability": {
+          "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+        },
+        "via": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "relationship"
+          ],
+          "properties": {
+            "from": {
+              "$ref": "../common/common.v1.schema.json#/$defs/slug"
+            },
+            "relationship": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            }
+          }
+        },
+        "where": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "input"
+            ],
+            "properties": {
+              "input": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+              }
+            }
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "select": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "requiredClaims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

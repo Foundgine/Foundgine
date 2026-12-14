@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Foundgine.Cli</AssemblyName>
+    <RootNamespace>Foundgine.Cli</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>foundgine</ToolCommandName>
+    <PackageId>Foundgine.Cli</PackageId>
+    <Description>Creates a Foundgine YAML workspace (foundgine init) and generates projects from it (foundgine generate).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The templates exist once, under /templates, and are shared with the Python reference.
+         WithCulture="false": MSBuild would otherwise read "foundgine.root.yaml" as the culture "root". -->
+    <EmbeddedResource Include="../../../templates/**/*" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+</Project>

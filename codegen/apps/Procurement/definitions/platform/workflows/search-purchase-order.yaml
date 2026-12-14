@@ -1,0 +1,39 @@
+apiVersion: "foundgine.io/v1"
+kind: "Workflow"
+metadata:
+  name: "search-purchase-order"
+  version: "1.0.0"
+spec:
+  description: "Search purchase orders."
+  input:
+    name: "search-purchase-order-request"
+    version: "1.0.0"
+  requiredClaims:
+  - "procurement.read"
+  intent:
+    examples:
+    - "Search purchase orders."
+    terms:
+    - "search purchase order"
+  steps:
+  - id: "purchase-order"
+    operation: "read"
+    model: "PurchaseOrder@v1"
+    capability: "query"
+    where:
+      Id:
+        input: "purchaseOrderId"
+  - id: "supplier"
+    operation: "read"
+    model: "Supplier@v1"
+    capability: "query"
+    via:
+      from: "purchase-order"
+      relationship: "supplier"
+  - id: "order-lines"
+    operation: "read"
+    model: "OrderLine@v1"
+    capability: "query"
+    via:
+      from: "purchase-order"
+      relationship: "orderLines"

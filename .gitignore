@@ -213,3 +213,12 @@ src/csharp/benchmarks/**/reports/
 # repo-index.json: CI checks out clean, so a .pyc listed there makes the index permanently stale.
 __pycache__/
 *.pyc
+
+# Typed contracts generated from app YAML (codegen/generate_contracts.py) are source-controlled.
+!codegen/apps-output/**/generated/
+!codegen/apps-output/**/generated/**
+!codegen/apps-output/**/platform/**
+
+# Scaffolder templates have Generated/ folders; `generated/` above would hide them on case-insensitive checkouts.
+!templates/projects/**/Generated/
+!templates/projects/**/Generated/**

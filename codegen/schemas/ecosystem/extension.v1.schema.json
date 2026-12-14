@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/ecosystem/extension.v1.schema.json",
+  "title": "Extension",
+  "description": "Pluggable functionality (spec 8), registered independently of providers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Extension"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "lifecycle"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "provider-extension",
+            "protocol",
+            "data-format",
+            "authentication",
+            "authorization",
+            "transformation",
+            "validation",
+            "execution",
+            "workflow",
+            "storage",
+            "messaging",
+            "search",
+            "semantic",
+            "compiler",
+            "observability"
+          ]
+        },
+        "appliesTo": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "enablesCapabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+          },
+          "uniqueItems": true
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/versionToken"
+          },
+          "uniqueItems": true
+        },
+        "lifecycle": {
+          "$ref": "../common/common.v1.schema.json#/$defs/lifecycle"
+        },
+        "tier": {
+          "$ref": "../common/common.v1.schema.json#/$defs/tier"
+        },
+        "securitySensitive": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/grounding/grounding.v1.schema.json",
+  "title": "Grounding",
+  "description": "Knowledge retrieval configuration (spec 9-12). Declares sources, strategies, composition, authorization and output; never provider-specific code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Grounding"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "retrieval",
+        "composition",
+        "authorization"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "minItems": 1
+        },
+        "retrieval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategies"
+          ],
+          "properties": {
+            "strategies": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "lexical",
+                  "vector",
+                  "hybrid",
+                  "graph",
+                  "structured",
+                  "semantic"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "topK": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        },
+        "composition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "ranking"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "single",
+                "hybrid"
+              ]
+            },
+            "ranking": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "algorithm"
+              ],
+              "properties": {
+                "algorithm": {
+                  "enum": [
+                    "reciprocal_rank_fusion",
+                    "weighted",
+                    "provider_relevance"
+                  ]
+                },
+                "scoreNormalization": {
+                  "enum": [
+                    "none",
+                    "min_max",
+                    "z_score"
+                  ]
+                },
+                "parameters": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [],
+                  "properties": {
+                    "k": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "weights": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "deduplication": {
+              "type": "boolean"
+            },
+            "preserveProvenance": {
+              "type": "boolean"
+            }
+          }
+        },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enforceSourcePermissions",
+            "tenantScoped"
+          ],
+          "properties": {
+            "enforceSourcePermissions": {
+              "type": "boolean"
+            },
+            "tenantScoped": {
+              "type": "boolean"
+            },
+            "requiredClaims": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "includeSources": {
+              "type": "boolean"
+            },
+            "includeRelationships": {
+              "type": "boolean"
+            },
+            "includeRelevance": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "capabilities"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "integration": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "provider": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "integration"
+          ]
+        },
+        {
+          "required": [
+            "provider"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "domain": "Procurement.Procurement",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "OrderLine",
+      "fields": [
+        "Id",
+        "PurchaseOrderId",
+        "Quantity",
+        "TenantId",
+        "UnitPrice"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "OrderLine",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "purchaseOrder",
+          "target": "PurchaseOrder",
+          "targetDomain": "Procurement.Procurement",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "PurchaseOrder",
+      "fields": [
+        "Id",
+        "PlacedOn",
+        "Status",
+        "SupplierId",
+        "TenantId",
+        "Total"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "PurchaseOrder",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "orderLines",
+          "target": "OrderLine",
+          "targetDomain": "Procurement.Procurement",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "supplier",
+          "target": "Supplier",
+          "targetDomain": "Procurement.Procurement",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Supplier",
+      "fields": [
+        "Id",
+        "Name",
+        "Rating",
+        "TenantId"
+      ],
+      "internalFields": [
+        "Email"
+      ],
+      "key": "Id",
+      "name": "Supplier",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "purchaseOrders",
+          "target": "PurchaseOrder",
+          "targetDomain": "Procurement.Procurement",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Procurement.Procurement.OrderLine@v1",
+    "Procurement.Procurement.PurchaseOrder@v1",
+    "Procurement.Procurement.Supplier@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

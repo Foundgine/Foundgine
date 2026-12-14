@@ -1,0 +1,40 @@
+{
+  "groups": [
+    {
+      "id": "Procurement.Procurement.OrderLine@v1.PurchaseOrderId",
+      "members": [
+        {
+          "model": "Procurement.Procurement.OrderLine@v1",
+          "property": "PurchaseOrderId"
+        },
+        {
+          "model": "Procurement.Procurement.PurchaseOrder@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Procurement.Procurement.OrderLine@v1.purchaseOrder",
+        "Procurement.Procurement.PurchaseOrder@v1.orderLines"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Procurement.Procurement.PurchaseOrder@v1.SupplierId",
+      "members": [
+        {
+          "model": "Procurement.Procurement.PurchaseOrder@v1",
+          "property": "SupplierId"
+        },
+        {
+          "model": "Procurement.Procurement.Supplier@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Procurement.Procurement.PurchaseOrder@v1.supplier",
+        "Procurement.Procurement.Supplier@v1.purchaseOrders"
+      ],
+      "type": "int32"
+    }
+  ]
+}

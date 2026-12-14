@@ -1,0 +1,19 @@
+integrations:
+- id: "order-line-v1-db"
+  kind: "db"
+  model: "OrderLine@v1"
+  db:
+    connectionRef: "procurement-postgres"
+    schema: "public"
+    table: "order_lines"
+    key:
+    - "id"
+    propertyMappings:
+      Id: "id"
+      PurchaseOrderId: "purchase_order_id"
+      Quantity: "quantity"
+      UnitPrice: "unit_price"
+      TenantId: "tenant_id"
+  operations:
+    orderline.read:
+      timeout: "5s"

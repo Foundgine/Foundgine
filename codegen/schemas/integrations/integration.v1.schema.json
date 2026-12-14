@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
+  "title": "Integration",
+  "description": "External system integration bound to one model (spec 3, 5, 13). Owns protocol, provider, adapter, extensions, capabilities, authentication, connection and property mappings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Integration"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrationKind",
+        "model",
+        "protocol",
+        "provider",
+        "capabilities"
+      ],
+      "properties": {
+        "integrationKind": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "model": {
+          "$ref": "../common/common.v1.schema.json#/$defs/modelRef"
+        },
+        "protocol": {
+          "$ref": "../common/common.v1.schema.json#/$defs/versionedRef"
+        },
+        "provider": {
+          "$ref": "../common/common.v1.schema.json#/$defs/versionedRef"
+        },
+        "adapter": {
+          "$ref": "../common/common.v1.schema.json#/$defs/versionedRef"
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/slug"
+          },
+          "uniqueItems": true
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "../common/common.v1.schema.json#/$defs/capabilityId"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "authenticationRef": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "connection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "secretRef"
+          ],
+          "properties": {
+            "secretRef": {
+              "$ref": "../common/common.v1.schema.json#/$defs/secretRef"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:/-]{1,200}$"
+            },
+            "tenantScoped": {
+              "type": "boolean"
+            }
+          }
+        },
+        "validationMode": {
+          "enum": [
+            "strict",
+            "observe",
+            "off"
+          ]
+        },
+        "propertyMappings": {
+          "oneOf": [
+            {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.$/-]{1,200}$"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/propertyMapping"
+              },
+              "minItems": 1
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "propertyMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceProperty",
+        "target"
+      ],
+      "properties": {
+        "sourceProperty": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name"
+          ],
+          "properties": {
+            "type": {
+              "$ref": "../common/common.v1.schema.json#/$defs/mappingTarget"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.$/-]{1,200}$"
+            }
+          }
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean"
+          ]
+        },
+        "validation": {
+          "$ref": "../common/common.v1.schema.json#/$defs/validation"
+        },
+        "transform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "trim": {
+              "type": "boolean"
+            },
+            "normalize": {
+              "enum": [
+                "NFC",
+                "NFD",
+                "NFKC",
+                "NFKD"
+              ]
+            },
+            "case": {
+              "enum": [
+                "upper",
+                "lower"
+              ]
+            },
+            "enumMap": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    }
+  }
+}

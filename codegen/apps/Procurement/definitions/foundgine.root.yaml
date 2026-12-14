@@ -1,0 +1,14 @@
+schemaVersion: 1
+domain:
+  name: "Procurement"
+  namespace: "Procurement.Procurement"
+  version: "1.0.0"
+  description: "procurement domain."
+include:
+- "assets/postgres.yaml"
+- "domains/procurement/models/supplier.yaml"
+- "domains/procurement/integrations/supplier.yaml"
+- "domains/procurement/models/purchase-order.yaml"
+- "domains/procurement/integrations/purchase-order.yaml"
+- "domains/procurement/models/order-line.yaml"
+- "domains/procurement/integrations/order-line.yaml"

@@ -61,7 +61,7 @@ def render_all(root, cfg, langs):
             left = re.findall(r"\{\{\w+\}\}", text)
             if left:
                 raise SystemExit(f"error: unresolved token {left[0]} in {rel}")
-            target = pathlib.PurePosixPath(str(rel).replace("\\", "/").replace("__Name__", ws["name"]))
+            target = pathlib.PurePosixPath(str(rel).replace("\\", "/").replace("__Name__", ws["name"]).removesuffix(".tmpl"))
             kind = "generated" if "Generated" in target.parts else "once"
             out[str(target)] = (text.replace("\r\n", "\n").encode("utf-8"), kind)
     return out

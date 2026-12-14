@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foundgine.io/schemas/platform/v1/semantic/composition.v1.schema.json",
+  "title": "Composition",
+  "description": "Semantic composition (compiler passes semantic-composition-compilation and stitching-model-generation). References only: entities, fields and relationships are validated against the generated vocabularies and relationship graph; nothing is defined here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "$ref": "../common/common.v1.schema.json#/$defs/apiVersion"
+    },
+    "kind": {
+      "const": "Composition"
+    },
+    "metadata": {
+      "$ref": "../common/common.v1.schema.json#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domains",
+        "links",
+        "concepts"
+      ],
+      "properties": {
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "modelDomain"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "modelDomain": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,127}$"
+              },
+              "taskQueue": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "from",
+              "relationship"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "domain",
+                  "entity"
+                ],
+                "properties": {
+                  "domain": {
+                    "$ref": "../common/common.v1.schema.json#/$defs/slug"
+                  },
+                  "entity": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+                  },
+                  "version": {
+                    "$ref": "../common/common.v1.schema.json#/$defs/versionToken"
+                  }
+                }
+              },
+              "relationship": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+              }
+            }
+          }
+        },
+        "concepts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/concept"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "subject",
+        "anchors",
+        "fragments"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "../common/common.v1.schema.json#/$defs/slug"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "domain",
+            "entity",
+            "field",
+            "selectedBy"
+          ],
+          "properties": {
+            "domain": {
+              "$ref": "../common/common.v1.schema.json#/$defs/slug"
+            },
+            "entity": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            },
+            "version": {
+              "$ref": "../common/common.v1.schema.json#/$defs/versionToken"
+            },
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            },
+            "selectedBy": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+            }
+          }
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "domain",
+              "entity"
+            ],
+            "properties": {
+              "domain": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "entity": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+              },
+              "version": {
+                "$ref": "../common/common.v1.schema.json#/$defs/versionToken"
+              },
+              "orFields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "fragments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "domain",
+              "entity",
+              "select"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "domain": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "entity": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+              },
+              "version": {
+                "$ref": "../common/common.v1.schema.json#/$defs/versionToken"
+              },
+              "select": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,127}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "after": {
+                "type": "array",
+                "items": {
+                  "$ref": "../common/common.v1.schema.json#/$defs/slug"
+                },
+                "uniqueItems": true
+              },
+              "link": {
+                "$ref": "../common/common.v1.schema.json#/$defs/slug"
+              },
+              "bind": {
+                "enum": [
+                  "single",
+                  "first",
+                  "map"
+                ]
+              },
+              "take": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "filters": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "integer",
+                    "boolean"
+                  ]
+                }
+              }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

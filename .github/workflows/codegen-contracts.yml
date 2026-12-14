@@ -1,0 +1,75 @@
+name: Codegen contracts
+
+# The app generator's YAML and the platform schemas must keep producing C# and Java that compiles.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "codegen/**"
+      - "src/platform/**"
+      - "docs-site/assets/spec-yaml.js"
+      - "docs-site/assets/spec-form.js"
+      - "tools/check_workspace_yaml.py"
+      - "tools/foundgine_init.py"
+      - "tools/foundgine_generate.py"
+      - "tools/build-spec-templates.py"
+      - "tools/test_spec_workspace.py"
+      - "docs-site/assets/spec-workspace.js"
+      - "docs-site/assets/spec-templates.js"
+      - "templates/**"
+      - ".github/workflows/codegen-contracts.yml"
+  pull_request:
+    paths:
+      - "codegen/**"
+      - "src/platform/**"
+      - "docs-site/assets/spec-yaml.js"
+      - "docs-site/assets/spec-form.js"
+      - "tools/check_workspace_yaml.py"
+      - "tools/foundgine_init.py"
+      - "tools/foundgine_generate.py"
+      - "tools/build-spec-templates.py"
+      - "tools/test_spec_workspace.py"
+      - "docs-site/assets/spec-workspace.js"
+      - "docs-site/assets/spec-templates.js"
+      - "templates/**"
+      - ".github/workflows/codegen-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codegen-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "27"
+      - run: python -m pip install -r codegen/requirements.txt jsonschema
+      - name: Schemas and generated code are current
+        run: python codegen/generate_contracts.py --check
+      - name: Generate and compile C# and Java
+        run: python -m unittest discover -s codegen/tests -p "test_contracts_gen.py" -v
+      - name: App generator form (every option, schema, platform compiler, code generator)
+        run: |
+          npm install --no-save --prefix codegen/tests jsdom@31.3.0
+          NODE_PATH=codegen/tests/node_modules python -m unittest discover -s codegen/tests -p "test_app_generator_options.py" -v
+      - name: Website workspace equals foundgine init and generate (byte for byte)
+        run: python -m pip install pyyaml && python -m unittest test_spec_workspace -v
+        working-directory: tools

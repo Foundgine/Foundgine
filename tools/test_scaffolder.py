@@ -17,6 +17,25 @@ class Scaffolder(unittest.TestCase):
         self.assertEqual(run(init, "--path", str(self.root), "--lang", lang, "--yes")[0], 0)
     def files(self): return sorted(str(p.relative_to(self.root)).replace("\\", "/") for p in self.root.rglob("*") if p.is_file())
 
+    def test_features_from_the_form_are_carried_and_identity_stays_the_tools(self):
+        import yaml
+        spec = pathlib.Path(self.tmp.name) / "spec"; (spec / "definitions").mkdir(parents=True)
+        self.make("csharp"); (spec / "definitions" / "foundgine.root.yaml").write_bytes((self.root / "definitions/foundgine.root.yaml").read_bytes())
+        (spec / "foundgine.yaml").write_text('workspace:\n  name: Other\n  namespace: Other\n  foundgineVersion: "9"\nlanguages:\n- java\nfeatures:\n  api:\n  - "rest"\n  providers:\n    redis: true\n')
+        target = pathlib.Path(self.tmp.name) / "carried"
+        self.assertEqual(run(init, "--path", str(target), "--lang", "csharp", "--name", "Shop", "--from", str(spec), "--yes")[0], 0)
+        settings = yaml.safe_load((target / "foundgine.yaml").read_text())
+        self.assertEqual(settings["features"], {"api": ["rest"], "providers": {"redis": True}})
+        self.assertEqual((settings["workspace"]["name"], settings["workspace"]["foundgineVersion"], settings["languages"]), ("Shop", "3.5.0", ["csharp"]))
+
+    def test_no_features_in_the_spec_keeps_the_template_defaults(self):
+        spec = pathlib.Path(self.tmp.name) / "spec"; (spec / "definitions").mkdir(parents=True)
+        self.make("csharp"); (spec / "definitions" / "foundgine.root.yaml").write_bytes((self.root / "definitions/foundgine.root.yaml").read_bytes())
+        (spec / "foundgine.yaml").write_text("languages:\n- csharp\n")
+        target = pathlib.Path(self.tmp.name) / "kept"
+        run(init, "--path", str(target), "--lang", "csharp", "--name", "Shop", "--from", str(spec), "--yes")
+        self.assertEqual((target / "foundgine.yaml").read_bytes(), (self.root / "foundgine.yaml").read_bytes())
+
     def test_option2_reads_language_from_foundgine_yaml(self):
         self.make("csharp"); code, out = run(gen, "--path", str(self.root), "--yes")
         self.assertEqual(code, 0, out); self.assertTrue((self.root / "dotnet/Shop.slnx").is_file()); self.assertFalse((self.root / "java").exists())
