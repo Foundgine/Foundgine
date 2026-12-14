@@ -44,7 +44,7 @@ The workflow output Evidence projection remains a host-owned responsibility: the
 
 ## Foundgine runtime binding (operation port)
 
-`Foundgine.Workflow.Runtime` (C#) and `foundgine-workflow-runtime` (Java, package `com.foundgine.workflow.runtime`) are the standard implementation of the operation port. Domain workers reference them; `Foundgine.Workflow` / `foundgine-workflow` stay dependency-free.
+`Foundgine.Workflow.Runtime` (C#) and `foundgine-workflow-runtime` (Java, package `com.foundgine.workflow.runtime`) are the standard implementation of the operation port. Domain workers reference them; Workflow contracts and stitching primitives are included in `Foundgine.Core` / `foundgine-core`; runtime binding remains in `Foundgine.Workflow.Runtime` / `foundgine-workflow-runtime`.
 
 `FoundgineSemanticWorkflowOperationExecutor` turns each compiled step into a provider-neutral `ReadIntent` and runs it with `IFoundgineExecutor`, so semantic name resolution, authorization (row filters, field rules, claim scopes), planning, model-version isolation and the configured provider adapter apply exactly as for any other Foundgine read. No SQL is written by the binding.
 

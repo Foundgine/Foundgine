@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <!-- Federated intent orchestration over YAML-defined domains. The Java implementation for
        src/federation/csharp/Foundgine.Federation; both run codegen/definitions/Customer360/scenarios.yaml and must produce
-       identical summaries (see ../tools/differential.py). Depends only on foundgine-workflow: no third-party libraries,
+       identical summaries (see ../tools/differential.py). Uses generic workflow contracts from foundgine-core: no separate workflow artifact,
        the YAML reader is built in.
        Build from src/java:  mvn -pl ../federation/java -am package
        Run:  java -cp target/classes:../../java/foundgine-workflow/target/classes com.foundgine.federation.FederationCli ... -->
@@ -17,7 +17,7 @@
   <packaging>jar</packaging>
   <name>Foundgine Federation</name>
   <properties>
-    <!-- The parent compiles at release 27; the federation module stays at the same floor as foundgine-workflow. -->
+    <!-- The parent compiles at release 27; the federation module targets Java 21. -->
     <maven.compiler.release>21</maven.compiler.release>
     <!-- The codegen/definitions/<set> whose catalog this host compiles. -->
     <foundgine.definitionSet>Customer360</foundgine.definitionSet>
@@ -49,7 +49,7 @@
   <dependencies>
     <dependency>
       <groupId>io.foundgine</groupId>
-      <artifactId>foundgine-workflow</artifactId>
+      <artifactId>foundgine-core</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

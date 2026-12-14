@@ -1,0 +1,154 @@
+name: Signed source release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing, validated release tag (for example v3.4.8)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-source-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create and attest source release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release tag and source commit
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Expected a semantic version tag such as v3.4.8."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}" >/dev/null
+          if ! git merge-base --is-ancestor "$RELEASE_TAG" origin/main; then
+            echo "::error::Release tag must point to a commit reachable from main."
+            exit 1
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse "$RELEASE_TAG^{commit}")" >> "$GITHUB_OUTPUT"
+
+      - name: Require all repository release gates to have passed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_COMMIT}/check-runs?per_page=100" \
+            --jq '.check_runs' > check-runs.json
+          python3 - check-runs.json <<'PY'
+          import json
+          import sys
+          from datetime import datetime
+          from pathlib import Path
+
+          runs = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          required = [
+              "Build & Pack",
+              "security-penetration-gate",
+              "java-security-penetration-gate",
+              "Generated files are current",
+              "Python SDK (ruff, mypy)",
+              "Analyze (csharp)",
+              "Analyze (java-kotlin)",
+          ]
+
+          def completed_at(run):
+              value = run.get("completed_at")
+              return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else datetime.min
+
+          failed = []
+          for name in required:
+              matching = [run for run in runs if run.get("name") == name]
+              if not matching:
+                  failed.append(f"{name}: no check run found")
+                  continue
+              latest = max(matching, key=completed_at)
+              if latest.get("status") != "completed" or latest.get("conclusion") != "success":
+                  failed.append(f"{name}: latest result is {latest.get('status')}/{latest.get('conclusion')}")
+
+          if failed:
+              print("Release blocked: required CI gates have not all passed:")
+              for item in failed:
+                  print(f" - {item}")
+              raise SystemExit(1)
+          print("All required build, security, generated-file, and CodeQL checks passed.")
+          PY
+
+      - name: Build reproducible source archive
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive \
+            --format=tar \
+            --prefix="Foundgine-${RELEASE_TAG}/" \
+            "$RELEASE_TAG" | gzip -n > "dist/Foundgine-${RELEASE_TAG}-source.tar.gz"
+          sha256sum dist/Foundgine-*-source.tar.gz > dist/SHA256SUMS
+
+      - name: Generate Sigstore SLSA provenance bundle
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'dist/Foundgine-*-source.tar.gz'
+
+      - name: Prepare release signature bundle
+        shell: bash
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          test -s "$BUNDLE_PATH"
+          cp "$BUNDLE_PATH" "dist/Foundgine-${RELEASE_TAG}.sigstore.json"
+          # The Sigstore bundle contains a DSSE in-toto envelope. Publish the
+          # envelope as JSON Lines so release consumers and Scorecard can inspect it.
+          jq -c '.dsseEnvelope' "$BUNDLE_PATH" > "dist/Foundgine-${RELEASE_TAG}.intoto.jsonl"
+          test -s "dist/Foundgine-${RELEASE_TAG}.intoto.jsonl"
+
+      - name: Publish signed GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/Foundgine-*-source.tar.gz dist/SHA256SUMS "dist/Foundgine-${RELEASE_TAG}.sigstore.json" "dist/Foundgine-${RELEASE_TAG}.intoto.jsonl" --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              dist/Foundgine-*-source.tar.gz \
+              dist/SHA256SUMS \
+              "dist/Foundgine-${RELEASE_TAG}.sigstore.json" \
+              "dist/Foundgine-${RELEASE_TAG}.intoto.jsonl" \
+              --verify-tag \
+              --title "Foundgine ${RELEASE_TAG#v}" \
+              --generate-notes
+          fi

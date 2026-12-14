@@ -1,7 +1,7 @@
 # Foundgine Temporal Worker Host
 
 This module is the optional Temporal Java SDK hosting boundary. The framework-neutral
-`foundgine-workflow` and `foundgine-extensions` process engine remain free of Temporal SDK
+`foundgine-core` and `foundgine-extensions` process engine remain free of Temporal SDK
 imports. The host adapts `FoundgineProcessWorkflow` to Temporal workflow/activity APIs.
 
 ## Included adapter

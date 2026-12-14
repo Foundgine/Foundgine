@@ -27,7 +27,7 @@ Relevant modules in the supplied tree:
 | Providers and storage adapters | `src/csharp/Foundgine.Providers*` | `src/java/foundgine-providers` |
 | Framework/DI integration | .NET host DI in Runtime and provider/extension projects | `src/java/foundgine-spring` |
 | AOT generation | `src/csharp/Foundgine.Providers.Aot.Generator`, `Foundgine.Providers/Aot` | `src/java/foundgine-aot-generator` |
-| Temporal/workflow | `src/csharp/Foundgine.Extensions.Temporal`, `Foundgine.Workflow*` | `src/java/foundgine-workflow` |
+| Temporal/workflow | `src/csharp/Foundgine.Extensions.Temporal`, `Foundgine.Workflow*` | `src/java/foundgine-core` |
 | GraphQL | `src/csharp/Foundgine.Extensions.GraphQL` | extension/provider integrations to be checked for exact parity |
 | Shared conformance | `src/conformance` and language tests | `src/conformance` and language tests |
 

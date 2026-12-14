@@ -10,7 +10,7 @@
   <url>https://foundgine.io/</url>
   <licenses><license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
   <scm><url>https://github.com/Foundgine/Foundgine</url><connection>scm:git:https://github.com/Foundgine/Foundgine.git</connection></scm>
-  <!-- Generated. foundgine-workflow and foundgine-runtime are the Foundgine modules at foundgine.version. When this folder sits in the
+  <!-- Generated. foundgine-core and foundgine-runtime are the Foundgine modules at foundgine.version. When this folder sits in the
        Foundgine repository (codegen/output/<domain>/java) the profile below adds them (and foundgine-core) to this build, so one
        `mvn package` builds them first and nothing has to be installed by hand. Copied elsewhere, they are resolved from your repository. -->
   <properties>
@@ -45,7 +45,6 @@
       <activation><file><exists>${basedir}/../../../../src/java/pom.xml</exists></file></activation>
       <modules>
         <module>../../../../src/java/foundgine-core</module>
-        <module>../../../../src/java/foundgine-workflow</module>
         <module>../../../../src/java/foundgine-runtime</module>
       </modules>
     </profile>
