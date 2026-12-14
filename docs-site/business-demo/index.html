@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interactive Business Demos: Customer 360 &amp; AI Cost Model | Foundgine</title>
+  <meta name="description" content="Explore how Foundgine connects customer, finance and support systems, and model the potential token and cost impact of API-led AI agent execution.">
+  <meta name="theme-color" content="#0a1020">
+  <link rel="canonical" href="https://foundgine.io/business-demo/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="See Foundgine in action | Customer 360 and AI efficiency">
+  <meta property="og:description" content="Explore a federated Customer 360 scenario and adjust an illustrative AI token-cost model.">
+  <meta property="og:url" content="https://foundgine.io/business-demo/">
+  <meta property="og:image" content="https://foundgine.io/assets/og-image.png">
+  <link href="/assets/style.css" rel="stylesheet">
+  <link href="/assets/foundgine-theme.css" rel="stylesheet">
+  <link href="/assets/site-chrome.css" rel="stylesheet">
+  <link href="/assets/unified.css" rel="stylesheet">
+  <link href="/assets/business-demo.css" rel="stylesheet">
+  <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebPage","name":"Foundgine interactive business demos","url":"https://foundgine.io/business-demo/","description":"Interactive Customer 360 federation scenario and illustrative AI token-cost model."}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+      <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+        <a class="nav-direct" href="/#business-solutions">Solutions</a>
+        <a class="nav-direct" href="/spec-form/">App generator</a>
+        <a class="nav-direct" href="/business-demo/" aria-current="page">Live demos</a>
+        <a class="nav-direct" href="/foundgine-overview">Technical overview</a>
+        <a class="nav-github" href="https://github.com/Foundgine/Foundgine" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content" class="bd-page">
+    <section class="bd-hero">
+      <div class="bd-wrap">
+        <p class="bd-eyebrow">SEE THE BUSINESS OUTCOME</p>
+        <h1>One business question.<br><span>Three systems. One governed answer.</span></h1>
+        <p class="bd-lede">Explore how Foundgine can coordinate business capabilities across independently owned systems—and how keeping orchestration and data shaping close to your APIs can reduce the work sent through an AI model.</p>
+        <div class="bd-hero-actions"><a class="bd-button primary" href="#customer-360">Explore Customer 360</a><a class="bd-button secondary" href="#ai-economics">Model AI efficiency</a></div>
+        <div class="bd-hero-proof"><span>CRM owns customers</span><i></i><span>Finance owns invoices</span><i></i><span>Support owns cases</span></div>
+      </div>
+    </section>
+
+    <section class="bd-section" id="customer-360">
+      <div class="bd-wrap">
+        <div class="bd-section-heading">
+          <div><p class="bd-eyebrow">DEMO 01 · FEDERATED BUSINESS VIEW</p><h2>Customer 360</h2></div>
+          <p>Find customers who may need attention by combining customer health, overdue invoices and unresolved support cases—without merging the source databases.</p>
+        </div>
+        <div class="bd-question"><span class="bd-question-mark">“</span><div><small>BUSINESS QUESTION</small><strong>Which customers are at risk, have overdue invoices and still have unresolved support issues?</strong></div><span class="bd-question-tag">Illustrative data</span></div>
+
+        <div class="bd-workspace">
+          <aside class="bd-controls" aria-label="Customer 360 filters">
+            <div class="bd-control-head"><span>Refine the view</span><button type="button" id="bd-reset" class="bd-reset">Reset</button></div>
+            <label for="bd-risk">Customer health</label>
+            <select id="bd-risk"><option value="all">All risk levels</option><option value="high">High risk</option><option value="medium">Medium risk</option><option value="low">Low risk</option></select>
+            <label class="bd-check"><input id="bd-overdue" type="checkbox" checked> Has overdue invoices</label>
+            <label class="bd-check"><input id="bd-support" type="checkbox" checked> Has unresolved support cases</label>
+            <label for="bd-search">Find a customer</label>
+            <input id="bd-search" type="search" placeholder="Search customer name…" autocomplete="off">
+            <div class="bd-source-box"><strong>Connected domains</strong><p>Each domain retains ownership of its own records.</p>
+              <label class="bd-check"><input type="checkbox" class="bd-source" value="crm" checked> <span class="bd-source-dot crm"></span> CRM · customer health</label>
+              <label class="bd-check"><input type="checkbox" class="bd-source" value="finance" checked> <span class="bd-source-dot finance"></span> Finance · invoices</label>
+              <label class="bd-check"><input type="checkbox" class="bd-source" value="support" checked> <span class="bd-source-dot support"></span> Support · open cases</label>
+            </div>
+            <p class="bd-control-note" id="bd-source-note" aria-live="polite">All three domains are connected. Results are combined for this demonstration.</p>
+          </aside>
+
+          <div class="bd-results">
+            <div class="bd-results-top"><div><span class="bd-live-dot"></span><strong id="bd-result-title">Customers needing attention</strong><small id="bd-result-count">3 matching customers</small></div><span class="bd-result-context">Federated view · Sample records</span></div>
+            <div class="bd-kpis" aria-label="Customer overview"><div><small>Customers matched</small><strong id="bd-kpi-count">3</strong></div><div><small>Overdue balance</small><strong id="bd-kpi-balance">$42,800</strong></div><div><small>Open cases</small><strong id="bd-kpi-cases">7</strong></div></div>
+            <div class="bd-table-wrap"><table class="bd-table"><thead><tr><th>Customer</th><th>Health</th><th>Overdue</th><th>Open cases</th><th>Next step</th></tr></thead><tbody id="bd-customer-rows"></tbody></table></div>
+            <div class="bd-empty" id="bd-empty" hidden>No customers match these filters. Try broadening the view or reconnecting a source domain.</div>
+            <div class="bd-incomplete" id="bd-incomplete" hidden><strong>Partial view:</strong> <span id="bd-incomplete-text"></span> The missing domain's records are not inferred or fabricated.</div>
+            <div class="bd-flow"><div class="bd-flow-step"><span>01</span><strong>Understand</strong><small>Business intent</small></div><b>→</b><div class="bd-flow-step"><span>02</span><strong>Authorize</strong><small>Host-owned identity</small></div><b>→</b><div class="bd-flow-step"><span>03</span><strong>Coordinate</strong><small>Domain APIs</small></div><b>→</b><div class="bd-flow-step"><span>04</span><strong>Summarize</strong><small>Relevant results</small></div></div>
+          </div>
+        </div>
+        <p class="bd-disclaimer">This is an interactive illustration using fictional records. It does not connect to live CRM, finance or support systems. A production deployment uses the configured providers, APIs, identity and authorization policies of the host application.</p>
+      </div>
+    </section>
+
+    <section class="bd-section bd-ai-section" id="ai-economics">
+      <div class="bd-wrap">
+        <div class="bd-section-heading">
+          <div><p class="bd-eyebrow">DEMO 02 · TOKEN &amp; COST MODEL</p><h2>Let APIs do the work.<br><span>Keep the model focused.</span></h2></div>
+          <p>Compare a direct agent-to-API pattern with an API-led execution pattern. Change the assumptions to reflect your workload and model pricing.</p>
+        </div>
+        <div class="bd-economics-intro"><div class="bd-econ-icon">↘</div><p>Foundgine aims to keep schema discovery, authorization, filtering, joins and aggregation in the application execution layer where they can be handled deterministically. The model receives the business context and relevant result—not every technical detail.</p></div>
+        <div class="bd-econ-grid">
+          <div class="bd-assumptions">
+            <div class="bd-panel-title"><div><small>YOUR WORKLOAD</small><h3>Adjust the assumptions</h3></div><button type="button" id="bd-econ-reset" class="bd-reset">Reset example</button></div>
+            <div class="bd-field-grid">
+              <label>Tasks per day<input id="bd-volume" type="number" min="1" max="1000000" value="500" step="50"><small>Agent tasks completed each day</small></label>
+              <label>Input price / 1M tokens ($)<input id="bd-input-price" type="number" min="0" max="10000" value="2.5" step="0.1"><small>Use your model's current rate</small></label>
+              <label>Output price / 1M tokens ($)<input id="bd-output-price" type="number" min="0" max="10000" value="10" step="0.1"><small>Use your model's current rate</small></label>
+              <label>Days per month<input id="bd-days" type="number" min="1" max="31" value="30" step="1"><small>Operating days per month</small></label>
+            </div>
+            <div class="bd-assumption-divider"></div>
+            <div class="bd-panel-title bd-panel-subtitle"><div><small>MODEL TOKENS PER TASK</small><h3>Compare the two patterns</h3></div></div>
+            <div class="bd-pattern-head"><span></span><strong>Direct agent ↔ APIs</strong><strong>API-led execution</strong></div>
+            <div class="bd-token-row"><label for="bd-direct-in">Input tokens</label><input id="bd-direct-in" type="number" min="0" max="10000000" value="4200" step="100"><input id="bd-led-in" type="number" min="0" max="10000000" value="900" step="100"></div>
+            <div class="bd-token-row"><label for="bd-direct-out">Output tokens</label><input id="bd-direct-out" type="number" min="0" max="10000000" value="1200" step="100"><input id="bd-led-out" type="number" min="0" max="10000000" value="350" step="50"></div>
+            <p class="bd-assumption-note">Starting values are illustrative assumptions, not measured Foundgine savings. Replace them with token usage from your own traces. API-led execution can still require model calls and tokens.</p>
+          </div>
+          <div class="bd-econ-results" aria-live="polite">
+            <div class="bd-panel-title"><div><small>ESTIMATED MONTHLY IMPACT</small><h3>Your modelled comparison</h3></div><span class="bd-model-tag">Based on your inputs</span></div>
+            <div class="bd-saving"><div><small>Estimated token reduction</small><strong id="bd-token-saving">76.9%</strong></div><div class="bd-saving-ring" id="bd-saving-ring"><span id="bd-ring-value">77%</span></div></div>
+            <div class="bd-cost-compare"><div><small>Direct agent ↔ APIs</small><strong id="bd-direct-cost">$338</strong><span id="bd-direct-tokens">81.0M tokens / month</span></div><div><small>API-led execution</small><strong id="bd-led-cost">$86</strong><span id="bd-led-tokens">18.8M tokens / month</span></div></div>
+            <div class="bd-cost-bars"><div class="bd-bar-row"><span>Direct pattern</span><div><i id="bd-direct-bar"></i></div></div><div class="bd-bar-row"><span>API-led pattern</span><div><i id="bd-led-bar"></i></div></div></div>
+            <div class="bd-saving-foot"><strong id="bd-monthly-saving">$251</strong><span>illustrative monthly model-cost difference</span></div>
+            <p class="bd-calc-note" id="bd-calc-note">Estimates use your token assumptions and per-million-token prices. They exclude API, hosting, orchestration, caching and engineering costs.</p>
+          </div>
+        </div>
+        <div class="bd-principles"><article><span>01</span><h3>Discover less</h3><p>Expose relevant business capabilities instead of loading every API schema and tool description into context.</p></article><article><span>02</span><h3>Coordinate server-side</h3><p>Resolve intent, apply policies and coordinate bounded API operations in the application layer.</p></article><article><span>03</span><h3>Return what matters</h3><p>Project and aggregate data before returning a focused result to the model.</p></article></div>
+        <p class="bd-disclaimer">This calculator is a planning aid, not a benchmark or price quote. It estimates model token charges only from the values entered. Actual savings depend on task design, prompts, model, tool schemas, response sizes, caching and execution architecture. Validate with matched workloads and provider-reported usage.</p>
+      </div>
+    </section>
+
+    <section class="bd-bottom-cta"><div class="bd-wrap"><p class="bd-eyebrow">FROM DEMO TO YOUR APPLICATION</p><h2>Start with one business capability.</h2><p>Define what it means, connect the system that owns it, and introduce governed access where it creates value.</p><div class="bd-hero-actions"><a class="bd-button primary" href="/spec-form/">Explore the app generator</a><a class="bd-button secondary" href="/getting-started/">Get started with Foundgine</a><a class="bd-text-link" href="https://github.com/Foundgine/Foundgine" target="_blank" rel="noopener">Explore the source ↗</a></div></div></section>
+  </main>
+  <footer class="site-footer"><div class="site-footer-inner"><div class="footer-grid"><div><h2>Foundgine</h2><p>Connect your business. Keep control.</p></div><div><h2>Explore</h2><a href="/business-demo/">Live demos</a><a href="/spec-form/">App generator</a><a href="/getting-started/">Getting started</a></div><div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a></div><div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/agent-benchmark/">Benchmarks</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div></div><div class="footer-meta">Foundgine · Open source · Apache-2.0</div></div></footer>
+  <script src="/assets/site-nav.js" defer></script>
+  <script src="/assets/business-demo.js" defer></script>
+</body>
+</html>
