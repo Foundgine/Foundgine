@@ -98,7 +98,7 @@ jobs:
       - name: Execute workflow regressions against platform-generated plans
         run: |
           set -euo pipefail
-          WORKFLOW_CP="src/java/foundgine-workflow/target/classes:src/java/foundgine-workflow/target/test-classes"
+          WORKFLOW_CP="src/java/foundgine-core/target/classes:src/java/foundgine-core/target/test-classes"
           PLAN="codegen/samples/platform-examples/supply-chain/generated/workflows/workflow-mappings.v1.json"
           test -s "$PLAN"
           java -cp "$WORKFLOW_CP" com.foundgine.workflow.CompiledSemanticWorkflowTest "$PLAN"

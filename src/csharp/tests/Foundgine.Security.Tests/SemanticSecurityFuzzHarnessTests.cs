@@ -4,6 +4,7 @@ using Foundgine.Core.Semantic;
 using Foundgine.Core.Semantic.Authorization;
 using Xunit;
 using Foundgine.Runtime.Authorization;
+using FsCheck.Xunit;
 
 namespace Foundgine.Security.Tests;
 
@@ -63,6 +64,37 @@ public sealed class SemanticSecurityFuzzHarnessTests
             Assert.NotNull(plan.Root.Authorization);
             Assert.Equal(policy.Predicate, plan.Root.Authorization);
         }
+    }
+
+    [Property(MaxTest = 100)]
+    public bool FsCheck_generated_graphs_never_allow_denied_data_into_plans(int seed)
+    {
+        var random = new Random(seed);
+        var policy = new FuzzPolicy();
+        var authorizer = new SemanticAuthorizer(policy);
+        var planner = new Planner();
+
+        for (var caseIndex = 0; caseIndex < 25; caseIndex++)
+        {
+            var graph = GenerateGraph(random);
+            SemanticGraph authorized;
+
+            try
+            {
+                authorized = authorizer.Authorize(graph);
+            }
+            catch (SemanticAuthorizationException)
+            {
+                if (policy.CanAccessEntity(graph.Nodes[0].EntityId))
+                    return false;
+                continue;
+            }
+
+            var plan = planner.Plan(authorized);
+            AssertAuthorizedPlan(plan.Root, policy, caseIndex, "root");
+        }
+
+        return true;
     }
 
     [Fact]

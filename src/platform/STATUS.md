@@ -18,7 +18,7 @@ Verification in this checkout:
 - `sh src/platform/run.sh --compile-only`: passed. Product Catalog fingerprint `f9ddc57b10e4df15dbb1a34bd5a0a8403f99468d042e7775c6a815b8cfb80eae`; Supply Chain fingerprint `f50eb6f21949db6d6c82fa7f80b621aed6bf7601431434b1f31c0e49400d20a7`.
 - All 12 Python test modules passed when invoked individually; 113 test cases, with the two enterprise-fixture comparisons skipped because their source files are absent. The semantics module passes all 25 tests after the model visibility correction.
 - A single monolithic unittest discovery run timed out in this execution environment. CI therefore runs each test module in a separate matrix job; do not report the monolithic run as passed.
-- Java 21 direct compilation of all `foundgine-workflow` main/test sources passed; `CompiledSemanticWorkflowTest` passed against the actual generated Supply Chain artifact, and `IntentDomainMetadataGroundingTest` passed. Maven is unavailable, so the Maven reactor and Temporal SDK integration were not run. The .NET SDK is unavailable, so C# builds/tests were not run.
+- Java 21 direct compilation of all `foundgine-core` main/test sources passed; `CompiledSemanticWorkflowTest` passed against the actual generated Supply Chain artifact, and `IntentDomainMetadataGroundingTest` passed. Maven is unavailable, so the Maven reactor and Temporal SDK integration were not run. The .NET SDK is unavailable, so C# builds/tests were not run.
 
 Remaining boundaries:
 - The platform's Python stitching executor is a reference implementation, not a production executor.

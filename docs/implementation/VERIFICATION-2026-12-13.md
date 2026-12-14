@@ -23,7 +23,7 @@ This record covers the supplied `Foundgine.zip` after the documentation/status c
 | `python3 -m unittest discover -s src/federation/tools/tests -v` | 9 tests passed |
 | `sh src/platform/run.sh --compile-only` | Passed: Product Catalog (25 artifacts) and Supply Chain (24 artifacts) compiled |
 | `python3 -m unittest -q <module>` for each of the 12 `src/platform/tests/test_*.py` modules | 113 tests discovered; all module runs passed; 2 enterprise bridge comparisons skipped because the CRM/ERP source fixtures are absent |
-| `javac --release 21` over `src/java/foundgine-workflow/src/main/java` | Passed |
+| `javac --release 21` over `src/java/foundgine-core/src/main/java/com/foundgine/workflow` | Passed |
 | `javac --release 21` over the workflow sources, federation YAML reader and `src/federation/java/.../sync` sources | Passed |
 | `python3 tools/generate-repo-index.py --check` | Passed; index current |
 | `python3 tools/doc-audit-links.py` | Passed; 314 Markdown/text files and HTML local references checked; no missing local links |

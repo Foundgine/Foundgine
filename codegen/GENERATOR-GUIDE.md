@@ -128,7 +128,7 @@ The stitching worker (`customer-health-api`, a composite service) belongs to no 
 
 `codegen/generator.yaml` may hold an explicit override `language: csharp | java | both | ask` (shipped as `auto`, meaning use enterprise.yaml). `csharp` or `java` generates every service in that language, ignoring the hosts; `both` is the only setting that emits a service in both languages. `ask` prompts "Is the project Java, C# or both?" and offers to save the answer. `--language` overrides everything for one run.
 
-Build it with `cd codegen/output/Customer360/java && mvn package -DskipTests`. Inside the repository a profile (`foundgine-repository`) adds `foundgine-core`, `foundgine-workflow` and `foundgine-runtime` from `src/java` to the same build, so nothing has to be installed first; a copy outside the repository resolves them from your Maven repository instead.
+Build it with `cd codegen/output/Customer360/java && mvn package -DskipTests`. Inside the repository a profile (`foundgine-repository`) adds `foundgine-core`, `foundgine-core` and `foundgine-runtime` from `src/java` to the same build, so nothing has to be installed first; a copy outside the repository resolves them from your Maven repository instead.
 
 The Java solution has one Maven module per Java service: owner write APIs and, when it is hosted in Java, the `customer-health-api` stitching worker (Temporal + Kafka, generic code in `src/federation/java-stitching`). Workers reach owners of the other language over their HTTP endpoints. The Java Temporal federation host (`Foundgine.Federation.Host` / `.Temporal`) is not generated; use the C# host for that.
 Output goes to `codegen/output/Customer360/csharp/` and/or `.../java/`, and `definitions/` sits beside them; the generated `README.md` lists the language of each service.
@@ -207,12 +207,12 @@ python -m unittest discover -s src/federation/tools/tests -v              # cata
 The generated code in `codegen/output/` is compiled inside this repository, against the sibling source projects:
 
 - the C# catalog is compiled by `src/federation/csharp/Foundgine.Federation` (it references `Foundgine.Workflow` and `Foundgine.Runtime` as projects);
-- the Java catalog is added as a source root of `src/federation/java` (`foundgine-workflow` and `foundgine-runtime` come from this repository's `src/java`).
+- the Java catalog is added as a source root of `src/federation/java` (`foundgine-core` and `foundgine-runtime` come from this repository's `src/java`).
 
 The generators do not pin a Foundgine version. When you copy the generated code into your own solution you must point
 it at the real Foundgine packages yourself:
 
-1. Replace the project references with the published packages at the version you use: NuGet `Foundgine.Workflow` and `Foundgine.Runtime`, Maven `io.foundgine:foundgine-workflow` and `io.foundgine:foundgine-runtime`.
+1. Replace the project references with the published packages at the version you use: NuGet `Foundgine.Workflow` and `Foundgine.Runtime`, Maven `io.foundgine:foundgine-core` (workflow contracts are included) and `io.foundgine:foundgine-runtime`.
 2. The catalogs also use the federation engine (`Orchestrator`, `Definitions`, `DomainEndpoint` and related types) from `src/federation`. It is not published as a package, so copy or reference that source as well.
 3. Regenerate with `python codegen/generate.py --output-dir <dir>` whenever the YAML changes and copy the files over.
 

@@ -13,7 +13,7 @@ on:
       - 'src/java/foundgine-runtime/**'
       - 'src/java/foundgine-providers/**'
       - 'src/csharp/Foundgine.Workflow.Compilation/**'
-      - 'src/java/foundgine-workflow/**'
+      - 'src/java/foundgine-core/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/**'
       - '.github/workflows/enterprise-ci.yml'
   pull_request:
@@ -28,7 +28,7 @@ on:
       - 'src/java/foundgine-runtime/**'
       - 'src/java/foundgine-providers/**'
       - 'src/csharp/Foundgine.Workflow.Compilation/**'
-      - 'src/java/foundgine-workflow/**'
+      - 'src/java/foundgine-core/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/**'
       - '.github/workflows/enterprise-ci.yml'
   workflow_dispatch:

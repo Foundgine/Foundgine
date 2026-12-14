@@ -21,7 +21,7 @@ Do not move Customer360 names, CRM/Finance/Support concepts, sample endpoints, c
 | Relationship stitching | `FoundgineYamlRelationshipStitcher.cs`, `FoundgineYamlStitchedExecutor.cs` | Corresponding Java classes | Reuse and extend only for declared cross-domain identity resolution. Preserve the existing invariant: stitch already-authorized/projected rows; stitching cannot widen access. |
 | Host activation | `FoundgineYamlActivationPlan.cs`, `FoundgineYamlHostBindings.cs`, `FoundgineYamlAdapterContext.cs` | Corresponding Java classes | Reuse. Application host binds actual provider instances, credentials and endpoint clients. |
 | Operation execution | `FoundgineYamlOperationExecutor.cs`, `FoundgineYamlOperationRequest` | `FoundgineYamlOperationExecutor.java`, request/handler/authorizer contracts | Reuse as the execution boundary; determine whether a generic domain-operation binding is missing before adding one. |
-| Lexical grounding and intent composition | `src/csharp/Foundgine.Workflow/IntentDomainMetadata.cs`, `IntentComposition.cs` | `src/java/foundgine-workflow/...` equivalents | Reuse existing generic lexical grounder/composer. Do not port the bespoke federation scoring/planning implementation wholesale. |
+| Lexical grounding and intent composition | `src/csharp/Foundgine.Workflow/IntentDomainMetadata.cs`, `IntentComposition.cs` | `src/java/foundgine-core/...` equivalents | Reuse existing generic lexical grounder/composer. Do not port the bespoke federation scoring/planning implementation wholesale. |
 | Temporal process execution | `src/csharp/Foundgine.Extensions.Temporal/Contracts/FoundgineProcessContracts.cs`, `Workflows/FoundgineProcessWorkflow.cs`, activities | `src/java/foundgine-extensions/.../temporal/contracts` and workflow/activities | Reuse existing process/activity machinery. Add a plan adapter only if the generic compiled plan cannot be represented by current process contracts. |
 
 ## Federation source file decisions
@@ -93,7 +93,7 @@ Temporal workflow code must not contain CRM/Finance/Support model names, identit
 
 - The repository has parallel C# and Java federation implementations, but no federation-specific test files were found under `src/federation` in this archive.
 - Runtime already has YAML compilers, integration plans, relationship stitchers and operation executors in both languages.
-- The federation project currently references `Foundgine.Workflow` and `Foundgine.Runtime`; the planner already calls the generic lexical grounder/composer. This is strong evidence to reuse those APIs rather than move the current planner wholesale.
+- The C# federation project references `Foundgine.Workflow` and `Foundgine.Runtime`; the Java federation project consumes the equivalent generic workflow APIs from `foundgine-core`. The planner already calls the generic lexical grounder/composer. This is strong evidence to reuse those APIs rather than move the current planner wholesale.
 - `FoundgineYamlRelationshipStitcher` already exists in both languages and explicitly operates on authorized/projected rows. Cross-domain identity resolution should compose with this invariant, not bypass it.
 - Temporal process contracts already exist in both languages. C# and Java `FoundgineProcessStep` constructors/validation are not identical; parity must be tested before extending them.
 - This audit environment has Java but no `dotnet` or `mvn` executable. No build or test result is claimed.
