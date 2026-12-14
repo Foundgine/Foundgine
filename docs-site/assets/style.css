@@ -8,18 +8,18 @@
 :root {
   color-scheme: light;
 
-  --bg: #eef1f6;
+  --bg: #eef5f9;
   --surface: #ffffff;
-  --ink: #121826;
-  --muted: #5b6577;
-  --line: #d7dce6;
-  --signal: #2557d6; /* authorized / primary path */
-  --signal-soft: #e4ecfc;
+  --ink: #0a2436;
+  --muted: #4f6a7c;
+  --line: #d2e1e9;
+  --signal: #0a7585; /* authorized / primary path */
+  --signal-soft: #def3f6;
   --gate: #b8792c; /* boundary / denied / caution */
   --gate-soft: #f6e9d8;
 
-  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
-  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-display: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, Menlo, monospace;
 
   --measure: 66ch;
@@ -28,15 +28,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1420;
-    --surface: #141b2b;
-    --ink: #e7eaf2;
-    --muted: #93a0b4;
-    --line: #29334a;
-    --signal: #6fa1ff;
-    --signal-soft: #1b2a47;
+    --bg: #071f31;
+    --surface: #0b2c44;
+    --ink: #e6f1f6;
+    --muted: #96a6b1;
+    --line: #17405c;
+    --signal: #2dd4d4;
+    --signal-soft: #0c3a4e;
     --gate: #e3a45c;
-    --gate-soft: #362a18;
+    --gate-soft: #3a2c16;
   }
 }
 
@@ -1796,16 +1796,16 @@ footer.site-footer {
 .run5-boundary {
   margin: 1.5rem 0;
   padding: 1.35rem;
-  border: 1px solid #d9e2ef;
+  border: 1px solid #d2e1e9;
   border-radius: 18px;
-  background: #f8fafc;
+  background: #f4fafc;
 }
 .run5-boundary h2 {
   margin: 0.25rem 0 0.5rem;
 }
 .run5-boundary > p {
   margin: 0 0 1rem;
-  color: #536274;
+  color: #4f6a7c;
 }
 .run5-paths {
   display: grid;
@@ -1815,28 +1815,28 @@ footer.site-footer {
 .run5-path {
   padding: 1.1rem;
   border-radius: 14px;
-  border: 1px solid #d9e2ef;
+  border: 1px solid #d2e1e9;
   background: #fff;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
 }
 .run5-path.foundgine {
-  border-color: #b9d7f5;
-  background: #f5faff;
+  border-color: #baeff4;
+  background: #f1f9fc;
 }
 .run5-path-label {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #607086;
+  color: #647682;
 }
 .run5-path strong {
   line-height: 1.45;
 }
 .run5-path span:last-child {
-  color: #536274;
+  color: #4f6a7c;
   font-size: 0.92rem;
   line-height: 1.5;
 }

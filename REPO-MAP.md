@@ -61,11 +61,11 @@ Foundgine is a configurable semantic and execution boundary for application capa
 | [`.well-known/`](.well-known/) | 1 | 3.5 KB | Discovery metadata (mcp.json) |
 | [`codegen/`](codegen/) | 456 | 1.7 MB | One-command entry point to generate, check or clean the federation's generated code, with the generator guide and a copy-paste-ready snapshot |
 | [`docs/`](docs/) | 212 | 1.1 MB | Shared technical reference: architecture, authorization, security, runtime, mapping, grounding, guides |
-| [`docs-site/`](docs-site/) | 121 | 4.5 MB | Static public website published with GitHub Pages (HTML, Markdown mirrors, assets) |
+| [`docs-site/`](docs-site/) | 121 | 4.6 MB | Static public website published with GitHub Pages (HTML, Markdown mirrors, assets) |
 | [`scripts/`](scripts/) | 3 | 34.7 KB |  |
 | [`src/`](src/) | 3984 | 162.4 MB |  |
 | [`templates/`](templates/) | 19 | 11.4 KB |  |
-| [`tools/`](tools/) | 165 | 633.7 KB | Repository tooling: link auditor, foundgine-perf benchmark harness, this index generator |
+| [`tools/`](tools/) | 165 | 638.4 KB | Repository tooling: link auditor, foundgine-perf benchmark harness, this index generator |
 | [`worker/`](worker/) | 1 | 891 B |  |
 | [`.dockerignore`](.dockerignore) | 1 | 79 B | |
 | [`.gitattributes`](.gitattributes) | 1 | 1015 B | |

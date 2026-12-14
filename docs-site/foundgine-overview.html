@@ -20,7 +20,7 @@
   <meta name="author" content="Foundgine Contributors" />
   <meta name="publisher" content="Foundgine" />
   <meta name="application-name" content="Foundgine" />
-  <meta name="theme-color" content="#2557d6" />
+  <meta name="theme-color" content="#0a7585" />
   <meta name="DC.title" content="Foundgine (v3.4.4) — Complete Semantic &amp; Execution Boundary Reference" />
   <meta name="DC.creator" content="Foundgine" />
   <meta name="DC.subject" content="Semantic Execution Boundary, .NET 10, Java 27, GraphQL, Model Context Protocol, Warrant Authorization" />
@@ -181,25 +181,25 @@
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #eef1f6;
+      --bg: #eef5f9;
       --surface: #ffffff;
-      --surface-alt: #f7f9fc;
-      --ink: #121826;
-      --muted: #525d70;
-      --line: #d5dce8;
-      --signal: #2557d6;
-      --signal-soft: #e4ecfc;
+      --surface-alt: #f7fcfc;
+      --ink: #0a2436;
+      --muted: #55636d;
+      --line: #d3e4ec;
+      --signal: #0a7585;
+      --signal-soft: #def3f6;
       --gate: #b8792c;
       --gate-soft: #f6e9d8;
       --ok: #1b7a46;
       --ok-soft: #e2f5ea;
       --warn: #a84a56;
       --warn-soft: #fbecee;
-      --purple: #6b46c1;
-      --purple-soft: #f3e8ff;
-      --code-bg: #111726;
-      --code-ink: #e7eaf2;
-      --code-bar: #1a2236;
+      --purple: #46b7c1;
+      --purple-soft: #ebfafc;
+      --code-bg: #131d24;
+      --code-ink: #e6f1f6;
+      --code-bar: #1d2a33;
       --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-serif: Georgia, "Times New Roman", serif;
       --font-mono: ui-monospace, "SFMono-Regular", Consolas, Menlo, monospace;
@@ -208,22 +208,22 @@
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0e1420;
-        --surface: #141b2b;
-        --surface-alt: #192236;
-        --ink: #e7eaf2;
-        --muted: #98a4b8;
-        --line: #29334a;
-        --signal: #6fa1ff;
-        --signal-soft: #1b2a47;
+        --bg: #071f31;
+        --surface: #0b2c44;
+        --surface-alt: #1c2933;
+        --ink: #e6f1f6;
+        --muted: #9baab5;
+        --line: #17405c;
+        --signal: #2dd4d4;
+        --signal-soft: #1b3547;
         --gate: #e3a45c;
         --gate-soft: #362a18;
         --ok: #5cd690;
         --ok-soft: #153324;
         --warn: #f08a96;
         --warn-soft: #3a1d24;
-        --purple: #b794f4;
-        --purple-soft: #2a1d47;
+        --purple: #9ae7ee;
+        --purple-soft: #1d3647;
       }
     }
 
@@ -445,31 +445,31 @@
       margin: 0.75rem 0 1.15rem;
       border-radius: 8px;
       overflow: hidden;
-      border: 1px solid #26314a;
+      border: 1px solid #2a3a46;
       background: var(--code-bg);
     }
     .code-head {
       background: var(--code-bar);
-      color: #a9b5cc;
+      color: #acbdc9;
       padding: 0.4rem 0.85rem;
       font-family: var(--font-mono);
       font-size: 0.76rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #26314a;
+      border-bottom: 1px solid #2a3a46;
     }
     .copy-btn {
       background: transparent;
-      border: 1px solid #3c4b6e;
-      color: #cbd5e1;
+      border: 1px solid #415869;
+      color: #cdd7df;
       border-radius: 5px;
       padding: 0.15rem 0.5rem;
       font-family: var(--font-mono);
       font-size: 0.72rem;
       cursor: pointer;
     }
-    .copy-btn:hover { background: #26314a; }
+    .copy-btn:hover { background: #2a3a46; }
     pre {
       background: var(--code-bg);
       color: var(--code-ink);
@@ -516,13 +516,13 @@
     .diagram-box {
       border: 1px solid var(--line);
       border-radius: 10px;
-      background: #f5effc;
+      background: #effbfc;
       padding: 1rem;
       overflow-x: auto;
       margin: 1rem 0;
     }
     @media (prefers-color-scheme: dark) {
-      .diagram-box { background: #191629; }
+      .diagram-box { background: #182127; }
     }
     .diagram-box svg {
       width: 100%;
@@ -751,7 +751,7 @@
   </style>
   <link href="/assets/overview.css" rel="stylesheet" />
   <link href="/assets/site-chrome.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap" rel="stylesheet" />
     <link href="/assets/unified.css" rel="stylesheet" />
   <script type="application/ld+json" id="ld-site">
 {
@@ -1558,13 +1558,13 @@ sh src/federation/e2e-temporal.sh</code></pre>
           <svg viewBox="0 0 1040 580" role="img" aria-label="Foundgine component topology showing Consumer Integrations, Application Consumer, Planning Execution (Query Engine, Mutation Execution, Semantic Planner, Query Results, Provider Execution, Mutation Planning), Persistence Providers, Authorization Security, and Semantic Model">
             <defs>
               <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#364652" />
               </marker>
             </defs>
 
             <!-- Top Box: Consumer Integrations -->
-            <rect x="165" y="12" width="675" height="68" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-            <text x="502" y="27" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#334155">Consumer Integrations</text>
+            <rect x="165" y="12" width="675" height="68" rx="4" fill="#f4fafc" stroke="#cdd7df" stroke-width="1.2" />
+            <text x="502" y="27" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#364652">Consumer Integrations</text>
 
             <rect x="180" y="36" width="120" height="32" rx="3" fill="#ffe4e6" stroke="#e11d48" />
             <text x="240" y="56" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#881337">Workflow Integration</text>
@@ -1583,38 +1583,38 @@ sh src/federation/e2e-temporal.sh</code></pre>
             <text x="772" y="56" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#881337">Task Routing</text>
 
             <!-- Application Consumer Circle -->
-            <circle cx="772" cy="150" r="46" fill="#dbeafe" stroke="#2563eb" stroke-width="1.4" />
-            <text x="772" y="154" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="600" fill="#1e3a8a">Application Consumer</text>
+            <circle cx="772" cy="150" r="46" fill="#dff8fa" stroke="#32cfde" stroke-width="1.4" />
+            <text x="772" y="154" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="600" fill="#1e818a">Application Consumer</text>
 
             <!-- Arrows from Consumer Integrations -->
-            <path d="M 240 68 L 240 198 L 435 198 L 435 232" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
-            <text x="275" y="138" font-family="sans-serif" font-size="9.5" fill="#1e293b">uses operations</text>
+            <path d="M 240 68 L 240 198 L 435 198 L 435 232" fill="none" stroke="#4a5a66" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+            <text x="275" y="138" font-family="sans-serif" font-size="9.5" fill="#212e38">uses operations</text>
 
-            <path d="M 380 68 L 380 185 L 452 185 L 452 232" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="360" y="138" font-family="sans-serif" font-size="9.5" fill="#1e293b">consumes capabilities</text>
+            <path d="M 380 68 L 380 185 L 452 185 L 452 232" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="360" y="138" font-family="sans-serif" font-size="9.5" fill="#212e38">consumes capabilities</text>
 
-            <path d="M 517 68 L 517 185 L 470 185 L 470 232" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="468" y="138" font-family="sans-serif" font-size="9.5" fill="#1e293b">consumes capabilities</text>
+            <path d="M 517 68 L 517 185 L 470 185 L 470 232" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="468" y="138" font-family="sans-serif" font-size="9.5" fill="#212e38">consumes capabilities</text>
 
-            <path d="M 647 68 L 647 185 L 615 185 L 615 234" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="585" y="138" font-family="sans-serif" font-size="9.5" fill="#1e293b">executes approved</text>
+            <path d="M 647 68 L 647 185 L 615 185 L 615 234" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="585" y="138" font-family="sans-serif" font-size="9.5" fill="#212e38">executes approved</text>
 
-            <path d="M 772 68 L 772 104" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
-            <text x="772" y="90" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">routes tasks</text>
+            <path d="M 772 68 L 772 104" fill="none" stroke="#4a5a66" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+            <text x="772" y="90" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">routes tasks</text>
 
             <!-- Arrows from Application Consumer -->
-            <path d="M 735 178 L 735 194 L 512 194 L 512 232" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="545" y="206" font-family="sans-serif" font-size="9.5" fill="#1e293b">submits operations</text>
+            <path d="M 735 178 L 735 194 L 512 194 L 512 232" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="545" y="206" font-family="sans-serif" font-size="9.5" fill="#212e38">submits operations</text>
 
-            <path d="M 754 192 L 754 212 L 648 212 L 648 234" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
-            <text x="665" y="206" font-family="sans-serif" font-size="9.5" fill="#1e293b">executes mutations</text>
+            <path d="M 754 192 L 754 212 L 648 212 L 648 234" fill="none" stroke="#4a5a66" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+            <text x="665" y="206" font-family="sans-serif" font-size="9.5" fill="#212e38">executes mutations</text>
 
-            <path d="M 772 196 L 772 280 L 675 280 L 675 316" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="752" y="206" font-family="sans-serif" font-size="9.5" fill="#1e293b">defines mutations</text>
+            <path d="M 772 196 L 772 280 L 675 280 L 675 316" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="752" y="206" font-family="sans-serif" font-size="9.5" fill="#212e38">defines mutations</text>
 
             <!-- Middle Box: Planning Execution -->
-            <rect x="130" y="218" width="605" height="155" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-            <text x="432" y="231" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#334155">Planning Execution</text>
+            <rect x="130" y="218" width="605" height="155" rx="4" fill="#f4fafc" stroke="#cdd7df" stroke-width="1.2" />
+            <text x="432" y="231" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#364652">Planning Execution</text>
 
             <rect x="422" y="234" width="115" height="36" rx="3" fill="#dcfce7" stroke="#16a34a" />
             <text x="479" y="249" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="600" fill="#14532d">Query Engine</text>
@@ -1640,29 +1640,29 @@ sh src/federation/e2e-temporal.sh</code></pre>
             <text x="667" y="344" text-anchor="middle" font-family="monospace" font-size="9" fill="#14532d">[Mutation]</text>
 
             <!-- Internal Planning Arrows -->
-            <path d="M 442 270 L 442 285 L 197 285 L 197 316" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="200" y="299" font-family="sans-serif" font-size="9" fill="#1e293b">plans operations</text>
+            <path d="M 442 270 L 442 285 L 197 285 L 197 316" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="200" y="299" font-family="sans-serif" font-size="9" fill="#212e38">plans operations</text>
 
-            <path d="M 456 270 L 456 292 L 332 292 L 332 316" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="335" y="303" font-family="sans-serif" font-size="9" fill="#1e293b">returns results</text>
+            <path d="M 456 270 L 456 292 L 332 292 L 332 316" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="335" y="303" font-family="sans-serif" font-size="9" fill="#212e38">returns results</text>
 
-            <path d="M 470 270 L 470 316" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="470" y="299" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#1e293b">executes plans</text>
+            <path d="M 470 270 L 470 316" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="470" y="299" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#212e38">executes plans</text>
 
-            <path d="M 634 268 L 634 316" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
-            <text x="634" y="299" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#1e293b">plans mutations</text>
+            <path d="M 634 268 L 634 316" fill="none" stroke="#4a5a66" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+            <text x="634" y="299" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#212e38">plans mutations</text>
 
             <!-- Bottom Left: Persistence Providers -->
-            <rect x="10" y="425" width="250" height="72" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-            <text x="135" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#334155">Persistence Providers</text>
-            <rect x="22" y="452" width="102" height="32" rx="3" fill="#e0e7ff" stroke="#4f46e5" />
-            <text x="73" y="472" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e1b4b">ORM Provider</text>
-            <rect x="142" y="452" width="105" height="32" rx="3" fill="#e0e7ff" stroke="#4f46e5" />
-            <text x="194" y="472" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e1b4b">Storage Providers</text>
+            <rect x="10" y="425" width="250" height="72" rx="4" fill="#f4fafc" stroke="#cdd7df" stroke-width="1.2" />
+            <text x="135" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#364652">Persistence Providers</text>
+            <rect x="22" y="452" width="102" height="32" rx="3" fill="#e4f9fb" stroke="#4ad5e1" />
+            <text x="73" y="472" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1b374b">ORM Provider</text>
+            <rect x="142" y="452" width="105" height="32" rx="3" fill="#e4f9fb" stroke="#4ad5e1" />
+            <text x="194" y="472" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1b374b">Storage Providers</text>
 
             <!-- Bottom Middle: Authorization Security -->
-            <rect x="280" y="425" width="290" height="125" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-            <text x="425" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#334155">Authorization Security</text>
+            <rect x="280" y="425" width="290" height="125" rx="4" fill="#f4fafc" stroke="#cdd7df" stroke-width="1.2" />
+            <text x="425" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#364652">Authorization Security</text>
             <rect x="294" y="455" width="102" height="32" rx="3" fill="#fef3c7" stroke="#d97706" />
             <text x="345" y="475" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#78350f">Security Context</text>
             <rect x="415" y="452" width="142" height="36" rx="3" fill="#fef3c7" stroke="#d97706" />
@@ -1671,58 +1671,58 @@ sh src/federation/e2e-temporal.sh</code></pre>
             <rect x="394" y="510" width="115" height="32" rx="3" fill="#fef3c7" stroke="#d97706" />
             <text x="451" y="524" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#78350f">Warrant Security</text>
             <text x="451" y="536" text-anchor="middle" font-family="monospace" font-size="9" fill="#78350f">[Warrants]</text>
-            <path d="M 345 487 L 345 500 L 420 500 L 420 510" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="345" y="497" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#1e293b">carries evidence</text>
+            <path d="M 345 487 L 345 500 L 420 500 L 420 510" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="345" y="497" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#212e38">carries evidence</text>
 
             <!-- Bottom Right: Semantic Model -->
-            <rect x="605" y="425" width="420" height="145" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
-            <text x="815" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#334155">Semantic Model</text>
-            <rect x="618" y="452" width="115" height="36" rx="3" fill="#dbeafe" stroke="#2563eb" />
-            <text x="675" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e3a8a">Request Resolution</text>
-            <text x="675" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e3a8a">[Resolution]</text>
+            <rect x="605" y="425" width="420" height="145" rx="4" fill="#f4fafc" stroke="#cdd7df" stroke-width="1.2" />
+            <text x="815" y="440" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="600" fill="#364652">Semantic Model</text>
+            <rect x="618" y="452" width="115" height="36" rx="3" fill="#dff8fa" stroke="#32cfde" />
+            <text x="675" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e818a">Request Resolution</text>
+            <text x="675" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e818a">[Resolution]</text>
 
-            <rect x="748" y="452" width="122" height="36" rx="3" fill="#dbeafe" stroke="#2563eb" />
-            <text x="809" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e3a8a">Persistence Mapping</text>
-            <text x="809" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e3a8a">[Mapping]</text>
+            <rect x="748" y="452" width="122" height="36" rx="3" fill="#dff8fa" stroke="#32cfde" />
+            <text x="809" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e818a">Persistence Mapping</text>
+            <text x="809" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e818a">[Mapping]</text>
 
-            <rect x="885" y="452" width="126" height="36" rx="3" fill="#dbeafe" stroke="#2563eb" />
-            <text x="948" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e3a8a">Model Configuration</text>
-            <text x="948" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e3a8a">[Configuration]</text>
+            <rect x="885" y="452" width="126" height="36" rx="3" fill="#dff8fa" stroke="#32cfde" />
+            <text x="948" y="467" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#1e818a">Model Configuration</text>
+            <text x="948" y="479" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e818a">[Configuration]</text>
 
-            <rect x="780" y="505" width="115" height="34" rx="3" fill="#dbeafe" stroke="#2563eb" />
-            <text x="837" y="519" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="600" fill="#1e3a8a">Semantic Model</text>
-            <text x="837" y="531" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e3a8a">[SemanticModel]</text>
+            <rect x="780" y="505" width="115" height="34" rx="3" fill="#dff8fa" stroke="#32cfde" />
+            <text x="837" y="519" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="600" fill="#1e818a">Semantic Model</text>
+            <text x="837" y="531" text-anchor="middle" font-family="monospace" font-size="9" fill="#1e818a">[SemanticModel]</text>
 
-            <rect x="780" y="544" width="115" height="22" rx="3" fill="#dbeafe" stroke="#2563eb" />
-            <text x="837" y="558" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e3a8a">Capability Contract</text>
+            <rect x="780" y="544" width="115" height="22" rx="3" fill="#dff8fa" stroke="#32cfde" />
+            <text x="837" y="558" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e818a">Capability Contract</text>
 
-            <path d="M 948 488 L 948 498 L 860 498 L 860 505" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="935" y="496" font-family="sans-serif" font-size="9" fill="#1e293b">defines</text>
+            <path d="M 948 488 L 948 498 L 860 498 L 860 505" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="935" y="496" font-family="sans-serif" font-size="9" fill="#212e38">defines</text>
 
             <!-- Connectors to Bottom Boxes -->
-            <path d="M 455 354 L 455 385 L 73 385 L 73 452" fill="none" stroke="#475569" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
-            <text x="73" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">uses ORM</text>
+            <path d="M 455 354 L 455 385 L 73 385 L 73 452" fill="none" stroke="#4a5a66" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#arr)" />
+            <text x="73" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">uses ORM</text>
 
-            <path d="M 470 354 L 470 392 L 194 392 L 194 452" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="194" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">uses provider</text>
+            <path d="M 470 354 L 470 392 L 194 392 L 194 452" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="194" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">uses provider</text>
 
-            <path d="M 486 354 L 486 452" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="486" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">authorizes</text>
+            <path d="M 486 354 L 486 452" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="486" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">authorizes</text>
 
-            <path d="M 526 270 L 526 392 L 565 392 L 565 500 L 482 500 L 482 510" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="556" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">verifies warrants</text>
+            <path d="M 526 270 L 526 392 L 565 392 L 565 500 L 482 500 L 482 510" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="556" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">verifies warrants</text>
 
-            <path d="M 510 270 L 510 385 L 675 385 L 675 452" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="665" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">resolves requests</text>
+            <path d="M 510 270 L 510 385 L 675 385 L 675 452" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="665" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">resolves requests</text>
 
-            <path d="M 495 270 L 495 378 L 738 378 L 738 518 L 780 518" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="738" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">uses model</text>
+            <path d="M 495 270 L 495 378 L 738 378 L 738 518 L 780 518" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="738" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">uses model</text>
 
-            <path d="M 790 192 L 790 385 L 809 385 L 809 452" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="845" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">maps persistence</text>
+            <path d="M 790 192 L 790 385 L 809 385 L 809 452" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="845" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">maps persistence</text>
 
-            <path d="M 806 184 L 806 378 L 948 378 L 948 452" fill="none" stroke="#334155" stroke-width="1.1" marker-end="url(#arr)" />
-            <text x="948" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#1e293b">configures</text>
+            <path d="M 806 184 L 806 378 L 948 378 L 948 452" fill="none" stroke="#364652" stroke-width="1.1" marker-end="url(#arr)" />
+            <text x="948" y="405" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#212e38">configures</text>
           </svg>
         </div>
 
