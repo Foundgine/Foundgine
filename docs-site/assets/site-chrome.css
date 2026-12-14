@@ -1,10 +1,10 @@
 /* Shared header, footer, link styles and mobile rules. Loaded LAST on every page.
    Self-contained (own --nx-* tokens) so the technical overview can use it too. */
-:root { --nx-bg:#0a1020; --nx-panel:#101a30; --nx-rim:#1f2b47; --nx-mist:#b4bfd6; --nx-blue:#6ea0ff; --nx-h:64px;
-  --nx-font:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; }
+:root { --nx-bg:#061d2e; --nx-panel:#0a2c45; --nx-rim:#14405c; --nx-mist:#a9c6d6; --nx-blue:#2dd4d4; --nx-h:64px;
+  --nx-font:"Figtree","Segoe UI",system-ui,-apple-system,sans-serif; }
 html { scroll-padding-top: calc(var(--nx-h) + 12px); -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 .skip-link { position:absolute; left:-9999px; }
-.skip-link:focus { left:12px; top:12px; z-index:200; background:#fff; color:#0a1020; padding:.6rem 1rem; border-radius:6px; }
+.skip-link:focus { left:12px; top:12px; z-index:200; background:#fff; color:#061d2e; padding:.6rem 1rem; border-radius:6px; }
 
 /* ---- Header ---- */
 header.site-header { position:sticky; top:0; z-index:100; background:var(--nx-bg); border:0; border-bottom:1px solid var(--nx-rim); font-family:var(--nx-font); }
@@ -15,8 +15,8 @@ header.site-header { position:sticky; top:0; z-index:100; background:var(--nx-bg
 .site-header .site-nav a, .site-header .submenu-toggle { display:flex; align-items:center; gap:.4rem; margin:0; padding:.55rem .7rem; border:0; border-radius:8px; background:none; color:var(--nx-mist); font:500 .92rem/1.2 var(--nx-font); text-decoration:none; white-space:nowrap; cursor:pointer; }
 .site-header .site-nav a:hover, .site-header .submenu-toggle:hover { background:var(--nx-panel); color:#fff; text-decoration:none; }
 .site-header .site-nav [aria-current="page"], .site-header .nav-item.has-current > .submenu-toggle { color:#fff; box-shadow:inset 0 -2px 0 var(--nx-blue); }
-.site-header .site-nav a.nav-feature { background:var(--nx-blue); color:#081028; font-weight:700; margin-right:.4rem; box-shadow:none; }
-.site-header .site-nav a.nav-feature:hover { background:#93b9ff; color:#081028; }
+.site-header .site-nav a.nav-feature { background:var(--nx-blue); color:#061d2e; font-weight:700; margin-right:.4rem; box-shadow:none; }
+.site-header .site-nav a.nav-feature:hover { background:#a2e9f0; color:#061d2e; }
 .site-header .site-nav a.nav-feature[aria-current="page"] { box-shadow:0 0 0 2px #fff; }
 .site-header .site-nav a.nav-github { border:1px solid var(--nx-rim); margin-left:.4rem; }
 .site-header .nav-item { position:relative; }
@@ -26,7 +26,7 @@ header.site-header { position:sticky; top:0; z-index:100; background:var(--nx-bg
 .site-header .submenu.align-right { left:auto; right:0; }
 .site-header .nav-item.is-open > .submenu { display:block; }
 .site-header .submenu a { display:block; white-space:normal; }
-.site-header .submenu a small { display:block; margin-top:.15rem; color:#8391af; font-size:.76rem; font-weight:400; }
+.site-header .submenu a small { display:block; margin-top:.15rem; color:#7ba3b8; font-size:.76rem; font-weight:400; }
 .site-header .submenu a:hover, .site-header .submenu a[aria-current="page"] { background:var(--nx-rim); color:#fff; box-shadow:none; }
 .site-header .nav-toggle { display:none; width:44px; height:42px; padding:10px; border:1px solid var(--nx-rim); border-radius:9px; background:var(--nx-panel); color:#fff; cursor:pointer; }
 .site-header .nav-toggle span { display:block; height:2px; margin:4px 0; background:currentColor; border-radius:2px; }
@@ -54,25 +54,25 @@ footer.site-footer { display:block; margin:0; padding:2.75rem 1.25rem 2rem; back
 
 /* ---- Links in articles: readable text links instead of default blue ---- */
 main.article p a:not([class]), main.article li a:not([class]), main.article td a:not([class]), .fx-section p a:not([class]), .fx-section li a:not([class]), .fx-plain-link {
-  color:inherit; font-weight:600; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--signal,#2557d6) 55%, transparent); text-decoration-thickness:2px; text-underline-offset:.22em; }
+  color:inherit; font-weight:600; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--signal,#0a7585) 55%, transparent); text-decoration-thickness:2px; text-underline-offset:.22em; }
 main.article p a:not([class]):hover, main.article li a:not([class]):hover, main.article td a:not([class]):hover, .fx-section p a:not([class]):hover, .fx-section li a:not([class]):hover, .fx-plain-link:hover {
-  text-decoration-color:currentColor; background:color-mix(in srgb, var(--signal,#2557d6) 12%, transparent); }
+  text-decoration-color:currentColor; background:color-mix(in srgb, var(--signal,#0a7585) 12%, transparent); }
 
 /* Rows that were only links become buttons */
 main.article p.link-row, .fx-section p.link-row { display:flex; flex-wrap:wrap; gap:.6rem; max-width:none; }
 main.article p.link-row > .sep, .fx-section p.link-row > .sep { display:none; }
-main.article p.link-row a, .fx-section p.link-row a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; margin:0; padding:.55rem 1rem; border:1px solid var(--line,#d5dce8); border-radius:10px; background:var(--surface,#fff); color:var(--ink,#121826); font:600 .9rem/1.3 var(--nx-font); text-decoration:none; }
-.link-row a::after { content:"→"; color:var(--signal,#2557d6); }
+main.article p.link-row a, .fx-section p.link-row a { display:inline-flex; align-items:center; gap:.55rem; min-height:44px; margin:0; padding:.55rem 1rem; border:1px solid var(--line,#d3e4ec); border-radius:10px; background:var(--surface,#fff); color:var(--ink,#0a2436); font:600 .9rem/1.3 var(--nx-font); text-decoration:none; }
+.link-row a::after { content:"→"; color:var(--signal,#0a7585); }
 .link-row a[href^="http"]::after { content:"↗"; }
-.link-row a:hover { border-color:var(--signal,#2557d6); text-decoration:none; }
+.link-row a:hover { border-color:var(--signal,#0a7585); text-decoration:none; }
 .fx-section.dark p.link-row a { background:var(--nx-panel); border-color:var(--nx-rim); color:#fff; }
 
 /* Lists whose items are just links become cards */
 main.article ul.link-cards { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); gap:.65rem; }
 main.article ul.link-cards li { margin:0; }
-main.article ul.link-cards a { display:flex; justify-content:space-between; align-items:center; gap:.75rem; height:100%; padding:.85rem 1rem; border:1px solid var(--line,#d5dce8); border-radius:10px; background:var(--surface,#fff); color:var(--ink,#121826); font:600 .92rem/1.35 var(--nx-font); text-decoration:none; }
-main.article ul.link-cards a::after { content:"→"; color:var(--signal,#2557d6); }
-main.article ul.link-cards a:hover { border-color:var(--signal,#2557d6); }
+main.article ul.link-cards a { display:flex; justify-content:space-between; align-items:center; gap:.75rem; height:100%; padding:.85rem 1rem; border:1px solid var(--line,#d3e4ec); border-radius:10px; background:var(--surface,#fff); color:var(--ink,#0a2436); font:600 .92rem/1.35 var(--nx-font); text-decoration:none; }
+main.article ul.link-cards a::after { content:"→"; color:var(--signal,#0a7585); }
+main.article ul.link-cards a:hover { border-color:var(--signal,#0a7585); }
 
 /* Home documentation map */
 .fx-home .fx-docs ul { list-style:none; padding:0; margin:0; }
@@ -94,7 +94,7 @@ main.article ul.link-cards a:hover { border-color:var(--signal,#2557d6); }
 
 /* ---- Layout safety and small screens ---- */
 .article img { max-width:100%; height:auto; }
-.diagram-frame, .diagram-scroll { overflow-x:auto; background:#fff; border:1px solid var(--line,#d5dce8); border-radius:10px; padding:1rem; }
+.diagram-frame, .diagram-scroll { overflow-x:auto; background:#fff; border:1px solid var(--line,#d3e4ec); border-radius:10px; padding:1rem; }
 .diagram-frame img, .diagram-scroll img { display:block; margin:0 auto; }
 details.diagram { margin:.75rem 0; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
 details.diagram > summary { padding:.85rem 1rem; cursor:pointer; font:600 .95rem var(--nx-font); }
@@ -129,25 +129,25 @@ main.article table.auto-scroll { display:block; max-width:100%; overflow-x:auto;
 main table.report-table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 main.page > * { min-width:0; max-width:100%; }
 /* "On this page" list generated by toc.js */
-.toc ul.toc-list { list-style:none; margin:0; padding:0; border-left:1px solid var(--line,#d5dce8); }
+.toc ul.toc-list { list-style:none; margin:0; padding:0; border-left:1px solid var(--line,#d3e4ec); }
 .toc .toc-list li { margin:0; }
 .toc .toc-list a { margin-left:-1px; }
 .toc .toc-list .toc-subitem a { padding-left:1.7rem; }
-.toc .toc-list a[aria-current="location"] { color:var(--signal,#2557d6); border-left-color:var(--signal,#2557d6); }
+.toc .toc-list a[aria-current="location"] { color:var(--signal,#0a7585); border-left-color:var(--signal,#0a7585); }
 
 /* ---- Technical overview submenu (grouped topics) ---- */
 .site-header .site-header-inner { position:relative; }
 .site-header .nav-item.ov-item { position:static; }
 .site-header .ov-split { display:flex; align-items:stretch; margin-right:.4rem; }
 .site-header .site-nav .ov-split a.nav-feature { margin:0; border-radius:8px 0 0 8px; }
-.site-header .site-nav .ov-split .submenu-toggle { width:auto; min-width:38px; justify-content:center; border-left:1px solid #34549c; border-radius:0 8px 8px 0; background:var(--nx-blue); color:#081028; box-shadow:none; }
+.site-header .site-nav .ov-split .submenu-toggle { width:auto; min-width:38px; justify-content:center; border-left:1px solid #34939c; border-radius:0 8px 8px 0; background:var(--nx-blue); color:#061d2e; box-shadow:none; }
 .site-header .site-nav .ov-item.has-current > .ov-split { box-shadow:0 0 0 2px #fff; border-radius:8px; }
 .site-header .site-nav .ov-split a.nav-feature[aria-current="page"] { box-shadow:none; }
 .site-header .submenu.ovm { left:auto; right:1.25rem; top:calc(100% - 4px); width:min(820px,calc(100vw - 2.5rem)); max-height:calc(100vh - var(--nx-h) - 12px); overflow-y:auto; padding:.6rem; }
 .site-header .submenu.ovm a.ovm-all { padding:.65rem .8rem; margin-bottom:.4rem; border-bottom:1px solid var(--nx-rim); border-radius:0; color:#fff; font-weight:700; }
 .ovm-groups { position:relative; min-height:430px; padding-left:260px; }
 .site-header .ovm-tab { display:flex; justify-content:space-between; align-items:center; gap:.5rem; width:250px; min-height:42px; margin-left:-260px; padding:.5rem .7rem; border:0; border-radius:8px; background:none; color:var(--nx-mist); font:600 .88rem/1.25 var(--nx-font); text-align:left; cursor:pointer; }
-.site-header .ovm-tab span { color:#8391af; font-weight:400; font-size:.76rem; }
+.site-header .ovm-tab span { color:#7ba3b8; font-weight:400; font-size:.76rem; }
 .site-header .ovm-tab:hover, .site-header .ovm-tab[aria-expanded="true"] { background:var(--nx-rim); color:#fff; }
 .ovm-list { position:absolute; top:0; bottom:0; left:260px; right:0; overflow-y:auto; margin:0; padding:0 0 0 .6rem; list-style:none; border-left:1px solid var(--nx-rim); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:0 .35rem; }
 .ovm-list[hidden] { display:none; }
