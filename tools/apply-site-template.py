@@ -25,8 +25,8 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "docs-site"
 VERSION = "3.4.8"
-TAGLINE = "The same rules. Applied every time."
-SUBTAG = "One shared checkpoint for your apps, APIs, databases and AI assistants."
+TAGLINE = "Connect your business. Keep control."
+SUBTAG = "Build business capabilities faster. Connect systems. Govern every operation—including AI."
 
 # ---------------------------------------------------------------- titles
 # One pattern for every page: "<what this page is> — Foundgine".
@@ -54,12 +54,12 @@ TITLES = {
     "spec-form/index.html": "App generator — Foundgine",
     "walkthrough/index.html": "Natural Language to Authorized Database Query | Foundgine",
     "what-is-foundgine.html": "What Is Foundgine? A Semantic Layer for .NET and Java",
-    "index.html": "Foundgine: Authorization Layer for AI Agents, MCP & GraphQL",
+    "index.html": "Foundgine | Connect Business Systems, Govern AI and Build Faster",
     "404.html": "Page not found — Foundgine",
     "verified/index.html": "Verified claims: what Foundgine promises and where it is enforced — Foundgine",
 }
-HOME_DESC = "Open-source semantic execution layer for .NET and Java. Apply the same validation and permissions to AI agents, MCP tools, GraphQL, APIs and workflows."
-FALLBACK_DESC = "Foundgine: one shared checkpoint that applies the same rules to every request, from any app, API or AI assistant."
+HOME_DESC = "Foundgine is an open-source business capability platform for .NET and Java. Generate implementation artifacts, connect business systems, reuse business rules, govern APIs and AI agents, and coordinate workflows without replacing your existing stack."
+FALLBACK_DESC = "Foundgine helps teams build connected, governed business systems across applications, APIs, workflows and AI agents."
 
 # ---------------------------------------------------------------- shared parts
 BRAND_MARK = (
@@ -114,18 +114,25 @@ FOOTER = f"""<!-- fx:footer -->
     <!-- /fx:footer -->"""
 
 # ---------------------------------------------------------------- home story
-HOME_HERO = f"""<section class="fx-hero fx-hero-simple" aria-labelledby="hero-title">
+HOME_HERO = f"""<section class="fx-hero fx-hero-simple fx-business-hero" aria-labelledby="hero-title">
         <div class="fx-wrap">
           <div class="fx-hero-head">
-            <p class="fx-version">v{VERSION} &middot; .NET 10 &amp; Java 27</p>
-            <h1 id="hero-title">{TAGLINE}</h1>
-            <p class="fx-lede">Foundgine is an open-source authorization and semantic execution layer for AI agents, MCP, GraphQL and APIs. Whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant, Foundgine applies the same meaning, validation and permissions before anything happens. It is a toolkit for .NET and Java developers.</p>
+            <p class="fx-eyebrow">THE BUSINESS CAPABILITY PLATFORM · .NET &amp; JAVA</p>
+            <p class="fx-version">Open source · Built for enterprise systems</p>
+            <h1 id="hero-title">Connect your business.<br><span>Keep control.</span></h1>
+            <p class="fx-lede">Build business applications faster, connect information across existing systems, and give APIs, workflows and AI agents access to the same governed business capabilities. Foundgine brings business meaning, code generation, federation and execution governance together—without asking you to replace your technology stack.</p>
             <div class="fx-cta">
-              <a class="fx-btn primary" href="/getting-started/">Get started</a>
-              <a class="fx-btn ghost" href="/foundgine-overview">Read the technical overview</a>
-              <a class="fx-btn ghost" href="/walkthrough/">See the walkthrough</a>
-              <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine" rel="noopener">View on GitHub</a>
+              <a class="fx-btn primary" href="/spec-form/">Generate a project</a>
+              <a class="fx-btn ghost" href="/getting-started/">Get started</a>
+              <a class="fx-btn ghost" href="#main-sample">See Customer 360</a>
             </div>
+            <p class="fx-hero-proof">One business foundation for <b>applications</b>, <b>APIs</b>, <b>workflows</b> and <b>AI agents</b>.</p>
+          </div>
+          <div class="fx-value-strip" aria-label="Foundgine value propositions">
+            <div><strong>Build faster</strong><span>Generate repeatable artifacts</span></div>
+            <div><strong>Connect systems</strong><span>Federate owned capabilities</span></div>
+            <div><strong>Reduce AI overhead</strong><span>Let APIs do the work</span></div>
+            <div><strong>Stay in control</strong><span>Govern every execution path</span></div>
           </div>
         </div>
       </section>
@@ -133,18 +140,12 @@ HOME_HERO = f"""<section class="fx-hero fx-hero-simple" aria-labelledby="hero-ti
       """
 
 STORY = [
-    ("Say what things mean once.",
-     "Describe your business things (customers, orders), their details, how they connect and what can be done with them. That single description is the source for everything else."),
-    ("One definition, the same result everywhere.",
-     "Your apps, APIs, GraphQL, workflows and AI tools all read that one description. None of them keeps its own copy of what is valid or who is allowed to do what, so they cannot drift apart."),
-    ("Every request goes through the same checks, whichever door it uses.",
-     "App code, HTTP, GraphQL, MCP, agent tools and workflow steps all call the same engine. There is no shortcut for internal tools or AI agents, and nothing runs until the request has been checked."),
-    ("An AI asking is never the same as an AI being allowed.",
-     "Your application still decides who someone is and what they may do. AI assistants (through MCP) face exactly the same rules as every other client."),
-    ("Keep what you already have.",
-     "Keep your apps, databases, data tools (EF Core or JPA), sign-in system and workflow tools. Foundgine connects to a specific database or tool only at the final step, so you can start small and add more over time."),
-    ("Plug in your clients. The rules do not change.",
-     "MCP, GraphQL, HTTP, Temporal workflows and SDKs for TypeScript, Python and WebAssembly all reach the same checkpoint, so a client has nothing to re-implement. Another technology connects through a small adapter."),
+    ("One definition. Reused across your business.", "Define business concepts, relationships, validation and available operations once. Reuse them across applications, APIs, workflows and AI integrations instead of maintaining separate copies."),
+    ("Connect systems without centralising everything.", "Coordinate information and operations across CRM, ERP, finance, support and other domains while each service keeps ownership of its data and its local controls."),
+    ("Let AI use your APIs—not recreate your backend.", "Give agents compact business capabilities and let Foundgine resolve intent, plan bounded operations and call existing APIs. Return relevant results instead of moving large schemas and datasets through model context."),
+    ("Generate the repetitive parts. Keep developers in charge.", "Use declarative business definitions and configuration to produce supported implementation artifacts and reduce repetitive mapping, registration and integration code. Generated output remains reviewable and maintainable."),
+    ("Apply the same controls wherever work starts.", "Keep identity with the host application and apply configured validation and authorization across supported APIs, GraphQL, MCP and workflow execution paths."),
+    ("Adopt incrementally. Keep your technology.", "Build on existing .NET and Java applications, databases, EF Core, JPA, identity providers and workflow infrastructure. Start with one capability and expand as the business needs it."),
 ]
 
 def home_story() -> str:
@@ -154,8 +155,8 @@ def home_story() -> str:
     )
     return f"""<section class="fx-section alt" id="why-foundgine">
         <div class="fx-wrap">
-          <h2 id="the-story">Define once. Check every request. Keep your stack.</h2>
-          <p class="fx-intro">Your customer system (CRM), business system (ERP), app connections (APIs), databases and AI assistants should not each have their own copy of what things mean, what is valid and who is allowed to do what. Foundgine is one shared checkpoint, which you set up, between the things your application can do and everything that asks it to do them.</p>
+          <h2 id="the-story">One business foundation. Every way of working.</h2>
+          <p class="fx-intro">Foundgine helps teams reduce duplicated development and integration effort by making business capabilities reusable, connected and governed across the systems people and agents rely on.</p>
           <div class="fx-docs fx-story">
 {cards}
           </div>
@@ -163,6 +164,25 @@ def home_story() -> str:
             <p><strong>Is it worth it for your business? Measure it.</strong> Try Foundgine on one small but realistic project. Compare before and after: work done more than once, effort needed to make changes, how well security is tested, and running costs. Foundgine does not promise a set percentage of savings for everyone.</p>
             <p><a href="/verified/">Every claim above, with its proof</a> &middot; <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/why-foundgine.md">Business and architecture case</a> &middot; <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md">Commercial strategy and measurement model</a></p>
           </div>
+        </div>
+      </section>
+
+      """
+
+HOME_SOLUTIONS = """<section class="fx-section fx-solutions" id="business-solutions" aria-labelledby="business-solutions-title">
+        <div class="fx-wrap">
+          <p class="fx-yaml-kicker">WHAT FOUNDGINE ENABLES</p>
+          <h2 id="business-solutions-title">Six ways to make your business systems work harder.</h2>
+          <p class="fx-intro">A practical platform for the pressure points that grow as applications, integrations and AI adoption expand.</p>
+          <div class="fx-solution-grid">
+            <article class="fx-solution-card"><span class="fx-solution-number">01</span><h3>Build applications faster</h3><p>Describe business models and configuration once. Generate supported artifacts and reduce repetitive mapping, wiring and registration work across .NET and Java.</p><a href="/spec-form/">Try the app generator →</a></article>
+            <article class="fx-solution-card"><span class="fx-solution-number">02</span><h3>Federate business systems</h3><p>Coordinate business information across CRM, ERP, finance and support while each domain retains its own data, services and ownership.</p><a href="#main-sample">See Customer 360 →</a></article>
+            <article class="fx-solution-card"><span class="fx-solution-number">03</span><h3>Reuse business capabilities</h3><p>Share business meaning, relationships, validation and operations instead of duplicating the same rules in every application and integration.</p><a href="#why-foundgine">See the shared foundation →</a></article>
+            <article class="fx-solution-card fx-solution-featured"><span class="fx-solution-number">04</span><h3>Reduce AI agent overhead</h3><p>Let agents express business intent and leverage existing APIs. Foundgine handles grounding, bounded planning, server-side coordination and focused responses—reducing unnecessary schema and data tokens.</p><a href="#ai-agents">Explore governed AI →</a></article>
+            <article class="fx-solution-card"><span class="fx-solution-number">05</span><h3>Govern every operation</h3><p>Keep identity and authorization under application control. Apply consistent validation and access policies across supported execution channels.</p><a href="/security/">Explore security →</a></article>
+            <article class="fx-solution-card"><span class="fx-solution-number">06</span><h3>Coordinate workflows</h3><p>Compose multi-step business operations across services, with workflow orchestration, retries and traceable execution evidence.</p><a href="#main-sample">Explore federation →</a></article>
+          </div>
+          <p class="fx-claim-note">Capabilities depend on configured providers and integrations. Code generation and AI cost improvements should be evaluated against the specific artifacts, models and workloads in use.</p>
         </div>
       </section>
 
@@ -236,10 +256,30 @@ def apply_page(path: Path) -> str:
     if link not in html.split("</header>")[0]:
         html = html.replace('<a href="/performance/">Performance reports</a>', link + '\n              <a href="/performance/">Performance reports</a>', 1)
 
+    if 'class="nav-direct"' not in html:
+        html = html.replace('<nav class="site-nav" id="site-nav" aria-label="Primary navigation">', '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">\n          <a class="nav-direct" href="/">Product</a>\n          <a class="nav-direct" href="/#business-solutions">Solutions</a>\n          <a class="nav-direct" href="/samples/">Examples</a>', 1)
+
     if rel == "index.html":
-        a = html.index('<section class="fx-hero fx-hero-simple"')
-        b = html.index('<section class="fx-section dark" id="model-once"')
-        html = html[:a] + HOME_HERO + home_story() + html[b:]
+        # Replace the hero and place the business story directly below it. Preserve
+        # the YAML walkthrough, Customer 360 federation demo and technical sections.
+        hero_start = html.index('<section class="fx-hero')
+        hero_end = html.index('</section>', hero_start) + len('</section>')
+        html = html[:hero_start] + HOME_HERO.rstrip() + "\n\n" + html[hero_end:].lstrip()
+        yaml_start = html.index('id="yaml-to-system"')
+        story_start = html.find('<section class="fx-section alt" id="why-foundgine">')
+        if story_start >= 0 and story_start < yaml_start:
+            # Remove a previously generated business story + solutions block.
+            yaml_section_start = html.rfind('<section', 0, yaml_start)
+            html = html[:story_start] + html[yaml_section_start:]
+        else:
+            # Remove the legacy story section from its former location below YAML.
+            yaml_anchor = html.index('id="yaml-architecture"')
+            legacy_story = html.find('<section class="fx-section alt" id="why-foundgine">', yaml_anchor)
+            if legacy_story >= 0:
+                legacy_end = html.index('<section class="fx-section dark" id="model-once"', legacy_story)
+                html = html[:legacy_story] + html[legacy_end:]
+        hero_end = html.index('</section>', hero_start) + len('</section>')
+        html = html[:hero_end] + "\n\n" + home_story() + HOME_SOLUTIONS + html[hero_end:]
 
     # Footer first, so the band can be placed in front of it.
     legacy_footer = r'<footer class="site-footer">.*?</footer>'

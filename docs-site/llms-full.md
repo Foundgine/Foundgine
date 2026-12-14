@@ -1,12 +1,8 @@
 # Foundgine 3.4.8 — Website full technical context
 
-Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
- 
-Underneath, Foundgine is a configurable semantic and execution boundary for application capabilities. It separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them.
+Foundgine is an open-source **business capability integration and governance platform** for .NET and Java. It helps teams build business applications faster, connect independently owned business systems, reuse business rules, and govern how applications, APIs, workflows and AI agents access business capabilities. Foundgine complements existing databases, application frameworks and identity systems rather than requiring wholesale replacement.
 
-Applications configure their capabilities using language-idiomatic fluent APIs. Foundgine resolves operations against configured semantics, applies authorization at the execution boundary, and carries the authorized operation into provider execution. The same configured model can serve multiple interfaces and consumers.
-
-Foundgine is designed for conventional application development first. It does not require AI, MCP, GraphQL or an agent framework. Those are optional consumers and integrations. It complements existing application architectures, ORM technologies and databases rather than claiming to replace them.
+Its business value is expressed through six outcomes: faster development through supported code and artifact generation; federation across business domains; reusable business meaning and operations; token-conscious AI agent access through existing APIs; consistent authorization and validation; and coordinated workflows with execution evidence. Generated artifacts and AI cost improvements depend on the configured capabilities and workloads and should be verified in the adopting application.
 
 ## Product position and adoption
 

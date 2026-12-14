@@ -48,9 +48,24 @@ public class FoundgineIntentBoundaryHooks
         FoundgineIntentScope scope, FoundgineIntentResult? result, CancellationToken cancellationToken) =>
         Task.CompletedTask;
 
-    /// <summary>Called when the after method throws. The default writes to <see cref="Trace"/>.</summary>
-    public virtual void OnAfterIntentError(FoundgineIntentScope scope, Exception exception) =>
-        Trace.TraceError("Foundgine after-intent hook failed (correlation {0}): {1}", scope.CorrelationId, exception);
+    /// <summary>Called when the after method throws. The default writes a safe diagnostic to <see cref="Trace"/>.</summary>
+    public virtual void OnAfterIntentError(FoundgineIntentScope scope, Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(exception);
+
+        // Correlation IDs can originate outside the process. Strip control characters and bound their size
+        // before writing them to logs; do not emit exception messages, which may contain request data.
+        var correlationId = scope.CorrelationId;
+        if (correlationId is not null)
+        {
+            correlationId = new string(correlationId.Where(character => !char.IsControl(character)).Take(128).ToArray());
+        }
+
+        Trace.TraceError(
+            "Foundgine after-intent hook failed (correlation {0}); exception type: {1}",
+            correlationId ?? "<none>", exception.GetType().FullName ?? exception.GetType().Name);
+    }
 }
 
 /// <summary>Runs <see cref="FoundgineIntentBoundaryHooks"/> around an application's intent handler.</summary>
@@ -92,9 +107,17 @@ public sealed class FoundgineHookedMutationDispatcher(IFoundgineMutationDispatch
         var scope = new FoundgineIntentScope { MutationJson = mutationJson, Caller = caller, CorrelationId = correlationId };
         return FoundgineIntentHookPipeline.RunAsync(hooks, scope, async () =>
         {
-            // Async-local: visible to the dispatch below, restored for the caller when this method returns.
+            // Preserve the previous value for nested dispatches and restore it even when dispatch throws.
+            var wasInDispatch = FoundgineIntentHookPipeline.InDispatch;
             FoundgineIntentHookPipeline.InDispatch = true;
-            return await inner.DispatchAsync(mutationJson, caller, correlationId, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await inner.DispatchAsync(mutationJson, caller, correlationId, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                FoundgineIntentHookPipeline.InDispatch = wasInDispatch;
+            }
         }, cancellationToken);
     }
 }
