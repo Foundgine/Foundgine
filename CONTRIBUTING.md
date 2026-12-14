@@ -41,3 +41,17 @@ If sources conflict, verify the implementation and update the affected docs. Kee
 - Add a regression test for every security-relevant change.
 - Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 - See the [security knowledge base](docs/security/README.md).
+
+## Submitting a contribution
+
+Contributions are accepted as pull requests against `main` from a fork or a branch. Open an issue first for a large change or a new public API. Use the [pull request template](.github/PULL_REQUEST_TEMPLATE.md): say what changed and why, and list the commands you ran with their results. A maintainer reviews every pull request; changes under `.github/` and security-sensitive paths need review from the owners in [`.github/CODEOWNERS`](.github/CODEOWNERS).
+
+Foundgine is licensed under the [Apache License 2.0](LICENSE). Contributions are submitted under the same license (section 5 of the license). Questions and bug reports go through [GitHub issues](https://github.com/Foundgine/Foundgine/issues); use the bug and feature templates.
+
+## Requirements for acceptable contributions
+
+- **Coding standards are enforced by the build.** C# builds with warnings as errors (`Directory.Build.props`). The Python SDK passes `ruff` and `mypy --strict` (`src/python/pyproject.toml`). Java compiles at `maven.compiler.release` 27. TypeScript compiles with `tsc` and the Rust/WebAssembly crate with `cargo build`. A change that breaks these builds is not accepted. Follow the style of the surrounding module.
+- **Tests are required for new functionality.** Add tests with any new feature and any bug fix, in the language you change, and run them as described in [docs/TESTING.md](docs/TESTING.md). A change that touches a shared contract needs the matching test or conformance vector in both .NET and Java. Pull requests that add behavior without tests are asked to add them.
+- **Continuous integration must pass.** Every pull request runs the build, test, static analysis (CodeQL), generated-files and security-penetration workflows in `.github/workflows`.
+- **Dependencies.** Pin versions, prefer well-maintained libraries, and do not add a dependency with a known unfixed advisory. Dependabot opens weekly update pull requests for every ecosystem.
+- **Release notes.** Add a `CHANGELOG.md` entry for any user-visible change. A change that fixes a publicly known vulnerability, in Foundgine or in a dependency, names its advisory identifier (CVE, GHSA or RUSTSEC) in that entry.

@@ -29,6 +29,8 @@ from foundgine_aot import java_string as jstr, write_outputs  # noqa: E402
 SRC = ROOT / "src/federation/java/src/main/java"
 STITCHING = ROOT / "src/federation/java-stitching/src/main/java"
 KAFKA = "3.9.1"
+GUAVA = "33.8.0-android"  # temporal-sdk ships 33.4.x-android (GHSA-xxph-c9ww-hj94); pinned in the generated pom
+MICROMETER = "1.16.9"  # temporal-sdk ships 1.9.x (GHSA-g3pr-3p32-fp23)
 REPO_JAVA = "../../../../src/java"  # the Foundgine Java modules, seen from codegen/output/<domain>/java
 RELEASE = "21"  # the federation module stays at the same floor as foundgine-workflow
 _PARENT_POM = (ROOT / "src/java/pom.xml").read_text(encoding="utf-8")
@@ -252,8 +254,16 @@ def build_files(catalogs: pathlib.Path, model: dict, domain: str) -> dict[str, s
         "       `mvn package` builds them first and nothing has to be installed by hand. Copied elsewhere, they are resolved from your repository. -->\n"
         "  <properties>\n"
         f"    <foundgine.version>{version}</foundgine.version>\n    <junit.version>{JUNIT}</junit.version>\n    <postgresql.version>{POSTGRES}</postgresql.version>\n"
-        f"    <temporal-sdk.version>{TEMPORAL}</temporal-sdk.version>\n    <kafka.version>{KAFKA}</kafka.version>\n"
+        f"    <temporal-sdk.version>{TEMPORAL}</temporal-sdk.version>\n    <kafka.version>{KAFKA}</kafka.version>\n    <guava.version>{GUAVA}</guava.version>\n    <micrometer.version>{MICROMETER}</micrometer.version>\n"
         f"    <maven.compiler.release>{RELEASE}</maven.compiler.release>\n    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n  </properties>\n"
+        "  <!-- Security pins for transitive dependencies brought in by temporal-sdk (it ships guava 33.4.x-android and micrometer 1.9.x, both in\n"
+        "       advisory ranges: GHSA-xxph-c9ww-hj94, GHSA-g3pr-3p32-fp23). Drop these once temporal-sdk's own versions are past the fixes. -->\n"
+        "  <dependencyManagement>\n"
+        "    <dependencies>\n"
+        "      <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>${guava.version}</version></dependency>\n"
+        "      <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-core</artifactId><version>${micrometer.version}</version></dependency>\n"
+        "    </dependencies>\n"
+        "  </dependencyManagement>\n"
         "  <modules>\n" + "".join(f"    <module>{m}</module>\n" for m in modules) + "  </modules>\n"
         "  <profiles>\n    <profile>\n      <id>foundgine-repository</id>\n"
         "      <activation><file><exists>${basedir}/" + REPO_JAVA + "/pom.xml</exists></file></activation>\n"

@@ -56,6 +56,9 @@
     <spring-framework.version>7.1.0</spring-framework.version>
     <langchain4j.version>1.24.1</langchain4j.version>
     <temporal-sdk.version>1.41.1</temporal-sdk.version>
+    <!-- Security pins for temporal-sdk's transitive guava/micrometer (GHSA-xxph-c9ww-hj94, GHSA-g3pr-3p32-fp23). -->
+    <guava.version>33.8.0-android</guava.version>
+    <micrometer.version>1.16.9</micrometer.version>
 
     <maven.compiler.plugin.version>3.16.0</maven.compiler.plugin.version>
     <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
@@ -96,6 +99,16 @@
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>${guava.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.micrometer</groupId>
+        <artifactId>micrometer-core</artifactId>
+        <version>${micrometer.version}</version>
+      </dependency>
       <dependency>
         <groupId>io.lettuce</groupId>
         <artifactId>lettuce-core</artifactId>

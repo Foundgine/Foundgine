@@ -9,9 +9,6 @@
   </parent>
   <artifactId>foundgine-langchain4j</artifactId>
   <name>Foundgine LangChain4j</name>
-  <properties>
-    <langchain4j.version>1.0.0</langchain4j.version>
-  </properties>
   <dependencies>
     <dependency>
       <groupId>io.foundgine</groupId>
