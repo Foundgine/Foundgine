@@ -29,8 +29,8 @@
   "context7": "https://context7.com/foundgine/foundgine"
  },
  "stats": {
-  "fileCount": 5127,
-  "totalBytes": 179942571,
+  "fileCount": 5128,
+  "totalBytes": 179957724,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1681,
@@ -49,7 +49,7 @@
    "XML": 38,
    "HTML": 29,
    "PlantUML": 26,
-   "JavaScript": 20,
+   "JavaScript": 21,
    "Rust": 9,
    "TypeScript": 8
   }
@@ -226,7 +226,7 @@
   {"path": "codegen/foundgine_codegen/contract.py", "bytes": 28033},
   {"path": "codegen/foundgine_codegen/contracts_gen.py", "bytes": 23706},
   {"path": "codegen/generate.ps1", "bytes": 298},
-  {"path": "codegen/generate.py", "bytes": 9480},
+  {"path": "codegen/generate.py", "bytes": 9799},
   {"path": "codegen/generate.sh", "bytes": 219},
   {"path": "codegen/generate_contracts.py", "bytes": 4715},
   {"path": "codegen/generator.yaml", "bytes": 522},
@@ -734,10 +734,11 @@
   {"path": "docs-site/assets/retrieval-strategy-boundary.svg", "bytes": 16794},
   {"path": "docs-site/assets/site-chrome.css", "bytes": 16431},
   {"path": "docs-site/assets/site-nav.js", "bytes": 2821},
+  {"path": "docs-site/assets/spec-builder.js", "bytes": 13936},
   {"path": "docs-site/assets/spec-form.js", "bytes": 32939},
   {"path": "docs-site/assets/spec-templates.js", "bytes": 10312},
   {"path": "docs-site/assets/spec-workspace.js", "bytes": 5985},
-  {"path": "docs-site/assets/spec-yaml.js", "bytes": 25187},
+  {"path": "docs-site/assets/spec-yaml.js", "bytes": 26033},
   {"path": "docs-site/assets/style.css", "bytes": 41080},
   {"path": "docs-site/assets/toc.js", "bytes": 1833},
   {"path": "docs-site/assets/unified.css", "bytes": 14415},
@@ -771,7 +772,7 @@
   {"path": "docs-site/samples/start-small/index.html", "bytes": 44159},
   {"path": "docs-site/security/index.html", "bytes": 32423},
   {"path": "docs-site/sitemap.xml", "bytes": 3355},
-  {"path": "docs-site/spec-form/index.html", "bytes": 26492},
+  {"path": "docs-site/spec-form/index.html", "bytes": 26544},
   {"path": "docs-site/verified/index.html", "bytes": 40763},
   {"path": "docs-site/walkthrough/index.html", "bytes": 54926},
   {"path": "docs-site/what-is-foundgine.html", "bytes": 33985},

@@ -139,7 +139,12 @@ def main() -> None:
     try:
         sets = definition_sets.discover()
     except definition_sets.DefinitionSetError as error:
-        sys.exit(str(error))
+        apps = ROOT / "codegen" / "apps"
+        if args.only or output != DEFAULT_OUTPUT or not any(apps.glob("*/definitions")):
+            sys.exit(str(error))
+        # No federation sets, but applications from the app generator: generate those.
+        run("codegen/generate_contracts.py", *(["--check"] if args.check else []))
+        return
     selected = sets
     if args.only:
         unknown = sorted(set(args.only) - {s.name for s in sets})

@@ -100,7 +100,20 @@
 
   /* "Customer has many Orders", "Order belongs to Customer", "Order has one Customer". */
   function parseRelationships(text, entities, warnings, keyType) {
-    String(text || "").split(/\n|;/).map(function (l) { return l.trim().replace(/^[-*]\s*/, "").replace(/\.+$/, ""); }).filter(Boolean).forEach(function (line) {
+    var lines = String(text || "").split(/\n|;/).map(function (l) { return l.trim().replace(/^[-*]\s*/, "").replace(/\.+$/, ""); }).filter(Boolean);
+    // "A has many B" plus "B has many A" is many-to-many: model it with a join entity, not two opposing foreign keys.
+    var pairs = {};
+    lines = lines.reduce(function (out, line) {
+      var m = /^(.+?)\s+has many\s+(.+)$/i.exec(line), a = m && findEntity(entities, m[1]), b = m && findEntity(entities, m[2]);
+      if (!a || !b || a === b) return out.concat(line);
+      var back = pairs[b.name + "|" + a.name];
+      if (back === undefined) { pairs[a.name + "|" + b.name] = out.length; return out.concat(line); }
+      var join = b.name + a.name;
+      if (!findEntity(entities, join)) entities.push({ name: join, aliases: [], properties: [], relationships: [], writes: {} });
+      out[back] = b.name + " has many " + join;
+      return out.concat(a.name + " has many " + join);
+    }, []);
+    lines.forEach(function (line) {
       var m = /^(.+?)\s+(has many|has one|belongs to|references)\s+(.+)$/i.exec(line);
       var a = m && findEntity(entities, m[1]), b = m && findEntity(entities, m[3]);
       if (!m || !a || !b) { warnings.push("Relationship not turned into YAML (use 'A has many B' or 'B belongs to A' with listed entities): " + line); return; }
@@ -277,8 +290,8 @@
       });
       var concepts = [];
       entities.forEach(function (e) {
-        var many = e.relationships.filter(function (r) { return r.cardinality === "many"; })[0];
-        if (!many) return;
+        var manys = e.relationships.filter(function (r) { return r.cardinality === "many"; });
+        manys.forEach(function (many) {
         concepts.push({
           name: kebab(e.name + " " + many.name), note: "One " + e.name + " with its " + many.name + ".",
           subject: { domain: d, entity: e.name, field: "Id", selectedBy: "Id" },
@@ -287,6 +300,7 @@
             { id: kebab(e.name), domain: d, entity: e.name, select: ["Id"], take: 1 },
             { id: kebab(many.name), domain: d, entity: many.target, select: ["Id"], after: [kebab(e.name)], link: kebab(e.name + " " + many.name), bind: "single", take: 50 }
           ]
+        });
         });
       });
       if (concepts.length) files["definitions/platform/semantic/composition.yaml"] = yaml(contract("Composition", slug + "-composition", {
