@@ -336,6 +336,8 @@
     if (String(form.roles || "").trim() && !useRoles) warnings.push("Roles were listed but 'Different roles' is off, so they are in the brief only. Switch it on to write authorization.yaml.");
     var relationshipCount = entities.reduce(function (n, e) { return n + e.relationships.length; }, 0);
     return { app: app, files: files, warnings: warnings,
+      entities: entities.map(function (e) { return { name: e.name, table: schemaName + "." + table(e.name), relationships: e.relationships, writes: Object.keys(e.writes),
+        columns: e.properties.map(function (p) { return { name: p.name, type: p.type, column: column(p.name) }; }) }; }),
       counts: { EntityCount: String(entities.length), RelationshipCount: String(relationshipCount), DbSourceCount: String(entities.length) }, options: {
       engine: engine, keyType: keyType, naming: declaredNames ? "declared" : "snake", tenancy: tenancy, requireClaims: requireClaims,
       roles: roles.map(function (r) { return r.name; }), composition: composition, crud: crud, features: settings.features || {} } };
