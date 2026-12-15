@@ -7,13 +7,13 @@
     <title>App generator — Foundgine</title>
     <meta content="#061b2e" name="theme-color" />
     <meta
-      content="Fill in one form describing your domain, entities, roles and intents, then hand the generated prompt and the Foundgine repository to an AI to build a complete Foundgine application."
+      content="Design entities and relationships, map database, domain and service models, edit the YAML and download a Foundgine application definition."
       name="description"
     />
     <link href="https://foundgine.io/spec-form/" rel="canonical" />
     <meta content="App generator — Foundgine" property="og:title" />
     <meta
-      content="Fill in one form describing your domain, entities, roles and intents, then hand the generated prompt and the Foundgine repository to an AI to build a complete Foundgine application."
+      content="Design entities and relationships, map database, domain and service models, edit the YAML and download a Foundgine application definition."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -31,7 +31,7 @@
     <meta content="summary_large_image" name="twitter:card" />
     <meta content="App generator — Foundgine" name="twitter:title" />
     <meta
-      content="Fill in one form describing your domain, entities, roles and intents, then hand the generated prompt and the Foundgine repository to an AI to build a complete Foundgine application."
+      content="Design entities and relationships, map database, domain and service models, edit the YAML and download a Foundgine application definition."
       name="twitter:description"
     />
     <meta
@@ -51,7 +51,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "App generator — Foundgine",
-  "description": "Fill in one form describing your domain, entities, roles and intents, then hand the generated prompt and the Foundgine repository to an AI to build a complete Foundgine application.",
+  "description": "Design entities and relationships, map database, domain and service models, edit the YAML and download a Foundgine application definition.",
   "url": "https://foundgine.io/spec-form/",
   "author": {
     "@type": "Organization",
@@ -150,7 +150,7 @@
               <a href="/ai-agents/">AI agents<small>Capabilities without authority</small></a>
               <a href="/security/">Security<small>Fail-closed invariants</small></a>
               <a href="/packages/">Packages<small>NuGet, Maven and client SDKs</small></a>
-              <a href="/spec-form/" aria-current="page">App generator<small>Describe a domain, get a prompt</small></a>
+              <a href="/spec-form/" aria-current="page">App generator<small>Design your model, get the code</small></a>
             </div>
           </div>
           <div class="nav-item has-submenu">
@@ -185,22 +185,18 @@
     <section class="pg-hero">
       <div class="pg-hero-inner">
 <span class="eyebrow">Hands-on · generate an app</span>
-<h1>Foundgine app spec form</h1>
-<p class="subtitle">
-          Describe your domain once. The form produces a prompt that tells an AI how to build a
-          complete Foundgine application: semantic model, authorization, the canonical intent
-          endpoint, mutations, PostgreSQL schema, MCP and tests.
-        </p>
+<h1>Foundgine app generator</h1>
+<p class="subtitle">Design your domain model, map it from database to service, and take the YAML or a .NET workspace with you.</p>
       </div>
     </section>
     <!-- /fx:hero -->
         <div class="page">
       <main id="content" class="article" style="max-width:none">
         <p>
-          Nothing leaves your browser. Copy the generated prompt into a chat together with the
-          Foundgine repository. The prompt links the packed
-          <a href="/repomix/README.md">Repomix code bundles</a> of the samples for your stack, so an
-          assistant without a clone can still read working reference code. It also turns your entities, relationships and intents into Foundgine YAML, and you choose what you get: a ready workspace with the generated .NET projects, or just the YAML, which you then run with the codegen in the repository. The first block is enough for a working model: tenancy, roles, workflows and the other advanced concepts stay out until you tick them.
+          Design your model on the canvas or start from a template, then map database columns to domain
+          models and domain models to service models. You can edit the Foundgine YAML directly and
+          download it for the codegen in the repository, or generate a .NET workspace. Everything runs in
+          your browser. Roles, tenancy, workflows and other advanced options are off until you tick them.
         </p>
         <div id="foundgine-spec-form" style="--fsf-sticky-top:56px">
           <noscript>This form needs JavaScript.</noscript>
@@ -260,6 +256,8 @@
     <script src="/assets/spec-templates.js"></script>
     <script src="/assets/spec-workspace.js"></script>
     <script src="/assets/spec-form.js"></script>
+    <script src="/assets/vendor/js-yaml.min.js"></script>
     <script src="/assets/spec-builder.js"></script>
+    <script src="/assets/spec-studio.js"></script>
   </body>
 </html>
