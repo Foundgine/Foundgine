@@ -23,8 +23,8 @@
     var LINKS = { "": "not related", many: "has many", belongs: "belongs to", one: "has one", oneBy: "is the one for", both: "many ↔ many" };
     var root = document.createElement("div");
     root.id = "fb";
-    root.innerHTML = "<style>" + CSS + "</style><strong>Design your model</strong><p class='fsf-help'>Add entities and drag them by their header. Drag a field chip onto a card. Drag ⤳ from one card onto another to relate them, then pick the kind on the line.</p><div class='fb-bar'><select data-template aria-label='Start from a template'><option value=''>Start from a template…</option><option>Blank</option>" + Object.keys(TEMPLATES).map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select><button type='button' class='fb-primary' data-add>+ Entity</button>" +
-      ["name:string", "email:string", "status:string", "amount:decimal", "createdAt:datetime", "isActive:boolean"].map(function (f) { return "<button type='button' class='fb-chip' data-chip='" + f + "'>⠿ " + f.split(":")[0] + "</button>"; }).join("") +
+    root.innerHTML = "<style>" + CSS + "</style><strong>Design your model</strong><p class='fsf-help'>Add entities and drag them by their header. Drag ⤳ from one card onto another to relate them, then pick the kind on the line.</p><div class='fb-bar'><select data-template aria-label='Start from a template'><option value=''>Start from a template…</option><option>Blank</option>" + Object.keys(TEMPLATES).map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select><button type='button' class='fb-primary' data-add>+ Entity</button>" +
+      "" +
       "<button type='button' data-zoom='-0.1' aria-label='Zoom out'>−</button><button type='button' data-zoom='0' title='Fit to view'>Fit</button><button type='button' data-zoom='0.1' aria-label='Zoom in'>+</button><button type='button' data-full>⛶ Full screen</button><button type='button' class='fb-primary' data-repo>⬇ Zip for repo codegen</button></div><div class='fb-main'><div class='fb-view'><div class='fb-area'></div></div><section class='fb-panel' aria-label='Selected entity'></section></div><p class='fsf-help' role='status'></p>";
     var holder = entBox.closest(".fsf-field") || entBox.parentNode;
     holder.parentNode.insertBefore(root, holder);
@@ -55,6 +55,7 @@
       }).join("\n");
       status.textContent = model.e.length + " entities, " + model.r.length + " relationships";
       panel();
+      if (window.fbBuilder.onchange) window.fbBuilder.onchange();
     }
 
     function choose(e) {
@@ -109,11 +110,12 @@
         var b = button(n, n, function () { tab = n; panel(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", n === tab); tabs.appendChild(b);
       });
       if (tab === "Columns") {
-        box.appendChild(table(["Field", "Type", "Class", "Req."], e.f.map(function (f) {
+        box.appendChild(table(["", "Field", "Type", "Class", "Req.", "DB column"], e.f.map(function (f, j) {
+          var prop = info && info.columns.filter(function (c) { return c.name.toLowerCase() === f.name.replace(/[^a-z0-9]/gi, "").toLowerCase(); })[0];
           var req = el("input"); req.type = "checkbox"; req.checked = f.req; req.setAttribute("aria-label", "Required " + f.name); req.onchange = function () { f.req = req.checked; render(); };
-          return [committed(f.name, "Field " + f.name, function (v) { f.name = v; }),
+          return [button("×", "Remove field " + f.name, function () { e.f.splice(j, 1); render(); }), committed(f.name, "Field " + f.name, function (v) { f.name = v; }),
             select(TYPES, f.type, "Type of " + f.name, function (v) { f.type = v; setTimeout(render); }),
-            select(CLASSES, f.cls, "Class of " + f.name, function (v) { f.cls = v; setTimeout(render); }), req];
+            select(CLASSES, f.cls, "Class of " + f.name, function (v) { f.cls = v; setTimeout(render); }), req, prop ? committed(prop.column, "Column for " + f.name, function (v) { e.cols = e.cols || {}; e.cols[prop.name] = v; }) : "–"];
         })));
         box.appendChild(button("+ field", "Add field to " + e.name, function () { addField(e, "field" + (e.f.length + 1) + ":auto"); }));
         if (info) { box.appendChild(el("p", "", "Mapping to " + info.table)); box.appendChild(table(["Property", "Type", "Column"], info.columns.map(function (c) { return [c.name, c.type, c.column]; }))); }
@@ -279,6 +281,7 @@
     function setFull(on) { root.classList.toggle("full", on); document.body.style.overflow = on ? "hidden" : ""; full.textContent = on ? "✕ Exit full screen" : "⛶ Full screen"; fit(); }
     full.onclick = function () { setFull(!root.classList.contains("full")); };
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && root.classList.contains("full")) setFull(false); });
+    window.fbBuilder = { root: root, form: form, render: render, state: function () { return model; }, selected: function () { return selected; }, select: choose };
     addEntity("Customer");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
