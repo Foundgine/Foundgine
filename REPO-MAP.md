@@ -57,7 +57,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 |---|---:|---:|---|
 | [`.cursor/`](.cursor/) | 1 | 259 B | Cursor MCP server configuration |
 | [`.devin/`](.devin/) | 1 | 3.5 KB | DeepWiki steering notes (wiki.json) |
-| [`.github/`](.github/) | 28 | 193.9 KB |  |
+| [`.github/`](.github/) | 28 | 194 KB |  |
 | [`.well-known/`](.well-known/) | 1 | 3.5 KB | Discovery metadata (mcp.json) |
 | [`codegen/`](codegen/) | 536 | 2.2 MB | One-command entry point to generate, check or clean the federation's generated code, with the generator guide and a copy-paste-ready snapshot |
 | [`docs/`](docs/) | 215 | 1.2 MB | Shared technical reference: architecture, authorization, security, runtime, mapping, grounding, guides |
@@ -74,7 +74,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 | [`.nojekyll`](.nojekyll) | 1 | 0 B | |
 | [`.project`](.project) | 1 | 202 B | |
 | [`AGENTS.md`](AGENTS.md) | 1 | 3.2 KB | |
-| [`CHANGELOG.md`](CHANGELOG.md) | 1 | 186 KB | |
+| [`CHANGELOG.md`](CHANGELOG.md) | 1 | 186.2 KB | |
 | [`CITATION.cff`](CITATION.cff) | 1 | 799 B | |
 | [`CLAUDE.md`](CLAUDE.md) | 1 | 11 B | |
 | [`CNAME`](CNAME) | 1 | 16 B | |
