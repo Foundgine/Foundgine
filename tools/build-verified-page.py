@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GH = "https://github.com/Foundgine/Foundgine/blob/main/"
-VERSION = "3.4.8"
+VERSION = "3.4.9"
 CHECKED = "27 November 2026"
 CHECKED_VERSION = "3.4.2"  # source version the claims were last read against
 
@@ -59,7 +59,7 @@ CLAIMS = [
         "claim": "An AI asking is never the same as an AI being allowed.",
         "meaning": "The caller's identity, tenant, audience and warrant come from your host application, not from the AI. If the host supplies none, the request fails. The MCP tools tell the model never to supply identity, and the adapter replaces any security data in the intent with the host's.",
         "code": [
-            (CS + "Foundgine.Core/Semantic/Security/Execution/SecurityExecutionContextProviderExtensions.cs", "throws when the host supplies no security context"),
+            (CS + "Foundgine.Runtime/Security/SecurityExecutionContextProviderExtensions.cs", "throws when the host supplies no security context"),
             (CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs", "intent is rebuilt with the host's Security"),
             (CS + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs", "host context replaces whatever the request carried"),
             (CS + "Foundgine.Runtime/Hosting/IFoundgineIntentPrincipalProvider.cs", "your application owns the principal"),

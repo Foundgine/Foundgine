@@ -15,16 +15,16 @@ Publishing uses short-lived OIDC credentials (`id-token: write`) for PyPI, npm a
 
 The manually dispatched workflow `.github/workflows/signed-source-release.yml` creates a source archive from an existing semantic-version tag, verifies that the tag is reachable from `main` and that every required build, security, generated-file, and CodeQL check has passed, generates a keyless Sigstore/SLSA provenance bundle with GitHub OIDC, and attaches the archive, the `.sigstore.json` verification bundle, and the extracted DSSE in-toto envelope (`.intoto.jsonl`) to the GitHub Release. The JSON Lines file is the actual envelope extracted from the signed bundle, not a renamed or fabricated provenance document.
 
-Run it only after the build, test, and security workflows for the tag have passed: **Actions → Signed source release → Run workflow**, then enter the exact tag (for example `v3.4.8`). It does not publish NuGet, Maven, npm, PyPI, or container packages; those remain governed by their existing release pipelines.
+Run it only after the build, test, and security workflows for the tag have passed: **Actions → Signed source release → Run workflow**, then enter the exact tag (for example `v3.4.9`). It does not publish NuGet, Maven, npm, PyPI, or container packages; those remain governed by their existing release pipelines.
 
 Verify a downloaded source archive and bundle with the Sigstore Cosign CLI:
 
 ```bash
 cosign verify-blob \
-  --bundle Foundgine-v3.4.8.sigstore.json \
+  --bundle Foundgine-v3.4.9.sigstore.json \
   --certificate-identity-regexp '^https://github.com/Foundgine/Foundgine/.github/workflows/signed-source-release.yml@refs/heads/.+$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  Foundgine-v3.4.8-source.tar.gz
+  Foundgine-v3.4.9-source.tar.gz
 ```
 
 The identity policy above should be narrowed to the exact workflow ref used for the release if the release process is restricted to a fixed branch. The `.sigstore.json` file is the complete Sigstore verification bundle; `.intoto.jsonl` contains its actual DSSE envelope for tooling that consumes in-toto JSON Lines.

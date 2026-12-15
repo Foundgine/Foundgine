@@ -25,8 +25,8 @@
     "schemaVersion": 2
   },
   "federation": "SupplyChain",
-  "fingerprint": "d48ce90b60d21ee8b8fc48a0241334d7e0ac189a2c2ddc4a096f2b50e3fca239",
-  "platformFingerprint": "dcc71e1c0c2cfde45a4ad8727c2d3899cc1c655b49ccdef249c5df5f64e3674e",
+  "fingerprint": "83954c84e35c7319c7105cbaf02a5cb96f1348afdfa9e130f0510a794429f14f",
+  "platformFingerprint": "4955becef3a4c5d021f094bbbf8a62905b32506a149a4a55e989afc557d7d230",
   "relay": {
     "batchSize": 100,
     "intervalMs": 500,

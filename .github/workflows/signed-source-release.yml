@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing, validated release tag (for example v3.4.8)
+        description: Existing, validated release tag (for example v3.4.9)
         required: true
         type: string
 
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Expected a semantic version tag such as v3.4.8."
+            echo "::error::Expected a semantic version tag such as v3.4.9."
             exit 1
           fi
           git fetch --no-tags origin main
