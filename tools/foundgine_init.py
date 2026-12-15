@@ -9,7 +9,7 @@ import argparse, pathlib, re, shutil, sys, tempfile, zipfile
 
 TEMPLATES = pathlib.Path(__file__).resolve().parent.parent / "templates" / "workspace"
 LANGS = {"1": "csharp", "2": "java", "3": "both", "csharp": "csharp", "java": "java", "both": "both"}
-FOUNDGINE_VERSION = "3.5.0"
+FOUNDGINE_VERSION = "3.4.9"
 
 def pascal(text):
     parts = re.findall(r"[A-Za-z0-9]+", text)

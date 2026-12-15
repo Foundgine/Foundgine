@@ -1,4 +1,4 @@
-# Foundgine 3.4.8 — Website full technical context
+# Foundgine 3.4.9 — Website full technical context
 
 Foundgine is an open-source **business capability integration and governance platform** for .NET and Java. It helps teams build business applications faster, connect independently owned business systems, reuse business rules, and govern how applications, APIs, workflows and AI agents access business capabilities. Foundgine complements existing databases, application frameworks and identity systems rather than requiring wholesale replacement.
 
@@ -143,7 +143,7 @@ The source reactor also contains `foundgine-migrations` and `foundgine-aot-gener
 
 ## Current release
 
-**3.4.8 · .NET 10 and Java 27**
+**3.4.9 · .NET 10 and Java 27**
 
 The fluent configuration API was introduced in 2.3.0 and remains part of the current model API (`FoundgineModel`, with semantic, persistence, entity-map, connection and model-connection configuration classes) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator; see `docs/MAPPING.md`.
 

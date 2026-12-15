@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.4.9 — December 15, 2026
+
+### Version alignment
+- All .NET, Java, TypeScript, Python and WebAssembly package versions, MCP manifests, adapter registry, generated outputs and release-facing pages are 3.4.9.
+- `foundgine init` (Python reference and .NET tool) and the app generator templates now reference Foundgine 3.4.9 in new workspaces (previously the unreleased 3.5.0).
+- `enterprise-ci.yml` builds against the published `v3.4.8` tag (previously `v3.4.7`).
+- Generated outputs and fingerprints were regenerated; this also clears a stale line in the SupplyChain Java README. The claims audit points at the current location of `SecurityExecutionContextProviderExtensions.cs`.
 
 ### Log forging (CodeQL cs/log-forging)
 - `FoundgineIntentBoundaryHooks.OnAfterIntentError` removes carriage returns and line feeds from the correlation id with an explicit `Replace` after the existing control-character strip, so CodeQL recognizes the sanitizer. Behavior is unchanged.

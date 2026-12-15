@@ -6,7 +6,7 @@ namespace Foundgine.Cli;
 /// <summary>Menu option 1. Behaviour follows tools/foundgine_init.py.</summary>
 internal static partial class InitCommand
 {
-    private const string FoundgineVersion = "3.5.0";
+    private const string FoundgineVersion = "3.4.9";
 
     [GeneratedRegex("[A-Za-z0-9]+")]
     private static partial Regex Word();

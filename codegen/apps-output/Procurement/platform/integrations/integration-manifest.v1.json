@@ -89,7 +89,7 @@
       "model": "Procurement.Procurement.OrderLine@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.8",
+        "adapterVersion": "3.4.9",
         "capabilities": [
           "query"
         ],
@@ -204,7 +204,7 @@
       "model": "Procurement.Procurement.PurchaseOrder@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.8",
+        "adapterVersion": "3.4.9",
         "capabilities": [
           "query"
         ],
@@ -307,7 +307,7 @@
       "model": "Procurement.Procurement.Supplier@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.8",
+        "adapterVersion": "3.4.9",
         "capabilities": [
           "query"
         ],

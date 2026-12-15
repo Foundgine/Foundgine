@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <FoundgineVersion Condition="'$(FoundgineVersion)' == ''">3.4.8</FoundgineVersion>
+    <FoundgineVersion Condition="'$(FoundgineVersion)' == ''">3.4.9</FoundgineVersion>
     <FoundgineRepoRoot Condition="'$(FoundgineRepoRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../../../../src/csharp/Foundgine.Runtime/Foundgine.Runtime.csproj')">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</FoundgineRepoRoot>
   </PropertyGroup>
   <!-- Project metadata (assembly info and, if you pack, the package). -->
