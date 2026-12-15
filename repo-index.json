@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 5127,
-  "totalBytes": 179942276,
+  "totalBytes": 179942571,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1681,
@@ -84,7 +84,7 @@
   {"path": ".github/workflows/python-build.yml", "bytes": 3980},
   {"path": ".github/workflows/scorecard.yml", "bytes": 983},
   {"path": ".github/workflows/security.yml", "bytes": 5579},
-  {"path": ".github/workflows/signed-source-release.yml", "bytes": 5765},
+  {"path": ".github/workflows/signed-source-release.yml", "bytes": 5892},
   {"path": ".github/workflows/typescript-build.yml", "bytes": 3201},
   {"path": ".github/workflows/wasm-build.yml", "bytes": 4074},
   {"path": ".github/workflows/yaml-configuration-pipeline.yml", "bytes": 10501},
@@ -94,7 +94,7 @@
   {"path": ".project", "bytes": 202},
   {"path": ".well-known/mcp.json", "bytes": 3544},
   {"path": "AGENTS.md", "bytes": 3256},
-  {"path": "CHANGELOG.md", "bytes": 190461},
+  {"path": "CHANGELOG.md", "bytes": 190629},
   {"path": "CITATION.cff", "bytes": 799},
   {"path": "CLAUDE.md", "bytes": 11},
   {"path": "CNAME", "bytes": 16},

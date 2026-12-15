@@ -59,8 +59,9 @@ jobs:
           RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
         run: |
           set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_COMMIT}/check-runs?per_page=100" \
-            --jq '.check_runs' > check-runs.json
+          # One commit can have more than 100 check runs (branch and tag builds), so read every page.
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_COMMIT}/check-runs?per_page=100" \
+            --jq '.check_runs[]' | jq -s '.' > check-runs.json
           python3 - check-runs.json <<'PY'
           import json
           import sys

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the Signed source release gate read only the first 100 check runs of a commit, so it could report a check as missing. It now reads every page.
+
 ## 3.4.9 — December 15, 2026
 
 ### Version alignment
