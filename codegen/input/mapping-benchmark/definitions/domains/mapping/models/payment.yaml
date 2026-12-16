@@ -1,0 +1,24 @@
+models:
+- name: Payment
+  version: v1
+  contractVersion: v1
+  description: Payment
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: OrderId
+    type: int32
+  - name: Amount
+    type: decimal
+  semantic:
+    description: Payment
+    relationships:
+    - name: order
+      target: Order
+      cardinality: one
+      sourceProperty: OrderId
+      targetProperty: Id
+  operations:
+  - id: payment.read
+    type: read

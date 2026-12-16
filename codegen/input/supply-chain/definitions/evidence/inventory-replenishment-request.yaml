@@ -1,0 +1,9 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: inventory-replenishment-request
+  version: 1.0.0
+spec:
+  description: Warehouse to replenish.
+  fields:
+  - { name: warehouseId, type: int32, required: true }

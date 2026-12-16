@@ -1,6 +1,6 @@
 # crm-api
 
-Generated from `codegen/definitions/Customer360/integration/services.yaml`. Do not edit.
+Generated from `codegen/input/Customer360/integration/services.yaml`. Do not edit.
 
 - Asset: `crm-postgres` (postgres), connection string in `FOUNDGINE_SECRET_CRM_POSTGRES`
 - Owns: `Customer@v1`

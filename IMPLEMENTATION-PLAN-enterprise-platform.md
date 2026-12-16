@@ -20,7 +20,7 @@ This is the acceptance plan for the 17-area enterprise-platform scope. It supple
 - Repository version declarations: root changelog and Java Maven parent identify 3.4.8.
 - Available here: Python 3.13.5, Java 21, Node 22.16.0.
 - Unavailable here: .NET SDK, Maven, JDK 27 and Docker. Live Kafka/Connect, Redis, PostgreSQL and SQL Server infrastructure is not available for verification.
-- `src/enterprise` is empty in this archive. The existing federation sample under `codegen/samples/Customer360` contains CRM, Finance and Support domains; it is not a substitute for the requested standalone CRM and ERP implementations.
+- `src/enterprise` is empty in this archive. The existing federation sample under `codegen/input/Customer360` contains CRM, Finance and Support domains; it is not a substitute for the requested standalone CRM and ERP implementations.
 
 ### Baseline checks actually run
 

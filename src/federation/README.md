@@ -3,10 +3,10 @@
 This is Foundgine's main sample. For the complete, plain-language explanation read [docs/FEDERATION.md](../../docs/FEDERATION.md); this file holds the working notes for the runners and generators.
 
 The Customer360 sample composes three independently owned domains. Its application declarations live under
-`codegen/definitions/Customer360`; the C# and Java runners under `src/federation` are parity/conformance hosts.
+`codegen/input/Customer360/definitions`; the C# and Java runners under `src/federation` are parity/conformance hosts.
 `federation.yaml` is the canonical Foundgine.Runtime configuration and contains the provider-neutral
 `extensions.foundgine.federation` declaration: model ownership (including the composite `customer-health` projection owner),
-shared identities and anchors, cross-domain relationships, and the derived customer-health workflow. Both runners compile that same document through
+shared identities and anchors, cross-domain relationships, and the derived `customer-health` and `customer-collections` workflows. Both runners compile that same document through
 `FoundgineYamlFederationCompiler.CompileExecutionPlan`; no sample-specific compiler defines federation ownership or workflow semantics.
 The domain-local vocabulary, models, capabilities and provider data remain with each owning domain. C# and Java application catalogs
 are generated from the canonical Runtime declaration plus those domain-owned files.
@@ -21,7 +21,7 @@ Three independently defined domains, one identity contract and one derived-step 
 | customer-health | Composite service owner | CustomerHealth projection; not an intent-query domain endpoint |
 
 ```text
-codegen/definitions/Customer360/
+codegen/input/Customer360/definitions/
 ├── domains/<crm|finance|support>/domain.yaml   # vocabulary (aliases) and capabilities
 ├── domains/<...>/model.yaml                    # models in the existing Foundgine YAML model shape
 ├── domains/<...>/data[.<tenant>].yaml          # in-memory demo rows per tenant (not fingerprinted)
@@ -46,7 +46,7 @@ The C# and Java application catalogs are generated and validated automatically b
 dotnet build src/federation/csharp/Foundgine.Federation.Cli
 ```
 
-No separate code-generation command is required. The build invokes the shared `Foundgine.Aot` Python engine, writes both generated catalogs, checks that the outputs are current, and includes the generated C# source in compilation. Python 3 and PyYAML (install with `python -m pip install -r src/federation/tools/requirements-codegen.txt`) must be installed; on Windows installations that expose only the Python launcher, pass `-p:FoundginePython=py`. CI runs the generator in `--check` mode before building so stale committed output fails rather than being silently repaired. Build and run the C# and Java `FederationCli` conformance commands against `codegen/definitions/Customer360`, then compare both summary files. The Python differential harness additionally exercises the shared intent corpus and YAML edge cases.
+No separate code-generation command is required. The build invokes the shared `Foundgine.Aot` Python engine, writes both generated catalogs, checks that the outputs are current, and includes the generated C# source in compilation. Python 3 and PyYAML (install with `python -m pip install -r src/federation/tools/requirements-codegen.txt`) must be installed; on Windows installations that expose only the Python launcher, pass `-p:FoundginePython=py`. CI runs the generator in `--check` mode before building so stale committed output fails rather than being silently repaired. Build and run the C# and Java `FederationCli` conformance commands against `codegen/input/Customer360/definitions`, then compare both summary files. The Python differential harness additionally exercises the shared intent corpus and YAML edge cases.
 
 `differential.py` runs both CLIs over a corpus of intents and requires byte-identical output, then checks YAML edge cases against
 expected values (parity cannot catch a bug both ports share) and YAML limits (nesting depth, unknown escapes). The service ownership
@@ -102,17 +102,17 @@ Local HTTP demonstration (from the repository root, in three terminals):
 
 ```sh
 # CRM C# host
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/definitions/Customer360 --domain crm
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/input/Customer360/definitions --domain crm
 # Finance Java host (after Maven package; use the federation/workflow module classpath)
-java -cp <federation-and-workflow-classpath> com.foundgine.federation.FederationCli serve codegen/definitions/Customer360 --domain finance
+java -cp <federation-and-workflow-classpath> com.foundgine.federation.FederationCli serve codegen/input/Customer360/definitions --domain finance
 # Support C# host
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/definitions/Customer360 --domain support
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- serve codegen/input/Customer360/definitions --domain support
 ```
 
 Then run the same generated workflow against the remote hosts:
 
 ```sh
-dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- ask-http codegen/definitions/Customer360 --caller analyst "Show me customers with overdue invoices and open support tickets."
+dotnet run --project src/federation/csharp/Foundgine.Federation.Cli -- ask-http codegen/input/Customer360/definitions --caller analyst "Show me customers with overdue invoices and open support tickets."
 # Java equivalent: FederationCli ask-http <definitions> --caller analyst <intent>
 ```
 
@@ -249,3 +249,22 @@ Example request (no caller identity, tenant, endpoint or Temporal operation name
   "payload": { "asOf": "2026-12-11" }
 }
 ```
+
+
+## One entry, several workflows (`entries`)
+
+`extensions.foundgine.federation.entries` declares a public entry that exposes only the capabilities of the workflows it routes to:
+
+```yaml
+entries:
+  - name: customer-360
+    routes: [customer-health, customer-collections]
+```
+
+Callers (CLI, `POST /federation/intents`) address the entry and never name a workflow. The router plans the intent against every route; the routes that can process it are the candidates, and the winner is chosen in this order:
+
+1. **Availability**: the workflow processing the fewest tasks right now (an unreadable load counts as unknown and never wins on load alone).
+2. **Depth**: the shallowest plan, i.e. the shortest chain of dependent steps between the subject and the domains.
+3. **Registration order**: the route listed first.
+
+The load is read from `GET /federation/load` (the caller's tenant: running executions per workflow) on the Temporal host, and from the orchestrator's in-flight counter for in-process hosts. The generator validates that every route exists, is listed once, shares one subject identity and that an entry never shares a workflow's name.

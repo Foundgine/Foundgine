@@ -2,25 +2,18 @@ package com.foundgine.benchmarks.highassurance;
 
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationException;
 
+import highassurancebanking.generated.entities.BankAccount;
+import highassurancebanking.generated.evidence.TransferFundsRequest;
+import highassurancebanking.generated.evidence.TransferFundsResult;
+import highassurancebanking.generated.services.TransferFundsHandler;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-public final class TransferFunds {
+public final class TransferFunds implements TransferFundsHandler {
     public static final String CAPABILITY_ID = "BankAccount.transferFunds";
-
-    public record BankAccount(
-            UUID id,
-            int tenantId,
-            UUID ownerId,
-            BigDecimal balance,
-            BigDecimal pendingTransactions,
-            BigDecimal regulatoryHold,
-            BigDecimal dailyTransferred,
-            BigDecimal dailyLimit,
-            boolean frozen) {}
 
     public record Command(
             UUID sourceAccountId,
@@ -74,7 +67,7 @@ public final class TransferFunds {
         public boolean canTransfer(UUID actorId, BankAccount source, BankAccount destination) {
             return source.ownerId().equals(actorId)
                     && destination.ownerId().equals(actorId)
-                    && source.tenantId() == destination.tenantId();
+                    && source.tenantId().equals(destination.tenantId());
         }
     }
 
@@ -94,6 +87,7 @@ public final class TransferFunds {
         private final Map<UUID, BankAccount> accounts = new ConcurrentHashMap<>();
         private final Map<String, Idempotency> idempotency = new ConcurrentHashMap<>();
         private final Map<UUID, Object> locks = new ConcurrentHashMap<>();
+        private final Map<String, Object> keyLocks = new ConcurrentHashMap<>();
 
         public void add(BankAccount account) {
             accounts.put(account.id(), account);
@@ -111,6 +105,10 @@ public final class TransferFunds {
 
         Object lockFor(UUID id) {
             return locks.computeIfAbsent(id, x -> new Object());
+        }
+
+        Object lockFor(String idempotencyKey) {
+            return keyLocks.computeIfAbsent(idempotencyKey, x -> new Object());
         }
 
         Idempotency idempotency(String key) {
@@ -148,67 +146,78 @@ public final class TransferFunds {
                 first.equals(command.sourceAccountId())
                         ? command.destinationAccountId()
                         : command.sourceAccountId();
-        synchronized (store.lockFor(first)) {
-            synchronized (store.lockFor(second)) {
-                var source = store.get(command.sourceAccountId());
-                var destination = store.get(command.destinationAccountId());
-                validate(actorId, tenantId, source, destination, command.amount());
-                var replay = store.idempotency(command.idempotencyKey());
-                if (replay != null) {
-                    ensureReplayMatches(replay, actorId, tenantId, command);
-                    return receipt(replay.result(), command, true);
+        // The key lock comes first: the same key sent with two different account pairs shares no account lock.
+        synchronized (store.lockFor(command.idempotencyKey())) {
+            synchronized (store.lockFor(first)) {
+                synchronized (store.lockFor(second)) {
+                    var source = store.get(command.sourceAccountId());
+                    var destination = store.get(command.destinationAccountId());
+                    validate(actorId, tenantId, source, destination, command.amount());
+                    var replay = store.idempotency(command.idempotencyKey());
+                    if (replay != null) {
+                        ensureReplayMatches(replay, actorId, tenantId, command);
+                        return receipt(replay.result(), command, true);
+                    }
+                    var transferId = UUID.randomUUID();
+                    var result =
+                            new Result(
+                                    transferId,
+                                    command.amount(),
+                                    source.balance().subtract(command.amount()),
+                                    destination.balance().add(command.amount()));
+                    store.replace(
+                            new BankAccount(
+                                    source.id(),
+                                    source.tenantId(),
+                                    source.ownerId(),
+                                    result.sourceBalance(),
+                                    source.pendingTransactions(),
+                                    source.regulatoryHold(),
+                                    source.dailyTransferred().add(command.amount()),
+                                    source.dailyLimit(),
+                                    source.isFrozen()));
+                    store.replace(
+                            new BankAccount(
+                                    destination.id(),
+                                    destination.tenantId(),
+                                    destination.ownerId(),
+                                    result.destinationBalance(),
+                                    destination.pendingTransactions(),
+                                    destination.regulatoryHold(),
+                                    destination.dailyTransferred(),
+                                    destination.dailyLimit(),
+                                    destination.isFrozen()));
+                    store.storeIdempotency(
+                            command.idempotencyKey(),
+                            new Idempotency(
+                                    actorId,
+                                    tenantId,
+                                    command.sourceAccountId(),
+                                    command.destinationAccountId(),
+                                    command.amount(),
+                                    result));
+                    audit.append(
+                            new AuditEntry(
+                                    transferId,
+                                    "transferFunds",
+                                    actorId,
+                                    tenantId,
+                                    source.id(),
+                                    destination.id(),
+                                    command.amount(),
+                                    Instant.now()));
+                    return receipt(result, command, false);
                 }
-                var transferId = UUID.randomUUID();
-                var result =
-                        new Result(
-                                transferId,
-                                command.amount(),
-                                source.balance().subtract(command.amount()),
-                                destination.balance().add(command.amount()));
-                store.replace(
-                        new BankAccount(
-                                source.id(),
-                                source.tenantId(),
-                                source.ownerId(),
-                                result.sourceBalance(),
-                                source.pendingTransactions(),
-                                source.regulatoryHold(),
-                                source.dailyTransferred().add(command.amount()),
-                                source.dailyLimit(),
-                                source.frozen()));
-                store.replace(
-                        new BankAccount(
-                                destination.id(),
-                                destination.tenantId(),
-                                destination.ownerId(),
-                                result.destinationBalance(),
-                                destination.pendingTransactions(),
-                                destination.regulatoryHold(),
-                                destination.dailyTransferred(),
-                                destination.dailyLimit(),
-                                destination.frozen()));
-                store.storeIdempotency(
-                        command.idempotencyKey(),
-                        new Idempotency(
-                                actorId,
-                                tenantId,
-                                command.sourceAccountId(),
-                                command.destinationAccountId(),
-                                command.amount(),
-                                result));
-                audit.append(
-                        new AuditEntry(
-                                transferId,
-                                "transferFunds",
-                                actorId,
-                                tenantId,
-                                source.id(),
-                                destination.id(),
-                                command.amount(),
-                                Instant.now()));
-                return receipt(result, command, false);
             }
         }
+    }
+
+    /** The YAML-declared service boundary. The rules stay in {@link #execute}. */
+    @Override
+    public TransferFundsResult handle(String subject, String tenantId, TransferFundsRequest input) {
+        var receipt = execute(UUID.fromString(subject), Integer.parseInt(tenantId),
+                new Command(input.sourceAccountId(), input.destinationAccountId(), input.amount(), input.idempotencyKey()));
+        return new TransferFundsResult(receipt.transferId(), receipt.replay());
     }
 
     private void validate(
@@ -222,7 +231,7 @@ public final class TransferFunds {
         if (!authorization.canTransfer(actorId, source, destination))
             throw new SemanticAuthorizationException(
                     "Transfer capability is not authorized for this actor and account pair.");
-        if (source.frozen() || destination.frozen())
+        if (source.isFrozen() || destination.isFrozen())
             throw new IllegalStateException("Frozen accounts cannot participate in transfers.");
         if (source.dailyTransferred().add(amount).compareTo(source.dailyLimit()) > 0)
             throw new IllegalStateException("Transfer exceeds the source account daily limit.");

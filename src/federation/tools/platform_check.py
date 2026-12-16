@@ -11,6 +11,8 @@ import argparse, copy, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[3] / "tools" / "yaml-pipeline"))
+sys.path.insert(0, str(HERE))
+import definition_sets  # noqa: E402
 from yaml_contract import error_codes, is_platform_document, load_with_includes, platform_errors  # noqa: E402
 
 def load(definitions):
@@ -223,7 +225,7 @@ def self_test(document) -> tuple[int, int]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--definitions", default=str(HERE.parents[3] / "codegen" / "definitions" / "Customer360"))
+    ap.add_argument("--definitions", default=str(definition_sets.default_definitions()))
     ap.add_argument("--self-test", action="store_true",
                     help="also prove the rules reject broken variants of the Customer360 declarations")
     args = ap.parse_args()

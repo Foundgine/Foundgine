@@ -1,0 +1,1679 @@
+{
+  "entries": {
+    "1password-secrets-automation": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "active-directory": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "activemq": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "activepieces": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "acumatica": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "adobe-commerce": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "adp": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "adyen": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aerospike": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "airbyte": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "airflow": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "airwallex": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "algolia": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "alibaba-cloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "amazon-marketplace": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "amazon-opensearch-service": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "amazon-ses": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "anthropic": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "apache-doris": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "apache-nifi": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "arangodb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "argo-workflows": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ashby": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aurora": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "auth0": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "avalara": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-bedrock": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-dms": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-dynamodb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-eventbridge": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-iam-identity-center": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-kinesis": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-lambda": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-s3": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-sns": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-sqs": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "aws-step-functions": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-ai-search": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-blob": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-blob-storage": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-cosmos-db": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-data-factory": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-event-hubs": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-functions": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-logic-apps": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-openai": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-service-bus": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "azure-sql": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "backblaze-b2": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "bamboohr": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "bigcommerce": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "bigquery": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "bigtable": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "bill-com": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "box": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "braintree": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "brex": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "business-central": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "camunda": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cassandra": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "chroma": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "clickhouse": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "close": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cloud-sql": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cloudflare": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cloudflare-r2": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cockroachdb": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cohere": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "commercetools": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "confluent-cloud": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "copper": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cornerstone": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cosmos-db": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "couchbase": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "couchdb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "creatio": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "cyberark": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dagster": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "databricks": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "datadog": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dayforce": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "db2": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dbt": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "debezium": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "deel": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "digitalocean": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "digitalocean-spaces": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "discord": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "doppler": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dropbox": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "druid": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "duckdb": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "duo": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dynamics-365": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dynamics-365-finance": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "dynatrace": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ebay": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "egnyte": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "elastic-observability": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "elasticsearch": {
+      "family": "search-indexing",
+      "lifecycle": "preview",
+      "status": "adapter-implemented"
+    },
+    "emqx": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "epicor": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "estuary": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "etsy": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "event-hubs": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "exchange": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "expensify": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "fauna": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "firebird": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "firebolt": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "firestore": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "fivetran": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "flowable": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "forgerock": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "foundationdb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "freeipa": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "freshbooks": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "freshsales": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ftp": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ftps": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gcp-bigquery": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gcp-cloud-run": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gcp-cloud-storage": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gcp-firestore": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gcp-pub-sub": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gmail": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gocardless": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-cloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-cloud-identity": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-cloud-storage": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-dataflow": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-drive": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-pub-sub": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-workflows": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "google-workspace": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "grafana": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "graphdb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "greenhouse": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "groq": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "gusto": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "h2": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hevo": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hibob": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hive": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hivemq": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "honeycomb": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "huawei-cloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hubspot": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "hugging-face": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ibm-cloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ibm-cos": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ibm-mq": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "icims": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ifs": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "infor": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "informatica": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "intercom": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "jaeger": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "jd-edwards": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "jumpcloud": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "kafka": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "keycloak": {
+      "family": "identity-secrets",
+      "lifecycle": "preview",
+      "status": "adapter-implemented"
+    },
+    "kubernetes": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ldap": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "lever": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "lightdash": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "local-filesystem": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "looker": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "magento": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mailgun": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "make": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mariadb": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "matillion": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "meilisearch": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "meltano": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "memgraph": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "metabase": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "microsoft-azure": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "microsoft-entra-id": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "microsoft-teams": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "milvus": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "minio": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mistral": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mlflow": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mode": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mongodb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mosaic-ai": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "myob": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "mysql": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "n8n": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "nats": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "neo4j": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "netflix-conductor": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "netsuite": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "new-relic": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "nfs": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "nvidia-nim": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oceanbase": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "odoo": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "okta": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ollama": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "onedrive": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "onelogin": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "openai": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "opensearch": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "openstack": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "openstack-swift": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "opentelemetry": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "opsgenie": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-cloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-commerce": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-cx": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-fusion-erp": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-hcm": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "oracle-object-storage": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ovhcloud": {
+      "family": "cloud-platforms",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "pagerduty": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "paypal": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "peoplesoft": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "personio": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "pinecone": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ping-identity": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "pinot": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "pipedrive": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "plaid": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "postgresql": {
+      "family": "relational-databases",
+      "lifecycle": "preview",
+      "status": "adapter-implemented"
+    },
+    "postmark": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "power-automate": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "power-bi": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "prefect": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "prestashop": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "presto": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "priority": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "prometheus": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "pulsar": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "qdrant": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "qlik": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "qlik-sense": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "quickbooks": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "quicksight": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "rabbitmq": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ramp": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ravendb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "redash": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "redis": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "redis-streams": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "redpanda": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "redshift": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "replicate": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "rippling": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "rivery": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sage": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sage-accounting": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "salesforce": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "salesforce-commerce-cloud": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-business-bydesign": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-business-one": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-commerce-cloud": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-hana": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-s-4hana": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sap-sales-cloud": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "scylladb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sendgrid": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sentry": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sftp": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sharepoint": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "shopify": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "shopify-plus": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "shopware": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sigma": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "singlestore": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "slack": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "smb": {
+      "family": "file-document",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "snowflake": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "solace": {
+      "family": "messaging-events",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "solr": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "splunk": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sqlite": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sqlserver": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "square": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "squarespace": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "stardog": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "starrocks": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "streamsets": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "stripe": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "successfactors": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "sugarcrm": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "superset": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "surrealdb": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "synapse": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "syspro": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "tableau": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "talend": {
+      "family": "data-integration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "temporal": {
+      "family": "workflow-orchestration",
+      "lifecycle": "preview",
+      "status": "adapter-implemented"
+    },
+    "teradata": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "thoughtspot": {
+      "family": "business-intelligence",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "tidb": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "together-ai": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "trino": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "twilio": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "typesense": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "ukg": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "unit4": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "valkey": {
+      "family": "nosql-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vault": {
+      "family": "identity-secrets",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vertex": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vertex-ai": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vertex-ai-search": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vertica": {
+      "family": "analytics-warehouses",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vespa": {
+      "family": "search-indexing",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vllm": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vonage": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "vtex": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "wasabi": {
+      "family": "object-storage",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "weaviate": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "webex": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "weights-and-biases": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "whatsapp-business-platform": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "windmill": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "wise": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "wix": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "woocommerce": {
+      "family": "ecommerce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "workday-financial-management": {
+      "family": "erp",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "workday-hcm": {
+      "family": "hr-workforce",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "xero": {
+      "family": "finance-accounting",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "yugabytedb": {
+      "family": "relational-databases",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zapier": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zeebe": {
+      "family": "workflow-orchestration",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zendesk": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zilliz": {
+      "family": "ai-ml-vector",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zipkin": {
+      "family": "observability",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zoho-crm": {
+      "family": "crm",
+      "lifecycle": "experimental",
+      "status": "registered"
+    },
+    "zoom": {
+      "family": "communication",
+      "lifecycle": "experimental",
+      "status": "registered"
+    }
+  }
+}

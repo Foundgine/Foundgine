@@ -21,7 +21,7 @@ public static class GeneratedPaths
 
     /// <summary>The definitions root (the folder holding integration/enterprise.yaml).</summary>
     public static string Definitions() =>
-        Find(new[] { "definitions/integration/enterprise.yaml", "codegen/definitions/Customer360/integration/enterprise.yaml" }) is { } marker
+        Find(new[] { "definitions/integration/enterprise.yaml", "codegen/input/Customer360/definitions/integration/enterprise.yaml", "codegen/input/Customer360/definitions/integration/enterprise.yaml" }) is { } marker
             ? Path.GetDirectoryName(Path.GetDirectoryName(marker))!
             : "definitions";
 

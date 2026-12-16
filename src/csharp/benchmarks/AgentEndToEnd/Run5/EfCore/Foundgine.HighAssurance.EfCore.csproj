@@ -11,6 +11,9 @@
     <ProjectReference Include="../../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../../../../../codegen/output/high-assurance-banking/targets/rows/*.g.cs" LinkBase="Generated" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>

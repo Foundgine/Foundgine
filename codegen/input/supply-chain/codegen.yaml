@@ -1,0 +1,59 @@
+description: Supply chain YAML roots shared by the C# and Java samples. `advanced.yaml` is the semantic overlay that is generated; `yaml-only.yaml` is the separate YAML-only contract that the hosts read directly.
+mirrors:
+- src/csharp/samples/Foundgine.SupplyChain.Advanced
+- src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml
+- src/java/samples/foundgine-supply-chain-advanced
+- src/java/samples/foundgine-supply-chain-advanced-yaml
+roots:
+- advanced.yaml
+targets:
+# The domain records of src/csharp/samples/Foundgine.SupplyChain.Advanced. The `advanced` contract deliberately exposes
+# only part of each model, so the records are read from the full `yaml-only` models. Typed ids and the enums stay in the
+# project's Domain.cs.
+- id: domain
+  namespace: Foundgine.SupplyChain.Advanced.Domain
+  from: yaml-only.yaml
+  style: record
+  accessors: init
+  collections: readonly
+  references: required
+  models: [Company, BusinessUnit, Warehouse, Supplier, SupplierSite, SupplierCertification, Product, ProductComponent,
+           PurchaseOrder, PurchaseOrderLine, Shipment, InventoryLot, CustomerOrder, CustomerOrderLine, InventoryMovement,
+           ProductionOutput, ComplianceIncident]
+  types:
+    "*": {CompanyId: CompanyId, BusinessUnitId: BusinessUnitId, WarehouseId: WarehouseId, SupplierId: SupplierId,
+          PurchaseOrderId: PurchaseOrderId, ProductId: ProductId, ParentProductId: ProductId,
+          ComponentProductId: ProductId, CustomerOrderId: CustomerOrderId, LotId: InventoryLotId}
+    Company: {Id: CompanyId}
+    BusinessUnit: {Id: BusinessUnitId}
+    Warehouse: {Id: WarehouseId}
+    Supplier: {Id: SupplierId}
+    SupplierSite: {Id: SupplierSiteId}
+    SupplierCertification: {Id: CertificationId}
+    Product: {Id: ProductId}
+    PurchaseOrder: {Id: PurchaseOrderId, Status: PurchaseOrderStatus}
+    PurchaseOrderLine: {Id: PurchaseOrderLineId}
+    Shipment: {Id: ShipmentId, Status: ShipmentStatus}
+    InventoryLot: {Id: InventoryLotId}
+    CustomerOrder: {Id: CustomerOrderId}
+    CustomerOrderLine: {Id: CustomerOrderLineId}
+  defaults:
+    ProductComponent: {EffectiveFrom: "null", EffectiveTo: "null", Revision: '"1"', IsPhantom: "false",
+                       YieldLossPercent: 0m, ScrapFactor: 0m}
+  exclude:
+    BusinessUnit: [company, warehouses, customerOrders]
+    Company: [businessUnits]
+    Supplier: [sites]
+    SupplierSite: [supplier]
+    SupplierCertification: [supplier]
+    Product: [inventoryLots]
+    ProductComponent: [parentProduct]
+    PurchaseOrder: [warehouse]
+    PurchaseOrderLine: [product]
+    Shipment: [purchaseOrder]
+    InventoryLot: [product]
+    CustomerOrder: [businessUnit]
+    CustomerOrderLine: [customerOrder, product]
+    InventoryMovement: [lot]
+    ProductionOutput: [product]
+    ComplianceIncident: [supplier]

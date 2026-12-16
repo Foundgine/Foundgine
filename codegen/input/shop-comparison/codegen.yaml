@@ -1,0 +1,29 @@
+description: Shop with a legacy tbl_* schema whose column names differ from the model names (Foundgine vs HotChocolate comparison).
+mirrors:
+- src/csharp/benchmarks/Comparison.Performance
+- src/csharp/samples/Foundgine.Comparison
+targets:
+# Used by both src/csharp/benchmarks/Comparison.Performance and src/csharp/samples/Foundgine.Comparison.
+- id: api                        # HotChocolate.Shop: what GraphQL, REST and MCP callers see
+  namespace: HotChocolate.Shop
+  rename:
+    Product: {Title: Name, ListPrice: Price}
+  exclude:
+    OrderLine: [order]
+- id: rows                       # HotChocolate.Shop.Data: the EF entities
+  namespace: HotChocolate.Shop.Data
+  suffix: Row
+  references: required
+  rename:
+    OrderLine: {Quantity: Qty}
+  exclude:
+    OrderLine: [order]
+- id: domain                     # Foundgine.Shop.Domain: immutable API models
+  namespace: Foundgine.Shop.Domain
+  accessors: init
+  collections: readonly
+  references: required
+  rename:
+    Product: {Title: Name, ListPrice: Price}
+  exclude:
+    OrderLine: [order]

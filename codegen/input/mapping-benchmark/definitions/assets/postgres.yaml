@@ -1,0 +1,4 @@
+assets:
+- id: mapping-postgres
+  kind: postgres
+  connectionStringRef: secrets/mapping-postgres

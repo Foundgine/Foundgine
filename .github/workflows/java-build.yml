@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           WORKFLOW_CP="src/java/foundgine-core/target/classes:src/java/foundgine-core/target/test-classes"
-          PLAN="codegen/samples/platform-examples/supply-chain/generated/workflows/workflow-mappings.v1.json"
+          PLAN="codegen/output/supply-chain/platform/workflows/workflow-mappings.v1.json"
           test -s "$PLAN"
           java -cp "$WORKFLOW_CP" com.foundgine.workflow.CompiledSemanticWorkflowTest "$PLAN"
           java -cp "$WORKFLOW_CP" com.foundgine.workflow.IntentDomainMetadataGroundingTest

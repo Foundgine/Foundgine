@@ -1,3 +1,5 @@
+using HighAssuranceBanking.Generated.Evidence;
+using HighAssuranceBanking.Generated.Services;
 using Foundgine.Core.Execution;
 using Foundgine.HighAssurance.Banking;
 using Foundgine.HighAssurance.Postgres.Execution;
@@ -8,7 +10,7 @@ namespace Foundgine.HighAssurance.Postgres;
 /// Application-facing orchestration for the high-assurance TransferFunds capability.
 /// Database and PostgreSQL-specific execution are delegated to the provider execution layer.
 /// </summary>
-public sealed class PostgresTransferFundsService
+public sealed class PostgresTransferFundsService : ITransferFundsHandler
 {
     public static PostgresMutationSecurityConformance SecurityConformance =>
         PostgresMutationSecurityConformance.TransferFunds;
@@ -18,6 +20,16 @@ public sealed class PostgresTransferFundsService
 
     public PostgresTransferFundsService(PostgresTransferFundsExecutor executor) =>
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
+
+    /// <summary>The YAML-declared service boundary. The rules stay in <see cref="ExecuteAsync"/>.</summary>
+    async Task<TransferFundsResult> ITransferFundsHandler.HandleAsync(string subject, string tenantId, TransferFundsRequest input,
+        CancellationToken cancellationToken)
+    {
+        var receipt = await ExecuteAsync(Guid.Parse(subject), int.Parse(tenantId, System.Globalization.CultureInfo.InvariantCulture),
+            new TransferFundsCommand(input.SourceAccountId, input.DestinationAccountId, input.Amount, input.IdempotencyKey),
+            cancellationToken);
+        return new TransferFundsResult { TransferId = receipt.TransferId, Replay = receipt.Replay };
+    }
 
     public async Task<TransferExecutionReceipt> ExecuteAsync(
         Guid actorId,

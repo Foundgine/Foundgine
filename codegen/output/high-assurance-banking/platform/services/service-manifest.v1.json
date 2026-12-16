@@ -1,0 +1,66 @@
+{
+  "entries": {
+    "transfer-funds": {
+      "capabilities": [
+        "mutation",
+        "transaction"
+      ],
+      "description": "Move funds between two accounts owned by the caller, once per idempotency key.",
+      "implementation": {
+        "handler": "Foundgine.HighAssurance.TransferFundsHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "sourceAccountId",
+            "required": true,
+            "type": "uuid"
+          },
+          {
+            "name": "destinationAccountId",
+            "required": true,
+            "type": "uuid"
+          },
+          {
+            "name": "amount",
+            "required": true,
+            "type": "decimal"
+          },
+          {
+            "name": "idempotencyKey",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "transfer-funds-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Transfer 50 from my savings account to my cheque account."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "transferId",
+            "required": true,
+            "type": "uuid"
+          },
+          {
+            "name": "replay",
+            "required": true,
+            "type": "boolean"
+          }
+        ],
+        "name": "transfer-funds-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    }
+  }
+}

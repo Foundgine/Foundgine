@@ -1,0 +1,64 @@
+{
+  "domain": "Bench.SupplyChain",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "Product",
+      "fields": [
+        "Category",
+        "ProductId",
+        "ProductName",
+        "SafetyStock",
+        "Sku"
+      ],
+      "internalFields": [],
+      "key": "ProductId",
+      "name": "Product",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Supplier",
+      "fields": [
+        "Country",
+        "RiskScore",
+        "SupplierId",
+        "SupplierName",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "SupplierId",
+      "name": "Supplier",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Warehouse",
+      "fields": [
+        "BusinessUnitId",
+        "TenantId",
+        "WarehouseId",
+        "WarehouseName"
+      ],
+      "internalFields": [],
+      "key": "WarehouseId",
+      "name": "Warehouse",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Bench.SupplyChain.Product@v1",
+    "Bench.SupplyChain.Supplier@v1",
+    "Bench.SupplyChain.Warehouse@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

@@ -10,10 +10,10 @@ from decimal import Decimal
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-# The definition set the runtime serves (codegen/definitions/<name>).
+# The definition set the runtime serves (codegen/input/<name>).
 DEFINITION_SET = os.environ.get("FOUNDGINE_DEFINITION_SET") or "Customer360"
 DEFAULT_PLAN = REPO / "codegen" / "output" / DEFINITION_SET / "sync" / "sync-plan.v1.json"
-DEFAULT_DEFINITIONS = REPO / "codegen" / "definitions" / DEFINITION_SET
+DEFAULT_DEFINITIONS = REPO / "codegen" / "input" / DEFINITION_SET
 
 
 ENVELOPE_VERSION = 2          # 2: `tenant` is a required envelope field (codegen/output/<set>/sync/sync-plan.v1.json envelope.schemaVersion)

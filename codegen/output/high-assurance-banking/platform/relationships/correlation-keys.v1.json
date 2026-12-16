@@ -1,0 +1,26 @@
+{
+  "groups": [
+    {
+      "id": "Bench.HighAssurance.BankAccount@v1.Id",
+      "members": [
+        {
+          "model": "Bench.HighAssurance.BankAccount@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.HighAssurance.TransferIdempotency@v1",
+          "property": "DestinationAccountId"
+        },
+        {
+          "model": "Bench.HighAssurance.TransferIdempotency@v1",
+          "property": "SourceAccountId"
+        }
+      ],
+      "relationships": [
+        "Bench.HighAssurance.TransferIdempotency@v1.destinationAccount",
+        "Bench.HighAssurance.TransferIdempotency@v1.sourceAccount"
+      ],
+      "type": "uuid"
+    }
+  ]
+}

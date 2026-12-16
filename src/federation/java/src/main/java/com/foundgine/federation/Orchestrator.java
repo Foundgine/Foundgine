@@ -53,12 +53,38 @@ public final class Orchestrator {
         return available;
     }
 
-    public Outcome ask(String workflowName, String intent, String bearerToken, String asOf) {
+    /** Tasks each workflow is processing in this process; the router reads it to pick the least busy route. */
+    public final Router.InFlightLoad load = new Router.InFlightLoad();
+
+    /** Asks a workflow by name, or an entry by name: the entry plans every route and runs the least busy one able to process the intent. */
+    public Outcome ask(String name, String intent, String bearerToken, String asOf) {
         var diagnostics = new ArrayList<String>();
-        var workflow = federation.workflow(workflowName);
-        if (workflow == null) throw new IllegalArgumentException("Unknown workflow " + workflowName);
+        var entry = federation.entry(name);
+        if (entry != null) {
+            var decision = Router.route(federation, entry, intent, discover(diagnostics), load::running);
+            if (!decision.routed()) return new Outcome(decision.status(), decision.message(), decision.plan(), List.of(), List.copyOf(diagnostics));
+            return execute(federation.workflow(decision.workflow()), decision.plan(), bearerToken, asOf, diagnostics);
+        }
+        var workflow = federation.workflow(name);
+        if (workflow == null) throw new IllegalArgumentException("Unknown workflow " + name);
         var plan = Planner.plan(federation, workflow, intent, discover(diagnostics));
         if (!plan.planned()) return new Outcome(plan.status(), plan.message(), plan, List.of(), List.copyOf(diagnostics));
+        return execute(workflow, plan, bearerToken, asOf, diagnostics);
+    }
+
+    private Outcome execute(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow workflow,
+                            Planner.Result plan, String bearerToken, String asOf, List<String> diagnostics) {
+        try (var counted = load.begin(workflow.name())) {
+            return executeCounted(workflow, plan, bearerToken, asOf, diagnostics);
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private Outcome executeCounted(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow workflow,
+                                   Planner.Result plan, String bearerToken, String asOf, List<String> diagnostics) {
 
         // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
         var claims = callerClaimsResolver.resolveClaims(bearerToken);

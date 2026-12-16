@@ -1,0 +1,14 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: create-shipment-result
+  version: 1.0.0
+spec:
+  description: Shipment as created (status starts as In Transit).
+  fields:
+  - { name: shipmentId, type: int32, required: true }
+  - { name: orderId, type: int32, required: true }
+  - { name: carrierId, type: int32, required: true }
+  - { name: warehouseId, type: int32, required: true }
+  - { name: trackingNumber, type: string, required: true }
+  - { name: shippingStatus, type: string, required: true }

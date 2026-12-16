@@ -3,7 +3,7 @@ import json
 import re
 import unittest
 
-from support import EXAMPLES, PRODUCT_MODEL, compile_with, integration
+from support import EXAMPLES, OUTPUT, PRODUCT_MODEL, compile_with, integration
 
 from foundgine_platform.resolution import CREDENTIAL_MATERIAL
 
@@ -38,7 +38,7 @@ class Determinism(unittest.TestCase):
 
     def test_committed_example_artifacts_are_current(self):
         rendered = compile_with(examples=True).render()
-        generated = EXAMPLES / "generated"
+        generated = OUTPUT / "product-catalog" / "platform"
         on_disk = {p.relative_to(generated).as_posix() for p in generated.rglob("*.json")}
         self.assertEqual(on_disk, set(rendered))
         for relative, data in rendered.items():

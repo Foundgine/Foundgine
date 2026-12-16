@@ -1,0 +1,17 @@
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: orders
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TenantId: tenant_id
+      CustomerId: customer_id
+  operations:
+    order.read:
+      timeout: 5s

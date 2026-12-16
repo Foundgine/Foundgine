@@ -250,10 +250,12 @@
       try {
         var data = {}; new FormData(form).forEach(function (v, k) { data[k] = v; });
         var built = window.FoundgineSpecYaml.build(data), out = {};
-        Object.keys(built.files).forEach(function (p) { out["codegen/apps/" + built.app + "/" + p] = built.files[p]; });
+        var base = "codegen/input/" + built.app + "/";
+        Object.keys(built.files).forEach(function (p) { if (p.indexOf("definitions/") === 0) out[base + p] = built.files[p]; });
+        out[base + "codegen.yaml"] = "description: " + built.app + ", designed in the Foundgine app generator.\n";
         var a = el("a"); a.href = URL.createObjectURL(new Blob([window.FoundgineSpecYaml.zip(out)], { type: "application/zip" }));
         a.download = built.app + "-codegen-app.zip"; a.click();
-        status.textContent = "Unzip at the repository root, then run: py codegen/generate.py" + (built.warnings.length ? " | " + built.warnings.join(" | ") : "");
+        status.textContent = "Unzip at the repository root, then run: python codegen/generate.py" + (built.warnings.length ? " | " + built.warnings.join(" | ") : "");
       } catch (error) { status.textContent = error.message; }
     };
     var picker = root.querySelector("[data-template]");

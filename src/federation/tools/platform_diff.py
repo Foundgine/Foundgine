@@ -10,6 +10,7 @@ import argparse, pathlib, re, shutil, subprocess, sys, tempfile
 
 HERE = pathlib.Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parent))
+import definition_sets  # noqa: E402
 import platform_check  # noqa: E402
 
 LINE = re.compile(r"^\[[a-z-]+\] .*$")
@@ -66,7 +67,7 @@ def lines(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--definitions", default=str(HERE.parents[3] / "codegen" / "definitions" / "Customer360"))
+    ap.add_argument("--definitions", default=str(definition_sets.default_definitions()))
     ap.add_argument("--java-classes", required=True)
     ap.add_argument("--csharp-dll")
     args = ap.parse_args()

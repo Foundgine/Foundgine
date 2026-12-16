@@ -70,46 +70,10 @@ public sealed class BankingDbContext : DbContext
     }
 }
 
-public sealed class BankAccountRow
+/// <summary>The scalar columns are generated (codegen/input/high-assurance-banking, target `rows`).</summary>
+public sealed partial class BankAccountRow
 {
-    public Guid Id { get; set; }
-    public int TenantId { get; set; }
-    public Guid OwnerId { get; set; }
-    public decimal Balance { get; set; }
-    public decimal PendingTransactions { get; set; }
-    public decimal RegulatoryHold { get; set; }
-    public decimal DailyTransferred { get; set; }
-    public decimal DailyLimit { get; set; }
-    public bool IsFrozen { get; set; }
-
     /// <summary>Row version used only in-memory to detect a stale re-read; not a DB column.</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public bool Touched { get; set; }
-}
-
-public sealed class TransferIdempotencyRow
-{
-    public string IdempotencyKey { get; set; } = string.Empty;
-    public Guid ActorId { get; set; }
-    public int TenantId { get; set; }
-    public Guid SourceAccountId { get; set; }
-    public Guid DestinationAccountId { get; set; }
-    public decimal Amount { get; set; }
-    public Guid TransferId { get; set; }
-    public decimal SourceBalance { get; set; }
-    public decimal DestinationBalance { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
-}
-
-public sealed class TransferAuditRow
-{
-    public long Id { get; set; }
-    public Guid TransferId { get; set; }
-    public string Action { get; set; } = string.Empty;
-    public Guid ActorId { get; set; }
-    public int TenantId { get; set; }
-    public Guid SourceAccountId { get; set; }
-    public Guid DestinationAccountId { get; set; }
-    public decimal Amount { get; set; }
-    public DateTimeOffset CreatedAt { get; set; }
 }

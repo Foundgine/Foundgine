@@ -1,0 +1,4 @@
+assets:
+- id: supplychain-benchmark-postgres
+  kind: postgres
+  connectionStringRef: secrets/supplychain-benchmark-postgres

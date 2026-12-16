@@ -1,21 +1,17 @@
 #!/usr/bin/env sh
-# Platform foundation: regenerate committed artifacts (--regenerate) or check them, then run the test suite.
+# Platform foundation: regenerate the committed platform artifacts (--regenerate) or check them, then run the test suite.
+# The platform examples are samples: their YAML is codegen/input/<name>/definitions and their platform JSON is
+# codegen/output/<name>/platform (written by codegen/generate.py together with the typed C#/Java).
 set -eu
 cd "$(dirname "$0")"
 export PYTHONPATH="$PWD/compiler${PYTHONPATH:+:$PYTHONPATH}"
-EXAMPLE=../../codegen/samples/platform-examples/product-catalog
-V1=../conformance/configuration/valid/customer-integration.yaml
-SUPPLY=../../codegen/samples/platform-examples/supply-chain
-SUPPLY_V1=../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml
+GENERATE_CONTRACTS=../../codegen/generate_contracts.py
 if [ "${1:-}" = "--regenerate" ]; then
   python3 tools/write_schemas.py
   python3 tools/write_registries.py
-  rm -rf "$EXAMPLE/generated" "$SUPPLY/generated"
-  (cd compiler && python3 -m foundgine_platform compile "../$EXAMPLE" --v1 "../$V1" --out "../$EXAMPLE/generated")
-  (cd compiler && python3 -m foundgine_platform compile "../$SUPPLY" --v1-bind "../$SUPPLY_V1" --out "../$SUPPLY/generated")
+  python3 "$GENERATE_CONTRACTS" --only product-catalog --only supply-chain
 fi
-(cd compiler && python3 -m foundgine_platform compile "../$EXAMPLE" --v1 "../$V1" --out "../$EXAMPLE/generated" --check)
-(cd compiler && python3 -m foundgine_platform compile "../$SUPPLY" --v1-bind "../$SUPPLY_V1" --out "../$SUPPLY/generated" --check)
+python3 "$GENERATE_CONTRACTS" --check --only product-catalog --only supply-chain
 if [ "${1:-}" = "--compile-only" ] || [ "${2:-}" = "--compile-only" ]; then
   exit 0
 fi

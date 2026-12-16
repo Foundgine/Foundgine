@@ -14,7 +14,7 @@ var (domain, defaultPort) = serviceId switch
     "support-api" => ("support", 4813),
     _ => throw new ArgumentException("--service must be crm-api or support-api (finance-api is the Java host)."),
 };
-var definitions = FederationDefinitions.Load(Option("--definitions") ?? "codegen/definitions/Customer360");
+var definitions = FederationDefinitions.Load(Option("--definitions") ?? "codegen/input/Customer360/definitions");
 var plan = SyncPlan.Load(Option("--plan") ?? "codegen/output/Customer360/sync/sync-plan.v1.json");
 var connectionString = FederationCommands.ConnectionString(plan, serviceId!);
 

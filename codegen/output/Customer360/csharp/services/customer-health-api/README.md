@@ -1,6 +1,6 @@
 # customer-health-api
 
-Generated from `codegen/definitions/Customer360/integration/services.yaml`. Do not edit.
+Generated from `codegen/input/Customer360/integration/services.yaml`. Do not edit.
 
 - Asset: `customer-health-postgres` (postgres), connection string in `FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES`
 - Owns: `CustomerHealth@v1`

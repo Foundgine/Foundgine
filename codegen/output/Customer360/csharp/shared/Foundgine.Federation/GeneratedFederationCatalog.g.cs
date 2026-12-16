@@ -9,8 +9,21 @@ public static class GeneratedFederationCatalog
 {
     public const string FederationName = "Customer360";
     public const string FederationVersion = "1.0.0";
+    /// <summary>The default workflow is the first one declared; every workflow is listed in <see cref="Workflows"/>.</summary>
     public const string WorkflowName = "customer-health";
+    /// <summary>What callers address when they name nothing: the first declared entry, else the first workflow.</summary>
+    public const string DefaultTarget = "customer-360";
     public const string OutputEntity = "CustomerHealth";
+    public static readonly (string Name, string OutputEntity)[] Workflows =
+    [
+        ("customer-health", "CustomerHealth"),
+        ("customer-collections", "CollectionsCandidate"),
+    ];
+    /// <summary>Public entries: each routes an intent to the least busy workflow that can process it; ties go to the first route.</summary>
+    public static readonly (string Name, string[] Routes)[] Entries =
+    [
+        ("customer-360", new[] { "customer-health", "customer-collections" }),
+    ];
     public static readonly (string Name, string Host, string Endpoint)[] Domains =
     [
         ("crm", "csharp", "http://localhost:4801"),
@@ -56,6 +69,12 @@ public static class GeneratedFederationCatalog
         ("customer-health", "OpenTicketCount", "support.FindOpenTickets.OpenTicketCount"),
         ("customer-health", "OpenTicketSubjects", "support.FindOpenTickets.OpenTicketSubjects"),
         ("customer-health", "SeriousTicketCount", "support.FindSeriousTickets.SeriousTicketCount"),
+        ("customer-collections", "CustomerNumber", "identity"),
+        ("customer-collections", "Name", "crm.ListCustomers.Name"),
+        ("customer-collections", "OutstandingBalance", "finance.FindOutstandingBalances.OutstandingBalance"),
+        ("customer-collections", "OverdueBalance", "finance.FindOverdueInvoices.OverdueBalance"),
+        ("customer-collections", "OverdueInvoiceCount", "finance.FindOverdueInvoices.OverdueInvoiceCount"),
+        ("customer-collections", "OpenTicketCount", "support.FindOpenTickets.OpenTicketCount"),
     ];
 
     /// <summary>Creates the Customer360 host from generated declarations and generic domain endpoints.</summary>
@@ -86,7 +105,9 @@ public static class GeneratedFederationCatalog
         var actualAnchors = definition.Identities.SelectMany(x => x.Anchors).Select(x => x.Domain + "|" + x.Model + "|" + x.Version + "|" + x.Property).Order();
         var expectedAnchors = IdentityAnchors.Select(x => x.Domain + "|" + x.Model + "|" + x.Version + "|" + x.Property).Order();
         if (!actualAnchors.SequenceEqual(expectedAnchors)) throw new InvalidOperationException("Generated identity-anchor catalog is stale.");
-        if (!definition.Workflows.Select(x => x.Name).Order().SequenceEqual(new[] { WorkflowName })) throw new InvalidOperationException("Generated workflow catalog is stale.");
-        var workflow = definition.Workflow(WorkflowName)!; if (workflow.OutputEntity != OutputEntity || !workflow.OutputFields.Select(x => x.Name + "|" + x.From).SequenceEqual(OutputFields.Select(x => x.Name + "|" + x.From))) throw new InvalidOperationException("Generated workflow output catalog is stale.");
+        if (!definition.Workflows.Select(x => x.Name).Order().SequenceEqual(Workflows.Select(x => x.Name).Order())) throw new InvalidOperationException("Generated workflow catalog is stale.");
+        foreach (var declared in Workflows) { var workflow = definition.Workflow(declared.Name)!; if (workflow.OutputEntity != declared.OutputEntity || !workflow.OutputFields.Select(x => x.Name + "|" + x.From).SequenceEqual(OutputFields.Where(x => x.Workflow == declared.Name).Select(x => x.Name + "|" + x.From))) throw new InvalidOperationException($"Generated workflow output catalog is stale for {declared.Name}."); }
+        if (definition.Entries.Count != Entries.Length) throw new InvalidOperationException("Generated entry catalog is stale.");
+        foreach (var entry in Entries) { var actual = definition.Entry(entry.Name) ?? throw new InvalidOperationException($"Generated entry {entry.Name} is missing from the federation YAML."); if (!actual.Routes.SequenceEqual(entry.Routes)) throw new InvalidOperationException($"Generated entry routes are stale for {entry.Name}."); }
     }
 }

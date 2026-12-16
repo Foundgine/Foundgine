@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class HttpDomainEndpointTest {
     private Definitions.Federation definitions() {
-        return Definitions.load(Path.of("../../../codegen/definitions/Customer360").toAbsolutePath().normalize());
+        return Definitions.load(Path.of("../../../codegen/input/Customer360/definitions").toAbsolutePath().normalize());
     }
 
     @Test void metadataAndCapabilityExecutionRoundTripOverHttp() throws Exception {

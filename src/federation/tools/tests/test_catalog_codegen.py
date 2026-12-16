@@ -11,7 +11,7 @@ GENERATOR = ROOT / "src/federation/tools/generate_catalog.py"
 CATALOGS = ROOT / "codegen/output/Customer360/catalogs"
 CSHARP = CATALOGS / "csharp/GeneratedFederationCatalog.g.cs"
 JAVA = CATALOGS / "java/com/foundgine/federation/GeneratedFederationCatalog.java"
-CUSTOMER360 = ROOT / "codegen/definitions/Customer360/federation.yaml"
+CUSTOMER360 = ROOT / "codegen/input/Customer360/definitions/federation.yaml"
 
 
 class FederationCatalogGeneratorTests(unittest.TestCase):
@@ -40,6 +40,48 @@ class FederationCatalogGeneratorTests(unittest.TestCase):
         self.assertIn('@Generated("Foundgine.Aot")', java)
 
 
+    def test_every_declared_workflow_is_in_both_catalogs_and_checked_one_by_one(self) -> None:
+        import yaml
+
+        declared = yaml.safe_load(CUSTOMER360.read_text(encoding="utf-8"))["extensions"]["foundgine.federation"]["workflows"]
+        self.assertGreaterEqual(len(declared), 2, "the sample demonstrates more than one workflow")
+        csharp = CSHARP.read_text(encoding="utf-8")
+        java = JAVA.read_text(encoding="utf-8")
+        for workflow in declared:
+            with self.subTest(workflow["name"]):
+                self.assertIn(f'("{workflow["name"]}", "{workflow["output"]["entity"]}")', csharp)
+                self.assertIn(f'new WorkflowDeclaration("{workflow["name"]}", "{workflow["output"]["entity"]}")', java)
+                for field in workflow["output"]["fields"]:
+                    self.assertIn(f'("{workflow["name"]}", "{field["name"]}", "{field["from"]}")', csharp)
+        # The default stays the first workflow; stale checks compare the whole list, not the default alone.
+        self.assertIn(f'WorkflowName = "{declared[0]["name"]}"', csharp)
+        self.assertNotIn("new[] { WorkflowName }", csharp)
+        self.assertNotIn("List.of(WORKFLOW_NAME)", java)
+
+    def test_workflows_must_have_unique_names_and_an_anchor_in_every_participating_domain(self) -> None:
+        import shutil
+        import tempfile
+
+        import yaml
+
+        def generate(edit) -> subprocess.CompletedProcess:
+            with tempfile.TemporaryDirectory() as tmp:
+                definitions = Path(tmp) / "definitions"
+                shutil.copytree(CUSTOMER360.parent, definitions)
+                path = definitions / "federation.yaml"
+                document = yaml.safe_load(path.read_text(encoding="utf-8"))
+                edit(document["extensions"]["foundgine.federation"]["workflows"])
+                path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+                return subprocess.run([sys.executable, str(GENERATOR), "--definitions", str(definitions), "--out", str(Path(tmp) / "out")],
+                                      cwd=ROOT, capture_output=True, text=True, check=False)
+
+        duplicate = generate(lambda workflows: workflows[1].update(name=workflows[0]["name"]))
+        self.assertNotEqual(0, duplicate.returncode)
+        self.assertIn("workflow names must be unique", duplicate.stderr)
+        partial = generate(lambda workflows: workflows[1].update(domains=["crm", "finance"]))
+        self.assertNotEqual(0, partial.returncode)
+        self.assertIn("customer-collections must have exactly one identity anchor per participating domain", partial.stderr)
+
     def test_runtime_yaml_is_the_only_federation_contract_source(self) -> None:
         import yaml
 
@@ -49,8 +91,8 @@ class FederationCatalogGeneratorTests(unittest.TestCase):
         self.assertEqual(3, len(federation["identities"][0]["anchors"]))
         self.assertEqual(2, len(federation["relationships"]))
         self.assertEqual("customer-health", federation["workflows"][0]["name"])
-        self.assertFalse((ROOT / "codegen/definitions/Customer360/integration/relationships.yaml").exists())
-        self.assertFalse((ROOT / "codegen/definitions/Customer360/workflows/customer-health.yaml").exists())
+        self.assertFalse((ROOT / "codegen/input/Customer360/definitions/integration/relationships.yaml").exists())
+        self.assertFalse((ROOT / "codegen/input/Customer360/definitions/workflows/customer-health.yaml").exists())
 
     def test_runtime_model_versions_survive_direct_plan_consumption(self) -> None:
         csharp = (ROOT / "src/federation/csharp/Foundgine.Federation/Definitions.cs").read_text(encoding="utf-8")
@@ -109,3 +151,68 @@ class FederationCatalogGeneratorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FederationEntryRoutingTests(unittest.TestCase):
+    """The single public entry (customer-360) routes to the declared workflows; the generator validates it."""
+
+    def _generate(self, mutate) -> subprocess.CompletedProcess:
+        import shutil
+        import tempfile
+
+        import yaml
+
+        with tempfile.TemporaryDirectory() as tmp:
+            definitions = Path(tmp) / "Customer360" / "definitions"
+            shutil.copytree(ROOT / "codegen/input/Customer360/definitions", definitions)
+            path = definitions / "federation.yaml"
+            document = yaml.safe_load(path.read_text(encoding="utf-8"))
+            mutate(document["extensions"]["foundgine.federation"])
+            path.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(GENERATOR), "--definitions", str(definitions), "--out", str(Path(tmp) / "out")],
+                cwd=ROOT, capture_output=True, text=True, check=False)
+
+    def test_entry_and_its_routes_are_in_both_catalogs_in_declared_order(self) -> None:
+        import yaml
+
+        federation = yaml.safe_load(CUSTOMER360.read_text(encoding="utf-8"))["extensions"]["foundgine.federation"]
+        self.assertEqual([{"name": "customer-360", "routes": ["customer-health", "customer-collections"]}],
+                         federation["entries"])
+        csharp = CSHARP.read_text(encoding="utf-8")
+        java = JAVA.read_text(encoding="utf-8")
+        self.assertIn('("customer-360", new[] { "customer-health", "customer-collections" })', csharp)
+        self.assertIn('new EntryDeclaration("customer-360", List.of("customer-health", "customer-collections"))', java)
+
+    def test_valid_declaration_generates(self) -> None:
+        result = self._generate(lambda federation: None)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_unknown_route_is_rejected(self) -> None:
+        result = self._generate(lambda f: f["entries"][0]["routes"].append("customer-unknown"))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("routes to unknown workflow customer-unknown", result.stderr)
+
+    def test_entry_must_not_share_a_workflow_name(self) -> None:
+        result = self._generate(lambda f: f["entries"][0].update(name="customer-health"))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("must not route to itself", result.stderr)
+
+    def test_duplicate_route_is_rejected(self) -> None:
+        result = self._generate(lambda f: f["entries"][0]["routes"].append("customer-health"))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("more than once", result.stderr)
+
+    def test_empty_routes_are_rejected(self) -> None:
+        result = self._generate(lambda f: f["entries"][0].update(routes=[]))
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("at least one route", result.stderr)
+
+    def test_routes_must_share_one_subject_identity(self) -> None:
+        def mutate(f):
+            f["identities"].append({"name": "Other", "canonical": "enterprise.Other", "owner": "crm",
+                                    "anchors": f["identities"][0]["anchors"]})
+            f["workflows"][1]["subject"]["identity"] = "Other"
+        result = self._generate(mutate)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("share one subject identity", result.stderr)

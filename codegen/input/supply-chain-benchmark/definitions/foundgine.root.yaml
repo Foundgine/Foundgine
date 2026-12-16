@@ -1,0 +1,15 @@
+schemaVersion: 1
+domain:
+  name: SupplyChainBenchmark
+  namespace: Bench.SupplyChain
+  version: 1.0.0
+  description: Products, suppliers and warehouses with a tenant column (Foundgine vs Spring GraphQL/JPA and Foundgine vs HotChocolate supply-chain
+    benchmarks).
+include:
+- assets/postgres.yaml
+- domains/supplychain/models/product.yaml
+- domains/supplychain/integrations/product.yaml
+- domains/supplychain/models/supplier.yaml
+- domains/supplychain/integrations/supplier.yaml
+- domains/supplychain/models/warehouse.yaml
+- domains/supplychain/integrations/warehouse.yaml

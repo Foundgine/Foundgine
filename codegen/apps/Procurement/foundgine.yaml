@@ -1,7 +1,0 @@
-workspace:
-  name: "Procurement"
-  namespace: "Procurement"
-  foundgineVersion: "3.4.9"
-languages:
-- "csharp"
-- "java"

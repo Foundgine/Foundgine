@@ -1,0 +1,100 @@
+{
+  "groups": [
+    {
+      "id": "Bench.Coffee.Account@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Coffee.Account@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Coffee.Contract@v1",
+          "property": "AccountId"
+        },
+        {
+          "model": "Bench.Coffee.Transaction@v1",
+          "property": "AccountId"
+        }
+      ],
+      "relationships": [
+        "Bench.Coffee.Account@v1.contracts",
+        "Bench.Coffee.Account@v1.transactions",
+        "Bench.Coffee.Contract@v1.account",
+        "Bench.Coffee.Transaction@v1.account"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Coffee.ContactPoint@v1.CustomerId",
+      "members": [
+        {
+          "model": "Bench.Coffee.ContactPoint@v1",
+          "property": "CustomerId"
+        },
+        {
+          "model": "Bench.Coffee.Customer@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Coffee.CustomerBankingRelationship@v1",
+          "property": "CustomerId"
+        },
+        {
+          "model": "Bench.Coffee.CustomerCustomerRelationship@v1",
+          "property": "InnerCustomerId"
+        },
+        {
+          "model": "Bench.Coffee.CustomerCustomerRelationship@v1",
+          "property": "OuterCustomerId"
+        }
+      ],
+      "relationships": [
+        "Bench.Coffee.ContactPoint@v1.customer",
+        "Bench.Coffee.Customer@v1.bankingRelationships",
+        "Bench.Coffee.Customer@v1.contactPoints",
+        "Bench.Coffee.Customer@v1.innerRelationships",
+        "Bench.Coffee.Customer@v1.outerRelationships",
+        "Bench.Coffee.CustomerBankingRelationship@v1.customer",
+        "Bench.Coffee.CustomerCustomerRelationship@v1.innerCustomer",
+        "Bench.Coffee.CustomerCustomerRelationship@v1.outerCustomer"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Coffee.Contract@v1.CustomerBankingRelationshipId",
+      "members": [
+        {
+          "model": "Bench.Coffee.Contract@v1",
+          "property": "CustomerBankingRelationshipId"
+        },
+        {
+          "model": "Bench.Coffee.CustomerBankingRelationship@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Bench.Coffee.Contract@v1.bankingRelationship",
+        "Bench.Coffee.CustomerBankingRelationship@v1.contracts"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Coffee.Contract@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Coffee.Contract@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Coffee.Transaction@v1",
+          "property": "ContractId"
+        }
+      ],
+      "relationships": [
+        "Bench.Coffee.Contract@v1.transactions",
+        "Bench.Coffee.Transaction@v1.contract"
+      ],
+      "type": "int32"
+    }
+  ]
+}

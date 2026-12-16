@@ -1,3 +1,4 @@
+using HighAssuranceBanking.Generated.Entities;
 using Foundgine.HighAssurance.Banking;
 using Foundgine.Core.Semantic.Authorization;
 using Npgsql;
@@ -363,10 +364,18 @@ public sealed class PostgresTransferFundsExecutor
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
         {
-            accounts[reader.GetGuid(0)] = new BankAccount(
-                reader.GetGuid(0), reader.GetInt32(1), reader.GetGuid(2), reader.GetDecimal(3),
-                reader.GetDecimal(4), reader.GetDecimal(5), reader.GetDecimal(6), reader.GetDecimal(7),
-                reader.GetBoolean(8));
+            accounts[reader.GetGuid(0)] = new BankAccount
+            {
+                Id = reader.GetGuid(0),
+                TenantId = reader.GetInt32(1),
+                OwnerId = reader.GetGuid(2),
+                Balance = reader.GetDecimal(3),
+                PendingTransactions = reader.GetDecimal(4),
+                RegulatoryHold = reader.GetDecimal(5),
+                DailyTransferred = reader.GetDecimal(6),
+                DailyLimit = reader.GetDecimal(7),
+                IsFrozen = reader.GetBoolean(8),
+            };
         }
 
         if (!await reader.NextResultAsync(ct))
@@ -583,9 +592,18 @@ public sealed class PostgresTransferFundsExecutor
         await using var reader = await command.ExecuteReaderAsync(ct);
         var result = new Dictionary<Guid, BankAccount>();
         while (await reader.ReadAsync(ct))
-            result[reader.GetGuid(0)] = new(reader.GetGuid(0), reader.GetInt32(1), reader.GetGuid(2),
-                reader.GetDecimal(3), reader.GetDecimal(4), reader.GetDecimal(5), reader.GetDecimal(6),
-                reader.GetDecimal(7), reader.GetBoolean(8));
+            result[reader.GetGuid(0)] = new BankAccount
+            {
+                Id = reader.GetGuid(0),
+                TenantId = reader.GetInt32(1),
+                OwnerId = reader.GetGuid(2),
+                Balance = reader.GetDecimal(3),
+                PendingTransactions = reader.GetDecimal(4),
+                RegulatoryHold = reader.GetDecimal(5),
+                DailyTransferred = reader.GetDecimal(6),
+                DailyLimit = reader.GetDecimal(7),
+                IsFrozen = reader.GetBoolean(8),
+            };
         return result;
     }
 

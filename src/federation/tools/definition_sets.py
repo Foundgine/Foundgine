@@ -1,29 +1,32 @@
-"""Definition sets: every folder under codegen/definitions/ that holds a federation.yaml is generated on its own.
+"""Federation definition sets: the samples that hold a federation.yaml, generated on their own.
 
-    codegen/definitions/<Name>/      input (federation.yaml, domains/, integration/, scenarios.yaml)
-    codegen/output/<Name>/           everything generated from it
+Finding and validating samples is foundgine_codegen/discovery.py (the layout is the same for every sample):
 
-<Name> must equal `domain.name` in federation.yaml, so the two trees always line up. Sets are generated side by side, so
+    codegen/input/<n>/definitions/federation.yaml           the input
+    codegen/output/<n>/                                     everything generated from it
+
+A "definition set" here is the `definitions/` folder of such a sample: that is what every tool takes as `--definitions`.
+<n> must equal `domain.name` in federation.yaml, so the two trees always line up. Sets are generated side by side, so
 two sets may not claim the same domain or owner-API port (domain port + 10), event topic or connection-string secret.
 """
 from __future__ import annotations
 
+import os
 import pathlib
-import re
+import sys
 
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-DEFINITIONS_DIR = ROOT / "codegen" / "definitions"
-OUTPUT_DIR = ROOT / "codegen" / "output"
-ROOT_FILE = "federation.yaml"
+sys.path.insert(0, str(ROOT / "codegen"))
+from foundgine_codegen import discovery  # noqa: E402
+
+INPUT_DIR = discovery.INPUT_DIR
+OUTPUT_DIR = discovery.OUTPUT_DIR
+ROOT_FILE = discovery.FEDERATION_ROOT
 DEFAULT_SET = "Customer360"  # what a tool run on its own (without --definitions) works on
-NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 OWNER_PORT_OFFSET = 10  # the owner write API of a domain listens on its query endpoint port + 10 (4801 -> 4811)
-
-
-class DefinitionSetError(Exception):
-    pass
+DefinitionSetError = discovery.DiscoveryError
 
 
 def _load(path: pathlib.Path) -> dict:
@@ -32,11 +35,12 @@ def _load(path: pathlib.Path) -> dict:
 
 
 def name_of(definitions: pathlib.Path) -> str:
+    """domain.name of the set whose definitions/ folder is `definitions`."""
     root = definitions / ROOT_FILE
     if not root.is_file():
         raise DefinitionSetError(f"{definitions} has no {ROOT_FILE}")
     name = (_load(root).get("domain") or {}).get("name")
-    if not name or not NAME.fullmatch(str(name)):
+    if not name or not discovery.NAME.fullmatch(str(name)):
         raise DefinitionSetError(f"{root} needs a valid domain.name (letters, digits, _ or -)")
     return str(name)
 
@@ -55,17 +59,30 @@ def _claims(definitions: pathlib.Path) -> list[tuple[str, str]]:
     return claims
 
 
-def discover(base: pathlib.Path = DEFINITIONS_DIR) -> list[pathlib.Path]:
-    sets = sorted(p for p in base.iterdir() if p.is_dir() and (p / ROOT_FILE).is_file()) if base.is_dir() else []
-    if not sets:
-        raise DefinitionSetError(f"no definition set found: expected {base}/<Name>/{ROOT_FILE}")
+def locate(name: str) -> pathlib.Path:
+    """The definitions/ folder of the federation set `name`: codegen/input/<n>."""
+    sample = discovery.locate(name)
+    if sample.kind != discovery.FEDERATION:
+        raise DefinitionSetError(f"'{name}' is a {sample.kind} sample, not a federation set (it has no {ROOT_FILE})")
+    return sample.definitions
+
+
+def default_definitions() -> pathlib.Path:
+    """What a tool run on its own (without --definitions) works on: $FOUNDGINE_DEFINITION_SET or Customer360."""
+    return locate(os.environ.get("FOUNDGINE_DEFINITION_SET") or DEFAULT_SET)
+
+
+def discover(base: pathlib.Path | None = None, required: bool = True) -> list[pathlib.Path]:
+    """The definitions/ folder of every federation set. Without `base`: codegen/input."""
+    samples = discovery.discover(base, kind=discovery.FEDERATION, required=False)
+    if not samples:
+        if not required:
+            return []
+        raise DefinitionSetError(f"no definition set found: expected {(base or INPUT_DIR)}/<n>/{discovery.DEFINITIONS}/{ROOT_FILE}")
     owners: dict[tuple[str, str], str] = {}
-    for definitions in sets:
-        name = name_of(definitions)
-        if name != definitions.name:
-            raise DefinitionSetError(f"{definitions.name}: domain.name is '{name}'; rename the folder or the domain so they match")
-        for claim in _claims(definitions):
-            other = owners.setdefault(claim, name)
-            if other != name:
-                raise DefinitionSetError(f"{other} and {name} both use {claim[0]} '{claim[1]}'")
-    return sets
+    for sample in samples:
+        for claim in _claims(sample.definitions):
+            other = owners.setdefault(claim, sample.name)
+            if other != sample.name:
+                raise DefinitionSetError(f"{other} and {sample.name} both use {claim[0]} '{claim[1]}'")
+    return [s.definitions for s in samples]

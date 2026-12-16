@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+- Restored the supply-chain workflow, composition, service and Evidence definitions under `codegen/input/supply-chain/definitions/`, which were missing, and regenerated the supply-chain output.
+- Code generator: an alternate root used by `targets` no longer compiles the sample's own platform contracts against it.
+- Platform tests read only files declaring `apiVersion` as platform contracts, which fixes the `CONTRACT_API_VERSION` failures.
+- `java-build.yml` and `Foundgine.E2E.Tests` read the workflow plan from `codegen/output/supply-chain/platform/`; `platform-build.yml` now also runs for changes to the supply-chain definitions, output and code generator.
+
+## Unreleased
+
 - Fixed: the Signed source release gate read only the first 100 check runs of a commit, so it could report a check as missing. It now reads every page.
 
 ## 3.4.9 — December 15, 2026
@@ -39,16 +47,16 @@
 ### Codegen: definition sets
 - `SupplyChain` domains moved to 4851-4853 (owner APIs 4861-4863): its former 4811-4813 collided with Customer360's owner write APIs. `definition_sets.py` now claims domain port and domain port + 10 for every set.
 - New `codegen/output/<Set>/run/` (`generate_run.py`): docker-compose (PostgreSQL, Kafka, Temporal), env, build, up/down scripts for bash and PowerShell. Project metadata (license, URL, SCM, description) is written into the generated `pom.xml` and `Directory.Build.props`.
-- `codegen/definitions/<Name>/` holds one federation per folder and `codegen/output/<Name>/` its generated code; `codegen/generate.py` generates every set (`--only` limits it). Sets must not share ports (including the owner-API port, domain port + 10), event topics or connection-string secrets, and the folder name must equal `domain.name`.
+- `codegen/input/<Name>/` holds one federation per folder and `codegen/output/<Name>/` its generated code; `codegen/generate.py` generates every set (`--only` limits it). Sets must not share ports (including the owner-API port, domain port + 10), event topics or connection-string secrets, and the folder name must equal `domain.name`.
 - New second set `SupplyChain` (procurement, logistics, compliance; `supplier-health` workflow and composite) with conformance scenarios and two tenants of seed data. `Customer360` is unchanged.
 - The stitching worker, task queue, ports and conformance checks now come from the definitions: `Foundgine.Federation.CustomerHealth` is `Foundgine.Federation.Stitching` and `FederatedCustomerHealthRequest` is `FederatedIntentRequest`. `scenarios.yaml` now needs `identityField` and `boundary`.
 - Fixed: the Java `api` command defaulted to `finance-api` and port 4812; `--service` and `--port` are now required. The C# default plan lookup follows the definition set instead of `Customer360`.
 - Fixed: the conformance runners (Java and C#) compared `domains` in order, which only worked because Customer360's domains are alphabetical; expectations are now compared sorted, like `options`.
 - Tests: `test_definition_sets.py` (discovery, collisions, no cross-set names in generated code) and `test_sync_supplychain.py` (the SupplyChain composite against PostgreSQL).
-- Customer360's migration headers still name the old `codegen/samples` path on purpose: changing them would break the checksum of databases that already applied them.
+- Customer360's migration headers still name the old `codegen/input` path on purpose: changing them would break the checksum of databases that already applied them.
 
 ### Samples
-- Moved every YAML-driven sample under `codegen/samples/`: `codegen/definitions` is now `codegen/samples/Customer360`, `src/samples/supply-chain` is `codegen/samples/supply-chain`, and `src/platform/examples` is `codegen/samples/platform-examples`. Generators, hosts, tests, project and CI paths follow; the platform examples' generated manifests were regenerated (their fingerprint covers the source paths).
+- Moved every YAML-driven sample under `codegen/input/`: `codegen/input` is now `codegen/input/Customer360`, `src/samples/supply-chain` is `codegen/input/supply-chain`, and `src/platform/examples` is `codegen/input/platform-examples`. Generators, hosts, tests, project and CI paths follow; the platform examples' generated manifests were regenerated (their fingerprint covers the source paths).
 - The codegen emits each service only in the language of its domain `host:` in `integration/enterprise.yaml` (optional `serviceHosts` for the stitching worker), and generates metadata-driven contract tests for both the Java and C# solutions.
 
 ### Implementation tracking

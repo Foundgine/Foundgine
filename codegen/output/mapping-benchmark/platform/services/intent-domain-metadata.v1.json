@@ -1,0 +1,260 @@
+{
+  "entries": {
+    "Bench.Mapping": {
+      "domain": "Bench.Mapping",
+      "evidence": [],
+      "fingerprint": "f0aebe43dae3fdc22c299cdafe53b07a63410fc7a6589b0e408fef19c2f89b41",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "Category",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "category-v1-db"
+          ],
+          "name": "Category",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Customer",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "AddressCity",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "AddressStreet",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Bio",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "customer-v1-db"
+          ],
+          "name": "Customer",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "orders",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Order",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "order-v1-db"
+          ],
+          "name": "Order",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customer",
+              "target": "Customer@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "lines",
+              "target": "OrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "payments",
+              "target": "Payment@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "OrderLine",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "order-line-v1-db"
+          ],
+          "name": "OrderLine",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "order",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Payment",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Amount",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderId",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "payment-v1-db"
+          ],
+          "name": "Payment",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "order",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Product",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-v1-db"
+          ],
+          "name": "Product",
+          "relationships": [],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

@@ -73,6 +73,8 @@ spec:
     handler: Foundgine.SupplyChain.Services.InventoryReplenishmentService
 ```
 
+For a host service with typed `input` and `output`, code generation emits only the boundary: `I<Name>Handler` in C# and `<Name>Handler` in Java, next to the typed Evidence. The implementation, with its rules, transaction and authorization, is hand-written application code and is never generated or described in YAML. `handler` is a logical name. See `codegen/input/high-assurance-banking` (`transfer-funds`).
+
 Example workflow-backed service:
 
 ```yaml

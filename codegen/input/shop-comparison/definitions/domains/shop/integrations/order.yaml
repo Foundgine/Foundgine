@@ -1,0 +1,18 @@
+integrations:
+- id: order-v1-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: shop-postgres
+    schema: public
+    table: tbl_order
+    key:
+    - ord_id
+    propertyMappings:
+      Id: ord_id
+      CustomerId: cust_id
+      Status: ord_status
+      Total: ord_total
+  operations:
+    order.read:
+      timeout: 5s

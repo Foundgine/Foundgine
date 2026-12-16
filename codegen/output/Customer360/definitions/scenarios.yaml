@@ -39,6 +39,14 @@ scenarios:
     status: COMPLETED
     domains: [crm, finance]
     identities: [CUST-1001, CUST-1003, CUST-1005, CUST-1006]
+- id: collections-workflow-same-execution
+  workflow: customer-collections   # default: the first workflow (customer-health); same intent and caller as c-dynamic-two-domains
+  intent: Show me customers with overdue invoices.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance]
+    identities: [CUST-1001, CUST-1003, CUST-1005, CUST-1006]
 - id: c-dynamic-three-domains
   intent: Show me customers with overdue invoices and serious support problems.
   caller: analyst

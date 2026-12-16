@@ -6,13 +6,13 @@ The domain types in `Domain/Domain.cs` are plain records with no Foundgine refer
 
 | Concern | File |
 | --- | --- |
-| Entity names, aliases, field aliases, constraints, capabilities and direct semantic relationships | `codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml` (compiled into the semantic overlay) |
-| Dimensions, event markers, alias thresholds | `codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml`, emitted into `SupplyChainSemanticConfiguration.g.cs` for C# and Java by `scripts/generate-supply-chain-semantic-config.py` |
+| Entity names, aliases, field aliases, constraints, capabilities and direct semantic relationships | `codegen/input/supply-chain/definitions/advanced/models/*.yaml` (compiled into the semantic overlay) |
+| Dimensions, event markers, alias thresholds | `codegen/input/supply-chain/definitions/advanced/models/*.yaml`, emitted into `SupplyChainSemanticConfiguration.g.cs` for C# and Java by `scripts/generate-supply-chain-semantic-config.py` |
 | Persistence tables, keys and indexes | `Configuration/<Entity>Configuration.cs` (provider/host mapping only) |
 | Model member to storage member | none to write: the records are also the storage shape, so each entity file ends with `.IdentityMap<T>()` |
 | Relationship to physical foreign key | inferred from member names; `SupplyChainConnections.cs` only lists the Product/ProductComponent relationships it cannot infer |
 | Model-to-entity connection, field maps, conversions and connection authorization | `SupplyChainModelConnections.cs` |
-| Shared role grants, actor claim binding, row filters, claim scopes, field/relationship permissions and named capabilities | `codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml`, generated into `SupplyChainAuthorizationConfiguration.g.cs` by `scripts/generate-supply-chain-authorization.py` |
+| Shared role grants, actor claim binding, row filters, claim scopes, field/relationship permissions and named capabilities | `codegen/input/supply-chain/definitions/advanced/authorization.yaml`, generated into `SupplyChainAuthorizationConfiguration.g.cs` by `scripts/generate-supply-chain-authorization.py` |
 | Host-side client-claim validation | `SupplyChainAuthorizationConfiguration.cs` (`ClaimSchemaBuilder`) |
 | Registration | `SupplyChainModel.cs` |
 

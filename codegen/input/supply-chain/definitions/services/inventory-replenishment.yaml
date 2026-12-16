@@ -1,0 +1,17 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: inventory-replenishment
+  version: 1.0.0
+spec:
+  description: Calculate replenishment requirements and coordinate stock restoration.
+  domain: Foundgine.Samples.SupplyChain
+  intent:
+    examples:
+    - Replenish products below safety stock.
+    terms: [inventory replenishment]
+  input: { name: inventory-replenishment-request, version: 1.0.0 }
+  output: { name: inventory-replenishment-result, version: 1.0.0 }
+  capabilities: [query, mutation, transaction]
+  requiredClaims: [supplychain.read]
+  implementation: { type: host, handler: InventoryReplenishmentService }

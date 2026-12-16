@@ -1,0 +1,370 @@
+{
+  "entries": {
+    "customer-v1-db": {
+      "connection": {
+        "secretRef": "secrets/shop-postgres",
+        "target": "public.tbl_customer",
+        "tenantScoped": true
+      },
+      "integration": "customer-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email_addr",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "FirstName",
+          "target": {
+            "name": "first_nm",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "cust_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "LastName",
+          "target": {
+            "name": "last_nm",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Shop.Customer@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-line-v1-db": {
+      "connection": {
+        "secretRef": "secrets/shop-postgres",
+        "target": "public.tbl_order_line",
+        "tenantScoped": true
+      },
+      "integration": "order-line-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "line_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "ord_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProductId",
+          "target": {
+            "name": "prod_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "qty",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "UnitPrice",
+          "target": {
+            "name": "unit_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Bench.Shop.OrderLine@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-v1-db": {
+      "connection": {
+        "secretRef": "secrets/shop-postgres",
+        "target": "public.tbl_order",
+        "tenantScoped": true
+      },
+      "integration": "order-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "cust_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "ord_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Status",
+          "target": {
+            "name": "ord_status",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Total",
+          "target": {
+            "name": "ord_total",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Bench.Shop.Order@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-v1-db": {
+      "connection": {
+        "secretRef": "secrets/shop-postgres",
+        "target": "public.tbl_product",
+        "tenantScoped": true
+      },
+      "integration": "product-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "prod_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ListPrice",
+          "target": {
+            "name": "list_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "prod_sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Title",
+          "target": {
+            "name": "prod_title",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Shop.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    }
+  }
+}

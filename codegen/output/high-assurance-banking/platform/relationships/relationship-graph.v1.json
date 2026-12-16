@@ -1,0 +1,44 @@
+{
+  "edges": [
+    {
+      "cardinality": "one",
+      "from": "Bench.HighAssurance.TransferIdempotency@v1",
+      "inverse": null,
+      "name": "destinationAccount",
+      "sourceProperty": "DestinationAccountId",
+      "targetProperty": "Id",
+      "to": "Bench.HighAssurance.BankAccount@v1",
+      "type": "uuid"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.HighAssurance.TransferIdempotency@v1",
+      "inverse": null,
+      "name": "sourceAccount",
+      "sourceProperty": "SourceAccountId",
+      "targetProperty": "Id",
+      "to": "Bench.HighAssurance.BankAccount@v1",
+      "type": "uuid"
+    }
+  ],
+  "nodes": {
+    "Bench.HighAssurance.BankAccount@v1": {
+      "domain": "Bench.HighAssurance",
+      "name": "BankAccount",
+      "source": "codegen/input/high-assurance-banking/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.HighAssurance.TransferAudit@v1": {
+      "domain": "Bench.HighAssurance",
+      "name": "TransferAudit",
+      "source": "codegen/input/high-assurance-banking/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.HighAssurance.TransferIdempotency@v1": {
+      "domain": "Bench.HighAssurance",
+      "name": "TransferIdempotency",
+      "source": "codegen/input/high-assurance-banking/definitions/foundgine.root.yaml",
+      "version": "v1"
+    }
+  }
+}

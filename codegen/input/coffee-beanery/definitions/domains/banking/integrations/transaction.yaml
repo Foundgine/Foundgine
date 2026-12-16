@@ -1,0 +1,27 @@
+integrations:
+- id: transaction-v1-db
+  kind: db
+  model: Transaction@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: lending
+    table: Transaction
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      TransactionKey: TransactionKey
+      Amount: Amount
+      Balance: Balance
+      ContractId: ContractId
+      AccountId: AccountId
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    transaction.read:
+      timeout: 5s
+    transaction.create:
+      timeout: 10s
+    transaction.update:
+      timeout: 10s
+    transaction.delete:
+      timeout: 10s

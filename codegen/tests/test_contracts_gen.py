@@ -3,12 +3,12 @@ import contextlib, io, json, pathlib, shutil, subprocess, sys, tempfile, unittes
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "codegen"), str(ROOT / "tools")]
+from foundgine_codegen import contract_sample, discovery  # noqa: E402
 from foundgine_codegen import contracts_gen as gen  # noqa: E402
 from foundgine_platform.contracts import SCHEMA_BY_KIND  # noqa: E402
 import foundgine_init  # noqa: E402
 
-SAMPLES = ROOT / "codegen" / "samples"
-PROCUREMENT = ROOT / "codegen" / "apps" / "Procurement" / "definitions"
+SAMPLES = ROOT / "codegen" / "input"
 FORM = {"name": "Shop", "stack": "Both .NET and Java", "domain": "sales",
         "entities": "Customer: name, email (personal)\nOrder: total, placedOn:date, status",
         "relationships": "Customer has many Orders", "intents": "Review customer orders\nUpdate order status"}
@@ -48,19 +48,37 @@ class Contracts(unittest.TestCase):
         self.assertEqual(set(types.roots), {gen.pascal(c) for c in concepts})
         self.assertEqual(set(SCHEMA_BY_KIND), set(types.roots) - gen.DERIVED)
 
-    def test_checked_in_application_is_deterministic_and_compiles(self):
-        files = gen.generate(PROCUREMENT, "Procurement")
-        self.assertEqual(files, gen.generate(PROCUREMENT, "Procurement"))
-        with tempfile.TemporaryDirectory() as tmp:
-            compile_output(self, files, pathlib.Path(tmp))
+    def test_every_contract_sample_is_deterministic_and_compiles(self):
+        for sample in discovery.discover(kind=discovery.CONTRACTS):
+            with self.subTest(sample.name), tempfile.TemporaryDirectory() as tmp:
+                files = contract_sample.files(sample)
+                self.assertEqual(files, contract_sample.files(sample))
+                compile_output(self, files, pathlib.Path(tmp))
 
-    def test_platform_examples_generate_and_compile(self):
-        examples = SAMPLES / "platform-examples"
-        cases = [("product-catalog", (ROOT / "src/conformance/configuration/valid/customer-integration.yaml",), ()),
-                 ("supply-chain", (), (SAMPLES / "supply-chain/definitions/supply-chain/advanced.yaml",))]
-        for name, v1, v1_bind in cases:
-            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
-                compile_output(self, gen.generate(examples / name, name, v1, v1_bind), pathlib.Path(tmp))
+    def test_a_host_service_gets_a_handler_interface_in_both_languages(self):
+        """Only the boundary is generated; a sample without services gets no handler."""
+        files = contract_sample.files(discovery.locate("high-assurance-banking"))
+        csharp = files["csharp/Services/ITransferFundsHandler.g.cs"].decode()
+        java = files["java/highassurancebanking/generated/services/TransferFundsHandler.java"].decode()
+        self.assertIn("Task<TransferFundsResult> HandleAsync", csharp)
+        self.assertIn("TransferFundsResult handle(String subject, String tenantId, TransferFundsRequest input)", java)
+        plain = contract_sample.files(discovery.locate("mapping-benchmark"))
+        self.assertEqual([p for p in plain if "Handler" in p], [])
+
+    def test_a_sample_is_generated_from_its_manifest(self):
+        """roots bind a v1 root once; v1Models import models only: the two ways a manifest reaches the compiler."""
+        supply, catalog = discovery.locate("supply-chain"), discovery.locate("product-catalog")
+        self.assertEqual([supply.definitions / "advanced.yaml"], supply.root_paths)
+        self.assertEqual([ROOT / "src/conformance/configuration/valid/customer-integration.yaml"], catalog.v1_model_paths)
+        for sample in (supply, catalog):
+            self.assertEqual(gen.generate(sample.definitions, sample.name, sample.v1_model_paths, sample.root_paths, sample.targets), {
+                k: v for k, v in contract_sample.files(sample).items() if k != "SHA256SUMS"})
+
+    def test_a_root_bound_twice_is_bound_once(self):
+        supply = discovery.locate("supply-chain")
+        root = supply.definitions / "advanced.yaml"
+        self.assertEqual(gen.generate(supply.definitions, "supply-chain", (), [root]),
+                         gen.generate(supply.definitions, "supply-chain", (), [root, root]))
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

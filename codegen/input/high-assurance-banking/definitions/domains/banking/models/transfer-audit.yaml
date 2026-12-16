@@ -1,0 +1,30 @@
+models:
+- name: TransferAudit
+  version: v1
+  contractVersion: v1
+  description: TransferAudit
+  properties:
+  - name: Id
+    type: int64
+    classification: identifier
+  - name: TransferId
+    type: uuid
+  - name: Action
+    type: string
+  - name: ActorId
+    type: uuid
+  - name: TenantId
+    type: int32
+  - name: SourceAccountId
+    type: uuid
+  - name: DestinationAccountId
+    type: uuid
+  - name: Amount
+    type: decimal
+  - name: CreatedAt
+    type: datetime
+  semantic:
+    description: TransferAudit
+  operations:
+  - id: transferaudit.read
+    type: read

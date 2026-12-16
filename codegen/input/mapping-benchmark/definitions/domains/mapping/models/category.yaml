@@ -1,0 +1,18 @@
+models:
+- name: Category
+  version: v1
+  contractVersion: v1
+  description: Category
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+  - name: Name
+    type: string
+  semantic:
+    description: Category
+  operations:
+  - id: category.read
+    type: read

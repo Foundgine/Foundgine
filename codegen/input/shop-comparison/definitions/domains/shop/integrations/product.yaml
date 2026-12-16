@@ -1,0 +1,18 @@
+integrations:
+- id: product-v1-db
+  kind: db
+  model: Product@v1
+  db:
+    connectionRef: shop-postgres
+    schema: public
+    table: tbl_product
+    key:
+    - prod_id
+    propertyMappings:
+      Id: prod_id
+      Sku: prod_sku
+      Title: prod_title
+      ListPrice: list_price
+  operations:
+    product.read:
+      timeout: 5s

@@ -54,6 +54,8 @@ public final class Definitions {
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity> identities() { return runtimePlan.federation().identities(); }
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedRelationship> relationships() { return runtimePlan.federation().relationships(); }
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow> workflows() { return runtimePlan.federation().workflows(); }
+        public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedEntry> entries() { return runtimePlan.federation().entries(); }
+        public com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedEntry entry(String n) { return entries().stream().filter(e -> e.name().equals(n)).findFirst().orElse(null); }
         public com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity identity(String n) { return identities().stream().filter(i -> i.name().equals(n)).findFirst().orElse(null); }
         public Domain domain(String n) { return domains.stream().filter(d -> d.name().equals(n)).findFirst().orElse(null); }
         public Caller callerByName(String n) { return callers.stream().filter(c -> c.name().equals(n)).findFirst().orElse(null); }

@@ -1,0 +1,80 @@
+{
+  "edges": [
+    {
+      "cardinality": "many",
+      "from": "Bench.Shop.Customer@v1",
+      "inverse": "customer",
+      "name": "orders",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerId",
+      "to": "Bench.Shop.Order@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Shop.Order@v1",
+      "inverse": "orders",
+      "name": "customer",
+      "sourceProperty": "CustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Shop.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Shop.Order@v1",
+      "inverse": "order",
+      "name": "lines",
+      "sourceProperty": "Id",
+      "targetProperty": "OrderId",
+      "to": "Bench.Shop.OrderLine@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Shop.OrderLine@v1",
+      "inverse": "lines",
+      "name": "order",
+      "sourceProperty": "OrderId",
+      "targetProperty": "Id",
+      "to": "Bench.Shop.Order@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Shop.OrderLine@v1",
+      "inverse": null,
+      "name": "product",
+      "sourceProperty": "ProductId",
+      "targetProperty": "Id",
+      "to": "Bench.Shop.Product@v1",
+      "type": "int32"
+    }
+  ],
+  "nodes": {
+    "Bench.Shop.Customer@v1": {
+      "domain": "Bench.Shop",
+      "name": "Customer",
+      "source": "codegen/input/shop-comparison/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Shop.Order@v1": {
+      "domain": "Bench.Shop",
+      "name": "Order",
+      "source": "codegen/input/shop-comparison/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Shop.OrderLine@v1": {
+      "domain": "Bench.Shop",
+      "name": "OrderLine",
+      "source": "codegen/input/shop-comparison/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Shop.Product@v1": {
+      "domain": "Bench.Shop",
+      "name": "Product",
+      "source": "codegen/input/shop-comparison/definitions/foundgine.root.yaml",
+      "version": "v1"
+    }
+  }
+}

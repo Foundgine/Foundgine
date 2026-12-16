@@ -1,0 +1,13 @@
+description: Bank accounts, idempotent transfers and their audit trail for the high-assurance mutation fixtures (agent end-to-end and Java agent
+  benchmarks).
+mirrors:
+- src/csharp/benchmarks/AgentEndToEnd
+- src/java/benchmarks/foundgine-agent
+targets:
+# The EF rows of src/csharp/benchmarks/AgentEndToEnd/Run5 and Run5SameClient.
+- id: rows
+  namespace: Foundgine.HighAssurance.EfCore
+  suffix: Row
+  partial: true                  # BankAccountRow adds an in-memory-only member
+  exclude:
+    TransferIdempotency: [sourceAccount, destinationAccount]

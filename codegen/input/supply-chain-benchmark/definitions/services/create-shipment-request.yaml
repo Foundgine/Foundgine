@@ -1,0 +1,12 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: create-shipment-request
+  version: 1.0.0
+spec:
+  description: Shipment to create for an order.
+  fields:
+  - { name: orderId, type: int32, required: true }
+  - { name: carrierId, type: int32, required: true }
+  - { name: warehouseId, type: int32, required: true }
+  - { name: trackingNumber, type: string, required: true, validation: { minLength: 1 } }

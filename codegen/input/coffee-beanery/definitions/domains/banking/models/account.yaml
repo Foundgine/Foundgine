@@ -1,0 +1,33 @@
+models:
+- name: Account
+  version: v1
+  contractVersion: v1
+  description: Account
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: AccountKey
+    type: uuid
+  - name: AccountNumber
+    type: string
+  - name: AccountName
+    type: string
+  - name: ProcessedDateTime
+    type: datetime
+  semantic:
+    description: Account
+    relationships:
+    - name: contracts
+      target: Contract
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: AccountId
+    - name: transactions
+      target: Transaction
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: AccountId
+  operations:
+  - id: account.read
+    type: read

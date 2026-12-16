@@ -16,7 +16,7 @@ if (role is not ("api" or "worker"))
 
 var builder = WebApplication.CreateBuilder(args[1..]);
 var configuration = builder.Configuration;
-var federation = FederationDefinitions.Load(configuration["Federation:Definitions"] ?? "codegen/definitions/Customer360");
+var federation = FederationDefinitions.Load(configuration["Federation:Definitions"] ?? "codegen/input/Customer360/definitions");
 var endpoints = federation.Domains
     .Select(domain => (IDomainEndpoint)new HttpDomainEndpoint(domain.Name, new Uri(domain.Endpoint)))
     .ToArray();
@@ -82,5 +82,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapFederatedIntentSubmission(tenantClaimType: "tenant_id", initiatorClaimType: "sub");
 app.MapFederatedWorkflowStatus();
+app.MapFederatedWorkflowLoad(tenantClaimType: "tenant_id");
 await app.RunAsync();
 return 0;

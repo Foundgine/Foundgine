@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: update-inventory
+  version: 1.0.0
+spec:
+  description: Set the on-hand quantity of a product in a warehouse.
+  intent:
+    examples:
+    - Set warehouse 3 stock of product 12 to 40.
+  input: { name: update-inventory-request, version: 1.0.0 }
+  output: { name: update-inventory-result, version: 1.0.0 }
+  capabilities: [mutation]
+  implementation:
+    type: host
+    handler: Foundgine.SupplyChain.Advanced.OpenIntent.Services.UpdateInventoryHandler

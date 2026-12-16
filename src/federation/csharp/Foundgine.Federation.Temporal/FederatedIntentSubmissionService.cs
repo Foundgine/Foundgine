@@ -14,14 +14,17 @@ public sealed record FederatedIntentSubmissionResult(
 /// <summary>
 /// Server-side bridge from the YAML federation planner to Temporal. It discovers live domain fingerprints,
 /// plans the natural-language intent against the federation definition, preflights caller claims, then maps
-/// the direct domain-capability plan into the shared Temporal plan contract.
+/// the direct domain-capability plan into the shared Temporal plan contract. The target is a federation entry (or a
+/// single workflow): an entry plans every route and starts the least busy workflow able to process the intent, then
+/// the shallowest plan, then the first registered.
 /// </summary>
 public sealed class FederatedIntentSubmissionService(
     FederationDefinition federation,
-    Foundgine.Runtime.Configuration.FoundgineYamlFederatedWorkflow workflow,
+    string target,
     FederationDomainEndpointCatalog endpoints,
     ICallerClaimsResolver callerClaimsResolver,
-    IFoundgineWorkflowStarter starter)
+    IFoundgineWorkflowStarter starter,
+    IWorkflowLoadProbe load)
 {
     public async Task<FederatedIntentSubmissionResult> SubmitAsync(
         string tenantId,
@@ -46,12 +49,17 @@ public sealed class FederatedIntentSubmissionService(
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
             throw new ArgumentException("The workflow payload must contain an ISO 'asOf' date in yyyy-MM-dd format.", nameof(payloadJson));
 
+        var entry = federation.Entry(target);
+        var routed = (entry is null ? new[] { target } : entry.Routes.ToArray())
+            .Select(name => federation.Workflow(name) ?? throw new InvalidOperationException($"Federation target '{target}' references unknown workflow '{name}'."))
+            .ToArray();
+
         var available = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var domainName in workflow.Domains)
+        foreach (var domainName in routed.SelectMany(candidate => candidate.Domains).Distinct(StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var expected = federation.Domain(domainName)
-                ?? throw new InvalidOperationException($"Workflow '{workflow.Name}' references unknown domain '{domainName}'.");
+                ?? throw new InvalidOperationException($"Federation target '{target}' references unknown domain '{domainName}'.");
             try
             {
                 var metadata = endpoints.GetRequired(domainName).Metadata();
@@ -65,7 +73,26 @@ public sealed class FederatedIntentSubmissionService(
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested) { }
         }
 
-        var plan = FederatedPlanner.Plan(federation, workflow, intent, available);
+        FederatedPlan plan;
+        Foundgine.Runtime.Configuration.FoundgineYamlFederatedWorkflow workflow;
+        if (entry is null)
+        {
+            workflow = routed[0];
+            plan = FederatedPlanner.Plan(federation, workflow, intent, available);
+        }
+        else
+        {
+            // Availability is read before routing; an unreadable load counts as unknown and never wins on load alone.
+            var loads = new Dictionary<string, int?>(StringComparer.Ordinal);
+            if (routed.Length > 1)
+                foreach (var candidate in routed)
+                    loads[candidate.Name] = await FederatedLoad.TryReadAsync(load, tenantId, candidate.Name, cancellationToken).ConfigureAwait(false);
+            var decision = FederatedRouter.Route(federation, entry, intent, available, name => loads.GetValueOrDefault(name));
+            if (!decision.Routed)
+                return new FederatedIntentSubmissionResult(decision.Status, decision.Message, decision.Plan!);
+            workflow = federation.Workflow(decision.Workflow!)!;
+            plan = decision.Plan!;
+        }
         if (!plan.Planned)
             return new FederatedIntentSubmissionResult(plan.Status, plan.Message, plan);
 

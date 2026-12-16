@@ -1,0 +1,19 @@
+description: 'Customers with orders, lines and payments, and products with categories: the domain shape of the mapping micro-benchmark (inheritance
+  and owned-type scenarios stay in the C# project).'
+mirrors:
+- src/csharp/samples/Foundgine.Mapping.Benchmark
+targets:
+# The domain classes of src/csharp/samples/Foundgine.Mapping.Benchmark (computed members and the
+# many-to-many list are in its Domain.cs partials).
+- id: domain
+  namespace: Mapping.Benchmark
+  models: [Customer, Order, OrderLine, Payment, Category, Product]
+  partial: true
+  owned:
+    Customer:
+      Address: {Street: AddressStreet, City: AddressCity}
+  exclude:
+    Customer: [orders]
+    Order: [customer]
+    OrderLine: [OrderId, order]
+    Payment: [OrderId, order]

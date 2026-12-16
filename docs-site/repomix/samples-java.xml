@@ -22,7 +22,7 @@ All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, found
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>191 files, 946984 characters</stats>
+<stats>191 files, 946802 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -782,7 +782,7 @@ Authorization: Bearer {{token}}
 <file path="src/java/samples/README.md">
 # Foundgine Java samples
 
-The Advanced YAML definition is shared with .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
+The Advanced YAML definition is shared with .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/input/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
 
 The Java Supply Chain path has two maintained entry points: a starter application and an advanced proving ground.
 
@@ -2197,7 +2197,7 @@ sys.exit(1 if bad else 0)
 # foundgine-supply-chain-advanced-yaml
 
 Java host for the Advanced Supply Chain domain declared **entirely in YAML**. The YAML files are **not copied**: the Maven build
-packages them from `codegen/samples/supply-chain/definitions/supply-chain/`, so the .NET and Java hosts compile the same contract.
+packages them from `codegen/input/supply-chain/definitions/`, so the .NET and Java hosts compile the same contract.
 The original [`foundgine-supply-chain-advanced`](../foundgine-supply-chain-advanced/README.md) sample is unchanged.
 
 ## What the YAML declares and its limits
@@ -2273,7 +2273,7 @@ The `exec:java` command has not been run (no Maven in the authoring environment)
     <resources>
       <!-- The YAML contract is shared with the .NET sample; this module owns no copy of it. -->
       <resource>
-        <directory>${project.basedir}/../../../../codegen/samples/supply-chain/definitions/supply-chain</directory>
+        <directory>${project.basedir}/../../../../codegen/input/supply-chain/definitions</directory>
         <targetPath>foundgine</targetPath>
         <includes>
           <include>yaml-only.yaml</include>
@@ -2981,7 +2981,7 @@ transports → a PostgreSQL-backed high-assurance `place_order` / `cancel_order`
 
 ## Shared YAML contract
 
-This sample does not carry a separate YAML copy. Maven maps the canonical [`advanced.yaml`](../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml) from the shared definitions directory into the Java classpath at `/foundgine/advanced.yaml`. The YAML pipeline verifies that mapping and both languages' 17 persistence table mappings against the same contract.
+This sample does not carry a separate YAML copy. Maven maps the canonical [`advanced.yaml`](../../../../codegen/input/supply-chain/definitions/advanced.yaml) from the shared definitions directory into the Java classpath at `/foundgine/advanced.yaml`. The YAML pipeline verifies that mapping and both languages' 17 persistence table mappings against the same contract.
 
 ## Flow
 
@@ -3015,10 +3015,10 @@ cancellation with idempotency-key replay. Run it to exercise that path.
 
 | Package         | Architecture area                                                   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`         | YAML + fluent host configuration                                 | `codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties, explicit Product v1/v2 selection and DB source declarations. `SupplyChainFoundgineModel` compiles that document into a semantic overlay on the ordinary metadata registry. Generated `SupplyChainSemanticConfiguration` projects YAML dimensions, event markers, field naming and alias thresholds into the typed Java semantic API. The ProductComponent quantity invariant and field aliases/constraints are now also declared in YAML. Persistence/entity maps and physical connections remain host configuration. Both C# and Java generate their role/claim authorization adapters from `codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml`; the Java model registers `SupplyChainAuthorizationConfiguration` generated by `scripts/generate-supply-chain-authorization.py`. Product field aliases, capabilities and versioned constraints are also read from the shared YAML contract by the Java semantic compiler. `SupplyChainModelConnections` adds the same-tenant model-to-entity connection (`PurchaseOrder` to `Supplier`). |
+| `model`         | YAML + fluent host configuration                                 | `codegen/input/supply-chain/definitions/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties, explicit Product v1/v2 selection and DB source declarations. `SupplyChainFoundgineModel` compiles that document into a semantic overlay on the ordinary metadata registry. Generated `SupplyChainSemanticConfiguration` projects YAML dimensions, event markers, field naming and alias thresholds into the typed Java semantic API. The ProductComponent quantity invariant and field aliases/constraints are now also declared in YAML. Persistence/entity maps and physical connections remain host configuration. Both C# and Java generate their role/claim authorization adapters from `codegen/input/supply-chain/definitions/advanced/authorization.yaml`; the Java model registers `SupplyChainAuthorizationConfiguration` generated by `scripts/generate-supply-chain-authorization.py`. Product field aliases, capabilities and versioned constraints are also read from the shared YAML contract by the Java semantic compiler. `SupplyChainModelConnections` adds the same-tenant model-to-entity connection (`PurchaseOrder` to `Supplier`). |
 | `domain`        | `Semantic/Domain`                                               | The application model as annotation-free `record`s. |
 | `semantics`     | `Semantic/Semantics`                                            | `SupplyChainSemanticModel` discovers the Foundgine `SemanticModel` from the composed metadata registry. YAML supplies weighted entity/relationship alias evidence (`Vendor`/`Seller` for `Supplier`, `PO`/`POs`/`Buy`/`Buys` for `PurchaseOrder`) and direct semantic relationships; fluent metadata supplies host-specific field refinements. Mutation command entities are kept in the mutation boundary model.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `authorization` | `Semantic/Authorization`                                        | `codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml` is the authoritative role/entity/field/capability and permission declaration; `SupplyChainAuthorizationConfiguration` is generated for the Java runtime and registered by `SupplyChainFoundgineModel`. Relationship grants are validated against the YAML integration contract. `SupplyChainAuthorization` compiles the generated declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `SupplyChainClaimConfiguration` is generated from the same YAML and declares vertical-specific claim formats and expiry rules; the reusable `ClientClaimsValidator` lives in Foundgine.Runtime and rejects reserved/hostile keys outright. |
+| `authorization` | `Semantic/Authorization`                                        | `codegen/input/supply-chain/definitions/advanced/authorization.yaml` is the authoritative role/entity/field/capability and permission declaration; `SupplyChainAuthorizationConfiguration` is generated for the Java runtime and registered by `SupplyChainFoundgineModel`. Relationship grants are validated against the YAML integration contract. `SupplyChainAuthorization` compiles the generated declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `SupplyChainClaimConfiguration` is generated from the same YAML and declares vertical-specific claim formats and expiry rules; the reusable `ClientClaimsValidator` lives in Foundgine.Runtime and rejects reserved/hostile keys outright. |
 | `mutation`      | `Semantic/Application` + `mcp/AdvancedMcpServer.java`                        | `AdvancedMutationPipeline` drives Foundgine's `FoundgineMutationEngine` end to end (intent → plan → authorization → ExecutionIR → provider). `PlaceOrderService`/`CancelOrderService` are the in-memory high-assurance domain services; `AdvancedMcpFacade` builds typed semantic commands and dispatches them through the shared runtime handler for HTTP, GraphQL and MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `postgres`      | `mcp/AdvancedMcpServer.java` (SQL boundary)                                  | `PostgresSupplyChainStore` owns the physical transaction, advisory locks, server-side pricing, and exact inventory-lot allocation for `place_order`/`cancel_order` against real PostgreSQL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `mcp`           | `mcp/AdvancedMcpServer.java` + `Semantic/McpClient` | `AdvancedMcpServer` hosts the HTTP service and delegates `/mcp` to `AdvancedMcpEndpoint`, which owns JSON-RPC dispatch and responses for `foundgine_query`, `foundgine_mutation` and `foundgine_intent`. The MCP transport uses JDK `HttpServer` and Jackson; the combined sample server also mounts the GraphQL intent adapter using `graphql-java`. `AdvancedMcpClientDemo` is a raw-HTTP MCP client; no MCP SDK is required. |
@@ -3753,7 +3753,7 @@ as the next parity work for this module.
 
 ## YAML-first semantic topology
 
-The canonical `codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/advanced.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.
+The canonical `codegen/input/supply-chain/definitions/advanced.yaml` owns entity aliases, direct relationships, Product v1/v2 selection and the provider-neutral DB source inventory; Maven maps it into this sample at `/foundgine/advanced.yaml`. The model compiles and composes the semantic overlay into the ordinary metadata registry. Fluent declarations remain for dimensions, event markers, field aliases, constraints, capabilities, authorization, JPA mappings and physical connections.
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/deploy/keda/deployment.yaml">
@@ -3992,7 +3992,7 @@ services:
         <directory>src/main/resources</directory>
       </resource>
       <resource>
-        <directory>${project.basedir}/../../../../codegen/samples/supply-chain/definitions/supply-chain</directory>
+        <directory>${project.basedir}/../../../../codegen/input/supply-chain/definitions</directory>
         <targetPath>foundgine</targetPath>
         <includes>
           <include>advanced.yaml</include>
@@ -5232,7 +5232,7 @@ public final class SupplyChainAuthorization {
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/authorization/claims/SupplyChainClaimConfiguration.java">
 // <auto-generated />
-// Generated by scripts/generate-supply-chain-authorization.py from codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
+// Generated by scripts/generate-supply-chain-authorization.py from codegen/input/supply-chain/definitions/advanced/authorization.yaml.
 package com.foundgine.samples.supplychain.advanced.authorization.claims;
 
 import com.foundgine.runtime.authorization.ClientClaimsValidator;
@@ -8346,7 +8346,7 @@ final class PersistenceConfigurations {
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainAuthorizationConfiguration.java">
 // <auto-generated />
-// Generated by scripts/generate-supply-chain-authorization.py from codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
+// Generated by scripts/generate-supply-chain-authorization.py from codegen/input/supply-chain/definitions/advanced/authorization.yaml.
 package com.foundgine.samples.supplychain.advanced.model;
 
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
@@ -8620,7 +8620,7 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.integrationMetadata(yaml.integrationMetadata());
 
         // Role grants, actor claim bindings, row filters, field/relationship permissions and
-        // named capabilities are generated from the shared codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml.
+        // named capabilities are generated from the shared codegen/input/supply-chain/definitions/advanced/authorization.yaml.
         SupplyChainAuthorizationConfiguration.configure(model);
     }
 }
@@ -8659,7 +8659,7 @@ final class SupplyChainModelConnections extends FoundgineModelConnectionConfigur
 
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainSemanticConfiguration.java">
 // <auto-generated />
-// Generated by scripts/generate-supply-chain-semantic-config.py from codegen/samples/supply-chain/definitions/supply-chain/advanced/models/*.yaml.
+// Generated by scripts/generate-supply-chain-semantic-config.py from codegen/input/supply-chain/definitions/advanced/models/*.yaml.
 package com.foundgine.samples.supplychain.advanced.model;
 
 import com.foundgine.core.semantic.configuration.FieldNaming;

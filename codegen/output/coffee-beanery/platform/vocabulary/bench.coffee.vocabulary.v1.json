@@ -1,0 +1,285 @@
+{
+  "domain": "Bench.Coffee",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "Account",
+      "fields": [
+        "AccountKey",
+        "AccountName",
+        "AccountNumber",
+        "Id",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Account",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "contracts",
+          "target": "Contract",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "transactions",
+          "target": "Transaction",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "ContactPoint",
+      "fields": [
+        "ContactPointKey",
+        "ContactPointType",
+        "CustomerId",
+        "Id",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [
+        "ContactPointValue"
+      ],
+      "key": "Id",
+      "name": "ContactPoint",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "customer",
+          "target": "Customer",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Contract",
+      "fields": [
+        "AccountId",
+        "Amount",
+        "ContractKey",
+        "ContractType",
+        "CustomerBankingRelationshipId",
+        "Id",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Contract",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "account",
+          "target": "Account",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "bankingRelationship",
+          "target": "CustomerBankingRelationship",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "transactions",
+          "target": "Transaction",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Customer",
+      "fields": [
+        "CustomerKey",
+        "CustomerType",
+        "Id",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [
+        "FirstName",
+        "FullName",
+        "LastName"
+      ],
+      "key": "Id",
+      "name": "Customer",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "bankingRelationships",
+          "target": "CustomerBankingRelationship",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "contactPoints",
+          "target": "ContactPoint",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "innerRelationships",
+          "target": "CustomerCustomerRelationship",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "outerRelationships",
+          "target": "CustomerCustomerRelationship",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "CustomerBankingRelationship",
+      "fields": [
+        "CustomerBankingRelationshipKey",
+        "CustomerId",
+        "Id",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "CustomerBankingRelationship",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "contracts",
+          "target": "Contract",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "customer",
+          "target": "Customer",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "CustomerCustomerRelationship",
+      "fields": [
+        "CustomerCustomerRelationshipKey",
+        "CustomerCustomerRelationshipType",
+        "Id",
+        "InnerCustomerId",
+        "OuterCustomerId",
+        "ProcessedDateTime"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "CustomerCustomerRelationship",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "innerCustomer",
+          "target": "Customer",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "outerCustomer",
+          "target": "Customer",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Transaction",
+      "fields": [
+        "AccountId",
+        "Amount",
+        "Balance",
+        "ContractId",
+        "Id",
+        "ProcessedDateTime",
+        "TransactionKey"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Transaction",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "account",
+          "target": "Account",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "contract",
+          "target": "Contract",
+          "targetDomain": "Bench.Coffee",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Bench.Coffee.Account@v1",
+    "Bench.Coffee.ContactPoint@v1",
+    "Bench.Coffee.Contract@v1",
+    "Bench.Coffee.Customer@v1",
+    "Bench.Coffee.CustomerBankingRelationship@v1",
+    "Bench.Coffee.CustomerCustomerRelationship@v1",
+    "Bench.Coffee.Transaction@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

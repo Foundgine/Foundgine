@@ -1,0 +1,4 @@
+assets:
+- id: highassurance-postgres
+  kind: postgres
+  connectionStringRef: secrets/highassurance-postgres

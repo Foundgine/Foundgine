@@ -9,7 +9,7 @@
       Include="AdversarialFixtures\M17.2-hostile-intents.json"
       CopyToOutputDirectory="PreserveNewest"
     />
-    <None Include="../../../../codegen/samples/platform-examples/supply-chain/generated/workflows/workflow-mappings.v1.json"
+    <None Include="../../../../codegen/output/supply-chain/platform/workflows/workflow-mappings.v1.json"
           Link="workflow-mappings.v1.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
     <PackageReference Include="xunit" Version="2.9.3" />

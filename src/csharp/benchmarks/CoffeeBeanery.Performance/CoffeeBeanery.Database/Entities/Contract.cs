@@ -11,24 +11,6 @@ public partial class Contract : Process
     {
         Schema = CoffeeBeanery.Database.Schema.Lending;
     }
-
-    public int Id { get; set; }
-
-    public Guid ContractKey { get; set; }
-
-    public ContractType? ContractType { get; set; }
-
-    public decimal? Amount { get; set; }
-
-    public int? AccountId { get; set; }
-
-    public Account? Account { get; set; }
-
-    public CustomerBankingRelationship? CustomerBankingRelationship { get; set; }
-
-    public int? CustomerBankingRelationshipId { get; set; }
-
-    public List<Transaction>? Transaction { get; set; } = [];
 }
 
 public enum ContractType

@@ -1,45 +1,57 @@
-# codegen: generate or copy the federation artifacts
+# codegen: one input folder, one command
 
-## Applications: YAML to typed C# and Java
+Every generator of the repository starts here. **Everything is a sample**, and every sample has the same shape:
 
-The [app generator](https://foundgine.io/spec-form/) writes YAML; this folder turns it into code.
+```
+codegen/input/<name>/          shipped with the repository
+codegen/input/<name>/      yours: drop one in with the same shape (a name in both resolves to definitions/)
+    codegen.yaml                 manifest: description, mirrors (projects that consume it), roots / v1Models (contract samples)
+    definitions/                 the input YAML and nothing else
+    reference/                   optional: hand-kept reference files, e.g. a SQL schema (never generated)
+    README.md                    optional
 
-```sh
-# 1. unzip the app generator download into codegen/apps/MyApp/
-python codegen/generate_contracts.py           # 2. generate codegen/apps-output/MyApp/
-python codegen/generate_contracts.py --check   # fail if output or schemas are stale
-python tools/foundgine_init.py --path ../myapp --from MyApp-foundgine-yaml.zip   # optional: a workspace from the same YAML
+codegen/output/<name>/           everything generated from it (never edit by hand; ends with SHA256SUMS)
 ```
 
-| Folder | Purpose |
+What a sample generates follows from its definitions, not from where it lives:
+
+| Kind | Chosen when | `codegen/output/<name>/` holds |
+|---|---|---|
+| `federation` | `definitions/federation.yaml` exists (`domain.name` must equal `<name>`) | `sync/` (plan, migrations, Kafka topics, Debezium), `catalogs/`, `csharp/` and/or `java/` (one project per service), `run/`, `definitions/` |
+| `contracts` | everything else | `csharp/`, `java/` (contract types, catalog, entities, evidence types), `platform/` (the platform compiler's manifests) |
+
+```sh
+pip install -r codegen/requirements.txt     # PyYAML only
+python codegen/generate.py                  # validate and regenerate every sample into codegen/output/<name>/
+python codegen/generate.py --list           # the samples found, their kind and where their output goes
+python codegen/generate.py --only NAME      # one sample (repeatable)
+python codegen/generate.py --check          # verify only (what CI runs)
+python codegen/generate.py --clean          # delete all generated code, keep the YAML
+```
+
+Contract samples can also be generated on their own: `python codegen/generate_contracts.py [--only NAME] [--check]`, or from any
+definitions folder: `python codegen/generate_contracts.py --definitions DIR --name Shop --out DIR`.
+
+The [app generator](https://foundgine.io/spec-form/) writes YAML in this shape: its **Zip for repo codegen** button
+downloads `codegen/input/MyApp/`: unzip it at the repository root and run `python codegen/generate.py`. For the
+**Just the YAML** download, unzip into `codegen/input/MyApp/` and run the same command.
+
+### Targets: the classes an application uses
+
+`Entities/` holds flat immutable records. A contract sample can also declare `targets:` in its `codegen.yaml` to get C#
+classes shaped for one consumer (navigations, `Row` suffix, renames, owned value objects), written to
+`codegen/output/<n>/targets/<id>/` and linked by that project's `.csproj`. Keys are documented in
+[`foundgine_codegen/targets.py`](foundgine_codegen/targets.py). Used by `shop-comparison` and `mapping-benchmark`. C# only.
+
+| In this folder | Purpose |
 |---|---|
+| [`GENERATOR-GUIDE.md`](GENERATOR-GUIDE.md) | Every command, flag, exit code and recipe |
+| [`samples/README.md`](samples/README.md) | The shipped samples and what consumes them |
+| `foundgine_codegen/` | `discovery.py` (finds and validates samples), `contracts_gen.py`, `contract_sample.py`, `sums.py` |
 | `schemas/` | Copy of `src/platform/contracts/schemas` (edit the original; generation syncs the copy) |
-| `apps/<name>/definitions/` | Input YAML: v1 configuration (`foundgine.root.yaml`) and platform contracts (`apiVersion: foundgine.io/v1`) |
-| `apps-output/<name>/` | Contract types and catalog, model entities, evidence input/output types, platform JSON |
+| `generate.py`, `generate.sh`, `generate.ps1` | The entry point and its shell wrappers |
+| `tests/` | Discovery rules, repository invariants (`test_samples.py`), generation |
 
 Authored as YAML: IntegrationKind, Capability, Protocol, Provider, Extension, Adapter, Model, Integration, Grounding,
 Workflow, Service, Evidence, Composition. IntentDomainMetadata is derived by the compiler, and ActivityMetadataEnvelope
 is a runtime shape, so only its type is generated. Database bindings from YAML v1 are PostgreSQL only.
-
-Any definitions folder works: `python codegen/generate_contracts.py --definitions DIR --name Shop --out DIR`.
-
-
-Everything the federation generators produce is reachable from this folder, so you can either **copy it** or
-**regenerate it** without knowing where the individual tools live.
-
-```sh
-pip install -r codegen/requirements.txt     # PyYAML only
-python codegen/generate.py                  # validate and regenerate everything into codegen/output/
-python codegen/generate.py --check          # verify only (what CI runs)
-python codegen/generate.py --clean          # delete all generated code, keep the YAML, for a clean start
-```
-
-| In this folder | Purpose |
-|---|---|
-| [`GENERATOR-GUIDE.md`](GENERATOR-GUIDE.md) | **The generator guide: every command, flag, exit code and recipe** |
-| `generate.py`, `generate.sh`, `generate.ps1` | The entry point and its shell wrappers |
-| `requirements.txt` | Python dependency (PyYAML) |
-| `definitions/<set>/` | The inputs: one folder per federation (`Customer360`, `SupplyChain`) |
-| `output/<set>/` | The generated code of each set (`sync/`, `catalogs/`, `java/` and/or `csharp/`) with `SHA256SUMS`; the builds consume it; never edit by hand |
-
-The only input is `codegen/definitions/<set>/`; each set is generated on its own. See the definition-sets section of the guide.

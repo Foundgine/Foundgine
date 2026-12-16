@@ -1,0 +1,125 @@
+{
+  "domain": "Bench.Shop",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "Customer",
+      "fields": [
+        "FirstName",
+        "Id",
+        "LastName"
+      ],
+      "internalFields": [
+        "Email"
+      ],
+      "key": "Id",
+      "name": "Customer",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "orders",
+          "target": "Order",
+          "targetDomain": "Bench.Shop",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Order",
+      "fields": [
+        "CustomerId",
+        "Id",
+        "Status",
+        "Total"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Order",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "customer",
+          "target": "Customer",
+          "targetDomain": "Bench.Shop",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "lines",
+          "target": "OrderLine",
+          "targetDomain": "Bench.Shop",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "OrderLine",
+      "fields": [
+        "Id",
+        "OrderId",
+        "ProductId",
+        "Quantity",
+        "UnitPrice"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "OrderLine",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "order",
+          "target": "Order",
+          "targetDomain": "Bench.Shop",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "product",
+          "target": "Product",
+          "targetDomain": "Bench.Shop",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Product",
+      "fields": [
+        "Id",
+        "ListPrice",
+        "Sku",
+        "Title"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Product",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Bench.Shop.Customer@v1",
+    "Bench.Shop.Order@v1",
+    "Bench.Shop.OrderLine@v1",
+    "Bench.Shop.Product@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

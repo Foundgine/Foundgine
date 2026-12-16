@@ -1,3 +1,4 @@
+using HighAssuranceBanking.Generated.Entities;
 using Foundgine.HighAssurance.Banking;
 using Foundgine.Core.Semantic.Authorization;
 using Xunit;
@@ -195,16 +196,18 @@ public sealed class TransferFundsTests
         return store;
     }
 
-    private BankAccount NewAccount(int suffix, decimal balance, decimal dailyLimit) => new(
-        Guid.Parse($"00000000-0000-0000-0000-{suffix:000000000000}"),
-        _tenant,
-        _actor,
-        balance,
-        0m,
-        0m,
-        0m,
-        dailyLimit,
-        false);
+    private BankAccount NewAccount(int suffix, decimal balance, decimal dailyLimit) => new()
+    {
+        Id = Guid.Parse($"00000000-0000-0000-0000-{suffix:000000000000}"),
+        TenantId = _tenant,
+        OwnerId = _actor,
+        Balance = balance,
+        PendingTransactions = 0m,
+        RegulatoryHold = 0m,
+        DailyTransferred = 0m,
+        DailyLimit = dailyLimit,
+        IsFrozen = false,
+    };
 
     private sealed class MutableAuthorization : IBankAuthorization
     {

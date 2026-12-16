@@ -1,0 +1,19 @@
+integrations:
+- id: supplier-v1-db
+  kind: db
+  model: Supplier@v1
+  db:
+    connectionRef: supplychain-benchmark-postgres
+    schema: public
+    table: suppliers
+    key:
+    - supplier_id
+    propertyMappings:
+      SupplierId: supplier_id
+      SupplierName: supplier_name
+      Country: country
+      RiskScore: risk_score
+      TenantId: tenant_id
+  operations:
+    supplier.read:
+      timeout: 5s

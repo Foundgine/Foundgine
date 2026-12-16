@@ -67,7 +67,7 @@ assert.equal($('input[name="api_graphql"]').checked, false);
 // 5b. YAML only: no workspace, and the page says the codegen in the repository has to run it.
 assert.ok($("#fsf-ws-card").hidden && !$("#fsf-yaml-card").hidden);
 assert.match($("#fsf-yaml-card .fsf-note").textContent, /No code was generated/);
-assert.match($("#fsf-yaml-card .fsf-note").textContent, /codegen\/generate_contracts\.py/);
+assert.match($("#fsf-yaml-card .fsf-note").textContent, /codegen\/generate\.py/);
 assert.equal($("#fsf-yaml-card .fsf-app").textContent, "Shop");
 
 // 5c. Generate all the projects: the workspace card replaces the YAML card and holds the projects, the YAML and the lock file.

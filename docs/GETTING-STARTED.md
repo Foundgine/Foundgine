@@ -6,7 +6,7 @@ The quickest way to understand it is to run the repository's Supply Chain sample
 
 ## Try the main sample first: Customer 360 federation
 
-If you want to see what Foundgine does for a whole system rather than one model, start with the Customer 360 sample, the repository's main sample. The complete explanation is in [Federation: the Customer 360 sample](FEDERATION.md). Three services (CRM, Finance, Support) each own their models and database, and a composite `CustomerHealth` model plus a stitched workflow answer questions that span all three. Read the declarations in [`codegen/definitions/Customer360`](https://github.com/Foundgine/Foundgine/tree/main/codegen/definitions/Customer360), then build and run the conformance host from [`src/federation/README.md`](https://github.com/Foundgine/Foundgine/blob/main/src/federation/README.md):
+If you want to see what Foundgine does for a whole system rather than one model, start with the Customer 360 sample, the repository's main sample. The complete explanation is in [Federation: the Customer 360 sample](FEDERATION.md). Three services (CRM, Finance, Support) each own their models and database, and a composite `CustomerHealth` model plus a stitched workflow answer questions that span all three. Read the declarations in [`codegen/input/Customer360/definitions`](https://github.com/Foundgine/Foundgine/tree/main/codegen/input/Customer360/definitions), then build and run the conformance host from [`src/federation/README.md`](https://github.com/Foundgine/Foundgine/blob/main/src/federation/README.md):
 
 ```sh
 dotnet build src/federation/csharp/Foundgine.Federation.Cli

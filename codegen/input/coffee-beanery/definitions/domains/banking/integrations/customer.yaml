@@ -1,0 +1,27 @@
+integrations:
+- id: customer-v1-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: banking
+    table: Customer
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      CustomerKey: CustomerKey
+      FirstName: FirstName
+      LastName: LastName
+      FullName: FullName
+      CustomerType: CustomerType
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    customer.read:
+      timeout: 5s
+    customer.create:
+      timeout: 10s
+    customer.update:
+      timeout: 10s
+    customer.delete:
+      timeout: 10s

@@ -1,0 +1,13 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: place-order-result
+  version: 1.0.0
+spec:
+  description: Outcome of placing an order.
+  fields:
+  - { name: orderId, type: int32, required: true }
+  - { name: replay, type: boolean, required: true }
+  - { name: total, type: decimal, required: false, description: "Absent when the call replays an earlier order." }
+  - { name: plan, type: string, required: true, description: "Fingerprint of the semantic plan used." }
+  - { name: evidence, type: string, required: false, description: "Hash binding actor, customer, order and key. Absent on replay." }
