@@ -11,5 +11,6 @@ capture:
   services:
   - { service: crm-api, outboxTable: crm_outbox }
   - { service: finance-api, outboxTable: finance_outbox }
+  - { service: commerce-api, outboxTable: commerce_outbox }
   - { service: support-api, outboxTable: support_outbox }
   - { service: customer-health-api, outboxTable: customer_health_outbox }

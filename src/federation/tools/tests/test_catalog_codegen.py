@@ -87,9 +87,9 @@ class FederationCatalogGeneratorTests(unittest.TestCase):
 
         root = yaml.safe_load(CUSTOMER360.read_text(encoding="utf-8"))
         federation = root["extensions"]["foundgine.federation"]
-        self.assertEqual(4, len(federation["domains"]))
-        self.assertEqual(3, len(federation["identities"][0]["anchors"]))
-        self.assertEqual(2, len(federation["relationships"]))
+        self.assertEqual(5, len(federation["domains"]))
+        self.assertEqual(4, len(federation["identities"][0]["anchors"]))
+        self.assertEqual(6, len(federation["relationships"]))
         self.assertEqual("customer-health", federation["workflows"][0]["name"])
         self.assertFalse((ROOT / "codegen/input/Customer360/definitions/integration/relationships.yaml").exists())
         self.assertFalse((ROOT / "codegen/input/Customer360/definitions/workflows/customer-health.yaml").exists())

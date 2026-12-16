@@ -15,19 +15,21 @@ class FederationRuntimePlanTest {
         var plan = definitions.runtimePlan();
         var federation = plan.federation();
 
-        assertEquals(4, federation.domains().size());
+        assertEquals(5, federation.domains().size());
         assertEquals(1, federation.identities().size());
-        assertEquals(3, federation.identities().get(0).anchors().size());
-        assertEquals(2, federation.relationships().size());
+        assertEquals(4, federation.identities().get(0).anchors().size());
+        assertEquals(6, federation.relationships().size());
         assertEquals("customer-health", federation.workflows().get(0).name());
-        assertEquals(10, federation.workflows().get(0).outputFields().size());
+        assertEquals(18, federation.workflows().get(0).outputFields().size());
         assertSame(federation.identities(), definitions.identities());
         assertSame(federation.relationships(), definitions.relationships());
         assertSame(federation.workflows(), definitions.workflows());
         assertEquals(1, definitions.identities().size());
-        assertEquals(3, definitions.identities().get(0).anchors().size());
+        assertEquals(4, definitions.identities().get(0).anchors().size());
         assertEquals("customer-health", definitions.workflows().get(0).name());
-        assertEquals(4, plan.domains().size());
+        assertEquals(5, plan.domains().size());
+        assertTrue(plan.domains().stream().anyMatch(domain -> domain.id().equals("commerce")
+                && domain.models().stream().anyMatch(model -> model.name().equals("Order"))));
         assertTrue(plan.domains().stream().anyMatch(domain -> domain.id().equals("finance")
                 && domain.models().stream().anyMatch(model -> model.name().equals("BillingAccount"))));
         assertTrue(plan.domains().stream().anyMatch(domain -> domain.id().equals("customer-health")

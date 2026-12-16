@@ -164,8 +164,8 @@ def self_test(document) -> tuple[int, int]:
     mutated("duplicate service id", "duplicate-service-id", lambda d: d["services"][1].update(id=d["services"][0]["id"]))
     mutated("a model with no owning service listing it", "owns-missing-model", lambda d: d["services"][1]["owns"].pop(0))
 
-    # Events, subscriptions and the inbox-gated composite owned by customer-health-api (services[3]).
-    health = lambda d: d["services"][3]  # noqa: E731
+    # Events, subscriptions and the inbox-gated composite owned by customer-health-api.
+    health = lambda d: next(x for x in d["services"] if x["id"] == "customer-health-api")  # noqa: E731
     mutated("wrong events topic", "invalid-topic-name", lambda d: d["services"][0]["events"].update(topic="foundgine.api.crm.events"))
     mutated("wrong runtime topic", "invalid-topic-name", lambda d: d["services"][0].update(runtimeTopic="foundgine.api.crm-api.rt"))
     mutated("duplicate subscription", "duplicate-subscription", lambda d: health(d)["subscriptions"].append(dict(health(d)["subscriptions"][0])))
@@ -190,7 +190,7 @@ def self_test(document) -> tuple[int, int]:
     mutated("captured service is unknown", "capture-unknown-service", lambda d: cap(d)[0].update(service="ghost-api"))
     mutated("captured service publishes nothing", "capture-service-without-events", lambda d: d["services"][0].pop("events"))
     mutated("two services share an outbox table", "capture-duplicate-outbox-table", lambda d: cap(d)[1].update(outboxTable="crm_outbox"))
-    mutated("outbox table is the inbox table", "capture-outbox-is-inbox", lambda d: cap(d)[3].update(outboxTable="customer_health_inbox"))
+    mutated("outbox table is the inbox table", "capture-outbox-is-inbox", lambda d: next(x for x in cap(d) if x["service"] == "customer-health-api").update(outboxTable="customer_health_inbox"))
     mutated("service without a captured outbox", "capture-missing-service", lambda d: cap(d).pop(0))
     integ = lambda d, mid: next(i for i in d["integrations"] if i["model"] == mid)  # noqa: E731
     mutated("db integration in another service's database", "integration-asset-differs-from-owner",
@@ -262,7 +262,7 @@ def main():
 
     cases = 0
     if args.self_test and not errors:
-        if name != "Customer360":
+        if definitions.resolve().parent.name != "Customer360":
             ap.error("--self-test mutates the Customer360 declarations; point --definitions at that set")
         cases, broken = self_test(document)
         failures += broken

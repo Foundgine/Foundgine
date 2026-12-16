@@ -45,3 +45,19 @@ capabilities:
   measures:
   - { name: OverdueBalance, sum: Amount }
   - { name: OverdueInvoiceCount, count: true }
+
+- name: FindPayments
+  version: v1
+  kind: filter
+  model: Payment
+  description: Payments and their settlement status for a customer.
+  aliases:
+  - { value: payments, weight: 1.0 }
+  - { value: settlements, weight: 1.0 }
+  - { value: remittances, weight: 0.9 }
+  - { value: paid amounts, weight: 0.9 }
+  requiredClaims: [finance.read]
+  identity: account.CustomerNumber
+  measures:
+  - { name: PaymentCount, count: true }
+  - { name: PaymentStatuses, collect: Status }

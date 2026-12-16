@@ -6,13 +6,15 @@ domain:
   name: Customer360
   namespace: Foundgine.Enterprise.Customer360
   version: 1.0.0
-  description: Federated CRM, Finance and Support semantic model.
+  description: Federated CRM, Finance, Commerce and Support semantic model.
 include:
 - domains/crm/model.yaml
 - domains/finance/model.yaml
+- domains/commerce/model.yaml
 - domains/support/model.yaml
 - domains/crm/integration.yaml
 - domains/finance/integration.yaml
+- domains/commerce/integration.yaml
 - domains/support/integration.yaml
 - integration/services.yaml
 - integration/customer-health-db.yaml
@@ -52,7 +54,9 @@ extensions:
       - id: crm
         models: [{ name: Customer, version: v1 }]
       - id: finance
-        models: [{ name: BillingAccount, version: v1 }, { name: Invoice, version: v1 }]
+        models: [{ name: BillingAccount, version: v1 }, { name: Invoice, version: v1 }, { name: Payment, version: v1 }]
+      - id: commerce
+        models: [{ name: Order, version: v1 }, { name: Shipment, version: v1 }, { name: Return, version: v1 }]
       - id: support
         models: [{ name: Requester, version: v1 }, { name: Ticket, version: v1 }]
       - id: customer-health
@@ -64,6 +68,7 @@ extensions:
         anchors:
           - { domain: crm, model: Customer, version: v1, property: CustomerNumber }
           - { domain: finance, model: BillingAccount, version: v1, property: CustomerNumber }
+          - { domain: commerce, model: Order, version: v1, property: CustomerNumber }
           - { domain: support, model: Requester, version: v1, property: AccountNumber }
     relationships:
       - name: customerInvoices
@@ -71,6 +76,26 @@ extensions:
         target: { domain: finance, model: Invoice, version: v1 }
         cardinality: many
         description: Invoices billed to the customer through its billing account.
+      - name: customerOrders
+        identity: Customer
+        target: { domain: commerce, model: Order, version: v1 }
+        cardinality: many
+        description: Orders placed by the customer and owned by Commerce.
+      - name: customerShipments
+        identity: Customer
+        target: { domain: commerce, model: Shipment, version: v1 }
+        cardinality: many
+        description: Shipments and deliveries for the customer's orders.
+      - name: customerReturns
+        identity: Customer
+        target: { domain: commerce, model: Return, version: v1 }
+        cardinality: many
+        description: Product returns raised against the customer's orders.
+      - name: customerPayments
+        identity: Customer
+        target: { domain: finance, model: Payment, version: v1 }
+        cardinality: many
+        description: Payments and remittances against the customer's billing account.
       - name: customerTickets
         identity: Customer
         target: { domain: support, model: Ticket, version: v1 }
@@ -88,7 +113,7 @@ extensions:
           name: identify_customer_health
           description: Customers filtered by churn risk, outstanding or overdue money, and open support work.
         subject: { identity: Customer, domain: crm, capability: ListCustomers }
-        domains: [crm, finance, support]
+        domains: [crm, finance, commerce, support]
         execution: { mode: derived, combine: intersect, maxSteps: 8 }
         output:
           entity: CustomerHealth
@@ -100,6 +125,14 @@ extensions:
             - { name: OutstandingBalance, from: finance.FindOutstandingBalances.OutstandingBalance }
             - { name: OverdueBalance, from: finance.FindOverdueInvoices.OverdueBalance }
             - { name: OverdueInvoiceCount, from: finance.FindOverdueInvoices.OverdueInvoiceCount }
+            - { name: OpenOrderCount, from: commerce.FindOpenOrders.OpenOrderCount }
+            - { name: OpenOrderNumbers, from: commerce.FindOpenOrders.OpenOrderNumbers }
+            - { name: ShipmentCount, from: commerce.FindShipments.ShipmentCount }
+            - { name: ShipmentStatuses, from: commerce.FindShipments.ShipmentStatuses }
+            - { name: ReturnCount, from: commerce.FindReturns.ReturnCount }
+            - { name: ReturnStatuses, from: commerce.FindReturns.ReturnStatuses }
+            - { name: PaymentCount, from: finance.FindPayments.PaymentCount }
+            - { name: PaymentStatuses, from: finance.FindPayments.PaymentStatuses }
             - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }
             - { name: OpenTicketSubjects, from: support.FindOpenTickets.OpenTicketSubjects }
             - { name: SeriousTicketCount, from: support.FindSeriousTickets.SeriousTicketCount }
@@ -109,7 +142,7 @@ extensions:
           name: identify_collections_candidates
           description: Customers owing overdue money, with the support work that may explain the delay, to prioritise collections outreach.
         subject: { identity: Customer, domain: crm, capability: ListCustomers }
-        domains: [crm, finance, support]
+        domains: [crm, finance, commerce, support]
         execution: { mode: derived, combine: intersect, maxSteps: 8 }
         output:
           entity: CollectionsCandidate
@@ -119,4 +152,6 @@ extensions:
             - { name: OutstandingBalance, from: finance.FindOutstandingBalances.OutstandingBalance }
             - { name: OverdueBalance, from: finance.FindOverdueInvoices.OverdueBalance }
             - { name: OverdueInvoiceCount, from: finance.FindOverdueInvoices.OverdueInvoiceCount }
+            - { name: PaymentCount, from: finance.FindPayments.PaymentCount }
+            - { name: PaymentStatuses, from: finance.FindPayments.PaymentStatuses }
             - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }

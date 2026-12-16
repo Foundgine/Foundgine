@@ -1,0 +1,13 @@
+data:
+  Order:
+  - { Id: ORD-1001, OrderNumber: SO-1001, CustomerNumber: CUST-1001, OrderDate: '2026-11-20', Status: open, TotalAmount: '4200.00' }
+  - { Id: ORD-1002, OrderNumber: SO-1002, CustomerNumber: CUST-1001, OrderDate: '2026-12-01', Status: processing, TotalAmount: '1800.00' }
+  - { Id: ORD-1003, OrderNumber: SO-1003, CustomerNumber: CUST-1002, OrderDate: '2026-11-25', Status: shipped, TotalAmount: '650.00' }
+  - { Id: ORD-1004, OrderNumber: SO-1004, CustomerNumber: CUST-1003, OrderDate: '2026-12-02', Status: open, TotalAmount: '1250.00' }
+  Shipment:
+  - { Id: SHP-1001, OrderId: ORD-1001, CustomerNumber: CUST-1001, TrackingNumber: TRK-1001, Status: in_transit }
+  - { Id: SHP-1002, OrderId: ORD-1003, CustomerNumber: CUST-1002, TrackingNumber: TRK-1002, Status: delivered }
+  - { Id: SHP-1003, OrderId: ORD-1004, CustomerNumber: CUST-1003, TrackingNumber: TRK-1003, Status: label_created }
+  Return:
+  - { Id: RET-1001, OrderId: ORD-1002, CustomerNumber: CUST-1001, Reason: damaged, Status: requested }
+  - { Id: RET-1002, OrderId: ORD-1003, CustomerNumber: CUST-1002, Reason: wrong_item, Status: approved }

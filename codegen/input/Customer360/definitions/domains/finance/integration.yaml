@@ -33,3 +33,23 @@ integrations:
     - { name: ix_invoices_status_due_date, properties: [Status, DueDate] }
     foreignKeys:
     - { name: fk_invoices_billing_account, properties: [BillingAccountId], references: BillingAccount@v1, onDelete: restrict }
+
+- id: finance-payment-db
+  kind: db
+  model: Payment@v1
+  db:
+    connectionRef: finance-postgres
+    schema: finance
+    table: payments
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      BillingAccountId: { name: billing_account_id, maxLength: 32, required: true }
+      Amount: { name: amount, precision: 18, scale: 2, required: true }
+      Status: { name: status, maxLength: 24, required: true }
+      PaidDate: { name: paid_date, required: true }
+    indexes:
+    - { name: ix_payments_billing_account_id, properties: [BillingAccountId] }
+    - { name: ix_payments_status, properties: [Status] }
+    foreignKeys:
+    - { name: fk_payments_billing_account, properties: [BillingAccountId], references: BillingAccount@v1, onDelete: restrict }

@@ -6,3 +6,6 @@ data:
   Invoice:
   - { Id: INV-1, BillingAccountId: BA-1, Amount: '7000.00', DueDate: '2026-10-15', Status: open }
   - { Id: INV-2, BillingAccountId: BA-2, Amount: '120.00', DueDate: '2027-02-01', Status: open }
+
+  Payment:
+  - { Id: PAY-2001, BillingAccountId: BA-1, Amount: '900.00', Status: pending, PaidDate: '2026-12-08' }

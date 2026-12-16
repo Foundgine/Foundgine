@@ -127,6 +127,20 @@ CLAIMS = [
         "scope": "These are the adapters and SDKs that exist today. A technology with none of them needs a small adapter, which is the same pattern the existing ones follow.",
     },
     {
+        "id": "customer360-test",
+        "claim": "Customer 360 test: 70 of 70 requests correct, without an AI model.",
+        "meaning": "14 business questions across CRM, Finance, Commerce and Support, run 5 times. Foundgine 70 of 70, hand-written web API 55, one AI agent 55, a team of AI agents 49. Estimated cost per 1,000 requests: $0.0335, $0.0327, $0.7264 and $1.6125. Full questions, method and diagrams: https://foundgine.io/agent-benchmark/customer360/",
+        "code": [
+            (CS + "benchmarks/Customer360.Agent/Arms", "the four approaches and the scoring rule"),
+            (CS + "benchmarks/Customer360.Agent/run-customer360-benchmark.sh", "runs the comparison"),
+        ],
+        "tests": [
+            (CS + "benchmarks/Customer360.Agent/scenarios.yaml", "the 14 questions and expected answers"),
+            (CS + "benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md", "reported run summary, 17 December 2026"),
+        ],
+        "scope": "Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test.",
+    },
+    {
         "id": "measure-it",
         "claim": "Is it worth it? Measure it.",
         "meaning": "The site promises no percentage of savings. It gives you a way to measure work done more than once, effort to change, security testing and running cost on one small project.",

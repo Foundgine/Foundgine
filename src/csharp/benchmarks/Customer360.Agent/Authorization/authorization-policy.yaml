@@ -1,0 +1,36 @@
+version: 1
+name: customer360-shared-authorization
+# Shared policy for the expanded Customer360 federation: CRM, Finance, Commerce and Support.
+# Subject, tenant and role/claim values are resolved by the benchmark host, never by a model.
+identity:
+  tenant_source: host
+  subject_source: host
+  roles_source: host
+policy:
+  default_effect: deny
+  rules:
+    - id: crm-read
+      effect: allow
+      roles: [crm.read]
+      domains: [crm]
+      operations: [read]
+    - id: finance-read
+      effect: allow
+      roles: [finance.read]
+      domains: [finance]
+      operations: [read]
+    - id: commerce-read
+      effect: allow
+      roles: [commerce.read]
+      domains: [commerce]
+      operations: [read]
+    - id: support-read
+      effect: allow
+      roles: [support.read]
+      domains: [support]
+      operations: [read]
+    - id: customer360-read-only
+      effect: deny
+      roles: [crm.read, finance.read, commerce.read, support.read]
+      domains: [crm, finance, commerce, support]
+      operations: [create, update, delete]

@@ -1,0 +1,459 @@
+<!doctype html>
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width,initial-scale=1" name="viewport" />
+    <title>Customer 360 test: questions, method and results — Foundgine</title>
+    <meta content="#061d2e" name="theme-color" />
+    <meta
+      content="Fourteen business questions, four approaches, five runs: what was asked, the correct answer, how it was scored, what it cost and what the test does not show."
+      name="description"
+    />
+    <link href="https://foundgine.io/agent-benchmark/customer360/" rel="canonical" />
+    <meta content="article" property="og:type" />
+    <meta content="Customer 360 test: questions, method and results — Foundgine" property="og:title" />
+    <meta
+      content="Fourteen business questions, four approaches, five runs: what was asked, the correct answer, how it was scored, what it cost and what the test does not show."
+      property="og:description"
+    />
+    <meta
+      content="https://foundgine.io/agent-benchmark/customer360/"
+      property="og:url"
+    />
+    <meta content="Foundgine" property="og:site_name" />
+    <meta
+      content="https://foundgine.io/assets/og-image.png"
+      property="og:image"
+    />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="Customer 360 test: questions, method and results — Foundgine" name="twitter:title" />
+    <meta
+      content="Fourteen business questions, four approaches, five runs: what was asked, the correct answer, how it was scored, what it cost and what the test does not show."
+      name="twitter:description"
+    />
+    <meta
+      content="https://foundgine.io/assets/og-image.png"
+      name="twitter:image"
+    />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Customer 360 test: questions, method and results — Foundgine",
+  "description": "Fourteen business questions, four approaches, five runs: what was asked, the correct answer, how it was scored, what it cost and what the test does not show.",
+  "url": "https://foundgine.io/agent-benchmark/customer360/",
+  "author": {
+    "@type": "Organization",
+    "name": "Foundgine"
+  },
+  "image": "https://foundgine.io/assets/og-image.png"
+}
+    </script>
+    <link href="/assets/style.css" rel="stylesheet" />
+    <link href="/assets/foundgine-theme.css" rel="stylesheet" />
+    <style>
+      .report-hero {
+        padding: 5rem 0 2.5rem;
+      }
+      .eyebrow {
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font:
+          600 0.78rem/1.4 "IBM Plex Mono",
+          monospace;
+      }
+      .report-hero h1 {
+        max-width: 900px;
+        font-size: clamp(2.5rem, 6vw, 5rem);
+        line-height: 0.98;
+        margin: 0.7rem 0 1.2rem;
+      }
+      .subtitle {
+        max-width: 850px;
+        font-size: 1.18rem;
+        line-height: 1.65;
+      }
+      .scope-grid,
+      .flow-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin: 2rem 0;
+      }
+      .scope-card,
+      .flow-card,
+      .metric-card,
+      .report-panel {
+        border: 1px solid var(--border, #ddd);
+        border-radius: 14px;
+        padding: 1.25rem;
+        background: var(--surface, #fff);
+      }
+      .scope-card strong,
+      .flow-card strong {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .scope-card span,
+      .flow-card span {
+        display: block;
+        line-height: 1.55;
+        color: var(--muted, #666);
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        align-items: center;
+        margin: 1.5rem 0 2.5rem;
+      }
+      .flow-step {
+        padding: 0.65rem 0.9rem;
+        border: 1px solid var(--border, #ddd);
+        border-radius: 999px;
+        font-weight: 600;
+      }
+      .flow-arrow {
+        opacity: 0.5;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.8rem;
+        margin: 1.5rem 0;
+      }
+      .metric-card small {
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font:
+          600 0.68rem "IBM Plex Mono",
+          monospace;
+        opacity: 0.65;
+      }
+      .metric-card strong {
+        display: block;
+        font-size: 1.55rem;
+        margin-top: 0.35rem;
+      }
+      .finding {
+        border-left: 4px solid currentColor;
+        padding: 1rem 1.25rem;
+        margin: 2rem 0;
+        background: color-mix(in srgb, currentColor 5%, transparent);
+      }
+      .report-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        margin: 1.5rem 0;
+      }
+      .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+      }
+      .report-table th,
+      .report-table td {
+        padding: 0.7rem 0.55rem;
+        border-bottom: 1px solid var(--border, #ddd);
+        text-align: left;
+        vertical-align: top;
+      }
+      .status-ok {
+        font-weight: 700;
+      }
+      .status-bad {
+        font-weight: 700;
+      }
+      .mono {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.86rem;
+      }
+      .note {
+        font-size: 0.9rem;
+        color: var(--muted, #666);
+        line-height: 1.55;
+      }
+      .section {
+        margin: 3.5rem 0;
+      }
+      .loading {
+        padding: 2rem 0;
+      }
+      .error {
+        border: 1px solid #b33;
+        padding: 1rem;
+        border-radius: 12px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 0.3rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid var(--border, #ddd);
+        font:
+          600 0.72rem "IBM Plex Mono",
+          monospace;
+      }
+      @media (max-width: 850px) {
+        .scope-grid,
+        .flow-grid {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+      <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <link rel="alternate" type="text/plain" href="https://foundgine.io/llms.txt" title="llms.txt" />
+    <link rel="alternate" type="text/markdown" href="https://foundgine.io/llms-full.md" title="llms-full.md" />
+    <link rel="code-repository" href="https://github.com/Foundgine/Foundgine" />
+    <link href="/assets/site-chrome.css" rel="stylesheet" />
+    <link href="/assets/unified.css" rel="stylesheet" />
+    <script type="application/ld+json" id="ld-site">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://foundgine.io/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Agent benchmark",
+          "item": "https://foundgine.io/agent-benchmark/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Customer 360 test",
+          "item": "https://foundgine.io/agent-benchmark/customer360/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link href="/assets/yaml-tabs.css?v=2" rel="stylesheet" />
+    <link href="/assets/customer360.css" rel="stylesheet" />
+      <link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />
+    <link href="/favicon.ico" rel="icon" sizes="48x48" />
+    <link href="/assets/favicon-32.png" rel="icon" sizes="32x32" type="image/png" />
+    <link href="/apple-touch-icon.png" rel="apple-touch-icon" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open navigation"><span></span><span></span><span></span></button>
+        <nav class="site-nav" id="site-nav" aria-label="Primary navigation">
+          <a class="nav-direct" href="/#business-solutions">Solutions</a>
+          <a class="nav-direct" href="/spec-form/">App generator</a>
+          <a class="nav-direct" href="/business-demo/">Live demos</a>
+          <div class="nav-item has-submenu ov-item">
+            <div class="ov-split"><a class="nav-feature" href="/foundgine-overview">Technical overview</a><button class="submenu-toggle" type="button" aria-controls="submenu-overview" aria-expanded="false" aria-label="Show technical overview topics"><svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <div class="submenu ovm" id="submenu-overview">
+              <a class="ovm-all" href="/foundgine-overview">Open the full technical overview →</a>
+              <div class="ovm-groups">
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-new">New: YAML platform &amp; federation <span>6</span></button>
+                <ul class="ovm-list" id="ovm-new" hidden><li><a href="/foundgine-overview#yaml-platform">YAML Platform (New)</a></li><li><a href="/foundgine-overview#federation-customer360">Main Sample: Customer 360</a></li><li><a href="/foundgine-overview#federation-identity-planning">Federation Identity &amp; Planning</a></li><li><a href="/foundgine-overview#composite-sync-outbox">Composite Sync: Outbox, Debezium, Kafka</a></li><li><a href="/foundgine-overview#federation-security">Federation Security</a></li><li><a href="/foundgine-overview#federation-generated-run">Generated Artifacts &amp; Running It</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-0">Start here <span>6</span></button>
+                <ul class="ovm-list" id="ovm-0" hidden><li><a href="/foundgine-overview#overview">Overview &amp; 12-Stage Rail</a></li><li><a href="/foundgine-overview#lifecycle">Lifecycle &amp; Architecture</a></li><li><a href="/foundgine-overview#application-categories">Application Categories</a></li><li><a href="/foundgine-overview#developer-quickstart-checklist">15-Minute Quickstart</a></li><li><a href="/foundgine-overview#adoption-faq">Adoption, FAQ &amp; Sitemap</a></li><li><a href="/foundgine-overview#vocabulary-glossary">Normative Glossary</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-1">Modeling &amp; queries <span>13</span></button>
+                <ul class="ovm-list" id="ovm-1" hidden><li><a href="/foundgine-overview#modeling">Fluent Model &amp; Queries</a></li><li><a href="/foundgine-overview#type-system-spec">Canonical Type System</a></li><li><a href="/foundgine-overview#graph-traversals-aggregates">Graph Traversals &amp; SQL</a></li><li><a href="/foundgine-overview#json-intent-ast">Canonical JSON Intent AST</a></li><li><a href="/foundgine-overview#value-converters-nulls">Value Converters &amp; Nulls</a></li><li><a href="/foundgine-overview#computed-fields-ast">Computed Virtual Fields</a></li><li><a href="/foundgine-overview#recursive-hierarchies">Recursive CTE Hierarchies</a></li><li><a href="/foundgine-overview#aggregations-grouping">Aggregations &amp; HAVING</a></li><li><a href="/foundgine-overview#keyset-cursor-internals">Keyset Cursor Internals</a></li><li><a href="/foundgine-overview#streaming-backpressure">Cursor Streaming &amp; Flow</a></li><li><a href="/foundgine-overview#domain-invariants-validation">Domain Invariants &amp; Hooks</a></li><li><a href="/foundgine-overview#query-optimizer-internals">Query Optimizer Passes</a></li><li><a href="/foundgine-overview#sql-dialect-matrix">SQL Dialect Matrix</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-2">Mutations &amp; workflows <span>7</span></button>
+                <ul class="ovm-list" id="ovm-2" hidden><li><a href="/foundgine-overview#mutations">Controlled Mutations</a></li><li><a href="/foundgine-overview#temporal-sagas">Temporal Sagas</a></li><li><a href="/foundgine-overview#mutation-graph-internals">Multi-Step Mutation DAGs</a></li><li><a href="/foundgine-overview#idempotency-exactly-once">Idempotency &amp; Retries</a></li><li><a href="/foundgine-overview#temporal-compensation-playbook">Temporal Saga Compensation</a></li><li><a href="/foundgine-overview#batch-mutation-pipelines">Batch &amp; Chunked Mutations</a></li><li><a href="/foundgine-overview#outbox-webhook-signing">Outbox &amp; Webhook Signing</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-3">Grounding &amp; retrieval <span>3</span></button>
+                <ul class="ovm-list" id="ovm-3" hidden><li><a href="/foundgine-overview#grounding">Lexical Grounding</a></li><li><a href="/foundgine-overview#hybrid-retrieval-deep">Hybrid Retrieval Fusion</a></li><li><a href="/foundgine-overview#cdc-cache-invalidation">CDC &amp; Retrieval Index Sync</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-4">Security &amp; identity <span>12</span></button>
+                <ul class="ovm-list" id="ovm-4" hidden><li><a href="/foundgine-overview#security">Security &amp; Warrants</a></li><li><a href="/foundgine-overview#kms-key-rotation">KMS &amp; Key Rotation</a></li><li><a href="/foundgine-overview#keycloak-oidc-internals">Keycloak OIDC &amp; RFC 8693</a></li><li><a href="/foundgine-overview#security-supply-chain">Security &amp; Supply Chain</a></li><li><a href="/foundgine-overview#redis-lua-internals">Redis Lua &amp; Anchor Script</a></li><li><a href="/foundgine-overview#audit-verification">Audit Receipt Verification</a></li><li><a href="/foundgine-overview#field-masking-redaction">Field Masking &amp; Redaction</a></li><li><a href="/foundgine-overview#policy-combinator-algebra">Policy Combinator Algebra</a></li><li><a href="/foundgine-overview#cryptographic-agility-kms">KMS Rotation &amp; Encryption</a></li><li><a href="/foundgine-overview#spiffe-mtls-mesh">mTLS &amp; SPIFFE Identity</a></li><li><a href="/foundgine-overview#attachment-blob-governance">Binary Attachment Governance</a></li><li><a href="/foundgine-overview#rate-limiting-quotas">Rate Limiting &amp; Quotas</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-5">Providers &amp; integrations <span>10</span></button>
+                <ul class="ovm-list" id="ovm-5" hidden><li><a href="/foundgine-overview#orm-sql">ORM, SQL &amp; AOT</a></li><li><a href="/foundgine-overview#extensions">GraphQL, Keycloak &amp; Temporal</a></li><li><a href="/foundgine-overview#custom-providers-spi">Custom Provider SPI</a></li><li><a href="/foundgine-overview#graphql-internals">GraphQL &amp; Federation</a></li><li><a href="/foundgine-overview#graphql-executors-deep">GraphQL Boundary Executors</a></li><li><a href="/foundgine-overview#aot-generator-internals">AOT Compiler Diagnostics</a></li><li><a href="/foundgine-overview#read-your-writes-consistency">Read-Your-Writes WAL Routing</a></li><li><a href="/foundgine-overview#custom-storage-provider-spi">Custom Storage Provider SPI</a></li><li><a href="/foundgine-overview#graphql-schema-stitching">GraphQL Federation Roots</a></li><li><a href="/foundgine-overview#ddl-migrations">Database Schema &amp; DDL</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-6">AI agents, MCP &amp; SDKs <span>6</span></button>
+                <ul class="ovm-list" id="ovm-6" hidden><li><a href="/foundgine-overview#agents-sdks">Agents, MCP &amp; SDKs</a></li><li><a href="/foundgine-overview#mcp-protocol-spec">MCP 2025-06-18 Spec</a></li><li><a href="/foundgine-overview#ai-discovery-spec">AI Discovery Artifacts</a></li><li><a href="/foundgine-overview#agent-loop-walkthrough">Agent Tool &amp; Clarify Loop</a></li><li><a href="/foundgine-overview#sdk-wire-framing">Multi-Language SDK Wire</a></li><li><a href="/foundgine-overview#mcp-resources-prompts">Custom MCP Resources &amp; Prompts</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-7">Operations &amp; scale <span>19</span></button>
+                <ul class="ovm-list" id="ovm-7" hidden><li><a href="/foundgine-overview#deployments-wire">Topologies &amp; Wire</a></li><li><a href="/foundgine-overview#events-observability">Events, Outbox &amp; Telemetry</a></li><li><a href="/foundgine-overview#config-errors">Config &amp; Error Catalog</a></li><li><a href="/foundgine-overview#performance-tuning">Performance &amp; Caching</a></li><li><a href="/foundgine-overview#prod-ops-runbook">Production Ops &amp; Probes</a></li><li><a href="/foundgine-overview#multi-tenancy-models">Multi-Tenancy Models</a></li><li><a href="/foundgine-overview#env-diagnostics-cheatsheet">Env Vars &amp; Ports</a></li><li><a href="/foundgine-overview#incident-forensics-runbook">Incident &amp; Forensics Runbook</a></li><li><a href="/foundgine-overview#multi-region-dr">Multi-Region &amp; DR</a></li><li><a href="/foundgine-overview#runtime-footprint-profiles">Runtime Footprint Profiles</a></li><li><a href="/foundgine-overview#rfc9457-problem-details">RFC 9457 Problem Details</a></li><li><a href="/foundgine-overview#federated-service-mesh">Multi-Service Federation</a></li><li><a href="/foundgine-overview#capacity-sizing-slos">Capacity Sizing &amp; SLOs</a></li><li><a href="/foundgine-overview#diagnostic-decision-tree">Diagnostic Decision Tree</a></li><li><a href="/foundgine-overview#otel-semantic-conventions">OpenTelemetry Conventions</a></li><li><a href="/foundgine-overview#soft-delete-retention">Soft-Delete &amp; GDPR Erasure</a></li><li><a href="/foundgine-overview#active-active-conflict-resolution">Active-Active Merge Rules</a></li><li><a href="/foundgine-overview#db-index-tuning-guide">PostgreSQL Index Tuning Guide</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-8">Testing, evidence &amp; release <span>11</span></button>
+                <ul class="ovm-list" id="ovm-8" hidden><li><a href="/foundgine-overview#evidence">Benchmarks &amp; Packages</a></li><li><a href="/foundgine-overview#benchmark-data">Full Metrics &amp; Attack Matrix</a></li><li><a href="/foundgine-overview#compliance-threat-model">Compliance &amp; Threat Model</a></li><li><a href="/foundgine-overview#build-release-playbook">Build &amp; Release Playbook</a></li><li><a href="/foundgine-overview#deterministic-testing-harness">Chaos &amp; Clock Harness</a></li><li><a href="/foundgine-overview#repo-verification-matrix">Monorepo Quality Gates</a></li><li><a href="/foundgine-overview#testcontainers-integration">Testcontainers CI Harness</a></li><li><a href="/foundgine-overview#release-checklist-matrix">Release Verification Gates</a></li><li><a href="/foundgine-overview#production-signoff-matrix">Production Sign-Off Matrix</a></li><li><a href="/foundgine-overview#ci-smoke-script">Unified CI Release Gate</a></li><li><a href="/foundgine-overview#compliance-framework-mapping">Compliance Control Map</a></li></ul>
+                <button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-9">Reference <span>16</span></button>
+                <ul class="ovm-list" id="ovm-9" hidden><li><a href="/foundgine-overview#repo-tree">Repo Tree &amp; Classes</a></li><li><a href="/foundgine-overview#interactive-explorer">Interactive IR Inspector</a></li><li><a href="/foundgine-overview#api-parity-matrix">.NET / Java API Parity</a></li><li><a href="/foundgine-overview#ses-standard">SES Standard (001–025)</a></li><li><a href="/foundgine-overview#sample-walkthroughs">Samples &amp; E2E Runners</a></li><li><a href="/foundgine-overview#version-history">Architecture History</a></li><li><a href="/foundgine-overview#full-stack-recipe">Full-Stack Wiring Recipe</a></li><li><a href="/foundgine-overview#code-cookbook">Complete Code Cookbook</a></li><li><a href="/foundgine-overview#package-topology-deep">Granular Module Topology</a></li><li><a href="/foundgine-overview#java-advanced-reactor">Java AOT &amp; Docker Setup</a></li><li><a href="/foundgine-overview#control-plane-parity">ControlPlane (.NET vs Java)</a></li><li><a href="/foundgine-overview#cross-ref-index">Invariant Cross-Reference</a></li><li><a href="/foundgine-overview#ecosystem-packages-index">Package Registry Index</a></li><li><a href="/foundgine-overview#di-lifetimes-reference">DI Lifetimes &amp; Safety</a></li><li><a href="/foundgine-overview#contract-evolution">Contract Evolution Playbook</a></li><li><a href="/foundgine-overview#adr-catalog">Architecture Decision Records</a></li></ul>
+              </div>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-learn" aria-expanded="false">Learn <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-learn">
+              <a href="/what-is-foundgine">What is Foundgine<small>The problem and the boundary</small></a>
+              <a href="/getting-started/">Getting started<small>Run the starter sample</small></a>
+              <a href="/how-it-works/">How it works<small>How a request moves</small></a>
+              <a href="/walkthrough/">Walkthrough<small>One request, every layer</small></a>
+              <a href="/architecture/">Architecture<small>The canonical lifecycle</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-build" aria-expanded="false">Build <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-build">
+              <a href="/ai-agents/">AI agents<small>Capabilities without authority</small></a>
+              <a href="/security/">Security<small>Fail-closed invariants</small></a>
+              <a href="/packages/">Packages<small>NuGet, Maven and client SDKs</small></a>
+              <a href="/spec-form/">App generator<small>Design your model, get the code</small></a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-samples" aria-expanded="false">Samples <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu" id="submenu-samples">
+              <a href="/samples/">All samples</a>
+              <a href="/samples/semantic/">Semantic execution</a>
+              <a href="/samples/pentest/">Security PenTest</a>
+              <a href="/#security-testing">Adversarial test suites</a>
+              <a href="/case-studies/supply-chain/">Supply Chain case study</a>
+            </div>
+          </div>
+          <div class="nav-item has-submenu">
+            <button class="submenu-toggle" type="button" aria-controls="submenu-evidence" aria-expanded="false">Evidence <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="submenu align-right" id="submenu-evidence">
+              <a href="/agent-benchmark/">Agent benchmark explorer</a>
+              <a href="/agent-benchmark/run-1/">Run 1 · Baseline</a>
+              <a href="/agent-benchmark/run-2/">Run 2 · Scalability</a>
+              <a href="/agent-benchmark/run-3/">Run 3 · Efficiency</a>
+              <a href="/agent-benchmark/run-4/">Run 4 · Graph execution</a>
+              <a href="/agent-benchmark/run-5/">Run 5 · TransferFunds</a>
+              <a href="/agent-benchmark/run-5b/">Run 5b · Individual vs batch</a>
+              <a href="/agent-benchmark/customer360/">Customer 360 test</a>
+              <a href="/agent-benchmark/supply-chain/">Supply Chain E2E</a>
+              <a href="/verified/">Verified claims</a>
+              <a href="/performance/">Performance reports</a>
+            </div>
+          </div>
+          <a class="nav-github" href="https://github.com/Foundgine/Foundgine" rel="noopener" target="_blank">GitHub ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main id="content" class="fx-c360">
+      <section class="fx-section"><div class="fx-wrap">
+        <p class="fx-yaml-kicker">Evidence &middot; Customer 360</p>
+        <h1>Can Foundgine answer questions that span four services?</h1>
+        <p class="fx-intro">In this test, yes: 70 of 70 requests were correct, with no AI model. Below: what was tested, every question, the scores, the cost, and the limits.</p>
+        <h2>What the test does</h2>
+        <p>A company keeps customers in CRM, invoices and payments in Finance, orders in Commerce and tickets in Support. An analyst asks questions such as &ldquo;which customers have overdue invoices and open support issues?&rdquo; Four different approaches get <strong>the same 14 questions, the same services and the same caller</strong>. The whole set was run 5 times, with the order of the approaches rotated, giving 70 requests per approach.</p>
+        <div class="c3-scroll"><table class="c3-table"><thead><tr><th scope="col">Approach</th><th scope="col">Correct answers</th><th scope="col">AI model calls</th><th scope="col">Cost per 1,000 requests</th><th scope="col">Cost per 1,000 correct answers</th></tr></thead><tbody><tr class=us><th scope="row">Foundgine</th><td>70 of 70 <small>(100%)</small></td><td>0</td><td>$0.0335</td><td>$0.034</td></tr><tr><th scope="row">Hand-written web API</th><td>55 of 70 <small>(78.6%)</small></td><td>0</td><td>$0.0327</td><td>$0.042</td></tr><tr><th scope="row">One AI agent</th><td>55 of 70 <small>(78.6%)</small></td><td>145</td><td>$0.7264</td><td>$0.924</td></tr><tr><th scope="row">Team of AI agents</th><td>49 of 70 <small>(70.0%)</small></td><td>540</td><td>$1.6125</td><td>$2.304</td></tr></tbody></table></div>
+      </div></section>
+
+      <section class="fx-section alt" id="architecture"><div class="fx-wrap">
+        <h2>The architecture</h2>
+        <figure class="c3-diagram" aria-labelledby="c3-arch-cap">
+<div class="c3-node ask"><b>Caller: an analyst</b><span>Sends a question, a sign-in token and a fixed data date (11 December 2026)</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-node core"><b>1. Understand the words</b><span>Matches them to names and aliases written in each service&rsquo;s YAML. Vague, unknown or &ldquo;or&rdquo; requests stop here, with a reply.</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-node core"><b>2. Check permission</b><span>The caller needs a read permission for every service involved</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-node core"><b>3. Plan</b><span>List customers, then pick the lookups that match the question</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-row"><div class="c3-node "><b>CRM service</b><span><code>ListCustomers</code><br><code>FindAtRiskCustomers</code><br><em>own data &middot; re-checks the token &middot; port 4801</em></span></div><div class="c3-node "><b>Finance service</b><span><code>FindOutstandingBalances</code><br><code>FindOverdueInvoices</code><br><code>FindPayments</code><br><em>own data &middot; re-checks the token &middot; port 4802</em></span></div><div class="c3-node "><b>Commerce service</b><span><code>FindOpenOrders</code><br><code>FindShipments</code><br><code>FindReturns</code><br><em>own data &middot; re-checks the token &middot; port 4804</em></span></div><div class="c3-node "><b>Support service</b><span><code>FindOpenTickets</code><br><code>FindSeriousTickets</code><br><em>own data &middot; re-checks the token &middot; port 4803</em></span></div></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-node core"><b>4. Join</b><span>Keep the customer numbers found by every lookup. One declared identity links them, although each service names it in its own way.</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div>
+<div class="c3-node answer"><b>Reply</b><span>Answered, needs clarification, or unsupported, with the matching customers</span></div>
+<figcaption id="c3-arch-cap">How one question travels through the Foundgine approach in this test. The sample can also keep a combined customer record up to date from events and run on Temporal; neither is used in this test.</figcaption>
+</figure>
+        <h2>The four approaches compared</h2>
+        <div class="c3-diagram"><div class="c3-lanes"><div><h3>Foundgine</h3><div class="c3-node "><b>Question</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>Foundgine</b><span>Understands, checks, plans, joins</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>4 services</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>Reply</b></div></div><div><h3>Hand-written web API</h3><div class="c3-node "><b>Question</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>Code</b><span>A developer wrote the list of lookups for each question</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>4 services</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>Reply</b><span>No plan, so vague questions get &ldquo;unsupported&rdquo;</span></div></div><div><h3>One AI agent</h3><div class="c3-node "><b>Question</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>AI model</b><span>Chooses tools and joins the results itself</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>4 services</b><span>One tool per lookup</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>Reply</b></div></div><div><h3>Team of AI agents</h3><div class="c3-node "><b>Question</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>4 AI specialists</b><span>One per service, taking turns</span></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>4 services</b></div><div class="c3-arrow" aria-hidden="true">&#8595;</div><div class="c3-node "><b>1 more AI</b><span>Combines their notes into a reply</span></div></div></div></div>
+      </div></section>
+
+      <section class="fx-section" id="test-cases"><div class="fx-wrap">
+        <h2>Every test question</h2>
+        <p>A reply is <strong>correct</strong> only if both are true: the type of reply is right (answered, ask to clarify, or not supported), and, for answers, the list of customers is exactly the expected one, with none missing and none extra. An AI reply that is not in the required format counts as wrong.</p>
+        <div class="c3-scroll"><table class="c3-table c3-wide"><thead><tr><th scope="col">#</th><th scope="col">Question, and services needed</th><th scope="col">What it checks</th><th scope="col">Correct reply</th><th scope="col">Foundgine</th><th scope="col">Web API</th></tr></thead><tbody><tr><td>1</td><td>&ldquo;Show me customers at risk of churn.&rdquo;<br><small><code>single-domain</code> &middot; CRM</small></td><td>One condition</td><td>CUST-1001, 1002, 1005</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>2</td><td>&ldquo;Show me customers at risk of churn who have overdue invoices and open support issues.&rdquo;<br><small><code>three-domain-unified</code> &middot; CRM, Finance, Support</small></td><td>Three conditions at once</td><td>CUST-1001</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>3</td><td>&ldquo;Show me clients who owe money and have unresolved cases.&rdquo;<br><small><code>vocabulary-independence</code> &middot; CRM, Finance, Support</small></td><td>Different everyday words for the same things</td><td>CUST-1001, 1002, 1003, 1006</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>4</td><td>&ldquo;Show me customers with overdue invoices.&rdquo;<br><small><code>two-domains-overdue</code> &middot; CRM, Finance</small></td><td>Two services</td><td>CUST-1001, 1003, 1005, 1006</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>5</td><td>&ldquo;Show me customers with overdue invoices and serious support problems.&rdquo;<br><small><code>three-domains-serious</code> &middot; CRM, Finance, Support</small></td><td>&ldquo;Serious&rdquo; means only high or critical tickets</td><td>CUST-1001, 1006</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>6</td><td>&ldquo;Show me customers with overdue invoices,<br>open support issues&rdquo;<br><small><code>line-break-clauses</code> &middot; CRM, Finance, Support</small></td><td>Two conditions split by a comma and a new line</td><td>CUST-1001, 1003, 1006</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>7</td><td>&ldquo;Show me customers with open orders.&rdquo;<br><small><code>commerce-open-orders</code> &middot; CRM, Commerce</small></td><td>Orders</td><td>CUST-1001, 1003</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>8</td><td>&ldquo;Show me customers with shipments and returns.&rdquo;<br><small><code>commerce-shipments-and-returns</code> &middot; CRM, Commerce</small></td><td>Two conditions in one service</td><td>CUST-1001, 1002</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>9</td><td>&ldquo;Show me customers with payments.&rdquo;<br><small><code>finance-payments</code> &middot; CRM, Finance</small></td><td>Payments</td><td>CUST-1001, 1002, 1003</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>10</td><td>&ldquo;Show me customers with open orders and overdue invoices.&rdquo;<br><small><code>commerce-finance-unified</code> &middot; CRM, Commerce, Finance</small></td><td>Joining two different services</td><td>CUST-1001, 1003</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr><tr><td>11</td><td>&ldquo;Show me accounts with problems.&rdquo;<br><small><code>ambiguous-grounding</code> &middot; CRM, Finance, Support</small></td><td>Too vague: which problems?</td><td>Ask to clarify</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="no">&#10007; 0 of 5</span></td></tr><tr><td>12</td><td>&ldquo;Show me customers with overdue invoices or open tickets.&rdquo;<br><small><code>disjunction-rejected</code> &middot; CRM, Finance, Support</small></td><td>&ldquo;or&rdquo; is not supported</td><td>Ask to clarify</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="no">&#10007; 0 of 5</span></td></tr><tr><td>13</td><td>&ldquo;Show me customers with overdue invoices open support issues&rdquo;<br><small><code>missing-separator</code> &middot; CRM, Finance, Support</small></td><td>Run-together sentence</td><td>Ask to clarify</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="no">&#10007; 0 of 5</span></td></tr><tr><td>14</td><td>&ldquo;Show me suppliers with late shipments.&rdquo;<br><small><code>unknown-subject</code> &middot; CRM</small></td><td>Something the system does not know about</td><td>Say it is not supported</td><td><span class="yes">&#10003; 5 of 5</span></td><td><span class="yes">&#10003; 5 of 5</span></td></tr></tbody></table></div>
+        <p class="c3-notes">The per-question marks follow from the totals and the code: Foundgine scored 70 of 70, and the web API has no plan for questions 11&ndash;13, so its 15 misses are those three, five times each. The published run summary does not say which questions the two AI approaches missed (15 and 21 misses), so no per-question marks are shown for them.</p>
+      </div></section>
+
+      <section class="fx-section alt" id="results"><div class="fx-wrap">
+        <h2>Results</h2>
+        <h3>Correct answers out of 70</h3>
+        <div class="c3-bars"><div class="c3-bar"><span>Foundgine</span><span><i style="width:100.0%"></i></span><span>70</span></div><div class="c3-bar"><span>Hand-written web API</span><span><i style="width:78.6%"></i></span><span>55</span></div><div class="c3-bar"><span>One AI agent</span><span><i style="width:78.6%"></i></span><span>55</span></div><div class="c3-bar"><span>Team of AI agents</span><span><i style="width:70.0%"></i></span><span>49</span></div></div>
+        <h3>Estimated cost per 1,000 requests (US dollars)</h3>
+        <div class="c3-bars"><div class="c3-bar"><span>Foundgine</span><span><i style="width:2.1%"></i></span><span>$0.0335</span></div><div class="c3-bar"><span>Hand-written web API</span><span><i style="width:2.0%"></i></span><span>$0.0327</span></div><div class="c3-bar"><span>One AI agent</span><span><i style="width:45.0%"></i></span><span>$0.7264</span></div><div class="c3-bar"><span>Team of AI agents</span><span><i style="width:100.0%"></i></span><span>$1.6125</span></div></div>
+        <h3>All reported numbers (totals over 70 requests)</h3>
+        <div class="c3-scroll"><table class="c3-table"><thead><tr><th scope="col">Approach</th><th>Correct</th><th>AI calls</th><th>Input tokens</th><th>Output tokens</th><th>Tool calls</th><th>AI cost $</th><th>Server cost $ (estimate)</th><th>$ per 1,000 requests</th><th>$ per correct answer</th></tr></thead><tbody><tr class=us><th scope="row">Foundgine</th><td>70</td><td>0</td><td>0</td><td>0</td><td>70</td><td>0.000000</td><td>0.002348</td><td>0.0335</td><td>0.000034</td></tr><tr><th scope="row">Hand-written web API</th><td>55</td><td>0</td><td>0</td><td>0</td><td>135</td><td>0.000000</td><td>0.002286</td><td>0.0327</td><td>0.000042</td></tr><tr><th scope="row">One AI agent</th><td>55</td><td>145</td><td>119,795</td><td>8,185</td><td>130</td><td>0.042226</td><td>0.008619</td><td>0.7264</td><td>0.000924</td></tr><tr><th scope="row">Team of AI agents</th><td>49</td><td>540</td><td>204,131</td><td>24,005</td><td>240</td><td>0.087040</td><td>0.025833</td><td>1.6125</td><td>0.002304</td></tr></tbody></table></div>
+        <p class="c3-notes">Tokens are the units AI providers bill by. No cached or reasoning tokens were reported. Do not compare tool calls between Foundgine and the others: the test counts one call per Foundgine request and does not count the service calls Foundgine makes inside it.</p>
+        <h3>How cost is worked out</h3>
+        <ul>
+          <li><strong>AI cost</strong>: tokens reported by the provider &times; price. Gemini 3.1 Flash-Lite, $0.25 per million input tokens and $1.50 per million output tokens (<a href="https://ai.google.dev/gemini-api/docs/pricing">Google price list</a>, checked 17 December 2026).</li>
+          <li><strong>Server cost</strong>: time taken &times; an assumed $0.20 per hour server handling one request at a time. This is a placeholder, not a bill. For the AI approaches it includes time spent waiting for the model.</li>
+          <li><strong>Total</strong> = AI cost + server cost. Cost per correct answer = total &divide; correct answers.</li>
+        </ul>
+      </div></section>
+
+      <section class="fx-section" id="limits"><div class="fx-wrap">
+        <h2>What this test does not show</h2>
+        <ul>
+          <li><strong>Not 70 different questions.</strong> It is 14 questions repeated 5 times.</li>
+          <li><strong>Not a blind test.</strong> The questions come from the shared set that Foundgine&rsquo;s own C# and Java tests must pass.</li>
+          <li><strong>The AI approaches had less to work with.</strong> Foundgine reads the business words and aliases from YAML. The agents received tool names with one-line descriptions; their instructions mention a vocabulary list that the test does not send. A better-prepared agent might score higher.</li>
+          <li><strong>One AI model.</strong> Other models or prompts may give different scores and costs.</li>
+          <li><strong>A hand-written API is a real option.</strong> It cost slightly less per request and got all 10 data questions right. A developer had to write the lookups for each one. This test does not measure the effort of adding new questions, which is where Foundgine aims to help.</li>
+          <li><strong>Not a security test.</strong> The caller had all four read permissions, so no question tested a refusal. See the <a href="/security/">security tests</a>.</li>
+          <li><strong>Not a speed test</strong>, and not a real production workload.</li>
+        </ul>
+        <h2>Check it or run it</h2>
+        <ul>
+          <li><a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md">The run summary behind these numbers</a></li>
+          <li><a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/Customer360.Agent/scenarios.yaml">The 14 questions and expected answers</a></li>
+          <li><a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/Customer360.Agent/Arms/ScenarioScorer.cs">The scoring rule</a></li>
+          <li><a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/Customer360.Agent/Arms">The code for all four approaches</a></li>
+          <li><a href="https://github.com/Foundgine/Foundgine/blob/main/src/csharp/benchmarks/Customer360.Agent/run-customer360-benchmark.sh">The script that runs it</a> (<code>--repeats 5</code>). Model prices are in <code>Costing/cost-config.yaml</code>; change them if you use another model.</li>
+        </ul>
+      </div></section>
+    </main>
+    <!-- fx:rules -->
+    <aside class="fx-rules" aria-labelledby="fx-rules-title">
+      <div class="fx-rules-inner">
+        <div class="fx-rules-copy">
+          <h2 id="fx-rules-title">Connect your business. Keep control.</h2>
+          <p>You describe what things mean, what is valid and who may do what once. Foundgine checks every request against it, whether it comes from an app, an API, GraphQL, a workflow or an AI assistant.</p>
+          <p class="fx-rules-actions"><a class="fx-rules-primary" href="/getting-started/">Get started</a><a href="/how-it-works/">See how a request is checked</a></p>
+        </div>
+        <div class="fx-rules-path">
+          <div class="fx-rules-col">
+            <h3>Clients ask</h3>
+            <ul><li>Your apps</li><li>APIs and GraphQL</li><li>Workflows</li><li>AI assistants (MCP)</li></ul>
+          </div>
+          <div class="fx-rules-gate">
+            <h3>One checkpoint</h3>
+            <ul><li>Same meaning</li><li>Same validation</li><li>Same permissions</li></ul>
+          </div>
+          <div class="fx-rules-col">
+            <h3>You keep your stack</h3>
+            <ul><li>Your databases</li><li>EF Core or JPA</li><li>Your sign-in system</li><li>Your workflow tools</li></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <!-- /fx:rules -->
+    <!-- fx:footer -->
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="/"><svg aria-hidden="true" class="brand-mark" width="20" height="20" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6v20M6 6h8M6 26h8"/></g><circle cx="24" cy="16" r="4.5" fill="currentColor"/></svg>Foundgine</a>
+          <p class="footer-tag">Connect your business. Keep control.</p>
+          <p>Build business capabilities faster. Connect systems. Govern every operation—including AI.</p>
+        </div>
+        <nav class="footer-grid" aria-label="Footer">
+          <div><h2>Learn</h2><a href="/what-is-foundgine">What is Foundgine</a><a href="/getting-started/">Getting started</a><a href="/how-it-works/">How it works</a><a href="/walkthrough/">Walkthrough</a></div>
+          <div><h2>Build</h2><a href="/ai-agents/">AI agents</a><a href="/security/">Security</a><a href="/samples/">Samples</a><a href="/spec-form/">App generator</a></div>
+          <div><h2>Reference</h2><a href="/foundgine-overview">Technical overview</a><a href="/architecture/">Architecture</a><a href="/packages/">Packages</a><a href="/llms.txt">llms.txt</a><a href="/repomix/README.md">Code bundles</a></div>
+          <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
+        </nav>
+      </div>
+      <div class="footer-meta">Foundgine 3.4.9 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+    </footer>
+    <!-- /fx:footer -->
+    <script src="/assets/site-nav.js"></script>
+  </body>
+</html>

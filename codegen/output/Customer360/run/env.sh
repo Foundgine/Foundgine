@@ -11,6 +11,8 @@ export FOUNDGINE_TEMPORAL
 export FOUNDGINE_SECRET_CRM_POSTGRES
 : "${FOUNDGINE_SECRET_FINANCE_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/finance?user=foundgine&password=foundgine}"
 export FOUNDGINE_SECRET_FINANCE_POSTGRES
+: "${FOUNDGINE_SECRET_COMMERCE_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/commerce?user=foundgine&password=foundgine}"
+export FOUNDGINE_SECRET_COMMERCE_POSTGRES
 : "${FOUNDGINE_SECRET_SUPPORT_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/support?user=foundgine&password=foundgine}"
 export FOUNDGINE_SECRET_SUPPORT_POSTGRES
 : "${FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES:=jdbc:postgresql://127.0.0.1:54801/customer_health?user=foundgine&password=foundgine}"
@@ -19,5 +21,7 @@ export FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES
 export FOUNDGINE_CRM_API
 : "${FOUNDGINE_FINANCE_API:=http://localhost:4812}"
 export FOUNDGINE_FINANCE_API
+: "${FOUNDGINE_COMMERCE_API:=http://localhost:4814}"
+export FOUNDGINE_COMMERCE_API
 : "${FOUNDGINE_SUPPORT_API:=http://localhost:4813}"
 export FOUNDGINE_SUPPORT_API

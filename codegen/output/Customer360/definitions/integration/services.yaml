@@ -6,6 +6,7 @@
 # connectionStringRef is resolved by the host (FOUNDGINE_SECRET_<NAME>); never a connection string here.
 # Checked by tools/platform_check.py against the repository's Python reference validator (tools/yaml-pipeline).
 assets:
+- { id: commerce-postgres, kind: postgres, connectionStringRef: secrets/commerce-postgres }
 - { id: crm-postgres, kind: postgres, connectionStringRef: secrets/crm-postgres }
 - { id: finance-postgres, kind: postgres, connectionStringRef: secrets/finance-postgres }
 - { id: support-postgres, kind: postgres, connectionStringRef: secrets/support-postgres }
@@ -18,9 +19,14 @@ services:
   runtimeTopic: foundgine.api.crm-api.runtime
 - id: finance-api
   persistence: { asset: finance-postgres, dbContext: FinanceDbContext }
-  owns: [BillingAccount@v1, Invoice@v1]
+  owns: [BillingAccount@v1, Invoice@v1, Payment@v1]
   events: { topic: foundgine.api.finance-api.events, publishing: transactional-outbox }
   runtimeTopic: foundgine.api.finance-api.runtime
+- id: commerce-api
+  persistence: { asset: commerce-postgres, dbContext: CommerceDbContext }
+  owns: [Order@v1, Shipment@v1, Return@v1]
+  events: { topic: foundgine.api.commerce-api.events, publishing: transactional-outbox }
+  runtimeTopic: foundgine.api.commerce-api.runtime
 - id: support-api
   persistence: { asset: support-postgres, dbContext: SupportDbContext }
   owns: [Requester@v1, Ticket@v1]

@@ -13,11 +13,12 @@ bash build.sh    # only restore the packages and build
 
 | What | Where |
 |---|---|
-| PostgreSQL | `127.0.0.1:54801` (user/password `foundgine`), databases: `crm`, `finance`, `support`, `customer_health` |
+| PostgreSQL | `127.0.0.1:54801` (user/password `foundgine`), databases: `crm`, `finance`, `commerce`, `support`, `customer_health` |
 | Kafka (from the host) | `127.0.0.1:59801` |
 | Temporal / UI | `localhost:7801` / http://localhost:8801 |
 | `crm-api` owner write API | http://localhost:4811 |
 | `finance-api` owner write API | http://localhost:4812 |
+| `commerce-api` owner write API | http://localhost:4814 |
 | `support-api` owner write API | http://localhost:4813 |
 | `customer-health-api` stitching worker | Temporal task queue (no HTTP port) |
 | `customer-health-api` federated mutations | `POST http://localhost:4819/api/mutations` (needs `FOUNDGINE_OPERATOR_TOKEN`, set by `env.sh`) |

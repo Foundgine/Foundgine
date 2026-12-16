@@ -14,3 +14,9 @@ data:
   - { Id: INV-5, BillingAccountId: BA-5, Amount: '950.50', DueDate: '2026-11-30', Status: open }
   - { Id: INV-6, BillingAccountId: BA-5, Amount: '100.00', DueDate: '2026-09-01', Status: paid }
   - { Id: INV-7, BillingAccountId: BA-6, Amount: '300.00', DueDate: '2026-12-01', Status: open }
+
+  Payment:
+  - { Id: PAY-1, BillingAccountId: BA-1, Amount: '1200.00', Status: settled, PaidDate: '2026-11-15' }
+  - { Id: PAY-2, BillingAccountId: BA-1, Amount: '800.00', Status: pending, PaidDate: '2026-12-10' }
+  - { Id: PAY-3, BillingAccountId: BA-2, Amount: '450.00', Status: settled, PaidDate: '2026-12-01' }
+  - { Id: PAY-4, BillingAccountId: BA-3, Amount: '3000.00', Status: failed, PaidDate: '2026-12-03' }

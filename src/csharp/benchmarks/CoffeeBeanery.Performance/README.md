@@ -245,18 +245,17 @@ The published benchmark evidence is linked from the [Foundgine performance page]
 
 ## Fluent model and random seed (December 2026)
 
-- `Foundgine.CoffeeBeanery.BenchmarkApi/CoffeeBeaneryModel.cs` (and the Run4 `MCP.Foundgine` copy) replaces the hand-built `MetadataRegistry`. Three relationship declarations, four `ToTable` calls and four `IdentityMap<T>()` registrations; keys and foreign keys come from conventions. The semantic model is `metadata.Discover()`. The 2 December 2026 report set was measured with this model.
+- The Foundgine arm is now declared by the repository YAML, `codegen/input/coffee-beanery/definitions`, not by hand-written classes. `AgentEndToEnd/Fixtures/Foundgine.YamlModel` embeds that YAML, compiles it with the Runtime YAML compiler and bridges it to the `MetadataRegistry` the SQL layer executes (entities, columns, relationships and tables from the YAML integrations; the lower-case YAML schemas map to the migrations' `Banking`/`Lending`). The Foundgine API and the Run4 `MCP.Foundgine` both use it, and `/health/ready` reports `yamlFingerprint`. The agent-visible relationship names are the YAML ones: `bankingRelationships`, `contracts`, `transactions`. The 2 December 2026 report set was measured with the previous hand-written model.
 - `CoffeeBeanery.Database` now seeds random, heavy-tailed fan-out by default (`COFFEEBEANERY_SEED`, default 20261202): relationships per customer, contracts per relationship and transactions per contract are random up to the `*_PER_*` bounds, with at least 1000 rows per entity. Customer 1 (the load-test target) always gets the full bound. `COFFEEBEANERY_SEED=0` restores the old uniform fixture.
 
 
 ## Semantic authorization in the Foundgine arm
 
-The CoffeeBeanery benchmark isolates execution and cache overhead; it is not a business-authorization comparison. The Foundgine API therefore retains the historical unrestricted semantic behavior, now expressed through `CoffeeBeaneryModel.Authorization<CoffeeBeaneryBenchmarkActor>(...)` and the explicit `benchmark` role instead of `AllowAllSemanticAuthorizationPolicy`.
+The CoffeeBeanery benchmark isolates execution and cache overhead; it is not a business-authorization comparison. The YAML declares no authorization for this sample, so the Foundgine API uses `AllowAllSemanticAuthorizationPolicy` (`CoffeeBeaneryYaml.CreatePolicy()`). Keycloak remains a separate HTTP authentication gate: when enabled, both API arms validate the same issuer and audience.
 
-The declaration grants read access to the four benchmark entities, their three graph relationships, and create/update/delete operations. The benchmark principal is a fixed in-process identity and is never projected from request data. Keycloak remains a separate HTTP authentication gate: when enabled, both API arms validate the same issuer and audience, while semantic policy cost remains comparable and intentionally unrestricted.
-Run its focused parity checks with `dotnet test Foundgine.CoffeeBeanery.BenchmarkApi.Tests/Foundgine.CoffeeBeanery.BenchmarkApi.Tests.csproj` from this directory. The tests cover entity, field and relationship reads/writes plus rejection of an undeclared role.
+Run the focused checks with `dotnet test Foundgine.CoffeeBeanery.BenchmarkApi.Tests/Foundgine.CoffeeBeanery.BenchmarkApi.Tests.csproj` from this directory. They verify that the YAML bridge yields the physical tables, keys and graph relationships the benchmark queries.
 
-**Benchmark comparability:** this changes the Foundgine arm from the minimal `AllowAllSemanticAuthorizationPolicy` implementation to the compiled fluent policy. The authorization behavior remains intentionally unrestricted, but the policy-evaluation cost changes. Existing reports are historical results from the previous implementation; rerun both arms under the same conditions before publishing a new direct performance comparison.
+**Benchmark comparability:** the compiled fluent role policy (December 2026) is gone, so policy-evaluation cost returns to the minimal allow-all implementation, and the model now comes from the YAML. Treat earlier reports as results of the previous implementation and rerun both arms under the same conditions before publishing a new direct comparison.
 
 ## Authentication: one Keycloak for both arms
 

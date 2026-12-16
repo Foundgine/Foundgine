@@ -1,0 +1,57 @@
+integrations:
+- id: commerce-order-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: commerce-postgres
+    schema: commerce
+    table: orders
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      OrderNumber: { name: order_number, maxLength: 32, required: true }
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      OrderDate: { name: order_date, required: true }
+      Status: { name: status, maxLength: 24, required: true }
+      TotalAmount: { name: total_amount, precision: 18, scale: 2, required: true }
+    indexes:
+    - { name: ix_orders_customer_number, properties: [CustomerNumber] }
+    - { name: ix_orders_status, properties: [Status] }
+- id: commerce-shipment-db
+  kind: db
+  model: Shipment@v1
+  db:
+    connectionRef: commerce-postgres
+    schema: commerce
+    table: shipments
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      OrderId: { name: order_id, maxLength: 32, required: true }
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      TrackingNumber: { name: tracking_number, maxLength: 64, required: true }
+      Status: { name: status, maxLength: 24, required: true }
+    indexes:
+    - { name: ix_shipments_order_id, properties: [OrderId] }
+    - { name: ix_shipments_customer_number, properties: [CustomerNumber] }
+    foreignKeys:
+    - { name: fk_shipments_order, properties: [OrderId], references: Order@v1, onDelete: restrict }
+- id: commerce-return-db
+  kind: db
+  model: Return@v1
+  db:
+    connectionRef: commerce-postgres
+    schema: commerce
+    table: returns
+    key: [Id]
+    columns:
+      Id: { name: id, maxLength: 32, required: true }
+      OrderId: { name: order_id, maxLength: 32, required: true }
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      Reason: { name: reason, maxLength: 128, required: true }
+      Status: { name: status, maxLength: 24, required: true }
+    indexes:
+    - { name: ix_returns_order_id, properties: [OrderId] }
+    - { name: ix_returns_customer_number, properties: [CustomerNumber] }
+    foreignKeys:
+    - { name: fk_returns_order, properties: [OrderId], references: Order@v1, onDelete: restrict }

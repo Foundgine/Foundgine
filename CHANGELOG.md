@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (website)
+
+- Home page reordered, with the model-once block merged and made readable; Customer 360 diagram and 5-repeat results added.
+- New evidence page `/agent-benchmark/customer360/` with all 14 test questions, method and limits.
+- `tools/apply-site-template.py` no longer rewrites the home page.
+
 ## Unreleased
 
 ### Fixed

@@ -26,6 +26,7 @@ if (command is not ("worker" or "reconcile" or "stop" or "mutations"))
 // Every owner write API this service talks to: (service id, URL override variable, default URL).
 var ownerEndpoints = new[]
 {
+    ("commerce-api", "FOUNDGINE_COMMERCE_API", "http://localhost:4814"),
     ("crm-api", "FOUNDGINE_CRM_API", "http://localhost:4811"),
     ("finance-api", "FOUNDGINE_FINANCE_API", "http://localhost:4812"),
     ("support-api", "FOUNDGINE_SUPPORT_API", "http://localhost:4813"),

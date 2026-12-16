@@ -12,6 +12,8 @@ function New-Topic($name, $parts, $rf, [string[]]$cfg) {
   foreach ($c in $cfg) { $args += @('--config', $c) }
   docker @args | Out-Null
 }
+New-Topic "foundgine.api.commerce-api.events" 3 1 @("cleanup.policy=delete","retention.ms=604800000")
+New-Topic "foundgine.api.commerce-api.runtime" 3 1 @("cleanup.policy=delete","retention.ms=604800000")
 New-Topic "foundgine.api.crm-api.events" 3 1 @("cleanup.policy=delete","retention.ms=604800000")
 New-Topic "foundgine.api.crm-api.events.dlq" 1 1 @("cleanup.policy=delete","retention.ms=1209600000")
 New-Topic "foundgine.api.crm-api.runtime" 3 1 @("cleanup.policy=delete","retention.ms=604800000")
@@ -33,11 +35,13 @@ function Start-Svc($id, [scriptblock]$cmd) {
 function Wait-Port($port) { foreach ($i in 1..60) { if (Test-NetConnection 127.0.0.1 -Port $port -InformationLevel Quiet -WarningAction SilentlyContinue) { return }; Start-Sleep 1 }; throw "port $port did not open; see logs/" }
 Start-Svc crm-api { dotnet run --no-build --project "./../csharp/services/crm-api" }
 Start-Svc finance-api { dotnet run --no-build --project "./../csharp/services/finance-api" }
+Start-Svc commerce-api { dotnet run --no-build --project "./../csharp/services/commerce-api" }
 Start-Svc support-api { dotnet run --no-build --project "./../csharp/services/support-api" }
 Wait-Port 4811
 Wait-Port 4812
+Wait-Port 4814
 Wait-Port 4813
 Start-Svc customer-health-api { dotnet run --no-build --project "./../csharp/services/customer-health-api" -- worker --temporal $env:FOUNDGINE_TEMPORAL }
 Start-Svc customer-health-api-mutations { dotnet run --no-build --project "./../csharp/services/customer-health-api" -- mutations --port 4819 --temporal $env:FOUNDGINE_TEMPORAL }
 Wait-Port 4819
-Write-Host "up: owner APIs crm-api:4811, finance-api:4812, support-api:4813; mutations http://localhost:4819/api/mutations; Temporal UI http://localhost:8801"
+Write-Host "up: owner APIs crm-api:4811, finance-api:4812, commerce-api:4814, support-api:4813; mutations http://localhost:4819/api/mutations; Temporal UI http://localhost:8801"

@@ -19,6 +19,7 @@ Selected from the YAML: `sync` declared, temporal workflow declared.
 | `shared/Foundgine.Federation.Tests` | generic code |
 | `services/crm-api` | owner service for asset `crm-postgres` |
 | `services/finance-api` | owner service for asset `finance-postgres` |
+| `services/commerce-api` | owner service for asset `commerce-postgres` |
 | `services/support-api` | owner service for asset `support-postgres` |
 | `services/customer-health-api` | stitching service for asset `customer-health-postgres` |
 

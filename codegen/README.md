@@ -46,7 +46,7 @@ classes shaped for one consumer (navigations, `Row` suffix, renames, owned value
 | In this folder | Purpose |
 |---|---|
 | [`GENERATOR-GUIDE.md`](GENERATOR-GUIDE.md) | Every command, flag, exit code and recipe |
-| [`samples/README.md`](samples/README.md) | The shipped samples and what consumes them |
+| [`input/README.md`](input/README.md) | The shipped samples and what consumes them |
 | `foundgine_codegen/` | `discovery.py` (finds and validates samples), `contracts_gen.py`, `contract_sample.py`, `sums.py` |
 | `schemas/` | Copy of `src/platform/contracts/schemas` (edit the original; generation syncs the copy) |
 | `generate.py`, `generate.sh`, `generate.ps1` | The entry point and its shell wrappers |

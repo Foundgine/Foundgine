@@ -135,3 +135,7 @@ Do not claim that Foundgine universally replaces ORMs, API frameworks, databases
 - [Repository index](https://raw.githubusercontent.com/Foundgine/Foundgine/main/repo-index.json).
 
 - Fluent configuration and C# / Java parity: https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/fluent-configuration.md
+
+## Customer 360 test
+
+- [Questions, method, results and limits](https://foundgine.io/agent-benchmark/customer360/)

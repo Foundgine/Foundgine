@@ -1,3 +1,4 @@
+using Foundgine.Benchmarks.YamlModel;
 using System.Text;
 using System.Text.Json;
 using Foundgine.CoffeeBeanery.BenchmarkApi;
@@ -45,12 +46,13 @@ var parserOptions = new HotChocolate.Language.ParserOptions(
     maxAllowedFields: builder.Configuration.GetValue("GraphQL:MaxAllowedFields", 50_000));
 var maxRequestBytes = builder.Configuration.GetValue("GraphQL:MaxRequestBytes", 4 * 1024 * 1024);
 
-var coffeeBeaneryModel = new CoffeeBeaneryModel();
-var metadata = coffeeBeaneryModel.Build();
+// The Foundgine arm is the YAML contract (codegen/input/coffee-beanery): entities, fields, relationships and tables come
+// from the YAML; the bridge only turns them into the metadata the SQL layer executes.
+var yaml = CoffeeBeaneryYaml.Load();
+var metadata = CoffeeBeaneryYaml.BuildRegistry(yaml);
 var model = metadata.Discover();
-var authorizationModel = coffeeBeaneryModel.BuildAuthorization();
-var benchmarkPrincipal = CoffeeBeaneryBenchmarkAuthorization.CreatePrincipal();
-var policy = authorizationModel.CreatePolicy(() => benchmarkPrincipal);
+// The harness compares execution, not tenant authorization; the YAML declares no authorization for this sample.
+var policy = CoffeeBeaneryYaml.CreatePolicy();
 var contract = model.Freeze().CreateSnapshot();
 var resolver = new SemanticRequestResolver(contract);
 var authorizer = new SemanticAuthorizer(policy);
@@ -446,7 +448,7 @@ app.MapGet("/health/ready", async (CancellationToken cancellationToken) =>
         await connection.OpenAsync(cancellationToken);
         if (redis is not null)
             await redis.GetDatabase().PingAsync();
-        return Results.Ok(new { status = "ready" });
+        return Results.Ok(new { status = "ready", modelSource = "yaml", yamlFingerprint = yaml.Fingerprint });
     }
     catch (Exception ex)
     {

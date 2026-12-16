@@ -28,6 +28,7 @@ public static class GeneratedFederationCatalog
     [
         ("crm", "csharp", "http://localhost:4801"),
         ("finance", "csharp", "http://localhost:4802"),
+        ("commerce", "csharp", "http://localhost:4804"),
         ("support", "csharp", "http://localhost:4803"),
     ];
     public static readonly (string Domain, string Name, string Version, string[] Properties)[] Models =
@@ -35,6 +36,10 @@ public static class GeneratedFederationCatalog
         ("crm", "Customer", "v1", new[] { "Id", "CustomerNumber", "Name", "Segment", "ChurnRisk" }),
         ("finance", "BillingAccount", "v1", new[] { "Id", "CustomerNumber", "Currency" }),
         ("finance", "Invoice", "v1", new[] { "Id", "BillingAccountId", "Amount", "DueDate", "Status" }),
+        ("finance", "Payment", "v1", new[] { "Id", "BillingAccountId", "Amount", "Status", "PaidDate" }),
+        ("commerce", "Order", "v1", new[] { "Id", "OrderNumber", "CustomerNumber", "OrderDate", "Status", "TotalAmount" }),
+        ("commerce", "Shipment", "v1", new[] { "Id", "OrderId", "CustomerNumber", "TrackingNumber", "Status" }),
+        ("commerce", "Return", "v1", new[] { "Id", "OrderId", "CustomerNumber", "Reason", "Status" }),
         ("support", "Requester", "v1", new[] { "AccountNumber", "DisplayName" }),
         ("support", "Ticket", "v1", new[] { "Id", "RequesterAccount", "Severity", "Status", "Subject" }),
     ];
@@ -44,6 +49,10 @@ public static class GeneratedFederationCatalog
         ("crm", "FindAtRiskCustomers", "v1", "Customer"),
         ("finance", "FindOutstandingBalances", "v1", "Invoice"),
         ("finance", "FindOverdueInvoices", "v1", "Invoice"),
+        ("finance", "FindPayments", "v1", "Payment"),
+        ("commerce", "FindOpenOrders", "v1", "Order"),
+        ("commerce", "FindShipments", "v1", "Shipment"),
+        ("commerce", "FindReturns", "v1", "Return"),
         ("support", "FindOpenTickets", "v1", "Ticket"),
         ("support", "FindSeriousTickets", "v1", "Ticket"),
     ];
@@ -55,6 +64,7 @@ public static class GeneratedFederationCatalog
     [
         ("crm", "Customer", "v1", "CustomerNumber"),
         ("finance", "BillingAccount", "v1", "CustomerNumber"),
+        ("commerce", "Order", "v1", "CustomerNumber"),
         ("support", "Requester", "v1", "AccountNumber"),
     ];
     public static readonly (string Workflow, string Name, string From)[] OutputFields =
@@ -66,6 +76,14 @@ public static class GeneratedFederationCatalog
         ("customer-health", "OutstandingBalance", "finance.FindOutstandingBalances.OutstandingBalance"),
         ("customer-health", "OverdueBalance", "finance.FindOverdueInvoices.OverdueBalance"),
         ("customer-health", "OverdueInvoiceCount", "finance.FindOverdueInvoices.OverdueInvoiceCount"),
+        ("customer-health", "OpenOrderCount", "commerce.FindOpenOrders.OpenOrderCount"),
+        ("customer-health", "OpenOrderNumbers", "commerce.FindOpenOrders.OpenOrderNumbers"),
+        ("customer-health", "ShipmentCount", "commerce.FindShipments.ShipmentCount"),
+        ("customer-health", "ShipmentStatuses", "commerce.FindShipments.ShipmentStatuses"),
+        ("customer-health", "ReturnCount", "commerce.FindReturns.ReturnCount"),
+        ("customer-health", "ReturnStatuses", "commerce.FindReturns.ReturnStatuses"),
+        ("customer-health", "PaymentCount", "finance.FindPayments.PaymentCount"),
+        ("customer-health", "PaymentStatuses", "finance.FindPayments.PaymentStatuses"),
         ("customer-health", "OpenTicketCount", "support.FindOpenTickets.OpenTicketCount"),
         ("customer-health", "OpenTicketSubjects", "support.FindOpenTickets.OpenTicketSubjects"),
         ("customer-health", "SeriousTicketCount", "support.FindSeriousTickets.SeriousTicketCount"),
@@ -74,6 +92,8 @@ public static class GeneratedFederationCatalog
         ("customer-collections", "OutstandingBalance", "finance.FindOutstandingBalances.OutstandingBalance"),
         ("customer-collections", "OverdueBalance", "finance.FindOverdueInvoices.OverdueBalance"),
         ("customer-collections", "OverdueInvoiceCount", "finance.FindOverdueInvoices.OverdueInvoiceCount"),
+        ("customer-collections", "PaymentCount", "finance.FindPayments.PaymentCount"),
+        ("customer-collections", "PaymentStatuses", "finance.FindPayments.PaymentStatuses"),
         ("customer-collections", "OpenTicketCount", "support.FindOpenTickets.OpenTicketCount"),
     ];
 

@@ -6,7 +6,7 @@ callers:
 - name: analyst
   token: dev-analyst-token
   tenant: dev-tenant
-  claims: [crm.read, finance.read, support.read]
+  claims: [crm.read, finance.read, commerce.read, support.read]
 - name: account-manager
   token: dev-account-manager-token
   tenant: dev-tenant
@@ -14,9 +14,9 @@ callers:
 - name: other-analyst
   token: dev-other-analyst-token
   tenant: other-tenant
-  claims: [crm.read, finance.read, support.read]
+  claims: [crm.read, finance.read, commerce.read, support.read]
 # Writes through the owner APIs and requests snapshots.
 - name: operator
   token: dev-operator-token
   tenant: dev-tenant
-  claims: [crm.write, finance.write, support.write]
+  claims: [crm.write, finance.write, commerce.write, support.write]

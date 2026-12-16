@@ -25,10 +25,26 @@ CREATE TABLE finance.invoices (
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_invoices PRIMARY KEY (tenant_id, id)
 );
+
+-- Payment@v1 (atomic) via integration finance-payment-db
+CREATE TABLE finance.payments (
+    tenant_id varchar(128) NOT NULL CHECK (tenant_id <> ''),
+    id varchar(32) NOT NULL,
+    billing_account_id varchar(32) NOT NULL,
+    amount numeric(18,2) NOT NULL,
+    status varchar(24) NOT NULL,
+    paid_date date NOT NULL,
+    row_version bigint NOT NULL DEFAULT 1,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT pk_payments PRIMARY KEY (tenant_id, id)
+);
 CREATE UNIQUE INDEX ux_billing_accounts_customer_number ON finance.billing_accounts (tenant_id, customer_number);
 CREATE INDEX ix_invoices_billing_account_id ON finance.invoices (tenant_id, billing_account_id);
 CREATE INDEX ix_invoices_status_due_date ON finance.invoices (tenant_id, status, due_date);
 ALTER TABLE finance.invoices ADD CONSTRAINT fk_invoices_billing_account FOREIGN KEY (tenant_id, billing_account_id) REFERENCES finance.billing_accounts (tenant_id, id) ON DELETE RESTRICT;
+CREATE INDEX ix_payments_billing_account_id ON finance.payments (tenant_id, billing_account_id);
+CREATE INDEX ix_payments_status ON finance.payments (tenant_id, status);
+ALTER TABLE finance.payments ADD CONSTRAINT fk_payments_billing_account FOREIGN KEY (tenant_id, billing_account_id) REFERENCES finance.billing_accounts (tenant_id, id) ON DELETE RESTRICT;
 
 -- Transactional outbox: written in the same transaction as the entity change; relayed to foundgine.api.finance-api.events by Debezium (capture.yaml) or the outbox poller (sync.yaml).
 CREATE TABLE finance.finance_outbox (

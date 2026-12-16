@@ -11,6 +11,7 @@
   <Folder Name="/services/">
     <Project Path="services/crm-api/crm-api.csproj" />
     <Project Path="services/finance-api/finance-api.csproj" />
+    <Project Path="services/commerce-api/commerce-api.csproj" />
     <Project Path="services/support-api/support-api.csproj" />
     <Project Path="services/customer-health-api/customer-health-api.csproj" />
   </Folder>

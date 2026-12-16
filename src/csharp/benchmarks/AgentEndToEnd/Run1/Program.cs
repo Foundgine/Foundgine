@@ -766,7 +766,7 @@ public static class FoundgineTools
         {
             ["foundgine_capability"] = _ =>
                 Task.FromResult(
-                    "Capability: Customer graph review. Allowed semantic path: Customer -> CustomerBankingRelationship -> Contract -> Transaction. Allowed mutation: Customer.FullName. Provider details are intentionally hidden from the agent."),
+                    "Capability: Customer graph review. Allowed semantic path: Customer -> bankingRelationships -> contracts -> transactions (relationship names from the YAML contract). Allowed mutation: Customer.FullName. Provider details are intentionally hidden from the agent."),
             ["foundgine_graph"] = _ => GraphAsync(url, customerId),
             ["foundgine_update_customer"] = input => MutationAsync(url, input, customerId),
             ["foundgine_verify"] = _ => GraphAsync(url, customerId),
@@ -778,8 +778,8 @@ public static class FoundgineTools
             "query ReviewCustomer { " +
             "customer(where: { id: { eq: " + customerId + " } }, first: 1) { " +
             "id customerKey firstName lastName fullName " +
-            "customerBankingRelationship { id customerBankingRelationshipKey " +
-            "contract { id contractKey amount transaction { id transactionKey amount balance } } " +
+            "bankingRelationships { id customerBankingRelationshipKey " +
+            "contracts { id contractKey amount transactions { id transactionKey amount balance } } " +
             "} } }";
         return await PostGraphqlAsync(url, query, new { });
     }
