@@ -1,0 +1,49 @@
+/* Customer 360 diagrams, result tables and the merged "model once" block. */
+.c3-hero-kicker { color: var(--fx-signal, #2dd4d4); margin-bottom: 1rem; }
+.fx-model { margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+.fx-model .fx-chain, .fx-model .fx-chain small { color: var(--ink); }
+.fx-model .fx-docs { margin-bottom: 1.2rem; }
+.fx-model .fx-note { color: var(--muted); }
+
+.c3-diagram { margin: 0 0 2.5rem; text-align: center; }
+.c3-node { display: flex; flex-direction: column; gap: .25rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); line-height: 1.4; }
+.c3-node b { font-size: 1.02rem; }
+.c3-node span { color: var(--muted); font-size: .9rem; }
+.c3-node em { font-size: .8rem; color: var(--signal); font-style: normal; }
+.c3-node.ask, .c3-node.core, .c3-node.answer { max-width: 40rem; margin-inline: auto; }
+.c3-node.core { border: 2px solid var(--signal); background: var(--signal-soft); }
+.c3-node.core span { color: var(--ink); }
+.c3-node.off { border-style: dashed; }
+.c3-arrow { font-size: 1.4rem; line-height: 1; padding: .4rem 0; color: var(--signal); }
+.c3-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.c3-diagram figcaption { margin-top: .9rem; color: var(--muted); font-size: .9rem; }
+
+.c3-h3 { font-size: clamp(1.35rem, 2.6vw, 1.8rem); margin: 0 0 .5rem; }
+.c3-lead { max-width: 70ch; color: var(--muted); }
+.c3-scroll { overflow-x: auto; margin: 1.2rem 0; }
+.c3-table { width: 100%; border-collapse: collapse; background: var(--bg); color: var(--ink); font-size: .95rem; }
+.c3-table th, .c3-table td { border: 1px solid var(--line); padding: .6rem .7rem; text-align: left; vertical-align: top; }
+.c3-table thead th { font-size: .85rem; color: var(--muted); }
+.c3-table tr.us th, .c3-table tr.us td { background: var(--signal-soft); font-weight: 700; }
+.c3-table tbody th { text-transform: none; font-family: inherit; font-size: .95rem; letter-spacing: 0; }
+.c3-table small { color: var(--muted); font-weight: 400; }
+.c3-table .yes { color: var(--signal); font-weight: 700; white-space: nowrap; }
+.c3-table .no { font-weight: 700; white-space: nowrap; text-decoration: underline wavy; }
+.c3-notes { max-width: 78ch; color: var(--muted); font-size: .93rem; }
+.c3-dev { margin-top: 1.4rem; }
+.c3-dev p { overflow-wrap: anywhere; }
+
+.c3-bars { display: grid; gap: .55rem; margin: 1rem 0 1.5rem; }
+.c3-bar { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 5rem; align-items: center; gap: .7rem; font-size: .92rem; }
+.c3-bar i { display: block; height: 1.1rem; min-width: 3px; border-radius: 4px; background: var(--signal); }
+.c3-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; text-align: center; }
+.c3-lanes h3 { font-size: 1rem; margin: 0 0 .6rem; }
+.c3-lanes .c3-node span { font-size: .84rem; }
+
+@media (max-width: 860px) {
+  .c3-row, .c3-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .c3-bar { grid-template-columns: 1fr 4.5rem; }
+  .c3-bar span:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) { .c3-row, .c3-lanes { grid-template-columns: 1fr; } }
+.c3-table.c3-wide { min-width: 46rem; }

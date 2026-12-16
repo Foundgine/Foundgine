@@ -16,6 +16,7 @@
     <!-- Same pin as Foundgine.Providers.Redis and the SupplyChain benchmark. Shared result cache + cross-replica stats. -->
     <PackageReference Include="StackExchange.Redis" Version="2.8.37" />
 
+    <ProjectReference Include="../../AgentEndToEnd/Fixtures/Foundgine.YamlModel/Foundgine.Benchmarks.YamlModel.csproj" />
     <ProjectReference Include="../../../Foundgine.Core/Foundgine.Core.csproj" />
     <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers/Foundgine.Providers.csproj" />

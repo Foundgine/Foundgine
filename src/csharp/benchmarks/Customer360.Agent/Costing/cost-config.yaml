@@ -1,0 +1,28 @@
+models:
+  - model: gemini-3.1-flash-lite
+    inputPerMillion: 0.25
+    cachedInputPerMillion: 0.025
+    outputPerMillion: 1.50
+    priceSource: https://ai.google.dev/gemini-api/docs/pricing
+    priceDate: 2026-12-17
+
+# Infrastructure cost = elapsed seconds x usdPerComputeSecond + tool calls x usdPerToolCall.
+# ASSUMPTION, not a measurement: a $0.20/hour host running one request at a time = 0.20 / 3600 = 0.0000556 $/s.
+# Replace with your own hosting bill divided by the concurrency you actually ran.
+infrastructure:
+  - arm: foundgine
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+  - arm: web-api-deterministic
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+  - arm: maf-agent
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder; see model-wait caveat)
+  - arm: maf-workflow
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder; see model-wait caveat)

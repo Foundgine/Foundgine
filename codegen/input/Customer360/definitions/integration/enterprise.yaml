@@ -9,7 +9,7 @@ schemaVersion: 1
 federation:
   name: Customer360
   version: 1.0.0
-  description: Federated CRM, Finance and Support domains composed by the customer-health and customer-collections workflows.
+  description: Federated CRM, Finance, Commerce and Support domains composed by the customer-health and customer-collections workflows.
 domains:
 - name: crm
   path: domains/crm
@@ -19,6 +19,10 @@ domains:
   path: domains/finance
   host: csharp
   endpoint: http://localhost:4802
+- name: commerce
+  path: domains/commerce
+  host: csharp
+  endpoint: http://localhost:4804
 - name: support
   path: domains/support
   host: csharp

@@ -25,8 +25,8 @@
     "schemaVersion": 2
   },
   "federation": "Customer360",
-  "fingerprint": "88c7981c96301d665340d1bb8e835a56a77f124065b4e4a6f82e4110ddafa946",
-  "platformFingerprint": "14b4836f211b6e46dfaed0cf49039ebe042f2f24d207bcb6acdf9072ca295692",
+  "fingerprint": "203ab5feb9adbe0054469f7bb923375c39b5da1e5c0ef699dd36a50dfe0696f2",
+  "platformFingerprint": "fd4a8548850196171fb545b4eaf997b3219f8b6984a6f55b08d6ccb216102b1e",
   "relay": {
     "batchSize": 100,
     "intervalMs": 500,
@@ -287,6 +287,353 @@
           "name": "Invoice",
           "schema": "finance",
           "table": "invoices",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "billing_account_id",
+              "property": "BillingAccountId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "amount",
+              "property": "Amount",
+              "required": true,
+              "sqlType": "numeric(18,2)",
+              "type": "decimal"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(24)",
+              "type": "string"
+            },
+            {
+              "column": "paid_date",
+              "property": "PaidDate",
+              "required": true,
+              "sqlType": "date",
+              "type": "date"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "billing_account_id"
+              ],
+              "name": "fk_payments_billing_account",
+              "onDelete": "restrict",
+              "references": "BillingAccount@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "billing_accounts"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "billing_account_id"
+              ],
+              "name": "ix_payments_billing_account_id",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status"
+              ],
+              "name": "ix_payments_status",
+              "unique": false
+            }
+          ],
+          "integration": "finance-payment-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Payment@v1",
+          "name": "Payment",
+          "schema": "finance",
+          "table": "payments",
+          "type": "atomic",
+          "version": "v1"
+        }
+      ]
+    },
+    {
+      "composition": null,
+      "database": {
+        "asset": "commerce-postgres",
+        "dbContext": "CommerceDbContext",
+        "environment": "FOUNDGINE_SECRET_COMMERCE_POSTGRES",
+        "kind": "postgres",
+        "secretRef": "secrets/commerce-postgres"
+      },
+      "domain": "commerce",
+      "events": {
+        "publishing": "transactional-outbox",
+        "topic": "foundgine.api.commerce-api.events"
+      },
+      "id": "commerce-api",
+      "inbox": null,
+      "outbox": {
+        "table": "commerce_outbox"
+      },
+      "runtimeTopic": "foundgine.api.commerce-api.runtime",
+      "schema": "commerce",
+      "subscriptions": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "order_number",
+              "property": "OrderNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "order_date",
+              "property": "OrderDate",
+              "required": true,
+              "sqlType": "date",
+              "type": "date"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(24)",
+              "type": "string"
+            },
+            {
+              "column": "total_amount",
+              "property": "TotalAmount",
+              "required": true,
+              "sqlType": "numeric(18,2)",
+              "type": "decimal"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [
+            {
+              "columns": [
+                "customer_number"
+              ],
+              "name": "ix_orders_customer_number",
+              "unique": false
+            },
+            {
+              "columns": [
+                "status"
+              ],
+              "name": "ix_orders_status",
+              "unique": false
+            }
+          ],
+          "integration": "commerce-order-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Order@v1",
+          "name": "Order",
+          "schema": "commerce",
+          "table": "orders",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "order_id",
+              "property": "OrderId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "tracking_number",
+              "property": "TrackingNumber",
+              "required": true,
+              "sqlType": "varchar(64)",
+              "type": "string"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(24)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "order_id"
+              ],
+              "name": "fk_shipments_order",
+              "onDelete": "restrict",
+              "references": "Order@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "orders"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "order_id"
+              ],
+              "name": "ix_shipments_order_id",
+              "unique": false
+            },
+            {
+              "columns": [
+                "customer_number"
+              ],
+              "name": "ix_shipments_customer_number",
+              "unique": false
+            }
+          ],
+          "integration": "commerce-shipment-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Shipment@v1",
+          "name": "Shipment",
+          "schema": "commerce",
+          "table": "shipments",
+          "type": "atomic",
+          "version": "v1"
+        },
+        {
+          "columns": [
+            {
+              "column": "id",
+              "property": "Id",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "order_id",
+              "property": "OrderId",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "reason",
+              "property": "Reason",
+              "required": true,
+              "sqlType": "varchar(128)",
+              "type": "string"
+            },
+            {
+              "column": "status",
+              "property": "Status",
+              "required": true,
+              "sqlType": "varchar(24)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [
+            {
+              "columns": [
+                "order_id"
+              ],
+              "name": "fk_returns_order",
+              "onDelete": "restrict",
+              "references": "Order@v1",
+              "targetColumns": [
+                "id"
+              ],
+              "targetTable": "orders"
+            }
+          ],
+          "indexes": [
+            {
+              "columns": [
+                "order_id"
+              ],
+              "name": "ix_returns_order_id",
+              "unique": false
+            },
+            {
+              "columns": [
+                "customer_number"
+              ],
+              "name": "ix_returns_customer_number",
+              "unique": false
+            }
+          ],
+          "integration": "commerce-return-db",
+          "key": [
+            "Id"
+          ],
+          "keyColumns": [
+            "id"
+          ],
+          "model": "Return@v1",
+          "name": "Return",
+          "schema": "commerce",
+          "table": "returns",
           "type": "atomic",
           "version": "v1"
         }

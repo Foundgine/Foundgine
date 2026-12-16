@@ -28,43 +28,43 @@ def service_dirs(files: dict[str, str]) -> set[str]:
 
 class LanguageSplitTests(unittest.TestCase):
     def test_mixed_hosts_generate_each_service_once(self) -> None:
-        m = model({"crm": "csharp", "finance": "java", "support": "java"}, {"serviceHosts": {"customer-health-api": "java"}})
+        m = model({"crm": "csharp", "finance": "java", "commerce": "java", "support": "java"}, {"serviceHosts": {"customer-health-api": "java"}})
         languages = cs.select_languages(m, None)
         self.assertEqual(["csharp", "java"], languages)
         self.assertEqual({"crm-api"}, service_dirs(cs.build_files(CATALOGS, m)))
-        self.assertEqual({"finance-api", "support-api", "customer-health-api"}, service_dirs(jv.build_files(CATALOGS, m, "Customer360")))
+        self.assertEqual({"finance-api", "commerce-api", "support-api", "customer-health-api"}, service_dirs(jv.build_files(CATALOGS, m, "Customer360")))
 
     def test_all_java_hosts_generate_no_csharp(self) -> None:
-        m = model({"crm": "java", "finance": "java", "support": "java"})
+        m = model({"crm": "java", "finance": "java", "commerce": "java", "support": "java"})
         self.assertEqual(["java"], cs.select_languages(m, None))
         with self.assertRaises(cs.GenerationError):
             cs.build_files(CATALOGS, m)
-        self.assertEqual(4, len(service_dirs(jv.build_files(CATALOGS, m, "Customer360"))))
+        self.assertEqual(5, len(service_dirs(jv.build_files(CATALOGS, m, "Customer360"))))
 
     def test_all_csharp_hosts_generate_no_java(self) -> None:
-        m = model({"crm": "csharp", "finance": "C#", "support": "csharp"})
+        m = model({"crm": "csharp", "finance": "C#", "commerce": "csharp", "support": "csharp"})
         self.assertEqual(["csharp"], cs.select_languages(m, None))
         with self.assertRaises(cs.GenerationError):
             jv.build_files(CATALOGS, m, "Customer360")
 
     def test_worker_following_owners_of_different_languages_needs_a_declared_host(self) -> None:
         with self.assertRaises(cs.GenerationError):
-            model({"crm": "csharp", "finance": "java", "support": "java"})
+            model({"crm": "csharp", "finance": "java", "commerce": "java", "support": "java"})
 
     def test_worker_follows_owners_sharing_one_language(self) -> None:
-        m = model({"crm": "java", "finance": "java", "support": "java"})
+        m = model({"crm": "java", "finance": "java", "commerce": "java", "support": "java"})
         self.assertEqual({"java"}, {s["language"] for s in m["services"]})
 
     def test_only_an_explicit_both_emits_a_service_twice(self) -> None:
-        m = model({"crm": "csharp", "finance": "java", "support": "java"}, {"serviceHosts": {"customer-health-api": "java"}})
+        m = model({"crm": "csharp", "finance": "java", "commerce": "java", "support": "java"}, {"serviceHosts": {"customer-health-api": "java"}})
         cs.select_languages(m, "both")
         self.assertEqual(service_dirs(cs.build_files(CATALOGS, m)), service_dirs(jv.build_files(CATALOGS, m, "Customer360")))
 
     def test_unknown_service_host_is_rejected(self) -> None:
         with self.assertRaises(cs.GenerationError):
-            model({"crm": "java", "finance": "java", "support": "java"}, {"serviceHosts": {"ghost-api": "java"}})
+            model({"crm": "java", "finance": "java", "commerce": "java", "support": "java"}, {"serviceHosts": {"ghost-api": "java"}})
         with self.assertRaises(cs.GenerationError):
-            model({"crm": "ruby", "finance": "java", "support": "java"})
+            model({"crm": "ruby", "finance": "java", "commerce": "java", "support": "java"})
 
 
 class ImportCompletionTests(unittest.TestCase):
@@ -96,10 +96,10 @@ class ImportCompletionTests(unittest.TestCase):
 class GeneratedProjectShapeTests(unittest.TestCase):
     def test_every_generated_java_pom_is_well_formed_maven(self) -> None:
         import xml.dom.minidom as minidom
-        m = model({"crm": "java", "finance": "java", "support": "java"})
+        m = model({"crm": "java", "finance": "java", "commerce": "java", "support": "java"})
         cs.select_languages(m, None)
         poms = {k: v for k, v in jv.build_files(CATALOGS, m, "Customer360").items() if k.endswith("pom.xml")}
-        self.assertEqual(6, len(poms))
+        self.assertEqual(7, len(poms))
         for name, text in poms.items():
             minidom.parseString(text)
             self.assertNotIn("<n>", text, name)  # Maven has no <n> element; the project name is <name>

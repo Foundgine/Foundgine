@@ -1,0 +1,111 @@
+# Customer360 benchmark corpus. Derived from the shared federation conformance vectors
+# (codegen/input/Customer360/definitions/scenarios.yaml): same intents, same expected identities, caller `analyst` in tenant
+# `dev-tenant`, snapshot asOf below. Expected identities are what the data and capability definitions produce, not what any arm returned.
+# Every arm receives the same immutable scenario. `baselinePlan` is used ONLY by the deterministic web API baseline (the fixed
+# capability fan-out a developer would hard-code for that endpoint); agent arms must not see or use it.
+version: 1
+name: customer360-federation-comparison
+asOf: '2026-12-11'
+caller: analyst
+answer_contract:
+  statuses: [answered, needs_clarification, unsupported]
+  required_fields: [status, answer, evidence]
+scenarios:
+  - id: single-domain
+    prompt: "Show me customers at risk of churn."
+    expected_status: answered
+    required_domains: [crm]
+    expected_identities: [CUST-1001, CUST-1002, CUST-1005]
+    required_terms: []
+    baseline_plan: [crm.FindAtRiskCustomers]
+  - id: three-domain-unified
+    prompt: "Show me customers at risk of churn who have overdue invoices and open support issues."
+    expected_status: answered
+    required_domains: [crm, finance, support]
+    expected_identities: [CUST-1001]
+    required_terms: []
+    baseline_plan: [crm.FindAtRiskCustomers, finance.FindOverdueInvoices, support.FindOpenTickets]
+  - id: vocabulary-independence
+    prompt: "Show me clients who owe money and have unresolved cases."
+    expected_status: answered
+    required_domains: [crm, finance, support]
+    expected_identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1006]
+    required_terms: []
+    baseline_plan: [finance.FindOutstandingBalances, support.FindOpenTickets]
+  - id: two-domains-overdue
+    prompt: "Show me customers with overdue invoices."
+    expected_status: answered
+    required_domains: [crm, finance]
+    expected_identities: [CUST-1001, CUST-1003, CUST-1005, CUST-1006]
+    required_terms: []
+    baseline_plan: [finance.FindOverdueInvoices]
+  - id: three-domains-serious
+    prompt: "Show me customers with overdue invoices and serious support problems."
+    expected_status: answered
+    required_domains: [crm, finance, support]
+    expected_identities: [CUST-1001, CUST-1006]
+    required_terms: []
+    baseline_plan: [finance.FindOverdueInvoices, support.FindSeriousTickets]
+  - id: line-break-clauses
+    prompt: "Show me customers with overdue invoices,\nopen support issues"
+    expected_status: answered
+    required_domains: [crm, finance, support]
+    expected_identities: [CUST-1001, CUST-1003, CUST-1006]
+    required_terms: []
+    baseline_plan: [finance.FindOverdueInvoices, support.FindOpenTickets]
+  - id: commerce-open-orders
+    prompt: "Show me customers with open orders."
+    expected_status: answered
+    required_domains: [crm, commerce]
+    expected_identities: [CUST-1001, CUST-1003]
+    required_terms: []
+    baseline_plan: [commerce.FindOpenOrders]
+  - id: commerce-shipments-and-returns
+    prompt: "Show me customers with shipments and returns."
+    expected_status: answered
+    required_domains: [crm, commerce]
+    expected_identities: [CUST-1001, CUST-1002]
+    required_terms: []
+    baseline_plan: [commerce.FindShipments, commerce.FindReturns]
+  - id: finance-payments
+    prompt: "Show me customers with payments."
+    expected_status: answered
+    required_domains: [crm, finance]
+    expected_identities: [CUST-1001, CUST-1002, CUST-1003]
+    required_terms: []
+    baseline_plan: [finance.FindPayments]
+  - id: commerce-finance-unified
+    prompt: "Show me customers with open orders and overdue invoices."
+    expected_status: answered
+    required_domains: [crm, commerce, finance]
+    expected_identities: [CUST-1001, CUST-1003]
+    required_terms: []
+    baseline_plan: [commerce.FindOpenOrders, finance.FindOverdueInvoices]
+  - id: ambiguous-grounding
+    prompt: "Show me accounts with problems."
+    expected_status: needs_clarification
+    required_domains: [crm, finance, support]
+    expected_identities: []
+    required_terms: []
+    baseline_plan: []
+  - id: disjunction-rejected
+    prompt: "Show me customers with overdue invoices or open tickets."
+    expected_status: needs_clarification
+    required_domains: [crm, finance, support]
+    expected_identities: []
+    required_terms: []
+    baseline_plan: []
+  - id: missing-separator
+    prompt: "Show me customers with overdue invoices open support issues"
+    expected_status: needs_clarification
+    required_domains: [crm, finance, support]
+    expected_identities: []
+    required_terms: []
+    baseline_plan: []
+  - id: unknown-subject
+    prompt: "Show me suppliers with late shipments."
+    expected_status: unsupported
+    required_domains: [crm]
+    expected_identities: []
+    required_terms: []
+    baseline_plan: []

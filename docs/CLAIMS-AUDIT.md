@@ -1,6 +1,6 @@
 # Claims audit
 
-What the Foundgine website says, where it is enforced and how it is tested. Version 3.4.9. Claims last checked 27 November 2026 against 3.4.2.
+What the Foundgine website says, where it is enforced and how it is tested. Version 3.4.9, checked 27 November 2026.
 
 > How this was checked: by reading the code paths listed here in the 3.4.2 source on 27 November 2026. The listed tests are part of the repository. Run them in your own pipeline for your build before relying on a claim in production.
 
@@ -120,14 +120,32 @@ MCP, GraphQL, HTTP and Temporal adapters ship for .NET and Java. TypeScript, Pyt
 
 These are the adapters and SDKs that exist today. A technology with none of them needs a small adapter, which is the same pattern the existing ones follow.
 
+## Customer 360 test: 70 of 70 requests correct, without an AI model.
+
+14 business questions across CRM, Finance, Commerce and Support, run 5 times. Foundgine 70 of 70, hand-written web API 55, one AI agent 55, a team of AI agents 49. Estimated cost per 1,000 requests: $0.0335, $0.0327, $0.7264 and $1.6125. Full questions, method and diagrams: https://foundgine.io/agent-benchmark/customer360/
+
+**Enforced in**
+
+- [`src/csharp/benchmarks/Customer360.Agent/Arms`](../src/csharp/benchmarks/Customer360.Agent/Arms): the four approaches and the scoring rule
+- [`src/csharp/benchmarks/Customer360.Agent/run-customer360-benchmark.sh`](../src/csharp/benchmarks/Customer360.Agent/run-customer360-benchmark.sh): runs the comparison
+
+**Tests and evidence**
+
+- [`src/csharp/benchmarks/Customer360.Agent/scenarios.yaml`](../src/csharp/benchmarks/Customer360.Agent/scenarios.yaml): the 14 questions and expected answers
+- [`src/csharp/benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md`](../src/csharp/benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md): reported run summary, 17 December 2026
+
+**Scope**
+
+Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test.
+
 ## Is it worth it? Measure it.
 
 The site promises no percentage of savings. It gives you a way to measure work done more than once, effort to change, security testing and running cost on one small project.
 
 **Enforced in**
 
-- [`docs/wiki/why-foundgine.md`](wiki/why-foundgine.md): business and architecture case
-- [`docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md`](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md): commercial strategy and measurement model
+- [`docs/wiki/why-foundgine.md`](../docs/wiki/why-foundgine.md): business and architecture case
+- [`docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md`](../docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md): commercial strategy and measurement model
 
 **Scope**
 

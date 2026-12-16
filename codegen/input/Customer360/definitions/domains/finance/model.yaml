@@ -34,3 +34,25 @@ models:
     - { name: account, target: BillingAccount, cardinality: one, sourceProperty: BillingAccountId, targetProperty: Id }
   operations:
   - { id: invoice.read, type: read }
+
+- name: Payment
+  version: v1
+  type: atomic
+  ownership: {service: finance-api}
+  contractVersion: v1
+  description: A payment or remittance against a billing account.
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: BillingAccountId, type: string }
+  - { name: Amount, type: decimal }
+  - { name: Status, type: string }
+  - { name: PaidDate, type: date }
+  semantic:
+    description: A payment or remittance against a billing account.
+    aliases: [payment, settlement, remittance]
+    dimensions: [Status, PaidDate]
+    measures: [Amount]
+    relationships:
+    - { name: account, target: BillingAccount, cardinality: one, sourceProperty: BillingAccountId, targetProperty: Id }
+  operations:
+  - { id: payment.read, type: read }

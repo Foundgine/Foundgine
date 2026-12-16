@@ -1,0 +1,6 @@
+data:
+  Order:
+  - { Id: ORD-2001, OrderNumber: SO-2001, CustomerNumber: CUST-2001, OrderDate: '2026-11-28', Status: open, TotalAmount: '900.00' }
+  Shipment:
+  - { Id: SHP-2001, OrderId: ORD-2001, CustomerNumber: CUST-2001, TrackingNumber: TRK-2001, Status: in_transit }
+  Return: []

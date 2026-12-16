@@ -6,21 +6,21 @@ using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Providers.Storage.Sql;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Run4.McpFoundgine;
+using Foundgine.Benchmarks.YamlModel;
 using System.Data.Common;
 using Foundgine.Core.Semantic.Metadata;
-using Foundgine.Runtime.Authorization;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 
 var builder = WebApplication.CreateBuilder(args);
 var cs = builder.Configuration.GetConnectionString("BankingConnectionString") ??
          throw new InvalidOperationException("Missing connection string.");
-var coffeeBeaneryModel = new CoffeeBeaneryModel();
-var metadata = coffeeBeaneryModel.Build();
+// The Foundgine arm is the YAML contract (codegen/input/coffee-beanery), not a hand-written model: entities, fields,
+// relationships and tables come from the YAML; the bridge only turns them into the metadata the SQL layer executes.
+var yaml = CoffeeBeaneryYaml.Load();
+var metadata = CoffeeBeaneryYaml.BuildRegistry(yaml);
 var model = metadata.Discover();
-// The fluent authorization declaration replaces AllowAllSemanticAuthorizationPolicy; the benchmark principal is fixed.
-var benchmarkPrincipal = CoffeeBeaneryBenchmarkAuthorization.CreatePrincipal();
-var policy = coffeeBeaneryModel.BuildAuthorization().CreatePolicy(() => benchmarkPrincipal);
+// The harness compares execution, not tenant authorization; the YAML declares no authorization for this sample.
+var policy = CoffeeBeaneryYaml.CreatePolicy();
 
 builder.Services.AddSingleton<IProviderPlanCompiler>(_ => new SqlCompiler(metadata));
 builder.Services.AddSingleton<IExecutionProvider>(_ => new PooledSqlExecutionProvider(cs));
@@ -37,7 +37,7 @@ app.MapGet("/health/ready", async (CancellationToken ct) =>
 {
     await using var db = new NpgsqlConnection(cs);
     await db.OpenAsync(ct);
-    return Results.Ok(new { status = "ready" });
+    return Results.Ok(new { status = "ready", modelSource = "yaml", yamlFingerprint = yaml.Fingerprint });
 });
 app.Run();
 

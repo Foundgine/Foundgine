@@ -17,8 +17,30 @@
       ]
     }
   ],
-  "fingerprint": "88c7981c96301d665340d1bb8e835a56a77f124065b4e4a6f82e4110ddafa946",
+  "fingerprint": "203ab5feb9adbe0054469f7bb923375c39b5da1e5c0ef699dd36a50dfe0696f2",
   "topics": [
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.commerce-api.events",
+      "owner": "commerce-api",
+      "partitions": 3,
+      "purpose": "events",
+      "replicationFactor": 1
+    },
+    {
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      },
+      "name": "foundgine.api.commerce-api.runtime",
+      "owner": "commerce-api",
+      "partitions": 3,
+      "purpose": "runtime",
+      "replicationFactor": 1
+    },
     {
       "config": {
         "cleanup.policy": "delete",

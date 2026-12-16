@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Foundgine.Benchmarks.YamlModel</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The benchmark's Foundgine arm is declared by the same YAML the repository generates its code from
+      (codegen/input/<sample>/definitions). It is embedded, so a host needs no files at run time.
+      The samples share file names (assets/postgres.yaml, ...), so each gets its own resource prefix.
+      WithCulture="false": MSBuild would otherwise read "foundgine.root.yaml" as the culture "root".
+    -->
+    <EmbeddedResource Include="../../../../../../codegen/input/coffee-beanery/definitions/**/*.yaml"
+                      LogicalName="Foundgine.Benchmarks.YamlModel.coffee-beanery/%(RecursiveDir)%(Filename)%(Extension)"
+                      WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+  </ItemGroup>
+</Project>

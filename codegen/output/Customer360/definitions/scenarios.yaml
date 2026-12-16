@@ -119,3 +119,39 @@ scenarios:
     status: COMPLETED
     domains: [crm, finance]
     identities: [CUST-2001]
+
+# Commerce capabilities are owned by the Commerce bounded context and are joined through
+# the canonical Customer identity, not through an ERP alias or benchmark-only model.
+- id: commerce-open-orders
+  intent: Show me customers with open orders.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, commerce]
+    identities: [CUST-1001, CUST-1003]
+- id: commerce-shipments-and-returns
+  intent: Show me customers with shipments and returns.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, commerce]
+    identities: [CUST-1001, CUST-1002]
+- id: finance-payments
+  intent: Show me customers with payments.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance]
+    identities: [CUST-1001, CUST-1002, CUST-1003]
+- id: commerce-finance-unified
+  intent: Show me customers with open orders and overdue invoices.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, commerce, finance]
+    identities: [CUST-1001, CUST-1003]
+- id: commerce-restricted-domain
+  intent: Show me customers with open orders.
+  caller: account-manager
+  expect:
+    status: DENIED

@@ -1,0 +1,60 @@
+version: 1
+name: customer360-alias-permutation-suite
+limits:
+  max_permutations_per_template: 256
+  max_total_cases: 2000
+  max_alias_slots: 8
+  deterministic_order: true
+permutation_groups:
+  - id: outstanding-payments
+    expected_signature: retrieve:Customer>CustomerOrders>Order>OrderPayments>Payment:PaymentStatus=unpaid
+    template: "{intent} {payment_state} payments for {customer} {purchase_context}"
+    slots:
+      intent: [Show me, Find, List, Retrieve, Give me]
+      payment_state: [outstanding, unpaid, pending settlement, amounts owing]
+      customer: [Acme, Acme's account, Acme client record]
+      purchase_context: [for recent purchases, linked to recent orders, for recent transactions]
+    max_cases: 256
+  - id: customer-profile
+    expected_signature: retrieve:Customer:CustomerName,Contact.EmailAddress
+    template: "{intent} the {customer_term} {profile_term} for {customer}"
+    slots:
+      intent: [Show me, Find, Retrieve, Pull up]
+      customer_term: [customer, client, account, buyer]
+      profile_term: [profile, details, record, contact information]
+      customer: [Acme, C-1001]
+    max_cases: 128
+  - id: shipment-status
+    expected_signature: retrieve:Customer>CustomerOrders>Order>OrderShipments>Shipment:ShipmentStatus
+    template: "{intent} {shipment_term} {relationship_term} for {customer}"
+    slots:
+      intent: [Show me, Find, List, Retrieve]
+      shipment_term: [shipments, deliveries, consignments, dispatches]
+      relationship_term: [for orders, linked to purchases, associated with transactions]
+      customer: [Acme, C-1001]
+    max_cases: 128
+  - id: ambiguous-account
+    expected_signature: needs_clarification:Customer|FinancialAccount
+    template: "{intent} the {ambiguous_term} balance for {customer}"
+    slots:
+      intent: [Show me, Find, Retrieve]
+      ambiguous_term: [account, financial account]
+      customer: [Alex, Jordan]
+    max_cases: 12
+  - id: conflicting-payment-state
+    expected_signature: needs_clarification:PaymentStatus=paid|unpaid
+    template: "{intent} {first_state} and {second_state} payments for {customer}"
+    slots:
+      intent: [Find, List]
+      first_state: [paid, settled]
+      second_state: [unpaid, outstanding]
+      customer: [Acme]
+    max_cases: 8
+  - id: unknown-terminology
+    expected_signature: needs_clarification:unsupported_term
+    template: "{intent} the {unknown_term} for {customer}"
+    slots:
+      intent: [Find, Show me]
+      unknown_term: [blue-sky ledger, quantum receivable bucket]
+      customer: [Acme]
+    max_cases: 4

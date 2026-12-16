@@ -1,0 +1,64 @@
+models:
+- name: Order
+  version: v1
+  type: atomic
+  ownership: { service: commerce-api }
+  contractVersion: v1
+  description: A customer purchase order.
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: OrderNumber, type: string }
+  - { name: CustomerNumber, type: string }
+  - { name: OrderDate, type: date }
+  - { name: Status, type: string }
+  - { name: TotalAmount, type: decimal }
+  semantic:
+    description: A customer purchase order.
+    aliases: [order, purchase, sales order, customer order]
+    dimensions: [OrderDate, Status]
+    measures: [TotalAmount]
+    relationships:
+    - { name: shipments, target: Shipment, cardinality: many, sourceProperty: Id, targetProperty: OrderId }
+    - { name: returns, target: Return, cardinality: many, sourceProperty: Id, targetProperty: OrderId }
+  operations:
+  - { id: order.read, type: read }
+- name: Shipment
+  version: v1
+  type: atomic
+  ownership: { service: commerce-api }
+  contractVersion: v1
+  description: A delivery or consignment for a customer order.
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: OrderId, type: string }
+  - { name: CustomerNumber, type: string }
+  - { name: TrackingNumber, type: string }
+  - { name: Status, type: string }
+  semantic:
+    description: A delivery or consignment for a customer order.
+    aliases: [shipment, delivery, consignment, dispatch]
+    dimensions: [Status]
+    relationships:
+    - { name: order, target: Order, cardinality: one, sourceProperty: OrderId, targetProperty: Id }
+  operations:
+  - { id: shipment.read, type: read }
+- name: Return
+  version: v1
+  type: atomic
+  ownership: { service: commerce-api }
+  contractVersion: v1
+  description: A product return or return merchandise authorization.
+  properties:
+  - { name: Id, type: string, classification: identifier }
+  - { name: OrderId, type: string }
+  - { name: CustomerNumber, type: string }
+  - { name: Reason, type: string }
+  - { name: Status, type: string }
+  semantic:
+    description: A product return or return merchandise authorization.
+    aliases: [returns, product return, refund request, RMA]
+    dimensions: [Reason, Status]
+    relationships:
+    - { name: order, target: Order, cardinality: one, sourceProperty: OrderId, targetProperty: Id }
+  operations:
+  - { id: return.read, type: read }

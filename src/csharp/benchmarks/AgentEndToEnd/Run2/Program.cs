@@ -647,7 +647,7 @@ public static class FoundgineTools
     {
         ["semantic_capability"] = _ =>
             Task.FromResult(
-                "Capability: customer exposure review. Semantic path: Customer -> CustomerBankingRelationship -> Contract -> Transaction. Provider details are not exposed to the agent."),
+                "Capability: customer exposure review. Semantic path: Customer -> bankingRelationships -> contracts -> transactions (relationship names from the YAML contract). Provider details are not exposed to the agent."),
         ["semantic_graph"] = _ => GraphAsync(url, customerId),
         ["semantic_mutation"] = input => MutationAsync(url, input, customerId),
         ["semantic_verify"] = _ => GraphAsync(url, customerId)
@@ -659,9 +659,9 @@ public static class FoundgineTools
                       query ReviewCustomer {
                         customer(where: { id: { eq: {{customerId}} } }, first: 1) {
                           id customerKey firstName lastName fullName
-                          customerBankingRelationship {
+                          bankingRelationships {
                             id customerBankingRelationshipKey
-                            contract { id contractKey amount transaction { id transactionKey amount balance } }
+                            contracts { id contractKey amount transactions { id transactionKey amount balance } }
                           }
                         }
                       }

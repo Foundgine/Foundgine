@@ -1,0 +1,144 @@
+version: 1
+name: customer360-lexical-catalog
+normalization:
+  case_insensitive: true
+  punctuation: token_boundary
+  stemming: conservative_plural_only
+  fuzzy_matching: disabled_by_default
+  max_alias_matches_per_phrase: 8
+reasoning:
+  - identify_the_requested_business_outcome_before_selecting_data
+  - resolve_domain_entity_attribute_relationship_value_and_intent_terms_against_this_catalog
+  - retain_candidate_concepts_and_provenance_for_each_match
+  - compose_cross_domain_relationships_only_when_declared_in_the_semantic_catalog
+  - distinguish_no_match_from_ambiguous_match_and_conflicting_constraints
+  - request_clarification_when_materially_different_groundings_remain
+  - never_infer_fields_relationships_permissions_identity_or_tenant
+  - submit_grounded_intent_to_foundgine_for_authorization_and_execution
+  - never_treat_an_alias_match_or_retrieval_result_as_authority
+  - explain_the_canonical_interpretation_and_unresolved_assumptions
+domains:
+  - canonical: crm
+    aliases: [customer relationship management, customer management, client management, sales]
+  - canonical: finance
+    aliases: [finance system, billing, accounts receivable, payments]
+  - canonical: commerce
+    aliases: [order management, fulfilment system, commerce platform, logistics]
+  - canonical: support
+    aliases: [customer support, service desk, help desk, case management]
+entities:
+  - canonical: Customer
+    domain: crm
+    aliases: [Client, Account, Buyer, Customer]
+  - canonical: Order
+    domain: commerce
+    aliases: [Purchase, Sales order, Customer order, Transaction]
+  - canonical: Shipment
+    domain: commerce
+    aliases: [Delivery, Consignment, Dispatch]
+  - canonical: Invoice
+    domain: finance
+    aliases: [Bill, Billing document, Receivable]
+  - canonical: Payment
+    domain: finance
+    aliases: [Settlement, Remittance, Paid amount]
+  - canonical: Return
+    domain: commerce
+    aliases: [Refund request, RMA, Product return]
+  - canonical: Requester
+    domain: support
+    aliases: [support requester, case reporter, ticket raiser]
+  - canonical: Ticket
+    domain: support
+    aliases: [support ticket, case, issue]
+attributes:
+  - canonical: EmailAddress
+    entity: Contact
+    aliases: [Email, E-mail, E-mail address, Contact email]
+  - canonical: CustomerName
+    entity: Customer
+    aliases: [Client name, Account name, Buyer name]
+  - canonical: PaymentStatus
+    entity: Payment
+    aliases: [Settlement status, Payment state, Paid status]
+  - canonical: OutstandingAmount
+    entity: Payment
+    aliases: [Amount owing, Unpaid amount, Balance due, Remaining balance]
+  - canonical: OrderDate
+    entity: Order
+    aliases: [Purchase date, Transaction date, Date ordered]
+  - canonical: ShipmentStatus
+    entity: Shipment
+    aliases: [Delivery status, Dispatch state, Consignment status]
+relationships:
+  - canonical: CustomerOrders
+    source: Customer
+    target: Order
+    aliases: [Orders placed, Purchases made, Customer orders, Client transactions]
+  - canonical: CustomerPayments
+    source: Customer
+    target: Payment
+    aliases: [Customer payments, Settlements received, Remittances from customer]
+  - canonical: OrderShipments
+    source: Order
+    target: Shipment
+    aliases: [Deliveries for order, Order dispatches, Consignments for purchase]
+  - canonical: CustomerReturns
+    source: Customer
+    target: Return
+    aliases: [Customer returns, Returns raised, Product returns for customer]
+  - canonical: CustomerInvoices
+    source: Customer
+    target: Invoice
+    aliases: [Customer invoices, Bills issued, Receivables]
+  - canonical: CustomerShipments
+    source: Customer
+    target: Shipment
+    aliases: [Customer deliveries, Shipments for customer]
+  - canonical: CustomerTickets
+    source: Customer
+    target: Ticket
+    aliases: [Customer support tickets, Cases raised, Customer issues]
+  - canonical: OrderReturns
+    source: Order
+    target: Return
+    aliases: [Returns against order, Returned purchases]
+values:
+  - canonical: outstanding
+    attribute: PaymentStatus
+    aliases: [unpaid, pending settlement, owing, not paid, overdue]
+    normalized_value: pending
+  - canonical: paid
+    attribute: PaymentStatus
+    aliases: [settled, remitted, completed payment]
+    normalized_value: settled
+  - canonical: open
+    attribute: OrderStatus
+    aliases: [active, in progress, unclosed]
+    normalized_value: open
+intents:
+  - canonical: retrieve
+    aliases: [show me, find, list, retrieve, get, give me, display, provide, pull up]
+  - canonical: summarize
+    aliases: [summarize, overview, snapshot, give me a picture of, 360-degree view]
+ambiguity:
+  - phrase: account
+    candidates: [Customer, FinancialAccount]
+    clarification_required: true
+  - phrase: transaction
+    candidates: [Order, Payment]
+    clarification_required: true
+  - phrase: outstanding
+    candidates: [PaymentStatus.unpaid, OrderStatus.open]
+    clarification_required_when_context_missing: true
+unknown_terms:
+  policy: do_not_guess
+  outcome: needs_clarification_or_unsupported_term
+conflicting_terms:
+  policy: preserve_both_constraints_and_report_conflict
+  outcome: needs_clarification
+
+conflict_sets:
+  - id: payment-state
+    mutually_exclusive: true
+    values: [outstanding, unpaid, pending settlement, owing, not paid, overdue, paid, settled, remitted, completed payment]

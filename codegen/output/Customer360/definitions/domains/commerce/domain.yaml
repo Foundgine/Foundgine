@@ -1,0 +1,53 @@
+schemaVersion: 1
+domain:
+  name: commerce
+  namespace: Foundgine.Federation.Commerce
+  version: 1.0.0
+  description: Customer orders, fulfilment shipments and product returns.
+capabilities:
+- name: FindOpenOrders
+  version: v1
+  kind: filter
+  model: Order
+  description: Customer orders that are open or being processed.
+  aliases:
+  - { value: open orders, weight: 1.0 }
+  - { value: active orders, weight: 0.9 }
+  - { value: pending orders, weight: 0.9 }
+  requiredClaims: [commerce.read]
+  where:
+  - { property: Status, op: in, values: [open, processing] }
+  identity: CustomerNumber
+  measures:
+  - { name: OpenOrderCount, count: true }
+  - { name: OpenOrderNumbers, collect: OrderNumber }
+- name: FindShipments
+  version: v1
+  kind: filter
+  model: Shipment
+  description: Shipments and their current delivery status for a customer.
+  aliases:
+  - { value: shipments, weight: 1.0 }
+  - { value: deliveries, weight: 1.0 }
+  - { value: consignments, weight: 0.9 }
+  - { value: dispatches, weight: 0.8 }
+  requiredClaims: [commerce.read]
+  identity: order.CustomerNumber
+  measures:
+  - { name: ShipmentCount, count: true }
+  - { name: ShipmentStatuses, collect: Status }
+- name: FindReturns
+  version: v1
+  kind: filter
+  model: Return
+  description: Product returns and return merchandise authorizations for a customer.
+  aliases:
+  - { value: returns, weight: 1.0 }
+  - { value: product returns, weight: 1.0 }
+  - { value: refund requests, weight: 0.9 }
+  - { value: RMAs, weight: 0.9 }
+  requiredClaims: [commerce.read]
+  identity: order.CustomerNumber
+  measures:
+  - { name: ReturnCount, count: true }
+  - { name: ReturnStatuses, collect: Status }
