@@ -277,7 +277,7 @@ Host ports derive from the set's lowest domain port, so two sets can run side by
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--definitions", type=pathlib.Path, default=definition_sets.DEFINITIONS_DIR / definition_sets.DEFAULT_SET)
+    ap.add_argument("--definitions", type=pathlib.Path, default=definition_sets.default_definitions())
     ap.add_argument("--out", type=pathlib.Path, help="default: codegen/output/<set>")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()

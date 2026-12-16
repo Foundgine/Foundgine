@@ -38,7 +38,8 @@ public static class WorkflowStatus
                 return Results.Ok(new { workflowId = id, status = description.Status.ToString() });
 
             var result = await handle.GetResultAsync<FoundgineProcessResult>().WaitAsync(cancellationToken).ConfigureAwait(false);
-            var entity = federation.Workflow(GeneratedFederationCatalog.WorkflowName)!.OutputEntity;
+            // The workflow id carries the workflow the entry routed to, so the output entity follows that workflow.
+            var entity = federation.Workflow(id.Split('/')[2])!.OutputEntity;
             // Another caller in the same tenant may hold fewer claims than the one who started the workflow.
             if (!MayRead(PrincipalCallerClaimsResolver.ClaimsOf(user), federation, result.Outputs, entity))
                 return Results.Forbid();
@@ -55,7 +56,8 @@ public static class WorkflowStatus
     {
         var parts = id.Split('/');
         if (string.IsNullOrWhiteSpace(tenant) || parts.Length != 4 || parts[1] != tenant) return false;
-        try { return starter.WorkflowId(tenant, GeneratedFederationCatalog.WorkflowName, parts[3]) == id; }
+        if (!GeneratedFederationCatalog.Workflows.Any(declared => declared.Name == parts[2])) return false;
+        try { return starter.WorkflowId(tenant, parts[2], parts[3]) == id; }
         catch (ArgumentException) { return false; }
     }
 

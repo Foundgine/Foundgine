@@ -1,0 +1,69 @@
+{
+  "entries": {
+    "inventory-replenishment-request@1.0.0": {
+      "description": "Warehouse to replenish.",
+      "fields": [
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    },
+    "inventory-replenishment-result@1.0.0": {
+      "description": "Outcome of a replenishment run.",
+      "fields": [
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "replenishedProductCount",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    },
+    "supplier-risk-review-request@1.0.0": {
+      "description": "Supplier to review.",
+      "fields": [
+        {
+          "name": "supplierName",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "supplier-risk-review-result@1.0.0": {
+      "description": "Outcome of a supplier risk review.",
+      "fields": [
+        {
+          "name": "supplierName",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "certificationCount",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "incidentCount",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "purchaseOrderCount",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "shipmentCount",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    }
+  }
+}

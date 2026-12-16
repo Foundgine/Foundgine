@@ -15,7 +15,7 @@ import java.util.TreeSet;
 /**
  * Commands:
  *   conformance <definitions> [--summary <file>]       run scenarios.yaml in-process; exit 1 on any failure
- *   ask <definitions> --caller <name> [--as-of <date>] [--unavailable a,b] <intent>
+ *   ask <definitions> --caller <name> [--workflow <name>] [--as-of <date>] [--unavailable a,b] <intent>   (default: the first workflow)
  */
 public final class FederationCli {
     private FederationCli() {}
@@ -43,7 +43,7 @@ public final class FederationCli {
                     var unavailable = option(args, "--unavailable") == null ? List.<String>of() : List.of(option(args, "--unavailable").split(","));
                     orchestrator = inProcess(federation, unavailable);
                 }
-                var outcome = orchestrator.ask(GeneratedFederationCatalog.WORKFLOW_NAME, args[args.length - 1], caller.token(), asOf);
+                var outcome = orchestrator.ask(option(args, "--workflow") == null ? GeneratedFederationCatalog.DEFAULT_TARGET : option(args, "--workflow"), args[args.length - 1], caller.token(), asOf);
                 System.out.println(Json.canonical(toJson(outcome)));
                 if (!outcome.status().equals("COMPLETED")) System.exit(1);
             }
@@ -100,7 +100,7 @@ public final class FederationCli {
             var expect = (Map<String, Object>) s.get("expect");
             var unavailable = s.get("unavailable") == null ? List.<String>of() : (List<String>) s.get("unavailable");
             var caller = federation.callerByName((String) s.get("caller"));
-            var outcome = inProcess(federation, unavailable).ask(GeneratedFederationCatalog.WORKFLOW_NAME, (String) s.get("intent"), caller.token(), asOf);
+            var outcome = inProcess(federation, unavailable).ask(s.get("workflow") == null ? GeneratedFederationCatalog.DEFAULT_TARGET : (String) s.get("workflow"), (String) s.get("intent"), caller.token(), asOf);
             var problems = new ArrayList<String>();
             check(problems, "status", expect.get("status"), outcome.status());
             if (expect.containsKey("domains")) // the outcome lists domains alphabetically; the YAML may list them in any order
@@ -231,6 +231,6 @@ public final class FederationCli {
         return new JwtCallerClaimsResolver(new JwtCallerClaimsResolver.Options(issuer, audience, jwks, null));
     }
     static void usage() {
-        System.err.println("usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | api <definitions> --service <service-id> --port <port> [--plan file] | serve <definitions> --domain <name> [--port port] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]");
+        System.err.println("usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--workflow name] [--as-of date] <intent> | api <definitions> --service <service-id> --port <port> [--plan file] | serve <definitions> --domain <name> [--port port] [--jwt-issuer iss --jwt-audience aud --jwks-uri url]");
     }
 }

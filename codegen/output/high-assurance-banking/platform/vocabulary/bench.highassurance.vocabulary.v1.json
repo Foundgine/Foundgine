@@ -1,0 +1,95 @@
+{
+  "domain": "Bench.HighAssurance",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "BankAccount",
+      "fields": [
+        "Balance",
+        "DailyLimit",
+        "DailyTransferred",
+        "Id",
+        "IsFrozen",
+        "OwnerId",
+        "PendingTransactions",
+        "RegulatoryHold",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "BankAccount",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "TransferAudit",
+      "fields": [
+        "Action",
+        "ActorId",
+        "Amount",
+        "CreatedAt",
+        "DestinationAccountId",
+        "Id",
+        "SourceAccountId",
+        "TenantId",
+        "TransferId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "TransferAudit",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "TransferIdempotency",
+      "fields": [
+        "ActorId",
+        "Amount",
+        "CreatedAt",
+        "DestinationAccountId",
+        "DestinationBalance",
+        "IdempotencyKey",
+        "SourceAccountId",
+        "SourceBalance",
+        "TenantId",
+        "TransferId"
+      ],
+      "internalFields": [],
+      "key": "IdempotencyKey",
+      "name": "TransferIdempotency",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "destinationAccount",
+          "target": "BankAccount",
+          "targetDomain": "Bench.HighAssurance",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "sourceAccount",
+          "target": "BankAccount",
+          "targetDomain": "Bench.HighAssurance",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Bench.HighAssurance.BankAccount@v1",
+    "Bench.HighAssurance.TransferAudit@v1",
+    "Bench.HighAssurance.TransferIdempotency@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

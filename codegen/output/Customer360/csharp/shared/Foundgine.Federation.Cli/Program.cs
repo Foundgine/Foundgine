@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 
 // Commands:
 //   conformance <definitions> [--summary <file>]       run scenarios.yaml in-process; exit 1 on any failure
-//   ask <definitions> --caller <name> [--as-of <date>] [--unavailable a,b] <intent>
+//   ask <definitions> --caller <name> [--workflow <name>] [--as-of <date>] [--unavailable a,b] <intent>   (default: the first workflow)
 //   ask-http <definitions> --caller <name> [--as-of <date>] <intent>
 //   serve <definitions> --domain <name> [--port <port>] [--jwt-issuer <iss> --jwt-audience <aud> --jwks-uri <url>]
 //     Without the --jwt-* options (or FEDERATION_JWT_ISSUER / FEDERATION_JWT_AUDIENCE / FEDERATION_JWKS_URI) the domain
@@ -27,7 +27,7 @@ switch (args[0])
         var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         using var clients = new HttpEndpointSet(federation);
         var outcome = GeneratedFederationCatalog.CreateOrchestrator(federation, clients.Endpoints, DomainEndpoints.ForDevelopmentCallers(federation))
-            .Ask(GeneratedFederationCatalog.WorkflowName, args[^1], caller.Token, asOf);
+            .Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf);
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
         return outcome.Status == "COMPLETED" ? 0 : 1;
     }
@@ -39,7 +39,7 @@ switch (args[0])
         var caller = federation.CallerByName(Required(args, "--caller")) ?? throw new ArgumentException("unknown caller");
         var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var unavailable = Option(args, "--unavailable")?.Split(',') ?? [];
-        var outcome = InProcess(federation, unavailable).Ask(GeneratedFederationCatalog.WorkflowName, args[^1], caller.Token, asOf);
+        var outcome = InProcess(federation, unavailable).Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf);
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
         return 0;
     }
@@ -100,7 +100,7 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
         var expect = (Dictionary<string, object?>)s["expect"]!;
         var unavailable = s.GetValueOrDefault("unavailable") is List<object?> u ? u.Cast<string>().ToArray() : [];
         var caller = federation.CallerByName((string)s["caller"]!)!;
-        var outcome = InProcess(federation, unavailable).Ask(GeneratedFederationCatalog.WorkflowName, (string)s["intent"]!, caller.Token, asOf);
+        var outcome = InProcess(federation, unavailable).Ask(s.GetValueOrDefault("workflow") as string ?? GeneratedFederationCatalog.DefaultTarget, (string)s["intent"]!, caller.Token, asOf);
         var problems = new List<string>();
         Check(problems, "status", expect["status"], outcome.Status);
         if (expect.ContainsKey("domains")) // the outcome lists domains alphabetically; the YAML may list them in any order
@@ -216,7 +216,7 @@ static string? Option(string[] args, string name)
 static string Required(string[] args, string name) => Option(args, name) ?? throw new ArgumentException(name + " is required");
 
 static void Usage() => Console.Error.WriteLine(
-    "usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--as-of date] <intent> | serve <definitions> --domain <name> [--port port]");
+    "usage: conformance <definitions> [--summary file] | ask|ask-http <definitions> --caller <name> [--workflow name] [--as-of date] <intent> | serve <definitions> --domain <name> [--port port]");
 
 sealed class StaticClaimsResolver(IReadOnlySet<string> claims) : ICallerClaimsResolver
 {

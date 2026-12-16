@@ -5,19 +5,11 @@ using Foundgine.Core.Abstractions;
 using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Authorization;
 using Foundgine.Core.Semantic.Capabilities;
+using HighAssuranceBanking.Generated.Entities;
+using HighAssuranceBanking.Generated.Evidence;
+using HighAssuranceBanking.Generated.Services;
 
 namespace Foundgine.HighAssurance.Banking;
-
-public sealed record BankAccount(
-    Guid Id,
-    int TenantId,
-    Guid OwnerId,
-    decimal Balance,
-    decimal PendingTransactions,
-    decimal RegulatoryHold,
-    decimal DailyTransferred,
-    decimal DailyLimit,
-    bool IsFrozen);
 
 public sealed record TransferFundsCommand(
     Guid SourceAccountId,
@@ -72,6 +64,7 @@ public sealed class BankAccountStore
     private readonly ConcurrentDictionary<Guid, BankAccount> _accounts = new();
     private readonly ConcurrentDictionary<string, IdempotencyRecord> _idempotency = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, object> _locks = new();
+    private readonly ConcurrentDictionary<string, object> _keyLocks = new(StringComparer.Ordinal);
 
     public void Add(BankAccount account) => _accounts[account.Id] = account;
 
@@ -81,6 +74,8 @@ public sealed class BankAccountStore
 
     internal object LockFor(Guid id) => _locks.GetOrAdd(id, static _ => new object());
 
+    internal object LockFor(string idempotencyKey) => _keyLocks.GetOrAdd(idempotencyKey, static _ => new object());
+
     internal bool TryGetIdempotent(string key, out IdempotencyRecord record) =>
         _idempotency.TryGetValue(key, out record!);
 
@@ -88,7 +83,7 @@ public sealed class BankAccountStore
     internal void Replace(BankAccount account) => _accounts[account.Id] = account;
 }
 
-public sealed record TransferFundsResult(
+public sealed record TransferOutcome(
     Guid TransferId,
     decimal Amount,
     decimal SourceBalance,
@@ -100,7 +95,7 @@ internal sealed record IdempotencyRecord(
     Guid SourceAccountId,
     Guid DestinationAccountId,
     decimal Amount,
-    TransferFundsResult Result);
+    TransferOutcome Result);
 
 /// <summary>
 /// Flagship consequential mutation. The business meaning is explicit here rather
@@ -108,7 +103,7 @@ internal sealed record IdempotencyRecord(
 /// The execution boundary rechecks authorization and all invariants while holding
 /// deterministic locks for both accounts, then records an audit event and idempotency result.
 /// </summary>
-public sealed class TransferFundsService
+public sealed class TransferFundsService : ITransferFundsHandler
 {
     public const string CapabilityId = "BankAccount.transferFunds";
     public const int CapabilityVersion = 1;
@@ -123,6 +118,16 @@ public sealed class TransferFundsService
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
+    }
+
+    /// <summary>The YAML-declared service boundary. The rules stay in <see cref="Execute"/>.</summary>
+    Task<TransferFundsResult> ITransferFundsHandler.HandleAsync(string subject, string tenantId, TransferFundsRequest input,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var receipt = Execute(Guid.Parse(subject), int.Parse(tenantId, System.Globalization.CultureInfo.InvariantCulture),
+            new TransferFundsCommand(input.SourceAccountId, input.DestinationAccountId, input.Amount, input.IdempotencyKey));
+        return Task.FromResult(new TransferFundsResult { TransferId = receipt.TransferId, Replay = receipt.Replay });
     }
 
     public TransferExecutionReceipt Execute(Guid actorId, int tenantId, TransferFundsCommand command)
@@ -148,6 +153,8 @@ public sealed class TransferFundsService
             ? command.SourceAccountId
             : command.DestinationAccountId;
         var second = first == command.SourceAccountId ? command.DestinationAccountId : command.SourceAccountId;
+        // The key lock comes first: the same key sent with two different account pairs shares no account lock.
+        lock (_store.LockFor(command.IdempotencyKey))
         lock (_store.LockFor(first))
         lock (_store.LockFor(second))
         {
@@ -166,7 +173,7 @@ public sealed class TransferFundsService
             var sourceAvailable = source.Balance - source.PendingTransactions - source.RegulatoryHold;
             var destinationAvailable =
                 destination.Balance - destination.PendingTransactions - destination.RegulatoryHold;
-            var result = new TransferFundsResult(
+            var result = new TransferOutcome(
                 transferId,
                 command.Amount,
                 source.Balance - command.Amount,
@@ -222,7 +229,7 @@ public sealed class TransferFundsService
         Guid actorId,
         int tenantId,
         TransferFundsCommand command,
-        TransferFundsResult result,
+        TransferOutcome result,
         bool replay,
         decimal? sourceAvailable = null,
         decimal? destinationAvailable = null)

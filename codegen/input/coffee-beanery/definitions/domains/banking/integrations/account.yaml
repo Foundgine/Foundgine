@@ -1,0 +1,19 @@
+integrations:
+- id: account-v1-db
+  kind: db
+  model: Account@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: accounting
+    table: Account
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      AccountKey: AccountKey
+      AccountNumber: AccountNumber
+      AccountName: AccountName
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    account.read:
+      timeout: 5s

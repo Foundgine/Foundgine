@@ -1,0 +1,431 @@
+{
+  "entries": {
+    "Bench.Coffee": {
+      "domain": "Bench.Coffee",
+      "evidence": [],
+      "fingerprint": "ffdd4ad46433ee03db56456a60d49689abfd1bfecc8f4627b80d3c83ba644bb1",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "Account",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "AccountKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "AccountName",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "AccountNumber",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "account-v1-db"
+          ],
+          "name": "Account",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "contracts",
+              "target": "Contract@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "transactions",
+              "target": "Transaction@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "ContactPoint",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "ContactPointKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "ContactPointType",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "contact-point-v1-db"
+          ],
+          "name": "ContactPoint",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customer",
+              "target": "Customer@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Contract",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "AccountId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Amount",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "ContractKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "ContractType",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "CustomerBankingRelationshipId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "contract-v1-db"
+          ],
+          "name": "Contract",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "account",
+              "target": "Account@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "bankingRelationship",
+              "target": "CustomerBankingRelationship@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "transactions",
+              "target": "Transaction@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Customer",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "CustomerType",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "customer-v1-db"
+          ],
+          "name": "Customer",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "bankingRelationships",
+              "target": "CustomerBankingRelationship@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "contactPoints",
+              "target": "ContactPoint@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "innerRelationships",
+              "target": "CustomerCustomerRelationship@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "outerRelationships",
+              "target": "CustomerCustomerRelationship@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "CustomerBankingRelationship",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerBankingRelationshipKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "customer-banking-relationship-v1-db"
+          ],
+          "name": "CustomerBankingRelationship",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "contracts",
+              "target": "Contract@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customer",
+              "target": "Customer@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "CustomerCustomerRelationship",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerCustomerRelationshipKey",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "CustomerCustomerRelationshipType",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "InnerCustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OuterCustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            }
+          ],
+          "integrations": [
+            "customer-customer-relationship-v1-db"
+          ],
+          "name": "CustomerCustomerRelationship",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "innerCustomer",
+              "target": "Customer@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "outerCustomer",
+              "target": "Customer@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Transaction",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "AccountId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Amount",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Balance",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "ContractId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProcessedDateTime",
+              "semantic": true,
+              "type": "datetime"
+            },
+            {
+              "aliases": [],
+              "name": "TransactionKey",
+              "semantic": true,
+              "type": "uuid"
+            }
+          ],
+          "integrations": [
+            "transaction-v1-db"
+          ],
+          "name": "Transaction",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "account",
+              "target": "Account@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "contract",
+              "target": "Contract@v1"
+            }
+          ],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

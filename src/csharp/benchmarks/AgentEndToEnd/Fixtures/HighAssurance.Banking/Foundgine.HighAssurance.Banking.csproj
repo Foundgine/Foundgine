@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../../../../codegen/output/high-assurance-banking/csharp/Generated.csproj" />
     <ProjectReference Include="../../../../Foundgine.Core/Foundgine.Core.csproj" />
     <ProjectReference Include="../../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
   </ItemGroup>

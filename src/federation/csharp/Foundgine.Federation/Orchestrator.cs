@@ -55,12 +55,29 @@ public sealed class Orchestrator
         return available;
     }
 
-    public FederationOutcome Ask(string workflowName, string intent, string? bearerToken, string asOf)
+    /// <summary>Tasks each workflow is processing in this process; the router reads it to pick the least busy route.</summary>
+    public InFlightLoad Load { get; } = new();
+
+    /// <summary>Asks a workflow by name, or an entry by name: the entry plans every route and runs the least busy one able to process the intent.</summary>
+    public FederationOutcome Ask(string name, string intent, string? bearerToken, string asOf)
     {
         var diagnostics = new List<string>();
-        var workflow = federation.Workflow(workflowName) ?? throw new ArgumentException("Unknown workflow " + workflowName);
+        if (federation.Entry(name) is { } entry)
+        {
+            var decision = FederatedRouter.Route(federation, entry, intent, Discover(diagnostics), workflowName => Load.Running(workflowName));
+            if (!decision.Routed) return new FederationOutcome(decision.Status, decision.Message, decision.Plan, [], diagnostics);
+            return Execute(federation.Workflow(decision.Workflow!)!, decision.Plan!, bearerToken, asOf, diagnostics);
+        }
+        var workflow = federation.Workflow(name) ?? throw new ArgumentException("Unknown workflow " + name);
         var plan = FederatedPlanner.Plan(federation, workflow, intent, Discover(diagnostics));
         if (!plan.Planned) return new FederationOutcome(plan.Status, plan.Message, plan, [], diagnostics);
+        return Execute(workflow, plan, bearerToken, asOf, diagnostics);
+    }
+
+    private FederationOutcome Execute(Foundgine.Runtime.Configuration.FoundgineYamlFederatedWorkflow workflow, FederatedPlan plan,
+        string? bearerToken, string asOf, List<string> diagnostics)
+    {
+        using var counted = Load.Begin(workflow.Name);
 
         // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
         var claims = callerClaimsResolver.ResolveClaims(bearerToken);

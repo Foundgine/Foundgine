@@ -1,0 +1,21 @@
+schemaVersion: 1
+domain:
+  name: MappingBenchmark
+  namespace: Bench.Mapping
+  version: 1.0.0
+  description: 'Customers with orders, lines and payments, and products with categories: the domain shape of the mapping micro-benchmark (inheritance
+    and owned-type scenarios stay in the C# project).'
+include:
+- assets/postgres.yaml
+- domains/mapping/models/customer.yaml
+- domains/mapping/integrations/customer.yaml
+- domains/mapping/models/order.yaml
+- domains/mapping/integrations/order.yaml
+- domains/mapping/models/order-line.yaml
+- domains/mapping/integrations/order-line.yaml
+- domains/mapping/models/payment.yaml
+- domains/mapping/integrations/payment.yaml
+- domains/mapping/models/category.yaml
+- domains/mapping/integrations/category.yaml
+- domains/mapping/models/product.yaml
+- domains/mapping/integrations/product.yaml

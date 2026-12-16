@@ -1,0 +1,4 @@
+assets:
+- id: coffeebeanery-postgres
+  kind: postgres
+  connectionStringRef: secrets/coffeebeanery-postgres

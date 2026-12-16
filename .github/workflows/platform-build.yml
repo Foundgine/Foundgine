@@ -7,15 +7,19 @@ on:
     paths:
       - "src/platform/**"
       - "src/conformance/configuration/**"
-      - "codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml"
-      - "codegen/samples/supply-chain/definitions/supply-chain/advanced/**"
+      - "codegen/input/supply-chain/definitions/advanced.yaml"
+      - "codegen/input/supply-chain/definitions/**"
+      - "codegen/output/supply-chain/platform/**"
+      - "codegen/foundgine_codegen/**"
       - ".github/workflows/platform-build.yml"
   pull_request:
     paths:
       - "src/platform/**"
       - "src/conformance/configuration/**"
-      - "codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml"
-      - "codegen/samples/supply-chain/definitions/supply-chain/advanced/**"
+      - "codegen/input/supply-chain/definitions/advanced.yaml"
+      - "codegen/input/supply-chain/definitions/**"
+      - "codegen/output/supply-chain/platform/**"
+      - "codegen/foundgine_codegen/**"
       - ".github/workflows/platform-build.yml"
   workflow_dispatch:
 

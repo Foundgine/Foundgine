@@ -1,0 +1,21 @@
+integrations:
+- id: customer-v1-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: customers
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TenantId: tenant_id
+      Name: name
+      Email: email
+      Bio: bio
+      AddressStreet: address_street
+      AddressCity: address_city
+  operations:
+    customer.read:
+      timeout: 5s

@@ -1,5 +1,6 @@
 package com.foundgine.benchmarks.highassurance;
 
+import highassurancebanking.generated.entities.BankAccount;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationException;
@@ -18,9 +19,9 @@ class TransferFundsParityTest {
         return UUID.fromString("00000000-0000-0000-0000-" + String.format("%012d", n));
     }
 
-    private static TransferFunds.BankAccount account(
+    private static BankAccount account(
             int n, String balance, String daily, boolean frozen) {
-        return new TransferFunds.BankAccount(
+        return new BankAccount(
                 id(n),
                 TENANT,
                 ACTOR,
@@ -32,7 +33,7 @@ class TransferFundsParityTest {
                 frozen);
     }
 
-    private static TransferFunds.Store store(TransferFunds.BankAccount... accounts) {
+    private static TransferFunds.Store store(BankAccount... accounts) {
         var s = new TransferFunds.Store();
         for (var a : accounts) s.add(a);
         return s;
@@ -74,7 +75,7 @@ class TransferFundsParityTest {
     @Test
     void availableFundsIncludesPendingAndHold() {
         var src =
-                new TransferFunds.BankAccount(
+                new BankAccount(
                         id(100),
                         TENANT,
                         ACTOR,
@@ -116,7 +117,7 @@ class TransferFundsParityTest {
     @Test
     void dailyLimitIsEnforced() {
         var src =
-                new TransferFunds.BankAccount(
+                new BankAccount(
                         id(100),
                         TENANT,
                         ACTOR,
@@ -141,7 +142,7 @@ class TransferFundsParityTest {
     void crossTenantIsRejected() {
         var src = account(100, "1000", "5000", false);
         var dst =
-                new TransferFunds.BankAccount(
+                new BankAccount(
                         id(101),
                         99,
                         ACTOR,
@@ -170,7 +171,7 @@ class TransferFundsParityTest {
                     boolean allowed = false;
 
                     public boolean canTransfer(
-                            UUID a, TransferFunds.BankAccount s, TransferFunds.BankAccount d) {
+                            UUID a, BankAccount s, BankAccount d) {
                         return allowed;
                     }
                 };

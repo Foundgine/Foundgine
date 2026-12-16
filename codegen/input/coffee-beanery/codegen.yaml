@@ -1,0 +1,47 @@
+description: Banking graph Customer -> CustomerBankingRelationship -> Contract -> Transaction across the banking, lending and accounting schemas
+  (CoffeeBeanery performance benchmark and the agent end-to-end scenario). Enumerations are stored as integers.
+mirrors:
+- src/csharp/benchmarks/CoffeeBeanery.Performance
+- src/csharp/benchmarks/AgentEndToEnd
+targets:
+# The EF entities of src/csharp/benchmarks/CoffeeBeanery.Performance/CoffeeBeanery.Database. Base class, constructor and
+# enums stay there. Names and nullability follow the database schema the migrations already describe.
+- id: entities
+  namespace: CoffeeBeanery.Database
+  partial: true
+  types:
+    Account: {AccountNumber: "string?", AccountName: "string?", transactions: "List<Transaction>?"}
+    ContactPoint: {ContactPointType: "ContactPointType?", ContactPointValue: "string?", CustomerId: "int?"}
+    Contract: {ContractType: "ContractType?", Amount: "decimal?", AccountId: "int?",
+               CustomerBankingRelationshipId: "int?", transactions: "List<Transaction>?"}
+    Customer: {FirstName: "string?", LastName: "string?", FullName: "string?", CustomerType: "CustomerType?",
+               contactPoints: "List<ContactPoint>?", bankingRelationships: "List<CustomerBankingRelationship>?",
+               outerRelationships: "List<CustomerCustomerRelationship>?",
+               innerRelationships: "List<CustomerCustomerRelationship>?"}
+    CustomerBankingRelationship: {CustomerId: "int?", contracts: "List<Contract>?"}
+    CustomerCustomerRelationship: {CustomerCustomerRelationshipKey: "Guid?", OuterCustomerId: "int?",
+                                   InnerCustomerId: "int?", CustomerCustomerRelationshipType: "CustomerCustomerRelationshipType?"}
+    Transaction: {Amount: "decimal?", Balance: "decimal?", ContractId: "int?", AccountId: "int?"}
+  defaults:
+    Contract: {transactions: "[]"}
+    Customer: {bankingRelationships: "[]"}
+    CustomerBankingRelationship: {contracts: "[]"}
+  rename:
+    Account: {transactions: Transaction}
+    Contract: {bankingRelationship: CustomerBankingRelationship, transactions: Transaction}
+    Customer: {contactPoints: ContactPoint, bankingRelationships: CustomerBankingRelationship,
+               outerRelationships: OuterCustomerCustomerRelationship, innerRelationships: InnerCustomerCustomerRelationship}
+    CustomerBankingRelationship: {contracts: Contract}
+  exclude:
+    Account: [ProcessedDateTime, contracts]
+    ContactPoint: [ProcessedDateTime]
+    Contract: [ProcessedDateTime]
+    Customer: [ProcessedDateTime]
+    CustomerBankingRelationship: [ProcessedDateTime]
+    CustomerCustomerRelationship: [ProcessedDateTime]
+    Transaction: [ProcessedDateTime]
+  members:
+    Account: {Contract: "Contract?"}
+    ContactPoint: {CustomerKey: "int?"}
+    CustomerBankingRelationship: {CustomerKey: "Guid?"}
+    Transaction: {ContractKey: "Guid?", AccountKey: "Guid?"}

@@ -1,0 +1,346 @@
+{
+  "entries": {
+    "category-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Category@v1",
+      "validationMode": "strict"
+    },
+    "customer-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AddressCity",
+          "target": {
+            "name": "address_city",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AddressStreet",
+          "target": {
+            "name": "address_street",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Bio",
+          "target": {
+            "name": "bio",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Customer@v1",
+      "validationMode": "strict"
+    },
+    "order-line-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "quantity",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.OrderLine@v1",
+      "validationMode": "strict"
+    },
+    "order-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "customer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Order@v1",
+      "validationMode": "strict"
+    },
+    "payment-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Bench.Mapping.Payment@v1",
+      "validationMode": "strict"
+    },
+    "product-v1-db": {
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Product@v1",
+      "validationMode": "strict"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "entries": {
+    "transfer-funds-request@1.0.0": {
+      "description": "Funds to move between two accounts.",
+      "fields": [
+        {
+          "name": "sourceAccountId",
+          "required": true,
+          "type": "uuid"
+        },
+        {
+          "name": "destinationAccountId",
+          "required": true,
+          "type": "uuid"
+        },
+        {
+          "name": "amount",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "name": "idempotencyKey",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "transfer-funds-result@1.0.0": {
+      "description": "Outcome of a transfer.",
+      "fields": [
+        {
+          "name": "transferId",
+          "required": true,
+          "type": "uuid"
+        },
+        {
+          "name": "replay",
+          "required": true,
+          "type": "boolean"
+        }
+      ]
+    }
+  }
+}

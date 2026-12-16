@@ -8,12 +8,23 @@ public record FoundgineYamlFederationPlan(
         List<Domain> domains,
         List<FederatedIdentity> identities,
         List<FederatedRelationship> relationships,
-        List<FederatedWorkflow> workflows) {
+        List<FederatedWorkflow> workflows,
+        List<FederatedEntry> entries) {
+    /** Plans without entries: every workflow is addressed by its own name. */
+    public FoundgineYamlFederationPlan(String configurationFingerprint, List<Domain> domains,
+            List<FederatedIdentity> identities, List<FederatedRelationship> relationships, List<FederatedWorkflow> workflows) {
+        this(configurationFingerprint, domains, identities, relationships, workflows, List.of());
+    }
     public FoundgineYamlFederationPlan {
         domains = List.copyOf(domains);
         identities = List.copyOf(identities);
         relationships = List.copyOf(relationships);
         workflows = List.copyOf(workflows);
+        entries = List.copyOf(entries);
+    }
+    /** A named entry and its routes, in declared order; the first route wins when workloads are equal. */
+    public record FederatedEntry(String name, List<String> routes) {
+        public FederatedEntry { routes = List.copyOf(routes); }
     }
     public record Domain(String id, List<ModelReference> models) {
         public Domain { models = List.copyOf(models); }

@@ -15,12 +15,12 @@ ROOT = TOOLS.parents[2]
 
 
 def run_files(name: str) -> dict[str, str]:
-    return generate_run.build_files(definition_sets.DEFINITIONS_DIR / name, ROOT / "codegen" / "output" / name)
+    return generate_run.build_files(definition_sets.locate(name), ROOT / "codegen" / "output" / name)
 
 
 class GenerateRunTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.sets = [p.name for p in definition_sets.discover()]
+        self.sets = [p.parent.name for p in definition_sets.discover()]
         self.files = {n: run_files(n) for n in self.sets}
 
     def test_host_ports_are_disjoint_between_sets(self) -> None:

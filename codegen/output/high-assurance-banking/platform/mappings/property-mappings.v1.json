@@ -1,0 +1,389 @@
+{
+  "entries": {
+    "bank-account-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Balance",
+          "target": {
+            "name": "balance",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "DailyLimit",
+          "target": {
+            "name": "daily_limit",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "DailyTransferred",
+          "target": {
+            "name": "daily_transferred",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "IsFrozen",
+          "target": {
+            "name": "is_frozen",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "boolean"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OwnerId",
+          "target": {
+            "name": "owner_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "PendingTransactions",
+          "target": {
+            "name": "pending_transactions",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "RegulatoryHold",
+          "target": {
+            "name": "regulatory_hold",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Bench.HighAssurance.BankAccount@v1",
+      "validationMode": "strict"
+    },
+    "transfer-audit-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Action",
+          "target": {
+            "name": "action",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ActorId",
+          "target": {
+            "name": "actor_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CreatedAt",
+          "target": {
+            "name": "created_at",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "DestinationAccountId",
+          "target": {
+            "name": "destination_account_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int64"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SourceAccountId",
+          "target": {
+            "name": "source_account_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TransferId",
+          "target": {
+            "name": "transfer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        }
+      ],
+      "model": "Bench.HighAssurance.TransferAudit@v1",
+      "validationMode": "strict"
+    },
+    "transfer-idempotency-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ActorId",
+          "target": {
+            "name": "actor_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CreatedAt",
+          "target": {
+            "name": "created_at",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "DestinationAccountId",
+          "target": {
+            "name": "destination_account_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "DestinationBalance",
+          "target": {
+            "name": "destination_balance",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "IdempotencyKey",
+          "target": {
+            "name": "idempotency_key",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SourceAccountId",
+          "target": {
+            "name": "source_account_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SourceBalance",
+          "target": {
+            "name": "source_balance",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TransferId",
+          "target": {
+            "name": "transfer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        }
+      ],
+      "model": "Bench.HighAssurance.TransferIdempotency@v1",
+      "validationMode": "strict"
+    }
+  }
+}

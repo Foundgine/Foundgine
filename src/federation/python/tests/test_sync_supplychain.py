@@ -19,7 +19,7 @@ from foundgine_federation_sync.transport import MemoryTransport
 
 ADMIN = os.environ.get("FOUNDGINE_TEST_POSTGRES")
 PLAN = SyncPlan.load(REPO / "codegen" / "output" / "SupplyChain" / "sync" / "sync-plan.v1.json")
-DEFINITIONS = REPO / "codegen" / "definitions" / "SupplyChain"
+DEFINITIONS = REPO / "codegen" / "input" / "SupplyChain"
 TENANT, OTHER = "dev-tenant", "other-tenant"
 EXPECTED_OPEN_INCIDENTS = {"S-1001": 2, "S-1002": 1, "S-1003": 1, "S-1004": 0, "S-1005": 0, "S-1006": 1}
 EXPECTED_OTHER_OPEN_INCIDENTS = {"S-2001": 1, "S-2002": 0}

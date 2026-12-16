@@ -1,0 +1,57 @@
+{
+  "groups": [
+    {
+      "id": "Bench.Shop.Customer@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Shop.Customer@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Shop.Order@v1",
+          "property": "CustomerId"
+        }
+      ],
+      "relationships": [
+        "Bench.Shop.Customer@v1.orders",
+        "Bench.Shop.Order@v1.customer"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Shop.Order@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Shop.Order@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Shop.OrderLine@v1",
+          "property": "OrderId"
+        }
+      ],
+      "relationships": [
+        "Bench.Shop.Order@v1.lines",
+        "Bench.Shop.OrderLine@v1.order"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Shop.OrderLine@v1.ProductId",
+      "members": [
+        {
+          "model": "Bench.Shop.OrderLine@v1",
+          "property": "ProductId"
+        },
+        {
+          "model": "Bench.Shop.Product@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Bench.Shop.OrderLine@v1.product"
+      ],
+      "type": "int32"
+    }
+  ]
+}

@@ -143,8 +143,8 @@
         <p class="fsf-help">The source of truth for the application.</p>
         <div class="fsf-note" role="note"><p><strong>This is only the YAML. No code was generated.</strong> To turn it into C# and Java you have to run it with the codegen that lives in the Foundgine repository:</p>
           <ol><li>Clone <a href="https://github.com/Foundgine/Foundgine">the Foundgine repository</a> and run <code>pip install -r codegen/requirements.txt</code>.</li>
-          <li>Download the .zip below and unzip it into <code>codegen/apps/<span class="fsf-app">MyApp</span>/</code>.</li>
-          <li>Run <code>python codegen/generate_contracts.py</code>. The code appears in <code>codegen/apps-output/<span class="fsf-app">MyApp</span>/</code>.</li></ol>
+          <li>Download the .zip below and unzip it into <code>codegen/input/<span class="fsf-app">MyApp</span>/</code>.</li>
+          <li>Run <code>python codegen/generate.py</code>. The code appears in <code>codegen/output/<span class="fsf-app">MyApp</span>/</code>.</li></ol>
           <p>Prefer a full workspace with the .NET projects? Run <code>python tools/foundgine_init.py --path ../myapp --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --generate</code>, or go back and choose &ldquo;Generate all the projects&rdquo;.</p></div>
         <ul class="fsf-help" id="fsf-warnings"></ul>
         <label for="fsf-yaml-file">File</label><select id="fsf-yaml-file"></select>

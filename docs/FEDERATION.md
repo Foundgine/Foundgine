@@ -6,7 +6,7 @@ Customer 360 is Foundgine's **main sample**. It shows the whole platform working
 
 No single service can answer that. CRM knows who is at risk, Finance knows who owes money, Support knows who has open tickets. Federation is how Foundgine answers it without copying anyone's tables, without a shared database, and without letting any service see data its caller is not allowed to see.
 
-Everything described here lives in [`src/federation`](../src/federation) and is declared in YAML under [`codegen/definitions/Customer360`](../codegen/definitions/Customer360).
+Everything described here lives in [`src/federation`](../src/federation) and is declared in YAML under [`codegen/input/Customer360/definitions`](../codegen/input/Customer360/definitions).
 
 ## The cast
 
@@ -161,7 +161,7 @@ Check the ownership, capture and sync rules, then prove C# and Java agree byte f
 
 ```sh
 python3 src/federation/tools/platform_check.py
-python3 src/federation/tools/differential.py --definitions codegen/definitions/Customer360 \
+python3 src/federation/tools/differential.py --definitions codegen/input/Customer360/definitions \
     --java-classes src/federation/java/target/classes \
     --csharp-dll src/federation/csharp/Foundgine.Federation.Cli/bin/Release/net10.0/federation.dll
 ```
@@ -176,7 +176,7 @@ python codegen/generate.py --clean --dry-run     # preview a clean start: lists 
 python codegen/generate.py --clean               # delete all generated code and keep the YAML (asks first; add --yes to skip)
 ```
 
-`codegen/output/` (next to the generator, not inside `src/`) holds everything generated. `--clean` never touches the YAML under `codegen/definitions/Customer360`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
+`codegen/output/` (next to the generator, not inside `src/`) holds everything generated. `--clean` never touches the YAML under `codegen/input/Customer360/definitions`, so you can start your own project from the declarations and run `python codegen/generate.py` again whenever you want fresh code.
 
 Run the sync with real infrastructure (PostgreSQL and Kafka in Docker):
 

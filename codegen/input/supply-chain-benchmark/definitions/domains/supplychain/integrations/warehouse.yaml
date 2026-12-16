@@ -1,0 +1,18 @@
+integrations:
+- id: warehouse-v1-db
+  kind: db
+  model: Warehouse@v1
+  db:
+    connectionRef: supplychain-benchmark-postgres
+    schema: public
+    table: warehouses
+    key:
+    - warehouse_id
+    propertyMappings:
+      WarehouseId: warehouse_id
+      BusinessUnitId: business_unit_id
+      WarehouseName: warehouse_name
+      TenantId: tenant_id
+  operations:
+    warehouse.read:
+      timeout: 5s

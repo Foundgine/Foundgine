@@ -39,7 +39,7 @@ if (command == "mutations")
     if (Option("--port") is not { } portText || !int.TryParse(portText, out var port))
         throw new ArgumentException("--port is required");
     var syncPlan = SyncPlan.Load(Option("--plan") ?? "codegen/output/Customer360/sync/sync-plan.v1.json");
-    var definitions = FederationDefinitions.Load(Option("--definitions") ?? "codegen/definitions/Customer360");
+    var definitions = FederationDefinitions.Load(Option("--definitions") ?? "codegen/input/Customer360/definitions");
     var workerToken = Required("FOUNDGINE_OPERATOR_TOKEN");
     var endpoints = ownerEndpoints.ToDictionary(o => o.Item1, OwnerUrl);
     using var shutdown = new CancellationTokenSource();

@@ -1,0 +1,23 @@
+{
+  "edges": [],
+  "nodes": {
+    "Bench.SupplyChain.Product@v1": {
+      "domain": "Bench.SupplyChain",
+      "name": "Product",
+      "source": "codegen/input/supply-chain-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.SupplyChain.Supplier@v1": {
+      "domain": "Bench.SupplyChain",
+      "name": "Supplier",
+      "source": "codegen/input/supply-chain-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.SupplyChain.Warehouse@v1": {
+      "domain": "Bench.SupplyChain",
+      "name": "Warehouse",
+      "source": "codegen/input/supply-chain-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    }
+  }
+}

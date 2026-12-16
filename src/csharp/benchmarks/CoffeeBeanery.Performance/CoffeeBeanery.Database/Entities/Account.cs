@@ -11,18 +11,6 @@ public partial class Account : Process
     {
         Schema = CoffeeBeanery.Database.Schema.Accounting;
     }
-
-    public int Id { get; set; }
-
-    public Guid AccountKey { get; set; }
-
-    public string? AccountNumber { get; set; }
-
-    public string? AccountName { get; set; }
-
-    public Contract? Contract { get; set; }
-
-    public List<Transaction>? Transaction { get; set; }
 }
 
 public class AccountEntityConfiguration : IEntityTypeConfiguration<Account>

@@ -1,0 +1,26 @@
+models:
+- name: OrderLine
+  version: v1
+  contractVersion: v1
+  description: OrderLine
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: OrderId
+    type: int32
+  - name: Sku
+    type: string
+  - name: Quantity
+    type: int32
+  semantic:
+    description: OrderLine
+    relationships:
+    - name: order
+      target: Order
+      cardinality: one
+      sourceProperty: OrderId
+      targetProperty: Id
+  operations:
+  - id: orderline.read
+    type: read

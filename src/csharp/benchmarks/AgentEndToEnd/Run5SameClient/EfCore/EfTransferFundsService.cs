@@ -1,3 +1,4 @@
+using HighAssuranceBanking.Generated.Entities;
 using Foundgine.Core.Execution;
 using Foundgine.HighAssurance.Banking;
 using Foundgine.Core.Semantic.Authorization;
@@ -141,9 +142,18 @@ public sealed class EfTransferFundsService
         }
     }
 
-    private static BankAccount ToDomain(BankAccountRow row) => new(
-        row.Id, row.TenantId, row.OwnerId, row.Balance, row.PendingTransactions,
-        row.RegulatoryHold, row.DailyTransferred, row.DailyLimit, row.IsFrozen);
+    private static BankAccount ToDomain(BankAccountRow row) => new()
+    {
+        Id = row.Id,
+        TenantId = row.TenantId,
+        OwnerId = row.OwnerId,
+        Balance = row.Balance,
+        PendingTransactions = row.PendingTransactions,
+        RegulatoryHold = row.RegulatoryHold,
+        DailyTransferred = row.DailyTransferred,
+        DailyLimit = row.DailyLimit,
+        IsFrozen = row.IsFrozen,
+    };
 
     private static void ValidateShape(TransferFundsCommand command)
     {

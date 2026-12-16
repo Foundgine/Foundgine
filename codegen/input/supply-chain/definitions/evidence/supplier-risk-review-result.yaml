@@ -1,0 +1,13 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: supplier-risk-review-result
+  version: 1.0.0
+spec:
+  description: Outcome of a supplier risk review.
+  fields:
+  - { name: supplierName, type: string, required: true }
+  - { name: certificationCount, type: int32, required: true }
+  - { name: incidentCount, type: int32, required: true }
+  - { name: purchaseOrderCount, type: int32, required: true }
+  - { name: shipmentCount, type: int32, required: true }

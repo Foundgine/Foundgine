@@ -82,5 +82,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapFederatedIntentSubmission(tenantClaimType: "tenant_id", initiatorClaimType: "sub");
 app.MapFederatedWorkflowStatus();
+app.MapFederatedWorkflowLoad(tenantClaimType: "tenant_id");
 await app.RunAsync();
 return 0;

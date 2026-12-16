@@ -49,6 +49,7 @@ public sealed record FederationDefinition(string Root, string Name, string Versi
     public IReadOnlyList<FoundgineYamlFederatedIdentity> Identities => Plan.Identities;
     public IReadOnlyList<FoundgineYamlFederatedRelationship> Relationships => Plan.Relationships;
     public IReadOnlyList<FoundgineYamlFederatedWorkflow> Workflows => Plan.Workflows;
+    public IReadOnlyList<FoundgineYamlFederatedEntry> Entries => Plan.Entries;
     public FederationDomain? Domain(string name) => Domains.FirstOrDefault(d => d.Name == name);
     public FoundgineYamlFederatedIdentity? Identity(string name) => Identities.FirstOrDefault(i => i.Name == name);
     public FederationCaller? CallerByName(string name) => Callers.FirstOrDefault(c => c.Name == name);
@@ -62,6 +63,7 @@ public sealed record FederationDefinition(string Root, string Name, string Versi
         return found;
     }
     public FoundgineYamlFederatedWorkflow? Workflow(string name) => Workflows.FirstOrDefault(w => w.Name == name);
+    public FoundgineYamlFederatedEntry? Entry(string name) => Entries.FirstOrDefault(e => e.Name == name);
 }
 
 /// <summary>Loads and validates the whole federation. Mirrors the Java <c>Definitions</c> class.</summary>

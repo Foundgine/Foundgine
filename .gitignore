@@ -198,8 +198,7 @@ src/csharp/benchmarks/**/reports/
 *.rej
 
 # Deterministic platform compiler outputs are source-controlled conformance artifacts.
-!codegen/samples/platform-examples/**/generated/
-!codegen/samples/platform-examples/**/generated/**/*.json
+!codegen/output/**/platform/**
 
 # The Customer360 federation's generated catalogs, sync plan, migrations, topics, connectors and platform artifacts
 # live in codegen/output/ (next to codegen/generate.py) and are source-controlled; federation-sync.yml fails when they
@@ -215,10 +214,13 @@ __pycache__/
 *.pyc
 
 # Typed contracts generated from app YAML (codegen/generate_contracts.py) are source-controlled.
-!codegen/apps-output/**/generated/
-!codegen/apps-output/**/generated/**
-!codegen/apps-output/**/platform/**
+!codegen/output/**/csharp/**
+!codegen/output/**/java/**
 
 # Scaffolder templates have Generated/ folders; `generated/` above would hide them on case-insensitive checkouts.
 !templates/projects/**/Generated/
 !templates/projects/**/Generated/**
+
+# Committed: Program.cs needs it to compile before it can be regenerated.
+!src/csharp/samples/Foundgine.Mapping.Benchmark/Generated/
+!src/csharp/samples/Foundgine.Mapping.Benchmark/Generated/**

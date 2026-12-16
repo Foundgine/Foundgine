@@ -36,7 +36,7 @@ from foundgine_aot import csharp_string as cs, render_lines, write_outputs  # no
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import definition_sets  # noqa: E402
 
-DEFS = definition_sets.DEFINITIONS_DIR / definition_sets.DEFAULT_SET  # replaced by use()
+DEFS = definition_sets.default_definitions()  # replaced by use()
 SRC = ROOT / "src/federation/csharp"
 OWNER_PORT_OFFSET = definition_sets.OWNER_PORT_OFFSET  # owner write API of a domain listens on its query endpoint port + 10 (4801 -> 4811)
 SKIP_DIRS = {"bin", "obj"}
@@ -320,7 +320,7 @@ def generated_paths() -> list[str]:
     "",
     "    /// <summary>The definitions root (the folder holding integration/enterprise.yaml).</summary>",
     "    public static string Definitions() =>",
-    "        Find(new[] { \"definitions/integration/enterprise.yaml\", \"codegen/definitions/" + name + "/integration/enterprise.yaml\" }) is { } marker",
+    "        Find(new[] { \"definitions/integration/enterprise.yaml\", \"codegen/input/" + name + "/definitions/integration/enterprise.yaml\", \"codegen/input/" + name + "/definitions/integration/enterprise.yaml\" }) is { } marker",
     "            ? Path.GetDirectoryName(Path.GetDirectoryName(marker))!",
     "            : \"definitions\";",
     "",
@@ -391,7 +391,7 @@ def shared_projects(model: dict, catalogs: pathlib.Path) -> tuple[dict[str, str]
         host = sources("Foundgine.Federation.Host")
         host["Program.cs"] = replace_once(host["Program.cs"], 'options.TaskQueue = "customer360";', f'options.TaskQueue = {cs(domain_name().lower())};', "Host/Program.cs")
         host["WorkerSecurity.cs"] = replace_once(host["WorkerSecurity.cs"], '"customer360-worker"', cs(domain_name().lower() + "-worker"), "Host/WorkerSecurity.cs")
-        host["Program.cs"] = replace_once(host["Program.cs"], '"codegen/definitions/Customer360"', "GeneratedPaths.Definitions()", "Host/Program.cs")
+        host["Program.cs"] = replace_once(host["Program.cs"], '"codegen/input/Customer360/definitions"', "GeneratedPaths.Definitions()", "Host/Program.cs")
         add("Foundgine.Federation.Host",
             csproj("Microsoft.NET.Sdk.Web", "Foundgine.Federation.Host",
                    "  <ItemGroup>\n" + package_block("Foundgine.Federation.Host")
@@ -411,7 +411,7 @@ def owner_service(svc: dict, index: dict[str, set[str]]) -> dict[str, str]:
     if original.count(OWNER_MARKER) != 1:
         raise GenerationError("OwnerApi/Program.cs changed shape; update generate_csharp.py")
     body = original[original.index(OWNER_MARKER):]
-    body = replace_once(body, '?? "codegen/definitions/Customer360"', "?? GeneratedPaths.Definitions()", "OwnerApi/Program.cs")
+    body = replace_once(body, '?? "codegen/input/Customer360/definitions"', "?? GeneratedPaths.Definitions()", "OwnerApi/Program.cs")
     body = replace_once(body, '?? "codegen/output/Customer360/sync/sync-plan.v1.json"', "?? GeneratedPaths.SyncPlan()", "OwnerApi/Program.cs")
     head = (f"using System.Text.Json;\nusing Foundgine.Federation;\nusing Foundgine.Federation.Sync;\nusing Npgsql;\n\n"
             f"// Owner write API of {svc['id']} (domain '{svc['domain']}', asset '{svc['asset']['id']}'), generated from services.yaml.\n"
@@ -452,7 +452,7 @@ def stitching_service(svc: dict, ports: dict[str, int], model: dict, index: dict
     if program.count(plan_default) != 2:  # the worker and the mutations command each load the sync plan
         raise GenerationError("Stitching/Program.cs: expected two sync plan defaults; the generic source changed, update generate_csharp.py")
     program = program.replace(plan_default, "?? GeneratedPaths.SyncPlan()")
-    program = replace_once(program, '?? "codegen/definitions/Customer360"', "?? GeneratedPaths.Definitions()", "Stitching/Program.cs")
+    program = replace_once(program, '?? "codegen/input/Customer360/definitions"', "?? GeneratedPaths.Definitions()", "Stitching/Program.cs")
     sources_from = sorted({s["from"] for s in svc["subscriptions"]} | {s["id"] for s in model["services"] if s["kind"] == "owner" and s["id"] != svc["id"]})
     owners = ["var ownerEndpoints = new[]", "{"]
     for owner in sources_from:
@@ -510,7 +510,7 @@ def secret_env(ref: str) -> str:
 def service_readme(svc: dict, *, mutations: bool = False) -> str:
     asset = svc["asset"]
     env = secret_env(asset["connectionStringRef"])
-    lines = [f"# {svc['id']}", "", f"Generated from `codegen/definitions/{domain_name()}/integration/services.yaml`. Do not edit.", "",
+    lines = [f"# {svc['id']}", "", f"Generated from `codegen/input/{domain_name()}/integration/services.yaml`. Do not edit.", "",
              f"- Asset: `{asset['id']}` ({asset['kind']}), connection string in `{env}`",
              f"- Owns: {', '.join(f'`{m}`' for m in svc['owns'])}",
              f"- Domain: `{svc['domain']}`" + (f" (declared host in enterprise.yaml: `{svc['host']}`)" if svc["host"] else ""),
@@ -580,7 +580,7 @@ def build_files(catalogs: pathlib.Path, model: dict | None = None) -> dict[str, 
 
 def solution_readme(model: dict, projects: list[str], service_paths: list[str]) -> str:
     lines = [f"# Generated {domain_name()} C# solution", "",
-             f"Generated by `python codegen/generate.py` from `codegen/definitions/{domain_name()}`. Do not edit; change the YAML and regenerate.", "",
+             f"Generated by `python codegen/generate.py` from `codegen/input/{domain_name()}`. Do not edit; change the YAML and regenerate.", "",
              "```sh", f"dotnet build {domain_name()}.slnx", "```", "",
              "Selected from the YAML: `sync` " + ("declared" if model["sync"] else "not declared") +
              ", temporal workflow " + ("declared" if model["temporal"] else "not declared") + ".", "",
@@ -596,7 +596,7 @@ def solution_readme(model: dict, projects: list[str], service_paths: list[str]) 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--definitions", type=pathlib.Path, help="default: codegen/definitions/Customer360")
+    ap.add_argument("--definitions", type=pathlib.Path, help="default: codegen/input/Customer360/definitions")
     ap.add_argument("--out", type=pathlib.Path, help="default: codegen/output/<domain.name>/csharp")
     ap.add_argument("--catalogs", type=pathlib.Path, help="default: codegen/output/<domain.name>/catalogs")
     a = ap.parse_args()

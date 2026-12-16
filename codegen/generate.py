@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
-"""One entry point for every generator of the repository's federations.
+"""One entry point for every generator of the repository: every sample is generated into codegen/output/<name>/.
 
-    python codegen/generate.py            validate and regenerate every definition set into codegen/output/<name>/
-    python codegen/generate.py --only X   only the set X (repeatable)
+    python codegen/generate.py            validate and regenerate every sample into codegen/output/<name>/
+    python codegen/generate.py --only X   only the sample X (repeatable)
+    python codegen/generate.py --list     list the samples found, with their kind, and exit
     python codegen/generate.py --check    fail (exit 1) if anything under codegen/output/ is stale (what CI runs)
     python codegen/generate.py --clean    delete every generated file and keep the YAML, for a clean start (see --dry-run, --yes)
 
-Every folder codegen/definitions/<name>/ with a federation.yaml is a definition set; it is the only input of
-codegen/output/<name>/:
+A sample is a folder codegen/input/<name>/ (shipped) or codegen/input/<name>/ (yours; wins on the same name),
+always shaped the same way: codegen.yaml, definitions/ (the input YAML), optionally reference/ and README.md.
+What it generates follows from its definitions (see codegen/foundgine_codegen/discovery.py):
 
-    sync/          sync plan, per-service PostgreSQL migrations, Kafka topics, Debezium connectors
-    catalogs/      csharp/GeneratedFederationCatalog.g.cs and java/com/foundgine/federation/GeneratedFederationCatalog.java
-    csharp/ java/  generic code chosen by the YAML plus one folder and project per service, in the language(s) of its hosts
-                   (the `language` property of codegen/generator.yaml or --language overrides them)
-    definitions/   copy of the YAML the hosts read at run time
-    SHA256SUMS     checksums of every file above
+    federation   definitions/federation.yaml present
+                 sync/          sync plan, per-service PostgreSQL migrations, Kafka topics, Debezium connectors
+                 catalogs/      csharp/GeneratedFederationCatalog.g.cs and java/com/foundgine/federation/GeneratedFederationCatalog.java
+                 csharp/ java/  generic code chosen by the YAML plus one folder and project per service, in the language(s) of its hosts
+                                (the `language` property of codegen/generator.yaml or --language overrides them)
+                 definitions/   copy of the YAML the hosts read at run time
+    contracts    everything else
+                 csharp/ java/  typed contract types, catalog, model entities, evidence input/output types
+                 platform/      the platform compiler's manifests
+
+Both kinds end with SHA256SUMS, the checksums of every file of the sample's output folder.
 
 Only the Python standard library plus PyYAML (codegen/requirements.txt) is needed.
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import pathlib
 import shutil
 import subprocess
@@ -29,9 +35,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "src" / "federation" / "tools"
-DEFAULT_OUTPUT = ROOT / "codegen" / "output"
-sys.path.insert(0, str(TOOLS))
-import definition_sets  # noqa: E402
+CODEGEN = ROOT / "codegen"
+sys.path.insert(0, str(CODEGEN))
+from foundgine_codegen import discovery, sums  # noqa: E402
+
+DEFAULT_OUTPUT = discovery.OUTPUT_DIR
 
 
 def run(*args: str) -> None:
@@ -41,17 +49,13 @@ def run(*args: str) -> None:
         sys.exit(result.returncode)
 
 
-def norm(data: bytes) -> bytes:
-    return data.replace(b"\r\n", b"\n")  # tolerate Windows checkouts
-
-
 def checksums(output: pathlib.Path) -> bytes:
     """SHA256SUMS content for every generated file under `output` (the file itself excluded)."""
     if not output.is_dir():
         sys.exit(f"missing {display(output)}; run: python codegen/generate.py")
-    files = {p.relative_to(output).as_posix(): norm(p.read_bytes())
-             for p in sorted(output.rglob("*")) if p.is_file() and p.name != "SHA256SUMS" and "__pycache__" not in p.parts}
-    return "".join(f"{hashlib.sha256(data).hexdigest()}  {rel}\n" for rel, data in sorted(files.items())).encode("utf-8")
+    files = {p.relative_to(output).as_posix(): p.read_bytes()
+             for p in sorted(output.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+    return sums.sums(files)
 
 
 def display(path: pathlib.Path) -> str:
@@ -65,17 +69,15 @@ def clean_targets(output: pathlib.Path) -> tuple[list[pathlib.Path], list[pathli
     """(files to delete, YAML files that were found inside a target and are therefore kept).
 
     Only the generators' own outputs are ever listed: the output tree and Python bytecode caches of the generator
-    tools. Inputs (codegen/definitions) are never a target, and any YAML that somehow sits inside a target is kept.
+    tools. Inputs (codegen/input, codegen/input) are never a target, and any YAML that somehow sits inside a
+    target is kept.
     """
     candidates: list[pathlib.Path] = []
     if output.is_dir():
         candidates += [f for f in output.rglob("*") if f.is_file()]
-    for root in (TOOLS, ROOT / "codegen"):
+    for root in (TOOLS, CODEGEN):
         if root.is_dir():
             candidates += [f for cache in root.rglob("__pycache__") for f in cache.rglob("*") if f.is_file()]
-    apps_output = ROOT / "codegen" / "apps-output"
-    if output == DEFAULT_OUTPUT and apps_output.is_dir():
-        candidates += [f for f in apps_output.rglob("*") if f.is_file()]
     seen: dict[pathlib.Path, None] = dict.fromkeys(candidates)
     kept = [f for f in seen if f.suffix.lower() in YAML_SUFFIXES]
     return [f for f in seen if f not in kept], kept
@@ -83,17 +85,16 @@ def clean_targets(output: pathlib.Path) -> tuple[list[pathlib.Path], list[pathli
 
 def clean(output: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
     files, kept = clean_targets(output)
-    show = display
     if not files:
         print("nothing to clean: no generated files found")
         return
     print(f"{len(files)} generated file(s) will be deleted; YAML definitions are never touched:")
     for f in files[:12]:
-        print("  - " + show(f))
+        print("  - " + display(f))
     if len(files) > 12:
         print(f"  ... and {len(files) - 12} more")
     for f in kept:
-        print("  (kept YAML) " + show(f))
+        print("  (kept YAML) " + display(f))
     if dry_run:
         print("dry run: nothing was deleted")
         return
@@ -111,19 +112,29 @@ def clean(output: pathlib.Path, dry_run: bool, assume_yes: bool) -> None:
                     d.rmdir()
             if not any(root.iterdir()):
                 root.rmdir()
-    print(f"ok: deleted {len(files)} generated file(s); your YAML under codegen/definitions is untouched.")
+    print(f"ok: deleted {len(files)} generated file(s); your YAML under codegen/input and codegen/input is untouched.")
     print("Restore the generated code any time with: python codegen/generate.py")
+
+
+def select(samples: list[discovery.Sample], only: list[str] | None) -> list[discovery.Sample]:
+    if not only:
+        return samples
+    unknown = sorted(set(only) - {s.name for s in samples})
+    if unknown:
+        sys.exit(f"unknown sample(s): {', '.join(unknown)}; found: {', '.join(s.name for s in samples)}")
+    return [s for s in samples if s.name in only]
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="verify only; write nothing; exit 1 when anything is stale")
-    ap.add_argument("--only", action="append", metavar="NAME", help="generate only this definition set (repeatable)")
+    ap.add_argument("--only", action="append", metavar="NAME", help="generate only this sample (repeatable)")
+    ap.add_argument("--list", action="store_true", help="list the samples found and exit")
     ap.add_argument("--output-dir", type=pathlib.Path, default=DEFAULT_OUTPUT,
-                    help="where the generated code is written (default: codegen/output, next to this script; one folder per set)")
+                    help="where the generated code is written (default: codegen/output, next to this script; one folder per sample)")
     ap.add_argument("--language", choices=["csharp", "java", "both", "ask"],
-                    help="language of the generated project; overrides `language` in codegen/generator.yaml (csharp, java, both or ask)")
-    ap.add_argument("--skip-validate", action="store_true", help="skip platform_check.py (the rule checks)")
+                    help="language of federation samples; overrides `language` in codegen/generator.yaml (csharp, java, both or ask)")
+    ap.add_argument("--skip-validate", action="store_true", help="skip platform_check.py (the rule checks of federation samples)")
     ap.add_argument("--clean", action="store_true", help="delete all generated code and keep the YAML")
     ap.add_argument("--dry-run", action="store_true", help="with --clean: list what would be deleted, delete nothing")
     ap.add_argument("--yes", "-y", action="store_true", help="with --clean: do not ask for confirmation")
@@ -136,54 +147,58 @@ def main() -> None:
         return
     if args.dry_run or args.yes:
         ap.error("--dry-run and --yes only apply with --clean")
+
     try:
-        sets = definition_sets.discover()
-    except definition_sets.DefinitionSetError as error:
-        apps = ROOT / "codegen" / "apps"
-        if args.only or output != DEFAULT_OUTPUT or not any(apps.glob("*/definitions")):
-            sys.exit(str(error))
-        # No federation sets, but applications from the app generator: generate those.
-        run("codegen/generate_contracts.py", *(["--check"] if args.check else []))
+        samples = discovery.discover()
+        federation = discovery.discover(kind=discovery.FEDERATION, required=False)
+        if federation:
+            sys.path.insert(0, str(TOOLS))
+            import definition_sets  # noqa: PLC0415  (its port/topic/secret check spans every federation sample)
+            definition_sets.discover()
+    except discovery.DiscoveryError as error:
+        sys.exit(str(error))
+
+    if args.list:
+        width = max(len(s.name) for s in samples)
+        for s in samples:
+            print(f"{s.name:<{width}}  {s.kind:<10}  {display(s.path)}  ->  {display(DEFAULT_OUTPUT / s.name)}")
         return
-    selected = sets
-    if args.only:
-        unknown = sorted(set(args.only) - {s.name for s in sets})
-        if unknown:
-            ap.error(f"unknown definition set(s): {', '.join(unknown)}; found: {', '.join(s.name for s in sets)}")
-        selected = [s for s in sets if s.name in args.only]
 
-    # Applications (codegen/apps/<name>/definitions, from the app generator): YAML -> typed C#/Java for every contract kind.
-    if not args.only and output == DEFAULT_OUTPUT:
-        run("codegen/generate_contracts.py", *(["--check"] if args.check else []))
+    for sample in select(samples, args.only):
+        print(f"== {sample.name} ({sample.kind})", flush=True)
+        if sample.kind == discovery.FEDERATION:
+            generate_federation(sample, output / sample.name, args)
+        else:
+            generate_contracts(sample, output, args)
 
-    for definitions in selected:
-        print(f"== {definitions.name}", flush=True)
-        generate(definitions, output / definitions.name, args)
-
-    # an output folder whose definition set was removed or renamed is stale (only for the repository's own output tree)
+    # an output folder whose sample was removed or renamed is stale (only for the repository's own output tree)
     if output == DEFAULT_OUTPUT and output.is_dir():
-        orphans = sorted(p.name for p in output.iterdir() if p.is_dir() and p.name not in {s.name for s in sets})
+        orphans = sorted(p.name for p in output.iterdir() if p.is_dir() and p.name not in {s.name for s in samples})
         if orphans:
-            print(f"{display(output)} has output without a definition set: {', '.join(orphans)}", file=sys.stderr)
+            print(f"{display(output)} has output without a sample: {', '.join(orphans)}", file=sys.stderr)
             if args.check:
                 sys.exit(1)
-            print("delete it, or restore codegen/definitions/<name>/", file=sys.stderr)
+            print("delete it, or restore codegen/input/<name>/ or codegen/input/<name>/", file=sys.stderr)
 
 
-def generate(definitions: pathlib.Path, output: pathlib.Path, args: argparse.Namespace) -> None:
+def generate_contracts(sample: discovery.Sample, output: pathlib.Path, args: argparse.Namespace) -> None:
+    run("codegen/generate_contracts.py", "--only", sample.name, "--output-dir", str(output), *(["--check"] if args.check else []))
+
+
+def generate_federation(sample: discovery.Sample, output: pathlib.Path, args: argparse.Namespace) -> None:
     flag = ["--check"] if args.check else []
-    select = ["--definitions", str(definitions)]
+    select_set = ["--definitions", str(sample.definitions)]
     if not args.skip_validate:
-        run(str(TOOLS / "platform_check.py"), *select)
-    run(str(TOOLS / "generate_catalog.py"), *select, "--out", str(output / "catalogs"), *flag)
-    run(str(TOOLS / "sync_codegen.py"), *select, "--out", str(output / "sync"), *flag)
+        run(str(TOOLS / "platform_check.py"), *select_set)
+    run(str(TOOLS / "generate_catalog.py"), *select_set, "--out", str(output / "catalogs"), *flag)
+    run(str(TOOLS / "sync_codegen.py"), *select_set, "--out", str(output / "sync"), *flag)
     lang = ["--language", args.language] if args.language else []
-    run(str(TOOLS / "generate_project.py"), *select, "--out", str(output), "--catalogs", str(output / "catalogs"), *lang, *flag)
-    run(str(TOOLS / "generate_run.py"), *select, "--out", str(output), *flag)
+    run(str(TOOLS / "generate_project.py"), *select_set, "--out", str(output), "--catalogs", str(output / "catalogs"), *lang, *flag)
+    run(str(TOOLS / "generate_run.py"), *select_set, "--out", str(output), *flag)
 
-    sums_path = output / "SHA256SUMS"
+    sums_path = output / sums.NAME
     if args.check:
-        have = norm(sums_path.read_bytes()) if sums_path.is_file() else b""
+        have = sums.norm(sums_path.read_bytes()) if sums_path.is_file() else b""
         if checksums(output) != have:
             print(f"{display(output)} checksums are stale; run: python codegen/generate.py", file=sys.stderr)
             sys.exit(1)

@@ -1,5 +1,6 @@
 """Shared helpers for the platform tests (stdlib unittest; pytest also collects these)."""
 import copy
+import re
 import sys
 import tempfile
 import textwrap
@@ -12,8 +13,9 @@ sys.path.insert(0, str(PLATFORM / "compiler"))
 
 from foundgine_platform.compiler import compile_platform  # noqa: E402
 
-SAMPLES = PLATFORM.parents[1] / "codegen" / "samples"  # the YAML-driven samples live under codegen/samples
-EXAMPLES = SAMPLES / "platform-examples" / "product-catalog"
+SAMPLES = PLATFORM.parents[1] / "codegen" / "input"  # the YAML-driven samples live under codegen/input
+EXAMPLES = SAMPLES / "product-catalog" / "definitions"  # the product catalog sample
+OUTPUT = PLATFORM.parents[1] / "codegen" / "output"  # what codegen/generate.py wrote from the samples; platform JSON is in <name>/platform
 V1_CUSTOMER = PLATFORM.parent / "conformance" / "configuration" / "valid" / "customer-integration.yaml"
 PRODUCT_MODEL = (EXAMPLES / "models" / "product.yaml").read_text(encoding="utf-8")
 
@@ -52,8 +54,15 @@ def example_grounding(mutate=None, name="probe-grounding"):
     return yaml.safe_dump(body, sort_keys=False)
 
 
-SUPPLY_EXAMPLES = SAMPLES / "platform-examples" / "supply-chain"
-SUPPLY_V1 = SAMPLES / "supply-chain" / "definitions" / "supply-chain" / "advanced.yaml"
+SUPPLY_EXAMPLES = SAMPLES / "supply-chain" / "definitions"
+SUPPLY_V1 = SUPPLY_EXAMPLES / "advanced.yaml"
+
+
+def supply_contracts():
+    """The sample's platform contracts (files declaring apiVersion), selected the way codegen does it. The other YAML
+    under definitions/ is v1 configuration, which the compiler imports through SUPPLY_V1."""
+    return [p for p in sorted(SUPPLY_EXAMPLES.rglob("*.yaml"))
+            if re.search(r"(?m)^apiVersion:\s*['\"]?foundgine\.io/", p.read_text(encoding="utf-8"))]
 
 
 def compile_supply(*snippets, example=True):
@@ -62,7 +71,7 @@ def compile_supply(*snippets, example=True):
     with tempfile.TemporaryDirectory() as tmp:
         for index, snippet in enumerate(snippets):
             Path(tmp, f"s{index:02d}.yaml").write_text(textwrap.dedent(snippet), encoding="utf-8")
-        return compile_it([Path(tmp)] + ([SUPPLY_EXAMPLES] if example else []), v1_bound_configs=[SUPPLY_V1])
+        return compile_it([Path(tmp)] + (supply_contracts() if example else []), v1_bound_configs=[SUPPLY_V1])
 
 
 def mutated(path, change, name):

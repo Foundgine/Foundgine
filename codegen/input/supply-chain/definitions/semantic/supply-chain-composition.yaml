@@ -1,0 +1,35 @@
+apiVersion: foundgine.io/v1
+kind: Composition
+metadata:
+  name: supply-chain
+  version: 1.0.0
+spec:
+  domains:
+  - { name: supply, modelDomain: Foundgine.Samples.SupplyChain }
+  links:
+  - { name: supplier-certifications, from: { domain: supply, entity: Supplier }, relationship: certifications }
+  - { name: supplier-purchase-orders, from: { domain: supply, entity: Supplier }, relationship: purchaseOrders }
+  - { name: purchase-order-lines, from: { domain: supply, entity: PurchaseOrder }, relationship: lines }
+  - { name: purchase-order-shipments, from: { domain: supply, entity: PurchaseOrder }, relationship: shipments }
+  - { name: line-purchase-order, from: { domain: supply, entity: PurchaseOrderLine }, relationship: purchaseOrder }
+  - { name: product-components, from: { domain: supply, entity: Product, version: v2 }, relationship: components }
+  concepts:
+  - name: supplier-fulfilment
+    note: A supplier with its certifications, purchase orders, order lines and shipments.
+    subject: { domain: supply, entity: Supplier, field: Id, selectedBy: Id }
+    anchors:
+    - { domain: supply, entity: Supplier }
+    fragments:
+    - { id: supplier, domain: supply, entity: Supplier, select: [Id, Name, Country], take: 1 }
+    - { id: certifications, domain: supply, entity: SupplierCertification, select: [Id], after: [supplier], link: supplier-certifications, bind: single, take: 50 }
+    - { id: orders, domain: supply, entity: PurchaseOrder, select: [Id], after: [supplier], link: supplier-purchase-orders, bind: single, take: 50 }
+    - { id: lines, domain: supply, entity: PurchaseOrderLine, select: [Id], after: [orders], link: purchase-order-lines, bind: map }
+    - { id: shipments, domain: supply, entity: Shipment, select: [Id], after: [orders], link: purchase-order-shipments, bind: map }
+  - name: line-trace
+    note: Trace a purchase order line back to its order.
+    subject: { domain: supply, entity: PurchaseOrderLine, field: Id, selectedBy: Id }
+    anchors:
+    - { domain: supply, entity: PurchaseOrderLine }
+    fragments:
+    - { id: line, domain: supply, entity: PurchaseOrderLine, select: [Id], take: 1 }
+    - { id: order, domain: supply, entity: PurchaseOrder, select: [Id], after: [line], link: line-purchase-order, bind: single, take: 1 }

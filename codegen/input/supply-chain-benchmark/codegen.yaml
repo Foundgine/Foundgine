@@ -1,0 +1,6 @@
+description: Products, suppliers and warehouses with a tenant column (Foundgine vs Spring GraphQL/JPA and Foundgine vs HotChocolate supply-chain
+  benchmarks).
+mirrors:
+- src/csharp/benchmarks/SupplyChain.Performance
+- src/csharp/samples/Foundgine.SupplyChain.Advanced.Benchmark
+- src/java/benchmarks/supply-chain

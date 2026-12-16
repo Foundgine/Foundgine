@@ -1,6 +1,6 @@
 # support-api
 
-Generated from `codegen/definitions/Customer360/integration/services.yaml`. Do not edit.
+Generated from `codegen/input/Customer360/integration/services.yaml`. Do not edit.
 
 - Asset: `support-postgres` (postgres), connection string in `FOUNDGINE_SECRET_SUPPORT_POSTGRES`
 - Owns: `Requester@v1`, `Ticket@v1`

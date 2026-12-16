@@ -381,21 +381,67 @@ def java_shape(package: str, name: str, fields: list[dict]) -> str:
     return "\n".join([HEADER, f"package {package};", "", f"public record {name}(", f"        {components}) {{}}", ""])
 
 
+# ------------------------------------------------------------------ host service handlers
+def host_services(contracts) -> list[tuple[str, str, str, str, str]]:
+    """(type name, service name, version, input type, output type) of every host Service with typed input and output.
+
+    Only the boundary is generated. The implementation is hand-written in the application and is never generated."""
+    evidence = {(c.name, c.version): pascal(c.name) for c in contracts if c.kind == "Evidence"}
+    versions: dict[str, int] = {}
+    for name, _ in evidence:
+        versions[name] = versions.get(name, 0) + 1
+    names = {key: value + (pascal(key[1]) if versions[key[0]] > 1 else "") for key, value in evidence.items()}
+    services = sorted((c for c in contracts if c.kind == "Service"), key=lambda c: (c.name, c.version))
+    repeated = [c.name for c in services]
+    found = []
+    for c in services:
+        spec = c.spec
+        if spec["implementation"]["type"] != "host" or "input" not in spec or "output" not in spec:
+            continue
+        name = pascal(c.name) + (pascal(c.version) if repeated.count(c.name) > 1 else "")
+        keys = [(spec[side]["name"], spec[side]["version"]) for side in ("input", "output")]
+        found.append((name, c.name, c.version, names[keys[0]], names[keys[1]]))
+    return found
+
+
+def cs_handler(namespace: str, name: str, service: str, version: str, source: str, target: str) -> str:
+    return "\n".join([HEADER, "#nullable enable", "", f"using {namespace}.Evidence;", "", f"namespace {namespace}.Services;", "",
+                      f"/// <summary>Boundary of the host service {service} {version}. Implement it in application code.</summary>",
+                      f"public interface I{name}Handler", "{",
+                      f"    public const string ServiceName = {cs_string(service)};",
+                      f"    public const string ServiceVersion = {cs_string(version)};", "",
+                      "    /// <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>",
+                      f"    System.Threading.Tasks.Task<{target}> HandleAsync(string subject, string tenantId, {source} input,",
+                      "        System.Threading.CancellationToken cancellationToken = default);", "}", ""])
+
+
+def java_handler(package: str, name: str, service: str, version: str, source: str, target: str) -> str:
+    return "\n".join([HEADER, f"package {package}.services;", "",
+                      f"import {package}.evidence.{source};", f"import {package}.evidence.{target};", "",
+                      f"/** Boundary of the host service {service} {version}. Implement it in application code. */",
+                      f"public interface {name}Handler {{",
+                      f"    String SERVICE_NAME = {java_string(service)};",
+                      f"    String SERVICE_VERSION = {java_string(version)};", "",
+                      "    /** The caller and tenant come from the trusted host boundary, never from the input. */",
+                      f"    {target} handle(String subject, String tenantId, {source} input) throws Exception;", "}", ""])
+
+
 # ------------------------------------------------------------------ compile + assemble
 REGISTRY_KINDS = ("IntegrationKind", "Capability", "Protocol", "Provider", "Extension", "Adapter")
 
 
-def compile_definitions(definitions: pathlib.Path, v1=(), v1_bind=()):
+def compile_definitions(definitions: pathlib.Path, v1=(), v1_bind=(), contracts=True):
     """Compiles a definitions folder: foundgine.root.yaml (v1, optional) plus platform contracts (every other YAML
-    carrying apiVersion)."""
+    carrying apiVersion). `contracts=False` compiles only the v1 configurations: the platform contracts belong to the
+    sample's own domain, so they do not resolve against another root."""
     from foundgine_platform.compiler import compile_platform
 
     roots = [p for p in [definitions / "foundgine.root.yaml"] if p.is_file()]
     platform = []
-    for path in sorted(definitions.rglob("*.y*ml")):
+    for path in sorted(definitions.rglob("*.y*ml")) if contracts else []:
         if path.suffix in (".yaml", ".yml") and re.search(r"(?m)^apiVersion:\s*['\"]?foundgine\.io/", path.read_text(encoding="utf-8")):
             platform.append(path)
-    roots += [pathlib.Path(p).resolve() for p in v1_bind]
+    roots = list(dict.fromkeys([r.resolve() for r in roots] + [pathlib.Path(p).resolve() for p in v1_bind]))  # a root is bound once
     models_only = [pathlib.Path(p).resolve() for p in v1]
     if not roots and not platform and not models_only:
         raise GenerationError(f"{definitions}: no foundgine.root.yaml and no platform contracts (apiVersion) found")
@@ -423,7 +469,7 @@ def select_contracts(result, platform_files) -> list:
             if c.source in own_sources or c.kind not in REGISTRY_KINDS or (c.kind, c.name) in used]
 
 
-def generate(definitions: pathlib.Path, app: str, v1=(), v1_bind=()) -> dict[str, bytes]:
+def generate(definitions: pathlib.Path, app: str, v1=(), v1_bind=(), targets=()) -> dict[str, bytes]:
     """Every output file of one application, keyed by relative path."""
     types = Types()
     result, platform_files = compile_definitions(definitions, v1, v1_bind)
@@ -470,6 +516,21 @@ def generate(definitions: pathlib.Path, app: str, v1=(), v1_bind=()) -> dict[str
     for folder, name, fields in data_shapes(contracts):
         out[f"csharp/{folder}/{name}.g.cs"] = cs_shape(f"{cs_ns}.{folder}", name, fields)
         out[f"{java_dir}/{folder.lower()}/{name}.java"] = java_shape(f"{java_pkg}.{folder.lower()}", name, fields)
+
+    for name, service, version, source, target in host_services(contracts):
+        out[f"csharp/Services/I{name}Handler.g.cs"] = cs_handler(cs_ns, name, service, version, source, target)
+        out[f"{java_dir}/services/{name}Handler.java"] = java_handler(java_pkg, name, service, version, source, target)
+
+    if targets:
+        from . import targets as shapes
+        def load_root(root: str) -> dict:
+            path = (definitions / root).resolve()
+            if not path.is_file():
+                raise GenerationError(f"targets: `from: {root}` is not a file under {definitions}")
+            other, files = compile_definitions(definitions, v1, [path], contracts=False)
+            return {c.spec["name"]: c.spec for c in select_contracts(other, files) if c.kind == "Model"}
+
+        out.update(shapes.render(targets, contracts, load_root))
 
     out["csharp/Generated.csproj"] = ("<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n"
                                       "    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n"

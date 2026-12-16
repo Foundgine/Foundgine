@@ -6,8 +6,11 @@
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.advanced.yaml" />
-    <EmbeddedResource Include="../../../../../codegen/samples/supply-chain/definitions/supply-chain/**/*.yaml" Exclude="../../../../../codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../../../../codegen/output/supply-chain/targets/domain/*.g.cs" LinkBase="Domain/Generated" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../../../codegen/input/supply-chain/definitions/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.advanced.yaml" />
+    <EmbeddedResource Include="../../../../../codegen/input/supply-chain/definitions/**/*.yaml" Exclude="../../../../../codegen/input/supply-chain/definitions/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- These directories contain separate projects. Keep their source

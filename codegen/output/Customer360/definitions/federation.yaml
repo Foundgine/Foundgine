@@ -76,6 +76,11 @@ extensions:
         target: { domain: support, model: Ticket, version: v1 }
         cardinality: many
         description: Support tickets raised by the customer as requester.
+    # One public entry. It exposes only the capabilities of the workflows it routes to; the router plans the
+    # intent against each route and picks the least busy workflow that can process it (ties: first listed).
+    entries:
+      - name: customer-360
+        routes: [customer-health, customer-collections]
     workflows:
       - name: customer-health
         version: v1
@@ -98,3 +103,20 @@ extensions:
             - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }
             - { name: OpenTicketSubjects, from: support.FindOpenTickets.OpenTicketSubjects }
             - { name: SeriousTicketCount, from: support.FindSeriousTickets.SeriousTicketCount }
+      - name: customer-collections
+        version: v1
+        intent:
+          name: identify_collections_candidates
+          description: Customers owing overdue money, with the support work that may explain the delay, to prioritise collections outreach.
+        subject: { identity: Customer, domain: crm, capability: ListCustomers }
+        domains: [crm, finance, support]
+        execution: { mode: derived, combine: intersect, maxSteps: 8 }
+        output:
+          entity: CollectionsCandidate
+          fields:
+            - { name: CustomerNumber, from: identity }
+            - { name: Name, from: crm.ListCustomers.Name }
+            - { name: OutstandingBalance, from: finance.FindOutstandingBalances.OutstandingBalance }
+            - { name: OverdueBalance, from: finance.FindOverdueInvoices.OverdueBalance }
+            - { name: OverdueInvoiceCount, from: finance.FindOverdueInvoices.OverdueInvoiceCount }
+            - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }

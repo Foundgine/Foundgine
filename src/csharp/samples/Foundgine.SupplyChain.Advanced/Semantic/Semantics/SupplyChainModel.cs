@@ -51,7 +51,7 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         model.Configure<SupplyChainModelConnections>();
 
         // Shared role grants, actor claims, claim scopes, field/relationship grants and capability evidence
-        // are generated from codegen/samples/supply-chain/definitions/supply-chain/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
+        // are generated from codegen/input/supply-chain/definitions/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
         model.ConfigureSupplyChainAuthorization();
 
         // YAML is authoritative for entity aliases, direct semantic relationships and field-level semantic contracts.

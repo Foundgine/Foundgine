@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'src/conformance/configuration/**'
-      - 'codegen/samples/supply-chain/definitions/**'
+      - 'codegen/input/supply-chain/definitions/**'
       - 'tools/check-advanced-yaml-sample.py'
       - 'scripts/generate-supply-chain-authorization.py'
       - 'scripts/generate-supply-chain-semantic-config.py'
@@ -28,8 +28,8 @@ on:
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/postgres/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/resources/db/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/AdvancedSchemaModelParityTest.java'
-      - 'codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml'
-      - 'codegen/samples/supply-chain/definitions/supply-chain/advanced/**'
+      - 'codegen/input/supply-chain/definitions/advanced.yaml'
+      - 'codegen/input/supply-chain/definitions/advanced/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.csproj'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/YamlConfigurationTests.cs'
@@ -45,7 +45,7 @@ on:
     branches: [main]
     paths:
       - 'src/conformance/configuration/**'
-      - 'codegen/samples/supply-chain/definitions/**'
+      - 'codegen/input/supply-chain/definitions/**'
       - 'tools/check-advanced-yaml-sample.py'
       - 'scripts/generate-supply-chain-authorization.py'
       - 'scripts/generate-supply-chain-semantic-config.py'
@@ -67,8 +67,8 @@ on:
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/java/**/postgres/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/main/resources/db/**'
       - 'src/java/samples/foundgine-supply-chain-advanced/src/test/**/AdvancedSchemaModelParityTest.java'
-      - 'codegen/samples/supply-chain/definitions/supply-chain/advanced.yaml'
-      - 'codegen/samples/supply-chain/definitions/supply-chain/advanced/**'
+      - 'codegen/input/supply-chain/definitions/advanced.yaml'
+      - 'codegen/input/supply-chain/definitions/advanced/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.csproj'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Configuration/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/YamlConfigurationTests.cs'

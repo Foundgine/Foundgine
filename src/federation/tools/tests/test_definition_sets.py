@@ -1,4 +1,7 @@
-"""Definition-set discovery (src/federation/tools/definition_sets.py): every codegen/definitions/<Name>/ with a federation.yaml is a set."""
+"""Federation definition sets (src/federation/tools/definition_sets.py): every sample whose definitions/ holds a federation.yaml.
+
+Finding samples in general is tested in codegen/tests/test_discovery.py; this is what is specific to federation sets:
+the domain name that must equal the folder, and the ports, secrets and topics that two sets may not share."""
 from __future__ import annotations
 
 import sys
@@ -20,16 +23,24 @@ TEXT_SUFFIXES = {".java", ".cs", ".csproj", ".sln", ".xml", ".json", ".sql", ".m
 
 def write_set(base: Path, folder: str, name: str | None = None, *, port: int = 5001, secret: str = "secrets/a-postgres",
               topic: str = "events.a", services: bool = True) -> Path:
+    """A federation sample in the uniform layout: <folder>/codegen.yaml and <folder>/definitions/{federation.yaml,integration/}."""
     root = base / folder
-    (root / "integration").mkdir(parents=True)
-    (root / "federation.yaml").write_text(f"schemaVersion: 1\ndomain:\n  name: {name or folder}\n", encoding="utf-8")
+    definitions = root / "definitions"
+    (definitions / "integration").mkdir(parents=True)
+    (root / "codegen.yaml").write_text("description: test sample\n", encoding="utf-8")
+    (definitions / "federation.yaml").write_text(f"schemaVersion: 1\ndomain:\n  name: {name or folder}\n", encoding="utf-8")
     enterprise = f"domains:\n- {{ name: d, path: domains/d, host: java, endpoint: 'http://localhost:{port}' }}\n"
     if services:
         enterprise += "services: integration/services.yaml\n"
-        (root / "integration" / "services.yaml").write_text(
+        (definitions / "integration" / "services.yaml").write_text(
             f"assets:\n- {{ id: a, kind: postgres, connectionStringRef: {secret} }}\nservices:\n- {{ id: s, events: {{ topic: {topic} }} }}\n", encoding="utf-8")
-    (root / "integration" / "enterprise.yaml").write_text(enterprise, encoding="utf-8")
+    (definitions / "integration" / "enterprise.yaml").write_text(enterprise, encoding="utf-8")
     return root
+
+
+def names(found: list[Path]) -> list[str]:
+    """Discovery returns each set's definitions/ folder; its sample is the folder above."""
+    return [p.parent.name for p in found]
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -40,19 +51,21 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_the_repository_holds_both_sets_and_they_do_not_collide(self) -> None:
         found = ds.discover()
-        self.assertEqual(["Customer360", "SupplyChain"], [p.name for p in found])
+        self.assertIn("Customer360", names(found))
+        self.assertEqual(sorted(set(names(found))), names(found), "sets are sorted and unique")
         for path in found:
-            self.assertEqual(path.name, ds.name_of(path))
+            self.assertEqual(path.parent.name, ds.name_of(path))
 
     def test_every_set_has_its_own_output_folder(self) -> None:
         for path in ds.discover():
-            self.assertTrue((ds.OUTPUT_DIR / path.name / "SHA256SUMS").is_file(), f"{path.name} has no generated output")
+            self.assertTrue((ds.OUTPUT_DIR / path.parent.name / "SHA256SUMS").is_file(), f"{path.parent.name} has no generated output; run: python codegen/generate.py")
 
     def test_generated_code_of_one_set_names_nothing_of_another(self) -> None:
+        present = {p.parent.name for p in ds.discover()}
         for own, tokens in SET_TOKENS.items():
             for other, foreign in SET_TOKENS.items():
-                if own == other:
-                    continue
+                if own == other or not {own, other} <= present:
+                    continue  # the token lists describe every set this repository has shipped; only compare the ones that exist
                 for path in sorted((ds.OUTPUT_DIR / own).rglob("*")):
                     rel = path.relative_to(ds.OUTPUT_DIR / own)
                     if not path.is_file() or path.suffix not in TEXT_SUFFIXES or rel.parts[0] == "definitions":
@@ -64,9 +77,9 @@ class DiscoveryTests(unittest.TestCase):
     def test_sets_are_returned_sorted_and_folders_without_a_root_file_are_ignored(self) -> None:
         write_set(self.base, "Zeta", port=5001, secret="secrets/z", topic="t.z")
         write_set(self.base, "Alpha", port=5002, secret="secrets/a", topic="t.a")
-        (self.base / "notes").mkdir()
+        (self.base / "notes").mkdir()  # no definitions/ folder inside: not a sample
         (self.base / "README.md").write_text("not a set", encoding="utf-8")
-        self.assertEqual(["Alpha", "Zeta"], [p.name for p in ds.discover(self.base)])
+        self.assertEqual(["Alpha", "Zeta"], names(ds.discover(self.base)))
 
     def test_no_set_is_an_error_naming_the_expected_layout(self) -> None:
         with self.assertRaisesRegex(ds.DefinitionSetError, "no definition set found"):
@@ -76,7 +89,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_folder_and_domain_name_must_match(self) -> None:
         write_set(self.base, "Folder", name="Other")
-        with self.assertRaisesRegex(ds.DefinitionSetError, "domain.name is 'Other'"):
+        with self.assertRaisesRegex(ds.DefinitionSetError, "domain.name in federation.yaml is 'Other'"):
             ds.discover(self.base)
 
     def test_a_missing_or_invalid_domain_name_is_rejected(self) -> None:
@@ -107,7 +120,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_disjoint_sets_are_accepted_and_a_set_without_services_claims_only_its_ports(self) -> None:
         write_set(self.base, "One", port=5001, secret="secrets/a", topic="t.a")
         write_set(self.base, "Two", port=5002, secret="secrets/a", topic="t.a", services=False)  # no services file -> no secret/topic claim
-        self.assertEqual(["One", "Two"], [p.name for p in ds.discover(self.base)])
+        self.assertEqual(["One", "Two"], names(ds.discover(self.base)))
 
 
 if __name__ == "__main__":

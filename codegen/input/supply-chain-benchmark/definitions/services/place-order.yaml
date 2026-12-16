@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: place-order
+  version: 1.0.0
+spec:
+  description: Place a customer order, reserving inventory in one transaction, once per idempotency key.
+  intent:
+    examples:
+    - Place an order for 3 units of product 12 for customer 7.
+  input: { name: place-order-request, version: 1.0.0 }
+  output: { name: place-order-result, version: 1.0.0 }
+  capabilities: [mutation, transaction]
+  implementation:
+    type: host
+    handler: Foundgine.SupplyChain.Advanced.OpenIntent.Services.PlaceOrderHandler

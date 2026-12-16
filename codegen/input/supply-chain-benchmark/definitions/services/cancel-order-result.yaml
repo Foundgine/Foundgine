@@ -1,0 +1,11 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: cancel-order-result
+  version: 1.0.0
+spec:
+  description: Outcome of cancelling an order.
+  fields:
+  - { name: orderId, type: int32, required: true }
+  - { name: status, type: string, required: true }
+  - { name: restoredInventory, type: boolean, required: true }

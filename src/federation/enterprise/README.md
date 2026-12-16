@@ -1,6 +1,6 @@
 # Enterprise Customer360 federation
 
-This sample composes CRM (C#), Finance (Java) and Support (C#) using the shared YAML contracts in `codegen/definitions/Customer360`.
+This sample composes CRM (C#), Finance (Java) and Support (C#) using the shared YAML contracts in `codegen/input/Customer360/definitions`.
 The canonical semantic model is compiled by the existing `Foundgine.Runtime.Configuration` YAML pipeline in both languages.
 The federation declarations remain application-owned: domain capabilities and sample data live with each domain; identity anchors,
 model ownership and the derived CustomerHealth workflow are declared in `federation.yaml` under

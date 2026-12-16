@@ -1,0 +1,168 @@
+{
+  "domain": "Bench.Mapping",
+  "entities": [
+    {
+      "aliases": [],
+      "description": "Category",
+      "fields": [
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Category",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Customer",
+      "fields": [
+        "AddressCity",
+        "AddressStreet",
+        "Bio",
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [
+        "Email"
+      ],
+      "key": "Id",
+      "name": "Customer",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "orders",
+          "target": "Order",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Order",
+      "fields": [
+        "CustomerId",
+        "Id",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Order",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "customer",
+          "target": "Customer",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "lines",
+          "target": "OrderLine",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "payments",
+          "target": "Payment",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "OrderLine",
+      "fields": [
+        "Id",
+        "OrderId",
+        "Quantity",
+        "Sku"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "OrderLine",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "order",
+          "target": "Order",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Payment",
+      "fields": [
+        "Amount",
+        "Id",
+        "OrderId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Payment",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "order",
+          "target": "Order",
+          "targetDomain": "Bench.Mapping",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [],
+      "description": "Product",
+      "fields": [
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Product",
+      "readable": true,
+      "relationships": [],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Bench.Mapping.Category@v1",
+    "Bench.Mapping.Customer@v1",
+    "Bench.Mapping.Order@v1",
+    "Bench.Mapping.OrderLine@v1",
+    "Bench.Mapping.Payment@v1",
+    "Bench.Mapping.Product@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

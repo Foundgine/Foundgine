@@ -1,0 +1,19 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: supplier-risk-review
+  version: 1.0.0
+spec:
+  description: Review supplier risk across certifications, incidents and fulfilment.
+  domain: Foundgine.Samples.SupplyChain
+  intent:
+    examples:
+    - Assess supplier risk for Northwind Components.
+    terms: [supplier risk]
+    aliasWeights:
+      supplier risk: 80
+  input: { name: supplier-risk-review-request, version: 1.0.0 }
+  output: { name: supplier-risk-review-result, version: 1.0.0 }
+  capabilities: [query]
+  requiredClaims: [supplychain.read]
+  implementation: { type: workflow, workflow: supplier-risk-review }

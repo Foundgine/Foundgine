@@ -9,20 +9,6 @@ public partial class ContactPoint : Process
     {
         Schema = CoffeeBeanery.Database.Schema.Banking;
     }
-
-    public int Id { get; set; }
-
-    public Guid ContactPointKey { get; set; }
-
-    public ContactPointType? ContactPointType { get; set; }
-
-    public string? ContactPointValue { get; set; }
-
-    public int? CustomerKey { get; set; }
-
-    public int? CustomerId { get; set; }
-
-    public Customer? Customer { get; set; }
 }
 
 public enum ContactPointType

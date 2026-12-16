@@ -1,5 +1,6 @@
 package com.foundgine.benchmarks.highassurance.postgres;
 
+import highassurancebanking.generated.entities.BankAccount;
 import com.foundgine.benchmarks.highassurance.TransferFunds;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationException;
 
@@ -28,23 +29,12 @@ public final class PostgresTransferFundsExecutor {
             long authorizationVersion,
             String authorizationFingerprint) {}
 
-    public record Account(
-            UUID id,
-            int tenantId,
-            UUID ownerId,
-            BigDecimal balance,
-            BigDecimal pendingTransactions,
-            BigDecimal regulatoryHold,
-            BigDecimal dailyTransferred,
-            BigDecimal dailyLimit,
-            boolean frozen) {}
-
     public record AuthorizationContext(
             UUID actorId, int tenantId, boolean allowed, long version, String fingerprint) {}
 
     @FunctionalInterface
     public interface Authorization {
-        PostgresAuthorizationDecision decide(UUID actorId, Account source, Account destination);
+        PostgresAuthorizationDecision decide(UUID actorId, BankAccount source, BankAccount destination);
     }
 
     private record IdempotencyRow(
@@ -175,13 +165,13 @@ public final class PostgresTransferFundsExecutor {
     }
 
     private static void validateExecution(
-            UUID actorId, int tenantId, Account source, Account destination, BigDecimal amount) {
+            UUID actorId, int tenantId, BankAccount source, BankAccount destination, BigDecimal amount) {
         if (source.tenantId() != tenantId || destination.tenantId() != tenantId)
             throw new IllegalStateException("Tenant boundary violation.");
         if (!source.ownerId().equals(actorId) || !destination.ownerId().equals(actorId))
             throw new SemanticAuthorizationException(
                     "Transfer capability requires ownership of both accounts.");
-        if (source.frozen() || destination.frozen())
+        if (source.isFrozen() || destination.isFrozen())
             throw new IllegalStateException("Frozen accounts cannot participate in transfers.");
         if (source.dailyTransferred().add(amount).compareTo(source.dailyLimit()) > 0)
             throw new IllegalStateException("Transfer exceeds the source account daily limit.");
@@ -225,13 +215,13 @@ public final class PostgresTransferFundsExecutor {
                             + " context.");
     }
 
-    private static Map<UUID, Account> loadAccountsForUpdate(
+    private static Map<UUID, BankAccount> loadAccountsForUpdate(
             Connection c, UUID sourceId, UUID destinationId) throws SQLException {
         var sql =
                 "SELECT"
                     + " id,tenant_id,owner_id,balance,pending_transactions,regulatory_hold,daily_transferred,daily_limit,is_frozen"
                     + " FROM banking.bank_account WHERE id IN (?,?) ORDER BY id FOR UPDATE";
-        var result = new HashMap<UUID, Account>();
+        var result = new HashMap<UUID, BankAccount>();
         try (var ps = c.prepareStatement(sql)) {
             ps.setObject(1, sourceId);
             ps.setObject(2, destinationId);
@@ -242,8 +232,8 @@ public final class PostgresTransferFundsExecutor {
         return result;
     }
 
-    private static Account account(ResultSet rs) throws SQLException {
-        return new Account(
+    private static BankAccount account(ResultSet rs) throws SQLException {
+        return new BankAccount(
                 rs.getObject(1, UUID.class),
                 rs.getInt(2),
                 rs.getObject(3, UUID.class),
@@ -255,7 +245,7 @@ public final class PostgresTransferFundsExecutor {
                 rs.getBoolean(9));
     }
 
-    private static Account requireAccount(Map<UUID, Account> accounts, UUID id) {
+    private static BankAccount requireAccount(Map<UUID, BankAccount> accounts, UUID id) {
         var account = accounts.get(id);
         if (account == null) throw new IllegalStateException("Account '" + id + "' was not found.");
         return account;

@@ -2,7 +2,7 @@
 
 ## Supply Chain learning path
 
-The Advanced YAML definition is shared by Java and .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/samples/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
+The Advanced YAML definition is shared by Java and .NET and has one canonical home: [`../../samples/supply-chain/definitions`](../../../codegen/input/supply-chain/definitions). Language-specific sample folders contain hosts and tests only.
 
 - [`Foundgine.SupplyChain`](Foundgine.SupplyChain/README.md) — starter: one application, fluent semantic model, EF Core persistence, PostgreSQL, MCP.
 - [`Foundgine.SupplyChain.Advanced`](Foundgine.SupplyChain.Advanced/README.md) — advanced semantic/security proving ground with MCP, tests, retrieval and agent tooling.

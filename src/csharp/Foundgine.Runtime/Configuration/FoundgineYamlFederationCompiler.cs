@@ -37,7 +37,7 @@ public static class FoundgineYamlFederationCompiler
         var declaration = root["extensions"]?["foundgine.federation"] as JsonObject
             ?? throw new FoundgineYamlConfigurationException(["extensions.foundgine.federation is required to compile a federation plan."]);
         var errors = new List<string>();
-        CheckFields(declaration, "extensions.foundgine.federation", errors, "domains", "identities", "relationships", "workflows");
+        CheckFields(declaration, "extensions.foundgine.federation", errors, "domains", "identities", "relationships", "workflows", "entries");
         if (declaration["domains"] is not JsonArray) errors.Add("Federation domains must be a list.");
         if (declaration["identities"] is not JsonArray) errors.Add("Federation identities must be a list.");
         if (declaration["relationships"] is not JsonArray) errors.Add("Federation relationships must be a list.");
@@ -191,8 +191,38 @@ public static class FoundgineYamlFederationCompiler
             }
         }
 
+        // Entries: one public name that routes an intent to the least busy workflow able to process it (first listed wins ties).
+        var entries = new List<FoundgineYamlFederatedEntry>();
+        var entryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (declaration["entries"] is not null && declaration["entries"] is not JsonArray) errors.Add("Federation entries must be a list.");
+        foreach (var node in declaration["entries"] as JsonArray ?? [])
+        {
+            if (node is not JsonObject entry) { errors.Add("Federation entries must be objects."); continue; }
+            CheckFields(entry, "federation.entries[]", errors, "name", "routes");
+            var entryName = Text(entry["name"]);
+            if (entryName is null) { errors.Add("Federation entries require a name."); continue; }
+            if (!entryNames.Add(entryName)) errors.Add($"Duplicate federation entry '{entryName}'.");
+            if (workflows.Any(w => string.Equals(w.Name, entryName, StringComparison.OrdinalIgnoreCase))) errors.Add($"Entry '{entryName}' has the same name as a workflow; an entry must not route to itself.");
+            var routes = new List<string>();
+            if (entry["routes"] is not JsonArray routeNodes || routeNodes.Count == 0)
+            { errors.Add($"Entry '{entryName}' must list at least one route."); continue; }
+            foreach (var routeNode in routeNodes)
+            {
+                var route = Text(routeNode);
+                if (route is null) { errors.Add($"Entry '{entryName}' routes must be workflow names."); continue; }
+                if (routes.Contains(route, StringComparer.OrdinalIgnoreCase)) errors.Add($"Entry '{entryName}' lists route '{route}' more than once.");
+                else if (!workflows.Any(w => string.Equals(w.Name, route, StringComparison.OrdinalIgnoreCase))) errors.Add($"Entry '{entryName}' routes to unknown workflow '{route}'.");
+                routes.Add(route);
+            }
+            var routed = workflows.Where(w => routes.Contains(w.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
+            if (routed.Select(w => w.SubjectIdentity).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
+                errors.Add($"Entry '{entryName}' must route to workflows that share one subject identity.");
+            entries.Add(new(entryName, routes.AsReadOnly()));
+        }
+
         if (errors.Count != 0) throw new FoundgineYamlConfigurationException(errors);
-        return new(compilation.Fingerprint, domains.AsReadOnly(), identities.AsReadOnly(), relationships.AsReadOnly(), workflows.AsReadOnly());
+        return new(compilation.Fingerprint, domains.AsReadOnly(), identities.AsReadOnly(), relationships.AsReadOnly(), workflows.AsReadOnly())
+        { Entries = entries.AsReadOnly() };
     }
 
     private static void CheckFields(JsonObject node, string path, List<string> errors, params string[] allowed)
@@ -210,7 +240,13 @@ public sealed record FoundgineYamlFederationPlan(string ConfigurationFingerprint
     IReadOnlyList<FoundgineYamlFederationDomain> Domains,
     IReadOnlyList<FoundgineYamlFederatedIdentity> Identities,
     IReadOnlyList<FoundgineYamlFederatedRelationship> Relationships,
-    IReadOnlyList<FoundgineYamlFederatedWorkflow> Workflows);
+    IReadOnlyList<FoundgineYamlFederatedWorkflow> Workflows)
+{
+    /// <summary>Public entries that route an intent to one of their workflows. Empty when none are declared.</summary>
+    public IReadOnlyList<FoundgineYamlFederatedEntry> Entries { get; init; } = [];
+}
+/// <summary>A named entry and its routes, in declared order; the first route wins when workloads are equal.</summary>
+public sealed record FoundgineYamlFederatedEntry(string Name, IReadOnlyList<string> Routes);
 public sealed record FoundgineYamlFederationDomain(string Id, IReadOnlyList<FoundgineYamlModelReference> Models);
 public sealed record FoundgineYamlModelReference(string Name, string Version);
 public sealed record FoundgineYamlFederatedIdentity(string Name, string Canonical, string Owner, IReadOnlyList<FoundgineYamlIdentityAnchor> Anchors);

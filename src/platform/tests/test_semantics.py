@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import SUPPLY_EXAMPLES, compile_supply, compile_with, contract, model, mutated
+from support import OUTPUT, SUPPLY_EXAMPLES, compile_supply, compile_with, contract, model, mutated
 
 from foundgine_platform.compiler import compile_platform
 from foundgine_platform.composition import check_stitching_model
@@ -350,7 +350,7 @@ class Stitching(unittest.TestCase):
 
 class Committed(unittest.TestCase):
     def test_supply_chain_artifacts_are_current(self):
-        generated = SUPPLY_EXAMPLES / "generated"
+        generated = OUTPUT / "supply-chain" / "platform"
         rendered = BASE.render()
         on_disk = {p.relative_to(generated).as_posix() for p in generated.rglob("*.json")}
         self.assertEqual(on_disk, set(rendered))

@@ -1,0 +1,136 @@
+{
+  "entries": {
+    "Bench.SupplyChain": {
+      "domain": "Bench.SupplyChain",
+      "evidence": [],
+      "fingerprint": "c9700ac62d69db6820d4525f2837a7883fe3c3f0e86731627473d2be79dd90f0",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "Product",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Category",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductName",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SafetyStock",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-v1-db"
+          ],
+          "name": "Product",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Supplier",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Country",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "RiskScore",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "SupplierId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "SupplierName",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "supplier-v1-db"
+          ],
+          "name": "Supplier",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Warehouse",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "BusinessUnitId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "WarehouseId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "WarehouseName",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "warehouse-v1-db"
+          ],
+          "name": "Warehouse",
+          "relationships": [],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

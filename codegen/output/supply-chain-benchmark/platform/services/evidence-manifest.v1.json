@@ -1,0 +1,250 @@
+{
+  "entries": {
+    "cancel-order-request@1.0.0": {
+      "description": "Pending order to cancel for its owning customer.",
+      "fields": [
+        {
+          "name": "customerId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "orderId",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    },
+    "cancel-order-result@1.0.0": {
+      "description": "Outcome of cancelling an order.",
+      "fields": [
+        {
+          "name": "orderId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "restoredInventory",
+          "required": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    "create-shipment-request@1.0.0": {
+      "description": "Shipment to create for an order.",
+      "fields": [
+        {
+          "name": "orderId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "carrierId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "trackingNumber",
+          "required": true,
+          "type": "string",
+          "validation": {
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "create-shipment-result@1.0.0": {
+      "description": "Shipment as created (status starts as In Transit).",
+      "fields": [
+        {
+          "name": "shipmentId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "orderId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "carrierId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "trackingNumber",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "shippingStatus",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "place-order-request@1.0.0": {
+      "description": "Order to place for a customer, once per idempotency key.",
+      "fields": [
+        {
+          "name": "customerId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "description": "Order lines as objects { productId: int32, quantity: int32 }; the Evidence schema has no typed item shape.",
+          "name": "lines",
+          "required": true,
+          "type": "array"
+        },
+        {
+          "name": "idempotencyKey",
+          "required": true,
+          "type": "string",
+          "validation": {
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "place-order-result@1.0.0": {
+      "description": "Outcome of placing an order.",
+      "fields": [
+        {
+          "name": "orderId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "replay",
+          "required": true,
+          "type": "boolean"
+        },
+        {
+          "description": "Absent when the call replays an earlier order.",
+          "name": "total",
+          "required": false,
+          "type": "decimal"
+        },
+        {
+          "description": "Fingerprint of the semantic plan used.",
+          "name": "plan",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Hash binding actor, customer, order and key. Absent on replay.",
+          "name": "evidence",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    },
+    "update-inventory-request@1.0.0": {
+      "description": "New on-hand quantity for a product in a warehouse.",
+      "fields": [
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "productId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "quantity",
+          "required": true,
+          "type": "int32",
+          "validation": {
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    "update-inventory-result@1.0.0": {
+      "description": "Inventory row after the update.",
+      "fields": [
+        {
+          "name": "warehouseId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "productId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "quantity",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "inventoryId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "quantityOnHand",
+          "required": true,
+          "type": "int32"
+        }
+      ]
+    },
+    "update-shipment-request@1.0.0": {
+      "description": "New status for a shipment.",
+      "fields": [
+        {
+          "name": "shipmentId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "status",
+          "required": true,
+          "type": "string",
+          "validation": {
+            "enum": [
+              "In Transit",
+              "Out for Delivery",
+              "Delivered",
+              "Delayed"
+            ]
+          }
+        }
+      ]
+    },
+    "update-shipment-result@1.0.0": {
+      "description": "Shipment status after the update.",
+      "fields": [
+        {
+          "name": "shipmentId",
+          "required": true,
+          "type": "int32"
+        },
+        {
+          "name": "shippingStatus",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

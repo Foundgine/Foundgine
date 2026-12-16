@@ -11,18 +11,6 @@ public partial class CustomerBankingRelationship : Process
     {
         Schema = CoffeeBeanery.Database.Schema.Banking;
     }
-
-    public int Id { get; set; }
-
-    public Guid CustomerBankingRelationshipKey { get; set; }
-
-    public int? CustomerId { get; set; }
-
-    public Guid? CustomerKey { get; set; }
-
-    public Customer? Customer { get; set; }
-
-    public List<Contract>? Contract { get; set; } = [];
 }
 
 public class CustomerBankingRelationshipEntityConfiguration : IEntityTypeConfiguration<CustomerBankingRelationship>

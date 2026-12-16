@@ -1,0 +1,46 @@
+{
+  "groups": [
+    {
+      "id": "Bench.Mapping.Customer@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Mapping.Customer@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Mapping.Order@v1",
+          "property": "CustomerId"
+        }
+      ],
+      "relationships": [
+        "Bench.Mapping.Customer@v1.orders",
+        "Bench.Mapping.Order@v1.customer"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Bench.Mapping.Order@v1.Id",
+      "members": [
+        {
+          "model": "Bench.Mapping.Order@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Bench.Mapping.OrderLine@v1",
+          "property": "OrderId"
+        },
+        {
+          "model": "Bench.Mapping.Payment@v1",
+          "property": "OrderId"
+        }
+      ],
+      "relationships": [
+        "Bench.Mapping.Order@v1.lines",
+        "Bench.Mapping.Order@v1.payments",
+        "Bench.Mapping.OrderLine@v1.order",
+        "Bench.Mapping.Payment@v1.order"
+      ],
+      "type": "int32"
+    }
+  ]
+}

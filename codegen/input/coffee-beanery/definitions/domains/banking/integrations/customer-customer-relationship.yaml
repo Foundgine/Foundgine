@@ -1,0 +1,20 @@
+integrations:
+- id: customer-customer-relationship-v1-db
+  kind: db
+  model: CustomerCustomerRelationship@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: banking
+    table: CustomerCustomerRelationship
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      CustomerCustomerRelationshipKey: CustomerCustomerRelationshipKey
+      OuterCustomerId: OuterCustomerId
+      InnerCustomerId: InnerCustomerId
+      CustomerCustomerRelationshipType: CustomerCustomerRelationshipType
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    customercustomerrelationship.read:
+      timeout: 5s

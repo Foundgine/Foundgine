@@ -1,0 +1,357 @@
+{
+  "entries": {
+    "cancel-order": {
+      "capabilities": [
+        "mutation",
+        "transaction"
+      ],
+      "description": "Cancel a pending order owned by the customer and restore its reserved inventory in one transaction.",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Advanced.OpenIntent.Services.CancelOrderHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "customerId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "orderId",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "cancel-order-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Cancel order 4021 for customer 7."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "orderId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "status",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "restoredInventory",
+            "required": true,
+            "type": "boolean"
+          }
+        ],
+        "name": "cancel-order-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    },
+    "create-shipment": {
+      "capabilities": [
+        "mutation"
+      ],
+      "description": "Create an In Transit shipment with a tracking number for an order.",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Advanced.OpenIntent.Services.CreateShipmentHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "orderId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "carrierId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "trackingNumber",
+            "required": true,
+            "type": "string",
+            "validation": {
+              "minLength": 1
+            }
+          }
+        ],
+        "name": "create-shipment-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Ship order 4021 with carrier 2 from warehouse 3, tracking TRK123."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "shipmentId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "orderId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "carrierId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "trackingNumber",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "shippingStatus",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "create-shipment-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    },
+    "place-order": {
+      "capabilities": [
+        "mutation",
+        "transaction"
+      ],
+      "description": "Place a customer order, reserving inventory in one transaction, once per idempotency key.",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Advanced.OpenIntent.Services.PlaceOrderHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "customerId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "description": "Order lines as objects { productId: int32, quantity: int32 }; the Evidence schema has no typed item shape.",
+            "name": "lines",
+            "required": true,
+            "type": "array"
+          },
+          {
+            "name": "idempotencyKey",
+            "required": true,
+            "type": "string",
+            "validation": {
+              "minLength": 1
+            }
+          }
+        ],
+        "name": "place-order-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Place an order for 3 units of product 12 for customer 7."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "orderId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "replay",
+            "required": true,
+            "type": "boolean"
+          },
+          {
+            "description": "Absent when the call replays an earlier order.",
+            "name": "total",
+            "required": false,
+            "type": "decimal"
+          },
+          {
+            "description": "Fingerprint of the semantic plan used.",
+            "name": "plan",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Hash binding actor, customer, order and key. Absent on replay.",
+            "name": "evidence",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "name": "place-order-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    },
+    "update-inventory": {
+      "capabilities": [
+        "mutation"
+      ],
+      "description": "Set the on-hand quantity of a product in a warehouse.",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Advanced.OpenIntent.Services.UpdateInventoryHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "quantity",
+            "required": true,
+            "type": "int32",
+            "validation": {
+              "minimum": 0
+            }
+          }
+        ],
+        "name": "update-inventory-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Set warehouse 3 stock of product 12 to 40."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "quantity",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "inventoryId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "quantityOnHand",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "update-inventory-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    },
+    "update-shipment": {
+      "capabilities": [
+        "mutation"
+      ],
+      "description": "Change the shipping status of a shipment.",
+      "implementation": {
+        "handler": "Foundgine.SupplyChain.Advanced.OpenIntent.Services.UpdateShipmentHandler",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "shipmentId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "status",
+            "required": true,
+            "type": "string",
+            "validation": {
+              "enum": [
+                "In Transit",
+                "Out for Delivery",
+                "Delivered",
+                "Delayed"
+              ]
+            }
+          }
+        ],
+        "name": "update-shipment-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Mark shipment 88 as Delivered."
+        ],
+        "terms": []
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "shipmentId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "shippingStatus",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "update-shipment-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [],
+      "version": "1.0.0"
+    }
+  }
+}

@@ -48,7 +48,7 @@ public final class FoundgineYamlFederationCompiler {
         if (!declaration.isObject()) throw new FoundgineYamlConfigurationException(List.of(
                 "extensions.foundgine.federation is required to compile a federation plan."));
         List<String> errors = new ArrayList<>();
-        checkFields(declaration, "extensions.foundgine.federation", errors, "domains", "identities", "relationships", "workflows");
+        checkFields(declaration, "extensions.foundgine.federation", errors, "domains", "identities", "relationships", "workflows", "entries");
         if (!declaration.path("domains").isArray()) errors.add("Federation domains must be a list.");
         if (!declaration.path("identities").isArray()) errors.add("Federation identities must be a list.");
         if (!declaration.path("relationships").isArray()) errors.add("Federation relationships must be a list.");
@@ -174,8 +174,34 @@ public final class FoundgineYamlFederationCompiler {
                         intentDescription, subjectIdentity, subjectDomain, capability, allowedDomains, mode, combine, maxSteps, outputEntity, outputFields));
         }
 
+        // Entries: one public name that routes an intent to the least busy workflow able to process it (first listed wins ties).
+        List<FoundgineYamlFederationPlan.FederatedEntry> entries = new ArrayList<>();
+        Set<String> entryNames = new HashSet<>();
+        if (declaration.has("entries") && !declaration.path("entries").isArray()) errors.add("Federation entries must be a list.");
+        for (JsonNode entry : declaration.path("entries")) {
+            if (!entry.isObject()) { errors.add("Federation entries must be objects."); continue; }
+            checkFields(entry, "federation.entries[]", errors, "name", "routes");
+            String entryName = value(entry, "name");
+            if (entryName == null) { errors.add("Federation entries require a name."); continue; }
+            if (!entryNames.add(norm(entryName))) errors.add("Duplicate federation entry '" + entryName + "'.");
+            if (workflows.stream().anyMatch(w -> norm(w.name()).equals(norm(entryName)))) errors.add("Entry '" + entryName + "' has the same name as a workflow; an entry must not route to itself.");
+            if (!entry.path("routes").isArray() || entry.path("routes").isEmpty()) { errors.add("Entry '" + entryName + "' must list at least one route."); continue; }
+            List<String> routes = new ArrayList<>();
+            for (JsonNode routeNode : entry.path("routes")) {
+                String route = routeNode.isTextual() && !routeNode.asText().isBlank() ? routeNode.asText() : null;
+                if (route == null) { errors.add("Entry '" + entryName + "' routes must be workflow names."); continue; }
+                if (routes.stream().anyMatch(r -> norm(r).equals(norm(route)))) errors.add("Entry '" + entryName + "' lists route '" + route + "' more than once.");
+                else if (workflows.stream().noneMatch(w -> norm(w.name()).equals(norm(route)))) errors.add("Entry '" + entryName + "' routes to unknown workflow '" + route + "'.");
+                routes.add(route);
+            }
+            long identityCount = workflows.stream().filter(w -> routes.stream().anyMatch(r -> norm(r).equals(norm(w.name()))))
+                    .map(w -> norm(w.subjectIdentity())).distinct().count();
+            if (identityCount > 1) errors.add("Entry '" + entryName + "' must route to workflows that share one subject identity.");
+            entries.add(new FoundgineYamlFederationPlan.FederatedEntry(entryName, routes));
+        }
+
         if (!errors.isEmpty()) throw new FoundgineYamlConfigurationException(errors);
-        return new FoundgineYamlFederationPlan(compilation.fingerprint(), domains, identities, relationships, workflows);
+        return new FoundgineYamlFederationPlan(compilation.fingerprint(), domains, identities, relationships, workflows, entries);
     }
 
     private static void checkFields(JsonNode object, String path, List<String> errors, String... allowed) {

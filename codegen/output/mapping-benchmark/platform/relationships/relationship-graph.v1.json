@@ -1,0 +1,102 @@
+{
+  "edges": [
+    {
+      "cardinality": "many",
+      "from": "Bench.Mapping.Customer@v1",
+      "inverse": "customer",
+      "name": "orders",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerId",
+      "to": "Bench.Mapping.Order@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Mapping.Order@v1",
+      "inverse": "orders",
+      "name": "customer",
+      "sourceProperty": "CustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Mapping.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Mapping.Order@v1",
+      "inverse": "order",
+      "name": "lines",
+      "sourceProperty": "Id",
+      "targetProperty": "OrderId",
+      "to": "Bench.Mapping.OrderLine@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Mapping.Order@v1",
+      "inverse": "order",
+      "name": "payments",
+      "sourceProperty": "Id",
+      "targetProperty": "OrderId",
+      "to": "Bench.Mapping.Payment@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Mapping.OrderLine@v1",
+      "inverse": "lines",
+      "name": "order",
+      "sourceProperty": "OrderId",
+      "targetProperty": "Id",
+      "to": "Bench.Mapping.Order@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Mapping.Payment@v1",
+      "inverse": "payments",
+      "name": "order",
+      "sourceProperty": "OrderId",
+      "targetProperty": "Id",
+      "to": "Bench.Mapping.Order@v1",
+      "type": "int32"
+    }
+  ],
+  "nodes": {
+    "Bench.Mapping.Category@v1": {
+      "domain": "Bench.Mapping",
+      "name": "Category",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Mapping.Customer@v1": {
+      "domain": "Bench.Mapping",
+      "name": "Customer",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Mapping.Order@v1": {
+      "domain": "Bench.Mapping",
+      "name": "Order",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Mapping.OrderLine@v1": {
+      "domain": "Bench.Mapping",
+      "name": "OrderLine",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Mapping.Payment@v1": {
+      "domain": "Bench.Mapping",
+      "name": "Payment",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Mapping.Product@v1": {
+      "domain": "Bench.Mapping",
+      "name": "Product",
+      "source": "codegen/input/mapping-benchmark/definitions/foundgine.root.yaml",
+      "version": "v1"
+    }
+  }
+}

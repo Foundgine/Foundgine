@@ -15,5 +15,6 @@
     <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers.Orm/Foundgine.Providers.Orm.csproj" />
     <ProjectReference Include="../../../Foundgine.Providers.EntityFrameworkCore/Foundgine.Providers.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="../../../../../codegen/output/supply-chain-benchmark/csharp/Generated.csproj" />
   </ItemGroup>
 </Project>

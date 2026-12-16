@@ -1,3 +1,4 @@
+using HighAssuranceBanking.Generated.Entities;
 using Foundgine.Core.Execution;
 using Foundgine.HighAssurance.Banking;
 

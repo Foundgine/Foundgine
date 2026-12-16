@@ -1,0 +1,25 @@
+integrations:
+- id: bank-account-v1-db
+  kind: db
+  model: BankAccount@v1
+  db:
+    connectionRef: highassurance-postgres
+    schema: banking
+    table: bank_account
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TenantId: tenant_id
+      OwnerId: owner_id
+      Balance: balance
+      PendingTransactions: pending_transactions
+      RegulatoryHold: regulatory_hold
+      DailyTransferred: daily_transferred
+      DailyLimit: daily_limit
+      IsFrozen: is_frozen
+  operations:
+    bankaccount.read:
+      timeout: 5s
+    bankaccount.update:
+      timeout: 10s

@@ -1,0 +1,11 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: place-order-request
+  version: 1.0.0
+spec:
+  description: Order to place for a customer, once per idempotency key.
+  fields:
+  - { name: customerId, type: int32, required: true }
+  - { name: lines, type: array, required: true, description: "Order lines as objects { productId: int32, quantity: int32 }; the Evidence schema has no typed item shape." }
+  - { name: idempotencyKey, type: string, required: true, validation: { minLength: 1 } }

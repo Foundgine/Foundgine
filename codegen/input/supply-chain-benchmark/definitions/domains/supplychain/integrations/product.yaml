@@ -1,0 +1,19 @@
+integrations:
+- id: product-v1-db
+  kind: db
+  model: Product@v1
+  db:
+    connectionRef: supplychain-benchmark-postgres
+    schema: public
+    table: products
+    key:
+    - product_id
+    propertyMappings:
+      ProductId: product_id
+      Sku: sku
+      ProductName: product_name
+      Category: category
+      SafetyStock: safety_stock
+  operations:
+    product.read:
+      timeout: 5s

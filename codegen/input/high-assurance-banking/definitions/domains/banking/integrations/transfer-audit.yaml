@@ -1,0 +1,23 @@
+integrations:
+- id: transfer-audit-v1-db
+  kind: db
+  model: TransferAudit@v1
+  db:
+    connectionRef: highassurance-postgres
+    schema: banking
+    table: transfer_audit
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TransferId: transfer_id
+      Action: action
+      ActorId: actor_id
+      TenantId: tenant_id
+      SourceAccountId: source_account_id
+      DestinationAccountId: destination_account_id
+      Amount: amount
+      CreatedAt: created_at
+  operations:
+    transferaudit.read:
+      timeout: 5s

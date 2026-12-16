@@ -1,0 +1,37 @@
+models:
+- name: CustomerBankingRelationship
+  version: v1
+  contractVersion: v1
+  description: CustomerBankingRelationship
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerBankingRelationshipKey
+    type: uuid
+  - name: CustomerId
+    type: int32
+  - name: ProcessedDateTime
+    type: datetime
+  semantic:
+    description: CustomerBankingRelationship
+    relationships:
+    - name: customer
+      target: Customer
+      cardinality: one
+      sourceProperty: CustomerId
+      targetProperty: Id
+    - name: contracts
+      target: Contract
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerBankingRelationshipId
+  operations:
+  - id: customerbankingrelationship.read
+    type: read
+  - id: customerbankingrelationship.create
+    type: create
+  - id: customerbankingrelationship.update
+    type: update
+  - id: customerbankingrelationship.delete
+    type: delete

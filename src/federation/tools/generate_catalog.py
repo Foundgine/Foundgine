@@ -18,10 +18,11 @@ def load(path):
     with path.open(encoding='utf-8') as f: return yaml.safe_load(f) or {}
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--check', action='store_true')
-    ap.add_argument('--definitions', type=pathlib.Path, default=definition_sets.DEFINITIONS_DIR / definition_sets.DEFAULT_SET)
+    ap.add_argument('--definitions', type=pathlib.Path, default=definition_sets.default_definitions())
+    ap.add_argument('--set', dest='set_name', help='a sample by name (codegen/input/<n> first, then codegen/input/<n>); same as --definitions with its definitions/ folder')
     ap.add_argument('--out', type=pathlib.Path, help='default: codegen/output/<set>/catalogs')
     a=ap.parse_args()
-    DEFS=a.definitions.resolve(); SET=definition_sets.name_of(DEFS)
+    DEFS=(definition_sets.locate(a.set_name) if a.set_name else a.definitions).resolve(); SET=definition_sets.name_of(DEFS)
     out=(a.out or definition_sets.OUTPUT_DIR/SET/'catalogs').resolve(); CS=out/CS_RELATIVE; JAVA=out/JAVA_RELATIVE
     enterprise=load(DEFS/'integration/enterprise.yaml'); fed=enterprise['federation']
     runtime_root=load(DEFS/definition_sets.ROOT_FILE)
@@ -67,25 +68,63 @@ def main():
     fields=[]
     for w in workflows:
         fields += [(w['name'],x['name'],x['from']) for x in w.get('output',{}).get('fields',[])]
-    temporal_workflow=workflows[0]
-    subject=temporal_workflow['subject']
-    subject_identity=next((identity for identity in identities if identity['name'] == subject['identity']), None)
-    if subject_identity is None:
-        raise ValueError(f"Workflow {temporal_workflow['name']} references unknown identity {subject['identity']}")
-    workflow_domains=temporal_workflow.get('domains', [])
     identity_anchors=[]
-    for anchor in subject_identity.get('anchors', []):
-        model=next((item for item in models if item[0] == anchor['domain'] and item[1] == anchor['model']), None)
-        if model is None:
-            raise ValueError(f"Identity anchor {anchor['domain']}/{anchor['model']} references an unknown model")
-        identity_anchors.append((anchor['domain'], anchor['model'], model[2], anchor['property']))
-    if len(identity_anchors) != len(workflow_domains) or {x[0] for x in identity_anchors} != set(workflow_domains):
-        raise ValueError(f"Workflow {temporal_workflow['name']} must have exactly one identity anchor per participating domain")
+    seen_anchors=set()
+    for workflow in workflows:
+        subject_identity=next((identity for identity in identities if identity['name'] == workflow['subject']['identity']), None)
+        if subject_identity is None:
+            raise ValueError(f"Workflow {workflow['name']} references unknown identity {workflow['subject']['identity']}")
+        workflow_domains=workflow.get('domains', [])
+        anchors=[]
+        for anchor in subject_identity.get('anchors', []):
+            model=next((item for item in models if item[0] == anchor['domain'] and item[1] == anchor['model']), None)
+            if model is None:
+                raise ValueError(f"Identity anchor {anchor['domain']}/{anchor['model']} references an unknown model")
+            anchors.append((anchor['domain'], anchor['model'], model[2], anchor['property']))
+        if len(anchors) != len(workflow_domains) or {x[0] for x in anchors} != set(workflow_domains):
+            raise ValueError(f"Workflow {workflow['name']} must have exactly one identity anchor per participating domain")
+        for anchor in anchors:
+            if anchor not in seen_anchors:
+                seen_anchors.add(anchor); identity_anchors.append(anchor)
+    names=[w['name'] for w in workflows]
+    if len(names) != len(set(names)):
+        raise ValueError('Federation workflow names must be unique')
+    entries=federation.get('entries',[])
+    entry_names=[e.get('name') for e in entries]
+    if len(entry_names) != len(set(entry_names)):
+        raise ValueError('Federation entry names must be unique')
+    by_name={w['name']:w for w in workflows}
+    for entry in entries:
+        ename=entry.get('name')
+        if not ename:
+            raise ValueError('Every federation entry needs a name')
+        if ename in by_name:
+            raise ValueError(f"Entry {ename} has the same name as a workflow; an entry must not route to itself")
+        routes=entry.get('routes') or []
+        if not routes:
+            raise ValueError(f"Entry {ename} must list at least one route")
+        if len(routes) != len(set(routes)):
+            raise ValueError(f"Entry {ename} lists a route more than once")
+        for route in routes:
+            if route not in by_name:
+                raise ValueError(f"Entry {ename} routes to unknown workflow {route}")
+        if len({by_name[r]['subject']['identity'] for r in routes}) != 1:
+            raise ValueError(f"Entry {ename} must route to workflows that share one subject identity")
     # Application-specific metadata only; execution/validation remains in Foundgine.Runtime and the hosts.
     c=[]
     c += ['using System;','using System.Collections.Generic;','using System.Linq;','namespace Foundgine.Federation;','', 'public static class GeneratedFederationCatalog','{']
     c += [f'    public const string FederationName = {cs(fed["name"])};', f'    public const string FederationVersion = {cs(fed["version"])};']
-    c += [f'    public const string WorkflowName = {cs(workflows[0]["name"])};', f'    public const string OutputEntity = {cs(workflows[0]["output"]["entity"])};']
+    c += [f'    /// <summary>The default workflow is the first one declared; every workflow is listed in <see cref="Workflows"/>.</summary>',
+          f'    public const string WorkflowName = {cs(workflows[0]["name"])};',
+          '    /// <summary>What callers address when they name nothing: the first declared entry, else the first workflow.</summary>',
+          f'    public const string DefaultTarget = {cs(entries[0]["name"] if entries else workflows[0]["name"])};', f'    public const string OutputEntity = {cs(workflows[0]["output"]["entity"])};',
+          '    public static readonly (string Name, string OutputEntity)[] Workflows =', '    [']
+    c += [f'        ({cs(w["name"])}, {cs(w["output"]["entity"])}),' for w in workflows]
+    c += ['    ];']
+    c += ['    /// <summary>Public entries: each routes an intent to the least busy workflow that can process it; ties go to the first route.</summary>',
+          '    public static readonly (string Name, string[] Routes)[] Entries =', '    [']
+    c += [f'        ({cs(e["name"])}, new[] {{ {", ".join(cs(r) for r in e["routes"])} }}),' for e in entries]
+    c += ['    ];']
     c += ['    public static readonly (string Name, string Host, string Endpoint)[] Domains =', '    [']
     c += [f'        ({cs(d["name"])}, {cs(d["host"])}, {cs(d["endpoint"])}),' for d in domains]
     c += ['    ];','    public static readonly (string Domain, string Name, string Version, string[] Properties)[] Models =','    [']
@@ -120,12 +159,22 @@ def main():
           '        var actualAnchors = definition.Identities.SelectMany(x => x.Anchors).Select(x => x.Domain + "|" + x.Model + "|" + x.Version + "|" + x.Property).Order();',
           '        var expectedAnchors = IdentityAnchors.Select(x => x.Domain + "|" + x.Model + "|" + x.Version + "|" + x.Property).Order();',
           '        if (!actualAnchors.SequenceEqual(expectedAnchors)) throw new InvalidOperationException("Generated identity-anchor catalog is stale.");',
-          '        if (!definition.Workflows.Select(x => x.Name).Order().SequenceEqual(new[] { WorkflowName })) throw new InvalidOperationException("Generated workflow catalog is stale.");',
-          '        var workflow = definition.Workflow(WorkflowName)!; if (workflow.OutputEntity != OutputEntity || !workflow.OutputFields.Select(x => x.Name + \"|\" + x.From).SequenceEqual(OutputFields.Select(x => x.Name + \"|\" + x.From))) throw new InvalidOperationException("Generated workflow output catalog is stale.");',
+          '        if (!definition.Workflows.Select(x => x.Name).Order().SequenceEqual(Workflows.Select(x => x.Name).Order())) throw new InvalidOperationException("Generated workflow catalog is stale.");',
+          '        foreach (var declared in Workflows) { var workflow = definition.Workflow(declared.Name)!; if (workflow.OutputEntity != declared.OutputEntity || !workflow.OutputFields.Select(x => x.Name + "|" + x.From).SequenceEqual(OutputFields.Where(x => x.Workflow == declared.Name).Select(x => x.Name + "|" + x.From))) throw new InvalidOperationException($"Generated workflow output catalog is stale for {declared.Name}."); }',
+          '        if (definition.Entries.Count != Entries.Length) throw new InvalidOperationException("Generated entry catalog is stale.");',
+          '        foreach (var entry in Entries) { var actual = definition.Entry(entry.Name) ?? throw new InvalidOperationException($"Generated entry {entry.Name} is missing from the federation YAML."); if (!actual.Routes.SequenceEqual(entry.Routes)) throw new InvalidOperationException($"Generated entry routes are stale for {entry.Name}."); }',
           '    }','}']
     csout=render_lines(c, language='csharp')
     j=[]; j += ['package com.foundgine.federation;','','import java.util.List;','import java.util.Collection;',JAVA_GENERATED_IMPORT,'', JAVA_GENERATED_ANNOTATION,'final class GeneratedFederationCatalog {','    private GeneratedFederationCatalog() {}']
-    j += [f'    static final String FEDERATION_NAME = {jstr(fed["name"])};', f'    static final String FEDERATION_VERSION = {jstr(fed["version"])};', f'    static final String WORKFLOW_NAME = {jstr(workflows[0]["name"])};', f'    static final String OUTPUT_ENTITY = {jstr(workflows[0]["output"]["entity"])};']
+    j += [f'    static final String FEDERATION_NAME = {jstr(fed["name"])};', f'    static final String FEDERATION_VERSION = {jstr(fed["version"])};', f'    static final String WORKFLOW_NAME = {jstr(workflows[0]["name"])};',
+          '    /** What callers address when they name nothing: the first declared entry, else the first workflow. */',
+          f'    static final String DEFAULT_TARGET = {jstr(entries[0]["name"] if entries else workflows[0]["name"])};', f'    static final String OUTPUT_ENTITY = {jstr(workflows[0]["output"]["entity"])};',
+          '    record WorkflowDeclaration(String name, String outputEntity) {}',
+          '    /** The default workflow is the first one declared; every workflow is listed here. */',
+          '    static final List<WorkflowDeclaration> WORKFLOWS = List.of(' + ', '.join(f'new WorkflowDeclaration({jstr(w["name"])}, {jstr(w["output"]["entity"])})' for w in workflows) + ');']
+    j += ['    record EntryDeclaration(String name, List<String> routes) {}',
+          '    /** Public entries: each routes an intent to the least busy workflow that can process it; ties go to the first route. */',
+          '    static final List<EntryDeclaration> ENTRIES = List.of(' + ', '.join(f'new EntryDeclaration({jstr(e["name"])}, List.of({", ".join(jstr(r) for r in e["routes"])}))' for e in entries) + ');']
     j += ['    record Domain(String name, String host, String endpoint) {}','    record Model(String domain, String name, String version, List<String> properties) {}','    record Capability(String domain, String name, String version, String model) {}','    record Identity(String name, String canonical, String owner) {}','    record IdentityAnchor(String domain, String model, String version, String property) {}','    record OutputField(String workflow, String name, String from) {}']
     j += ['    static final List<Domain> DOMAINS = List.of(' + ', '.join(f'new Domain({jstr(d["name"])}, {jstr(d["host"])}, {jstr(d["endpoint"])})' for d in domains) + ');']
     j += ['    static final List<Model> MODELS = List.of(' + ', '.join(f'new Model({jstr(d)}, {jstr(n)}, {jstr(v)}, List.of({", ".join(jstr(p) for p in props)}))' for d,n,v,props in models) + ');']
@@ -155,8 +204,10 @@ def main():
           '        var actualAnchors = definition.identities().stream().flatMap(x -> x.anchors().stream()).map(x -> x.domain() + "|" + x.model() + "|" + x.version() + "|" + x.property()).sorted().toList();',
           '        var expectedAnchors = IDENTITY_ANCHORS.stream().map(x -> x.domain() + "|" + x.model() + "|" + x.version() + "|" + x.property()).sorted().toList();',
           '        if (!actualAnchors.equals(expectedAnchors)) throw new IllegalStateException("Generated identity-anchor catalog is stale.");',
-          '        if (!definition.workflows().stream().map(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow::name).sorted().toList().equals(List.of(WORKFLOW_NAME))) throw new IllegalStateException("Generated workflow catalog is stale.");',
-          '        var workflow = definition.workflow(WORKFLOW_NAME); if (!workflow.outputEntity().equals(OUTPUT_ENTITY) || !workflow.outputFields().stream().map(x -> x.name() + \"|\" + x.from()).toList().equals(OUTPUT_FIELDS.stream().map(x -> x.name() + \"|\" + x.from()).toList())) throw new IllegalStateException("Generated workflow output catalog is stale.");',
+          '        if (!definition.workflows().stream().map(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow::name).sorted().toList().equals(WORKFLOWS.stream().map(WorkflowDeclaration::name).sorted().toList())) throw new IllegalStateException("Generated workflow catalog is stale.");',
+          '        for (var declared : WORKFLOWS) { var workflow = definition.workflow(declared.name()); if (!workflow.outputEntity().equals(declared.outputEntity()) || !workflow.outputFields().stream().map(x -> x.name() + "|" + x.from()).toList().equals(OUTPUT_FIELDS.stream().filter(x -> x.workflow().equals(declared.name())).map(x -> x.name() + "|" + x.from()).toList())) throw new IllegalStateException("Generated workflow output catalog is stale for " + declared.name() + "."); }',
+          '        if (definition.entries().size() != ENTRIES.size()) throw new IllegalStateException("Generated entry catalog is stale.");',
+          '        for (var entry : ENTRIES) { var actual = definition.entry(entry.name()); if (actual == null || !actual.routes().equals(entry.routes())) throw new IllegalStateException("Generated entry routes are stale for " + entry.name() + "."); }',
           '    }','}']
     jout=render_lines(j, language='java')
     outputs={CS:csout,JAVA:jout}

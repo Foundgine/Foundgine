@@ -1,0 +1,5 @@
+description: Product catalog platform contracts (models, database/search/graph/vector integrations, grounding) with a model imported from a YAML v1 configuration.
+mirrors:
+- src/platform
+v1Models:
+- src/conformance/configuration/valid/customer-integration.yaml

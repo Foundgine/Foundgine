@@ -42,7 +42,7 @@ Foundgine provides a configurable boundary where applications define capabilitie
 - **Adopt incrementally:** start with the operations where a shared execution boundary is useful. The semantic/AI features are optional.
 ## From YAML to a backend API, a workflow, or both
 
-You do not write a controller, a resolver and an agent tool for every business rule. You describe the business once; Foundgine checks the description and runs it. These samples are trimmed from the Customer 360 sample in [`codegen/definitions/Customer360`](codegen/definitions/Customer360).
+You do not write a controller, a resolver and an agent tool for every business rule. You describe the business once; Foundgine checks the description and runs it. These samples are trimmed from the Customer 360 sample in [`codegen/input/Customer360/definitions`](codegen/input/Customer360/definitions).
 
 **1. Model.** Say what a Customer is, who owns it, and the everyday words people use for it.
 

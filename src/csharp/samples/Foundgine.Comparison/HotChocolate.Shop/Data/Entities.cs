@@ -2,11 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotChocolate.Shop.Data;
 
-// EF entities: the database shape. Never exposed through GraphQL.
-public sealed class CustomerRow { public int Id { get; set; } public string FirstName { get; set; } = ""; public string LastName { get; set; } = ""; public string Email { get; set; } = ""; public List<OrderRow> Orders { get; set; } = []; }
-public sealed class ProductRow { public int Id { get; set; } public string Sku { get; set; } = ""; public string Title { get; set; } = ""; public decimal ListPrice { get; set; } }
-public sealed class OrderRow { public int Id { get; set; } public int CustomerId { get; set; } public string Status { get; set; } = ""; public decimal Total { get; set; } public CustomerRow Customer { get; set; } = null!; public List<OrderLineRow> Lines { get; set; } = []; }
-public sealed class OrderLineRow { public int Id { get; set; } public int OrderId { get; set; } public int ProductId { get; set; } public int Qty { get; set; } public decimal UnitPrice { get; set; } public ProductRow Product { get; set; } = null!; }
+// The EF entities (*Row) are generated from codegen/input/shop-comparison (target `rows`): the database shape. Never exposed through GraphQL.
 
 public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbContext(options)
 {

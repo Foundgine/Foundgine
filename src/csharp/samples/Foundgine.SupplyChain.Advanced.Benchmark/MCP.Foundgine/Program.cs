@@ -44,6 +44,11 @@ builder.Services.AddSingleton<SupplyChainAuthorizer>();
 builder.Services.AddSingleton<Planner>();
 builder.Services.AddScoped<ISupplyChainRepository, SupplyChainExecutionService>();
 builder.Services.AddScoped<SupplyChainService>();
+builder.Services.AddScoped<SupplyChainBenchmark.Generated.Services.IPlaceOrderHandler, PlaceOrderHandler>();
+builder.Services.AddScoped<SupplyChainBenchmark.Generated.Services.ICancelOrderHandler, CancelOrderHandler>();
+builder.Services.AddScoped<SupplyChainBenchmark.Generated.Services.IUpdateInventoryHandler, UpdateInventoryHandler>();
+builder.Services.AddScoped<SupplyChainBenchmark.Generated.Services.ICreateShipmentHandler, CreateShipmentHandler>();
+builder.Services.AddScoped<SupplyChainBenchmark.Generated.Services.IUpdateShipmentHandler, UpdateShipmentHandler>();
 
 // Foundgine's provider-neutral read pipeline: intent -> semantic graph -> authorization -> plan -> Execution IR
 // -> provider (EF Core, registered above).

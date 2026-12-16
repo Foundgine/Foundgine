@@ -1,0 +1,53 @@
+apiVersion: foundgine.io/v1
+kind: Workflow
+metadata:
+  name: supplier-risk-review
+  version: 1.0.0
+spec:
+  description: Review a supplier's certifications, incidents, purchase orders, order lines and shipments.
+  requiredClaims: [supplychain.read]
+  input: { name: supplier-risk-review-request, version: 1.0.0 }
+  intent:
+    examples:
+    - Assess the risk of supplier Northwind Components.
+    - Review a supplier's compliance and fulfilment risk.
+    terms: [supplier risk assessment]
+  steps:
+  - id: supplier
+    operation: read
+    model: Supplier@v1
+    capability: query
+    where:
+      Name: { input: supplierName }
+    select: [Id, Name, Country]
+  - id: certifications
+    operation: read
+    model: SupplierCertification@v1
+    capability: query
+    via: { from: supplier, relationship: certifications }
+    select: [Id]
+  - id: incidents
+    operation: read
+    model: ComplianceIncident@v1
+    capability: query
+    via: { from: supplier, relationship: incidents }
+    select: [Id, OccurredOn]
+  - id: purchase-orders
+    operation: read
+    model: PurchaseOrder@v1
+    capability: query
+    via: { from: supplier, relationship: purchaseOrders }
+    select: [Id, ExpectedArrival]
+  - id: order-lines
+    operation: read
+    model: PurchaseOrderLine@v1
+    capability: query
+    via: { from: purchase-orders, relationship: lines }
+    select: [Id]
+  - id: shipments
+    operation: read
+    model: Shipment@v1
+    capability: query
+    requiredClaims: [supplychain.logistics.read]
+    via: { from: purchase-orders, relationship: shipments }
+    select: [Id]

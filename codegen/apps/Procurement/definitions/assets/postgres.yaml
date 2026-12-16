@@ -1,4 +1,0 @@
-assets:
-- id: "procurement-postgres"
-  kind: "postgres"
-  connectionStringRef: "secrets/procurement-postgres"

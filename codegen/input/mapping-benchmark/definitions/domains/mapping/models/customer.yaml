@@ -1,0 +1,33 @@
+models:
+- name: Customer
+  version: v1
+  contractVersion: v1
+  description: Customer
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+  - name: Name
+    type: string
+  - name: Email
+    type: string
+    classification: personal
+  - name: Bio
+    type: string
+  - name: AddressStreet
+    type: string
+  - name: AddressCity
+    type: string
+  semantic:
+    description: Customer
+    relationships:
+    - name: orders
+      target: Order
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+  operations:
+  - id: customer.read
+    type: read

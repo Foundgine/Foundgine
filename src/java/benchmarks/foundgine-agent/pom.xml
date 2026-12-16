@@ -13,6 +13,29 @@
     <relativePath>../../pom.xml</relativePath>
   </parent>
   <artifactId>foundgine-benchmark-agent</artifactId>
+  <build>
+    <plugins>
+      <!-- BankAccount, the TransferFunds evidence and the handler interface are generated from
+           codegen/input/high-assurance-banking (codegen/generate.py); add them as a source root. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>add-generated-source</id>
+            <phase>generate-sources</phase>
+            <goals><goal>add-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/../../../../codegen/output/high-assurance-banking/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
   <dependencies>
     <dependency>
       <groupId>io.foundgine</groupId>

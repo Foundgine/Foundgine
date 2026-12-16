@@ -1,0 +1,520 @@
+{
+  "entries": {
+    "category-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.categories",
+        "tenantScoped": true
+      },
+      "integration": "category-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Category@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "customer-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.customers",
+        "tenantScoped": true
+      },
+      "integration": "customer-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AddressCity",
+          "target": {
+            "name": "address_city",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AddressStreet",
+          "target": {
+            "name": "address_street",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Bio",
+          "target": {
+            "name": "bio",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Customer@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-line-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.order_lines",
+        "tenantScoped": true
+      },
+      "integration": "order-line-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "quantity",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.OrderLine@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.orders",
+        "tenantScoped": true
+      },
+      "integration": "order-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "customer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Order@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "payment-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.payments",
+        "tenantScoped": true
+      },
+      "integration": "payment-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Bench.Mapping.Payment@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-v1-db": {
+      "connection": {
+        "secretRef": "secrets/mapping-postgres",
+        "target": "public.products",
+        "tenantScoped": true
+      },
+      "integration": "product-v1-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Bench.Mapping.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.4.9",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    }
+  }
+}

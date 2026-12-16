@@ -1,0 +1,125 @@
+{
+  "entries": {
+    "inventory-replenishment": {
+      "capabilities": [
+        "mutation",
+        "query",
+        "transaction"
+      ],
+      "description": "Calculate replenishment requirements and coordinate stock restoration.",
+      "domain": "Foundgine.Samples.SupplyChain",
+      "implementation": {
+        "handler": "InventoryReplenishmentService",
+        "type": "host"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "inventory-replenishment-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {},
+        "examples": [
+          "Replenish products below safety stock."
+        ],
+        "terms": [
+          "inventory replenishment"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "warehouseId",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "replenishedProductCount",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "inventory-replenishment-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "supplychain.read"
+      ],
+      "version": "1.0.0"
+    },
+    "supplier-risk-review": {
+      "capabilities": [
+        "query"
+      ],
+      "description": "Review supplier risk across certifications, incidents and fulfilment.",
+      "domain": "Foundgine.Samples.SupplyChain",
+      "implementation": {
+        "type": "workflow",
+        "workflow": "supplier-risk-review"
+      },
+      "input": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "name": "supplier-risk-review-request",
+        "version": "1.0.0"
+      },
+      "intent": {
+        "aliasWeights": {
+          "supplier risk": 80
+        },
+        "examples": [
+          "Assess supplier risk for Northwind Components."
+        ],
+        "terms": [
+          "supplier risk"
+        ]
+      },
+      "output": {
+        "fields": [
+          {
+            "name": "supplierName",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "certificationCount",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "incidentCount",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "purchaseOrderCount",
+            "required": true,
+            "type": "int32"
+          },
+          {
+            "name": "shipmentCount",
+            "required": true,
+            "type": "int32"
+          }
+        ],
+        "name": "supplier-risk-review-result",
+        "version": "1.0.0"
+      },
+      "requiredClaims": [
+        "supplychain.read"
+      ],
+      "version": "1.0.0"
+    }
+  }
+}

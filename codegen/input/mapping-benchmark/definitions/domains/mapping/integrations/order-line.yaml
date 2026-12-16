@@ -1,0 +1,18 @@
+integrations:
+- id: order-line-v1-db
+  kind: db
+  model: OrderLine@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: order_lines
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      OrderId: order_id
+      Sku: sku
+      Quantity: quantity
+  operations:
+    orderline.read:
+      timeout: 5s

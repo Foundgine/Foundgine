@@ -36,7 +36,7 @@
     },
     {
       "name": "customer360",
-      "source": "../../../codegen/definitions/Customer360/federation.yaml"
+      "source": "../../../codegen/input/Customer360/definitions/federation.yaml"
     },
     {
       "name": "split-customer-integration",

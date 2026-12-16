@@ -1,0 +1,208 @@
+{
+  "edges": [
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Account@v1",
+      "inverse": "account",
+      "name": "contracts",
+      "sourceProperty": "Id",
+      "targetProperty": "AccountId",
+      "to": "Bench.Coffee.Contract@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Account@v1",
+      "inverse": "account",
+      "name": "transactions",
+      "sourceProperty": "Id",
+      "targetProperty": "AccountId",
+      "to": "Bench.Coffee.Transaction@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.ContactPoint@v1",
+      "inverse": "contactPoints",
+      "name": "customer",
+      "sourceProperty": "CustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.Contract@v1",
+      "inverse": "contracts",
+      "name": "account",
+      "sourceProperty": "AccountId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Account@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.Contract@v1",
+      "inverse": "contracts",
+      "name": "bankingRelationship",
+      "sourceProperty": "CustomerBankingRelationshipId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.CustomerBankingRelationship@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Contract@v1",
+      "inverse": "contract",
+      "name": "transactions",
+      "sourceProperty": "Id",
+      "targetProperty": "ContractId",
+      "to": "Bench.Coffee.Transaction@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Customer@v1",
+      "inverse": "customer",
+      "name": "bankingRelationships",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerId",
+      "to": "Bench.Coffee.CustomerBankingRelationship@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Customer@v1",
+      "inverse": "customer",
+      "name": "contactPoints",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerId",
+      "to": "Bench.Coffee.ContactPoint@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Customer@v1",
+      "inverse": "innerCustomer",
+      "name": "innerRelationships",
+      "sourceProperty": "Id",
+      "targetProperty": "InnerCustomerId",
+      "to": "Bench.Coffee.CustomerCustomerRelationship@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.Customer@v1",
+      "inverse": "outerCustomer",
+      "name": "outerRelationships",
+      "sourceProperty": "Id",
+      "targetProperty": "OuterCustomerId",
+      "to": "Bench.Coffee.CustomerCustomerRelationship@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "many",
+      "from": "Bench.Coffee.CustomerBankingRelationship@v1",
+      "inverse": "bankingRelationship",
+      "name": "contracts",
+      "sourceProperty": "Id",
+      "targetProperty": "CustomerBankingRelationshipId",
+      "to": "Bench.Coffee.Contract@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.CustomerBankingRelationship@v1",
+      "inverse": "bankingRelationships",
+      "name": "customer",
+      "sourceProperty": "CustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.CustomerCustomerRelationship@v1",
+      "inverse": "innerRelationships",
+      "name": "innerCustomer",
+      "sourceProperty": "InnerCustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.CustomerCustomerRelationship@v1",
+      "inverse": "outerRelationships",
+      "name": "outerCustomer",
+      "sourceProperty": "OuterCustomerId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Customer@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.Transaction@v1",
+      "inverse": "transactions",
+      "name": "account",
+      "sourceProperty": "AccountId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Account@v1",
+      "type": "int32"
+    },
+    {
+      "cardinality": "one",
+      "from": "Bench.Coffee.Transaction@v1",
+      "inverse": "transactions",
+      "name": "contract",
+      "sourceProperty": "ContractId",
+      "targetProperty": "Id",
+      "to": "Bench.Coffee.Contract@v1",
+      "type": "int32"
+    }
+  ],
+  "nodes": {
+    "Bench.Coffee.Account@v1": {
+      "domain": "Bench.Coffee",
+      "name": "Account",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.ContactPoint@v1": {
+      "domain": "Bench.Coffee",
+      "name": "ContactPoint",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.Contract@v1": {
+      "domain": "Bench.Coffee",
+      "name": "Contract",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.Customer@v1": {
+      "domain": "Bench.Coffee",
+      "name": "Customer",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.CustomerBankingRelationship@v1": {
+      "domain": "Bench.Coffee",
+      "name": "CustomerBankingRelationship",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.CustomerCustomerRelationship@v1": {
+      "domain": "Bench.Coffee",
+      "name": "CustomerCustomerRelationship",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    },
+    "Bench.Coffee.Transaction@v1": {
+      "domain": "Bench.Coffee",
+      "name": "Transaction",
+      "source": "codegen/input/coffee-beanery/definitions/foundgine.root.yaml",
+      "version": "v1"
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "entries": {
+    "Bench.HighAssurance": {
+      "domain": "Bench.HighAssurance",
+      "evidence": [],
+      "fingerprint": "e9a186df123e0317763c74d676e3631e2ff28bf8d9763e72616038d49bb55992",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "BankAccount",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Balance",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "DailyLimit",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "DailyTransferred",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "IsFrozen",
+              "semantic": true,
+              "type": "boolean"
+            },
+            {
+              "aliases": [],
+              "name": "OwnerId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "PendingTransactions",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "RegulatoryHold",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "bank-account-v1-db"
+          ],
+          "name": "BankAccount",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "TransferAudit",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Action",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "ActorId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Amount",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "CreatedAt",
+              "semantic": true,
+              "type": "datetime"
+            },
+            {
+              "aliases": [],
+              "name": "DestinationAccountId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int64"
+            },
+            {
+              "aliases": [],
+              "name": "SourceAccountId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TransferId",
+              "semantic": true,
+              "type": "uuid"
+            }
+          ],
+          "integrations": [
+            "transfer-audit-v1-db"
+          ],
+          "name": "TransferAudit",
+          "relationships": [],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "TransferIdempotency",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "ActorId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "Amount",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "CreatedAt",
+              "semantic": true,
+              "type": "datetime"
+            },
+            {
+              "aliases": [],
+              "name": "DestinationAccountId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "DestinationBalance",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "IdempotencyKey",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SourceAccountId",
+              "semantic": true,
+              "type": "uuid"
+            },
+            {
+              "aliases": [],
+              "name": "SourceBalance",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TransferId",
+              "semantic": true,
+              "type": "uuid"
+            }
+          ],
+          "integrations": [
+            "transfer-idempotency-v1-db"
+          ],
+          "name": "TransferIdempotency",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "destinationAccount",
+              "target": "BankAccount@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "sourceAccount",
+              "target": "BankAccount@v1"
+            }
+          ],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

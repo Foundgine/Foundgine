@@ -1,0 +1,31 @@
+models:
+- name: Order
+  version: v1
+  contractVersion: v1
+  description: Order
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerId
+    type: int32
+  - name: Status
+    type: string
+  - name: Total
+    type: decimal
+  semantic:
+    description: Order
+    relationships:
+    - name: customer
+      target: Customer
+      cardinality: one
+      sourceProperty: CustomerId
+      targetProperty: Id
+    - name: lines
+      target: OrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: OrderId
+  operations:
+  - id: order.read
+    type: read

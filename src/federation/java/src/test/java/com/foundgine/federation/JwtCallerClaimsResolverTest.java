@@ -168,7 +168,7 @@ class JwtCallerClaimsResolverTest {
     }
 
     @Test void domainHostServesIdpTokensAndRefusesDevelopmentTokens() throws Exception {
-        var federation = Definitions.load(java.nio.file.Path.of("../../../codegen/definitions/Customer360").toAbsolutePath().normalize());
+        var federation = Definitions.load(java.nio.file.Path.of("../../../codegen/input/Customer360/definitions").toAbsolutePath().normalize());
         var resolver = new JwtCallerClaimsResolver(new JwtCallerClaimsResolver.Options("https://idp", "federation", null, jwks(KEY, "k1")));
         var server = DomainHttpHost.start(new InetSocketAddress("127.0.0.1", 0), new MemoryDomain(federation.domain("finance")), resolver);
         try {

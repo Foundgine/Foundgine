@@ -1,0 +1,193 @@
+{
+  "entries": {
+    "Bench.Shop": {
+      "domain": "Bench.Shop",
+      "evidence": [],
+      "fingerprint": "d11390b45a4e735486cb231a6c307f2af0aabd8b99ec78b0e3d0977c922c24c4",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [],
+          "description": "Customer",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "FirstName",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "LastName",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "customer-v1-db"
+          ],
+          "name": "Customer",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "orders",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Order",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Total",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "order-v1-db"
+          ],
+          "name": "Order",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customer",
+              "target": "Customer@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "lines",
+              "target": "OrderLine@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "OrderLine",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "order-line-v1-db"
+          ],
+          "name": "OrderLine",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "order",
+              "target": "Order@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [],
+          "description": "Product",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ListPrice",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Title",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "product-v1-db"
+          ],
+          "name": "Product",
+          "relationships": [],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

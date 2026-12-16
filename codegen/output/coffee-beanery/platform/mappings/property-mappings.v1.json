@@ -1,0 +1,603 @@
+{
+  "entries": {
+    "account-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AccountKey",
+          "target": {
+            "name": "AccountKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AccountName",
+          "target": {
+            "name": "AccountName",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AccountNumber",
+          "target": {
+            "name": "AccountNumber",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.Account@v1",
+      "validationMode": "strict"
+    },
+    "contact-point-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContactPointKey",
+          "target": {
+            "name": "ContactPointKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContactPointType",
+          "target": {
+            "name": "ContactPointType",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContactPointValue",
+          "target": {
+            "name": "ContactPointValue",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "CustomerId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.ContactPoint@v1",
+      "validationMode": "strict"
+    },
+    "contract-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AccountId",
+          "target": {
+            "name": "AccountId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "Amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContractKey",
+          "target": {
+            "name": "ContractKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContractType",
+          "target": {
+            "name": "ContractType",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerBankingRelationshipId",
+          "target": {
+            "name": "CustomerBankingRelationshipId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.Contract@v1",
+      "validationMode": "strict"
+    },
+    "customer-banking-relationship-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerBankingRelationshipKey",
+          "target": {
+            "name": "CustomerBankingRelationshipKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "CustomerId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.CustomerBankingRelationship@v1",
+      "validationMode": "strict"
+    },
+    "customer-customer-relationship-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerCustomerRelationshipKey",
+          "target": {
+            "name": "CustomerCustomerRelationshipKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerCustomerRelationshipType",
+          "target": {
+            "name": "CustomerCustomerRelationshipType",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "InnerCustomerId",
+          "target": {
+            "name": "InnerCustomerId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OuterCustomerId",
+          "target": {
+            "name": "OuterCustomerId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.CustomerCustomerRelationship@v1",
+      "validationMode": "strict"
+    },
+    "customer-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerKey",
+          "target": {
+            "name": "CustomerKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerType",
+          "target": {
+            "name": "CustomerType",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "FirstName",
+          "target": {
+            "name": "FirstName",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "FullName",
+          "target": {
+            "name": "FullName",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "personal",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "LastName",
+          "target": {
+            "name": "LastName",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        }
+      ],
+      "model": "Bench.Coffee.Customer@v1",
+      "validationMode": "strict"
+    },
+    "transaction-v1-db": {
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "AccountId",
+          "target": {
+            "name": "AccountId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Amount",
+          "target": {
+            "name": "Amount",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Balance",
+          "target": {
+            "name": "Balance",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ContractId",
+          "target": {
+            "name": "ContractId",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "Id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProcessedDateTime",
+          "target": {
+            "name": "ProcessedDateTime",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "datetime"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TransactionKey",
+          "target": {
+            "name": "TransactionKey",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "uuid"
+        }
+      ],
+      "model": "Bench.Coffee.Transaction@v1",
+      "validationMode": "strict"
+    }
+  }
+}

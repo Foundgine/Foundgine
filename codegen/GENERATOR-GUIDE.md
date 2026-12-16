@@ -1,6 +1,6 @@
 # Generator guide
 
-Every command for generating, verifying, copying and cleaning the generated code of every federation definition set (`Customer360` and `SupplyChain` today). All
+Every command for generating, verifying, copying and cleaning the generated code of every federation definition set (`Customer360` today) and, in the same way, every contract sample. All
 commands run from the **repository root**. `python` below means Python 3.12+ (`python3` on Linux/macOS, `py` or
 `python` on Windows).
 
@@ -44,11 +44,11 @@ Without flags it runs, in order, and stops at the first failure:
 
 Everything is written next to the generator, in `codegen/output/`, never inside `src/`.
 
-The only input is `codegen/definitions/<set>/`. Edit the YAML, never the generated output.
+The only input is the sample: `codegen/input/<name>/definitions/` (or `codegen/input/<name>/definitions/`). Edit the YAML, never the generated output.
 
 ## Definition sets
 
-Every folder `codegen/definitions/<Name>/` that holds a `federation.yaml` is a **definition set**, generated on its own into
+Every sample whose `definitions/` holds a `federation.yaml` is a **definition set** (the other samples are contract samples; see [README.md](README.md)), generated on its own into
 `codegen/output/<Name>/`. `generate.py` runs every set in turn; `--only Name` (repeatable) limits it to some.
 
 | Set | Domains | Composite (stitching worker) | Ports |
@@ -64,13 +64,13 @@ Rules, enforced before anything is generated (`src/federation/tools/definition_s
 - Nothing generic may name a set: the generated code of one set must not mention another's names (tested in
   `src/federation/tools/tests/test_definition_sets.py`).
 
-To add a set, copy a folder under `codegen/definitions/`, rename it and `domain.name`, choose unused ports, secrets and topics,
+To add a set, copy a sample folder under `codegen/input/`, rename it and `domain.name`, choose unused ports, secrets and topics,
 give `scenarios.yaml` an `identityField` and a `boundary`, and run `python codegen/generate.py`. The tools that read a single set
 (`platform_check.py`, `sync_codegen.py`, the Python sync runtime) take `--definitions DIR` or `FOUNDGINE_DEFINITION_SET=<Name>`;
 without either they work on `Customer360`.
 
 Conformance scenarios list `domains` and `options` in any order (both are compared sorted). Run a set's scenarios with
-`java ... com.foundgine.federation.FederationCli conformance codegen/definitions/<Name>`.
+`java ... com.foundgine.federation.FederationCli conformance codegen/input/<Name>`.
 
 ## Flags
 
@@ -113,7 +113,7 @@ Verify a copy on Linux/macOS: `cd codegen/output && sha256sum -c SHA256SUMS`.
 
 ## Choosing the language: C# or Java
 
-The language is chosen **per service** from `codegen/definitions/Customer360/integration/enterprise.yaml`: each service is generated only in the language of its domain's `host:`. A service of a `java` domain exists only under `output/Customer360/java/`, a service of a `csharp` domain only under `output/Customer360/csharp/`; nothing is emitted twice and a language with no services is not generated at all (its folder is removed).
+The language is chosen **per service** from `codegen/input/Customer360/definitions/integration/enterprise.yaml`: each service is generated only in the language of its domain's `host:`. A service of a `java` domain exists only under `output/Customer360/java/`, a service of a `csharp` domain only under `output/Customer360/csharp/`; nothing is emitted twice and a language with no services is not generated at all (its folder is removed).
 
 ```yaml
 domains:
@@ -155,7 +155,7 @@ python codegen/generate.py --clean             # 2. delete (asks: Delete these f
 python codegen/generate.py                     # 3. later: generate fresh code from your YAML
 ```
 
-`--clean` deletes only the generators' own outputs: `codegen/output/` and Python bytecode caches of the generator tools. `codegen/definitions/` and every
+`--clean` deletes only the generators' own outputs: `codegen/output/` and Python bytecode caches of the generator tools. `codegen/input/` and every
 other YAML file are never touched, and a YAML file found inside a deleted folder is kept. Without a terminal and
 without `--yes` it refuses to delete anything.
 
@@ -167,7 +167,7 @@ That is expected. Running `python codegen/generate.py` restores the sample's out
 These are what `generate.py` calls. Use them to work on a single step.
 
 ```sh
-python src/federation/tools/platform_check.py --definitions codegen/definitions/SupplyChain   # validate one set's YAML only (default: Customer360)
+python src/federation/tools/platform_check.py --definitions codegen/input/Customer360/definitions   # validate one set's YAML only (default: Customer360)
 python src/federation/tools/generate_catalog.py                # write the C# and Java catalogs to codegen/output/<set>/catalogs
 python src/federation/tools/generate_catalog.py --check        # fail if the catalogs are stale
 python src/federation/tools/generate_catalog.py --out DIR      # write somewhere else (default: codegen/output/<set>/catalogs)
@@ -198,7 +198,7 @@ python -m unittest discover -s src/federation/tools/tests -v              # cata
 
 | What | Where |
 |---|---|
-| Input (the only thing you edit) | `codegen/definitions/<set>/` (`Customer360`, `SupplyChain`) |
+| Input (the only thing you edit) | `codegen/input/<name>/definitions/` or `codegen/input/<name>/definitions/` |
 | Generators | `src/federation/tools/`, driven by `codegen/generate.py` |
 | Generated output (the builds consume it, verified in CI, never edit by hand) | `codegen/output/` (`sync/` and `catalogs/`), next to the generator, not inside `src/` |
 
