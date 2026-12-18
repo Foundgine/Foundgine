@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 5403,
-  "totalBytes": 181727960,
+  "totalBytes": 181728305,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1686,
@@ -950,7 +950,7 @@
   {"path": "docs-site/assets/coffee-beanery-benchmark/reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20261202-081416.json", "bytes": 16146},
   {"path": "docs-site/assets/coffee-beanery-benchmark/reports/query/hotchocolate/benchmark-Hot-Chocolate---EF-Core-20261202-081416.md", "bytes": 7123},
   {"path": "docs-site/assets/coffee-beanery-benchmark/reports/scale/20261203-143254/summary.csv", "bytes": 4811},
-  {"path": "docs-site/assets/customer360.css", "bytes": 3728},
+  {"path": "docs-site/assets/customer360.css", "bytes": 4073},
   {"path": "docs-site/assets/favicon-32.png", "bytes": 871},
   {"path": "docs-site/assets/favicon.svg", "bytes": 330},
   {"path": "docs-site/assets/foundgine-nuget-downloads.json", "bytes": 496},
