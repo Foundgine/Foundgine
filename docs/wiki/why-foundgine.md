@@ -59,6 +59,23 @@ When your business itself changes, such as a new entity or rule, you update that
 
 (This text was previously shown as a block on the home page; the home page now carries the merged "Build once. Grow further." section instead.)
 
+## Capabilities at a glance (previously on the home page)
+
+The home page now shows one short tile. The fuller list it replaced:
+
+1. **Define once. Reuse everywhere.** Define business concepts, relationships, validation and operations once, and reuse them across applications, APIs, workflows and AI integrations instead of maintaining separate copies.
+2. **Generate the repetitive parts.** Declarative definitions produce supported artifacts and cut repetitive mapping, wiring and registration across .NET and Java. Generated output stays reviewable, and developers stay in charge. ([App generator](https://foundgine.io/spec-form/))
+3. **Connect systems without centralising.** Coordinate information and multi-step workflows across CRM, ERP, finance and support. Each domain keeps its own data, services, ownership and local controls. ([Customer 360](https://foundgine.io/#main-sample))
+4. **Let AI use capabilities, not take control.** Agents express business intent and discover capabilities. Foundgine resolves it into a bounded plan with fewer schema and data tokens. Retrieval can suggest matches; it never grants permission to execute. ([Governed AI](https://foundgine.io/explore/#ai-agents))
+5. **Keep rules and permissions yours.** Identity stays with the host application. Configured authorization and validation govern supported APIs, GraphQL, MCP and workflow paths, and an agent cannot grant itself access. ([Security](https://foundgine.io/security/))
+6. **Adopt incrementally.** Build on your existing .NET and Java applications, databases, EF Core, JPA, identity providers and workflow infrastructure. Start with one capability and expand.
+
+Capabilities depend on configured providers and integrations. Code generation and AI cost improvements should be evaluated against the specific artifacts, models and workloads in use.
+
+**New in Foundgine 3.4.7: describe the integration, keep execution under your control.** A YAML-driven architecture declares versioned integration domains, model sources, operations, mappings and relationships. It compiles into Foundgine's existing semantic model and metadata registry: no second runtime, and no bypassed authorization. Steps: declare (versioned YAML contract), validate (schema, references and canonical fingerprint), materialize (semantic model and integration metadata), execute safely (host identity, warrants and existing providers). One shared YAML v1 contract for C# and Java connects APIs and databases and stitches parent and child data across sources through declared join keys. Credentials, identity and authorization stay host-owned, and limits fail closed. See the [YAML architecture](https://foundgine.io/architecture/#yaml-driven-configuration) and the [capability wiki](yaml-driven-architecture.md).
+
+**Is it worth it for your business? Measure it.** Try Foundgine on one small but realistic project. Compare before and after: work done more than once, effort needed to make changes, how well security is tested, and running costs. Foundgine does not promise a set percentage of savings for everyone. See [every claim, with its proof](https://foundgine.io/verified/) and the [commercial strategy and measurement model](../PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md).
+
 ## Business value to measure
 
 Potential benefits include less duplicated implementation, fewer places to update when shared semantics change, more consistent enforcement tests, less integration rework and preservation of existing technology investments.
