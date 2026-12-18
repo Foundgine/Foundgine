@@ -82,5 +82,6 @@ nav:
           - Approvals, audit and governance: wiki/approvals-audit-governance.md
           - Conformance and hardening: wiki/conformance-hardening.md
       - Operations and testing: wiki/operations.md
+      - Scaling out with KEDA: wiki/scaling-with-keda.md
       - Cross-language implementation map: wiki/implementation-map.md
       - Glossary (plain words): wiki/glossary.md
