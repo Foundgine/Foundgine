@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (website)
+## Unreleased (website) 
 
 - Home page: the "Build once. Grow further." section is now a single tile in plain words. The six cards, YAML strip and measure box moved to `docs/wiki/why-foundgine.md`.
 - Home page: "Build once. Grow further.", "What Foundgine enables" and the YAML-driven architecture block are now one concise section (six cards, a four-step YAML strip, the measure box). The longer YAML "Used by the samples" text moved to `docs/wiki/yaml-driven-architecture.md`.
