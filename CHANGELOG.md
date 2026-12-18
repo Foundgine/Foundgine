@@ -2,6 +2,7 @@
 
 ## Unreleased (website)
 
+- Home page: removed the "Model your business once" block (its text now lives in `docs/wiki/why-foundgine.md`) and merged "What Foundgine enables" into the "Build once. Grow further." section. The `#business-solutions` and `#why-foundgine` anchors are kept.
 - Home page reordered, with the model-once block merged and made readable; Customer 360 diagram and 5-repeat results added.
 - New evidence page `/agent-benchmark/customer360/` with all 14 test questions, method and limits.
 - `tools/apply-site-template.py` no longer rewrites the home page.

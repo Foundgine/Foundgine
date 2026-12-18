@@ -44,6 +44,21 @@ Foundgine's intended value is not that it replaces every tool in the stack. It i
 
 Foundgine is complementary infrastructure, not a replacement CRM, ERP, ORM, identity provider, workflow engine, API gateway or agent runtime.
 
+## Model your business once. Grow without rewriting it.
+
+Set up your business things (called entities) and how they connect. That becomes the lasting foundation you build on.
+
+`Customer → Order → Product → Supplier` (a Supplier is also called "Vendor" or "Seller")
+
+- **Connections work for you.** Once relationships and their links are set up, requests can follow them from one business thing to another, without new code for each route. Permissions still apply. Supported kinds of requests depend on the data connector.
+- **It speaks business, not database.** Foundgine is domain-driven: you describe business ideas with business names and aliases (other names for the same thing). Table and column names are storage details, kept in separate settings. You don't have to design around your database tables.
+- **The foundation stays. You add to it.** Add policies and permissions, or another way to connect (such as GraphQL or MCP), without rewriting your business logic. A new kind of connection needs an adapter, a small bridge to Foundgine.
+- **Not tied to one kind of storage.** Use the included options, such as SQL, EF Core or JPA/Hibernate. For other storage, such as a document database or an internal service, developers can build a connector (called a provider). Your business ideas stay the same.
+
+When your business itself changes, such as a new entity or rule, you update that part. The foundation does not need to be rebuilt.
+
+(This text was previously shown as a block on the home page; the home page now carries the merged "Build once. Grow further." section instead.)
+
 ## Business value to measure
 
 Potential benefits include less duplicated implementation, fewer places to update when shared semantics change, more consistent enforcement tests, less integration rework and preservation of existing technology investments.

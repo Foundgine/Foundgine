@@ -74,7 +74,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 | [`.nojekyll`](.nojekyll) | 1 | 0 B | |
 | [`.project`](.project) | 1 | 202 B | |
 | [`AGENTS.md`](AGENTS.md) | 1 | 3.2 KB | |
-| [`CHANGELOG.md`](CHANGELOG.md) | 1 | 187.1 KB | |
+| [`CHANGELOG.md`](CHANGELOG.md) | 1 | 187.4 KB | |
 | [`CITATION.cff`](CITATION.cff) | 1 | 799 B | |
 | [`CLAUDE.md`](CLAUDE.md) | 1 | 11 B | |
 | [`CNAME`](CNAME) | 1 | 16 B | |
