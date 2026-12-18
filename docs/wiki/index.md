@@ -45,6 +45,7 @@ Foundgine is an open-source **enterprise platform** for building governed busine
 3. [Conformance and hardening](conformance-hardening.md) — what is proven versus only implemented.
 4. [AOT and generated metadata](aot.md) — build-time metadata generation and trimming-friendly deployment.
 5. [Operations and extension points](operations.md) — configuration, diagnostics, testing, and adding capabilities.
+6. [Scaling out with KEDA](scaling-with-keda.md) — running identical replicas, shared checks, safe background workers and an example autoscaling manifest.
 
 **Reference**
 

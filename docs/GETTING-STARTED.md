@@ -12,7 +12,7 @@ If you want to see what Foundgine does for a whole system rather than one model,
 dotnet build src/federation/csharp/Foundgine.Federation.Cli
 ```
 
-The build generates and checks the catalogs from the YAML, so there is no separate generation step. The landing page walks through the same YAML in four tabs: [foundgine.io](https://foundgine.io/#yaml-to-system).
+The build generates and checks the catalogs from the YAML, so there is no separate generation step. The landing page walks through the same YAML in four tabs: [foundgine.io](https://foundgine.io/explore/#yaml-to-system).
 
 ## Requirements
 
