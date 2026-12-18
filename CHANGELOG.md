@@ -2,6 +2,7 @@
 
 ## Unreleased (website)
 
+- Home page: the "Build once. Grow further." section is now a single tile in plain words. The six cards, YAML strip and measure box moved to `docs/wiki/why-foundgine.md`.
 - Home page: "Build once. Grow further.", "What Foundgine enables" and the YAML-driven architecture block are now one concise section (six cards, a four-step YAML strip, the measure box). The longer YAML "Used by the samples" text moved to `docs/wiki/yaml-driven-architecture.md`.
 - Home page now ends after the Customer 360 sample. The KEDA scale-out section, request demo, AI agents, integrations, test results, smallest sample, security tests, technical overview, developer guides and YAML walkthrough moved to the new `/explore/` page with the same section anchors; links to them across the site point to `/explore/#...`.
 - Home page: the YAML-driven architecture block is merged into the "Build once. Grow further." section, and the "Scale out with KEDA" section moved out of the home page into `docs/wiki/scaling-with-keda.md`.

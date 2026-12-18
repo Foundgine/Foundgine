@@ -46,3 +46,10 @@
 }
 @media (max-width: 480px) { .c3-row, .c3-lanes { grid-template-columns: 1fr; } }
 .c3-table.c3-wide { min-width: 46rem; }
+
+.fx-one-tile { margin-top: 1.5rem; padding-top: 0; border-top: 0; }
+.fx-one-tile .fx-solution-card { max-width: 46rem; min-height: 0; }
+.fx-one-tile .fx-solution-card ul { margin: 0 0 1.1rem; padding-left: 1.2rem; color: var(--mist); font-size: .94rem; line-height: 1.62; }
+.fx-one-tile .fx-solution-card .fx-one-tile-note { font-size: .85rem; }
+.fx-one-tile .fx-links { margin: 0; }
+.fx-one-tile .fx-links a { font-size: .88rem; }
