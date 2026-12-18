@@ -325,11 +325,36 @@
         <div class="fx-wrap">
           <h2 id="the-story">Build once. Grow further.</h2>
           <p class="fx-intro">Foundgine helps you unlock the value of your existing systems, so every new application, API, workflow or AI agent starts from capabilities you have already defined.</p>
-          <div class="fx-docs fx-story">
-            <section>
-              <h3>One definition. Reused across your business.</h3>
-              <p>Define business concepts, relationships, validation and available operations once. Reuse them across applications, APIs, workflows and AI integrations instead of maintaining separate copies.</p>
-            </section>
+          <div class="fx-enables" id="business-solutions" role="group" aria-label="What Foundgine enables">
+            <div class="fx-solution-grid">
+              <article class="fx-solution-card"><span class="fx-solution-number">01</span><h3>Define once. Reuse everywhere.</h3><p>Define business concepts, relationships, validation and operations once, and reuse them across applications, APIs, workflows and AI integrations instead of maintaining separate copies.</p></article>
+              <article class="fx-solution-card"><span class="fx-solution-number">02</span><h3>Generate the repetitive parts.</h3><p>Declarative definitions produce supported artifacts and cut repetitive mapping, wiring and registration across .NET and Java. Generated output stays reviewable, and developers stay in charge.</p><a href="/spec-form/">Try the app generator →</a></article>
+              <article class="fx-solution-card"><span class="fx-solution-number">03</span><h3>Connect systems without centralising.</h3><p>Coordinate information and multi-step workflows across CRM, ERP, finance and support. Each domain keeps its own data, services, ownership and local controls.</p><a href="#main-sample">See Customer 360 →</a></article>
+              <article class="fx-solution-card fx-solution-featured"><span class="fx-solution-number">04</span><h3>Let AI use capabilities, not take control.</h3><p>Agents express business intent and discover capabilities. Foundgine resolves it into a bounded plan with fewer schema and data tokens. Retrieval can suggest matches; it never grants permission to execute.</p><a href="/explore/#ai-agents">Explore governed AI →</a></article>
+              <article class="fx-solution-card"><span class="fx-solution-number">05</span><h3>Keep rules and permissions yours.</h3><p>Identity stays with the host application. Configured authorization and validation govern supported APIs, GraphQL, MCP and workflow paths, and an agent cannot grant itself access.</p><a href="/security/">Explore security →</a></article>
+              <article class="fx-solution-card"><span class="fx-solution-number">06</span><h3>Adopt incrementally.</h3><p>Build on your existing .NET and Java applications, databases, EF Core, JPA, identity providers and workflow infrastructure. Start with one capability and expand.</p></article>
+            </div>
+            <p class="fx-claim-note">Capabilities depend on configured providers and integrations. Code generation and AI cost improvements should be evaluated against the specific artifacts, models and workloads in use.</p>
+          </div>
+          <div class="fx-enables fx-yaml-feature" id="yaml-architecture" role="region" aria-labelledby="yaml-architecture-title">
+            <p class="fx-yaml-kicker">New in Foundgine 3.4.7</p>
+            <h3 id="yaml-architecture-title">Describe the integration. Keep execution under your control.</h3>
+            <p class="fx-intro">A YAML-driven architecture declares versioned integration domains, model sources, operations, mappings and relationships. It compiles into Foundgine&rsquo;s existing semantic model and metadata registry: no second runtime, and no bypassed authorization.</p>
+            <div class="fx-yaml-flow" aria-label="YAML configuration compilation flow">
+              <div><strong>01</strong><b>Declare</b><span>Versioned YAML contract</span></div>
+              <div><strong>02</strong><b>Validate</b><span>Schema, references and canonical fingerprint</span></div>
+              <div><strong>03</strong><b>Materialize</b><span>Semantic model and integration metadata</span></div>
+              <div><strong>04</strong><b>Execute safely</b><span>Host identity, warrants and existing providers</span></div>
+            </div>
+            <p class="fx-yaml-proof">One shared YAML v1 contract for C# and Java connects APIs and databases and stitches parent and child data across sources through declared join keys. Credentials, identity and authorization stay host-owned, and limits fail closed. YAML complements fluent configuration; it does not replace it.</p>
+            <p class="fx-links"><a class="fx-btn primary" href="/architecture/#yaml-driven-configuration">Explore the YAML architecture</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/yaml-driven-architecture.md">Read the capability wiki</a></p>
+          </div>
+          <div class="fx-measure">
+            <p><strong>Is it worth it for your business? Measure it.</strong> Try Foundgine on one small but realistic project. Compare before and after: work done more than once, effort needed to make changes, how well security is tested, and running costs. Foundgine does not promise a set percentage of savings for everyone.</p>
+            <p><a href="/verified/">Every claim above, with its proof</a> &middot; <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/why-foundgine.md">Business and architecture case</a> &middot; <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md">Commercial strategy and measurement model</a></p>
+          </div>
+        </div>
+      </section>
             <section>
               <h3>Connect systems without centralising everything.</h3>
               <p>Coordinate information and operations across CRM, ERP, finance, support and other domains while each service keeps ownership of its data and its local controls.</p>

@@ -140,3 +140,11 @@ The YAML implementation now has a dedicated CI workflow: `.github/workflows/yaml
 The gate covers parsing and duplicate-key rejection, schema and semantic fixture acceptance/rejection, canonical fingerprint behavior, explicit model-version selection, semantic compilation and metadata registration, mapping validation/projection, host-owned service and credential bindings, claim forwarding, authorization-before-dispatch, read-only HTTP GET behavior, value conversion, relationship stitching, separate segment warrants, join-key limits and the multi-source API/DB stitching sample.
 
 A green result is evidence for these automated suites, not a blanket claim that every possible host integration is production-certified. In particular, the current multi-source test uses fake segment executors around a loopback HTTP source. A real `FoundgineEngine` execution, live DB provider, host DI/credential registration and non-GET write endpoint integration remain separate consumer/host integration gates.
+
+## Used by the samples
+
+Both C# and Java Advanced Supply Chain models now compose weighted YAML aliases, semantic relationships and explicit join-key contracts into their existing metadata pipeline. The enterprise CRM and ERP hosts each compile their own bounded-context YAML contract; the Temporal workflow projection reuses the canonical Supply Chain YAML resource and derives workflow links from registered integration join keys. CRM and ERP retain separate databases, authorization policies and Temporal orchestration.
+
+**Why this matters:** integration structure becomes declarative and reviewable without turning configuration into authority. YAML complements fluent configuration; it does not replace it.
+
+(This text was previously shown in full on the home page, which now carries a shorter version.)
