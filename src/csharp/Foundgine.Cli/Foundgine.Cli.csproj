@@ -16,7 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="README.md" />
-    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup>
     <!-- The templates exist once, under /templates, and are shared with the Python reference.
