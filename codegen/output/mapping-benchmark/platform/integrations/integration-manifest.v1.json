@@ -62,7 +62,7 @@
       "model": "Bench.Mapping.Category@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -190,7 +190,7 @@
       "model": "Bench.Mapping.Customer@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -278,7 +278,7 @@
       "model": "Bench.Mapping.OrderLine@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -353,7 +353,7 @@
       "model": "Bench.Mapping.Order@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -428,7 +428,7 @@
       "model": "Bench.Mapping.Payment@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -503,7 +503,7 @@
       "model": "Bench.Mapping.Product@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],

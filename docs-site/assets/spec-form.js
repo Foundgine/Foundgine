@@ -125,7 +125,7 @@
           <div class="fsf-field" style="margin-top:14px"><label for="fsf-notes">Additional requirements</label><textarea id="fsf-notes" name="notes" placeholder="Performance, audit, deployment, constraints..."></textarea></div>
           <fieldset class="fsf-mode">
             <legend>What should this page give you?</legend>
-            <label class="fsf-check"><input type="radio" name="outputMode" value="projects" checked> <span><strong>Generate all the projects</strong><br>A ready workspace as a .zip: your YAML plus the generated .NET solution (Definitions, Api and Tests projects). Built in your browser.</span></label>
+            <label class="fsf-check"><input type="radio" name="outputMode" value="projects" checked> <span><strong>Generate all the projects</strong><br>A solution as a .zip, built from your setup: your YAML, the .NET projects when you pick .NET, and the generated C# and/or Java contracts, entities and tests. The Foundgine code generator runs in your browser.</span></label>
             <label class="fsf-check"><input type="radio" name="outputMode" value="yaml"> <span><strong>Just the YAML</strong><br>Only the Foundgine YAML, shown on this page. It is not code yet: you run it with the codegen in the Foundgine repository.</span></label>
           </fieldset>
           <div class="fsf-actions"><button type="submit">Generate implementation brief</button><button class="secondary" type="reset">Clear form</button></div>
@@ -145,25 +145,29 @@
           <ol><li>Clone <a href="https://github.com/Foundgine/Foundgine">the Foundgine repository</a> and run <code>pip install -r codegen/requirements.txt</code>.</li>
           <li>Download the .zip below and unzip it into <code>codegen/input/<span class="fsf-app">MyApp</span>/</code>.</li>
           <li>Run <code>python codegen/generate.py</code>. The code appears in <code>codegen/output/<span class="fsf-app">MyApp</span>/</code>.</li></ol>
-          <p>Prefer a full workspace with the .NET projects? Run <code>python tools/foundgine_init.py --path ../myapp --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --generate</code>, or go back and choose &ldquo;Generate all the projects&rdquo;.</p></div>
+          <p>Prefer a full workspace with the .NET projects? Run <code>python tools/foundgine_init.py --path ../myapp --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --generate</code>, or go back and choose &ldquo;Generate all the projects&rdquo;.</p>
+          <p>Or use the Python package anywhere: <code>pip install <a href="/assets/codegen/foundgine_codegen-3.4.10-py3-none-any.whl">foundgine_codegen-3.4.10-py3-none-any.whl</a></code>, then <code>foundgine-codegen solution --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --out <span class="fsf-app">MyApp</span></code>.</p></div>
         <ul class="fsf-help" id="fsf-warnings"></ul>
         <label for="fsf-yaml-file">File</label><select id="fsf-yaml-file"></select>
         <textarea class="fsf-output" id="fsf-yaml" aria-label="Generated YAML" spellcheck="false" readonly></textarea>
         <div class="fsf-actions"><button type="button" id="fsf-zip">Download YAML (.zip)</button></div>
       </div>
       <div class="fsf-card" id="fsf-ws-card" hidden>
-        <h2>Your Foundgine workspace</h2>
-        <p class="fsf-help">Every project, generated in your browser. Download the .zip, unzip it and open <code><span class="fsf-app">MyApp</span>/dotnet/<span class="fsf-app">MyApp</span>.slnx</code>.</p>
+        <h2>Your Foundgine solution</h2>
+        <p class="fsf-help">Generated in your browser from your setup. Download the .zip, unzip it and follow <code><span class="fsf-app">MyApp</span>/README.md</code>.</p>
+        <p class="fsf-help" id="fsf-ws-state" role="status"></p>
         <ul class="fsf-help"><li><code>definitions/</code> is your YAML. Edit this, not the generated code.</li>
-          <li><code>dotnet/</code> holds the Definitions, Api and Tests projects. Files in <code>Generated/</code> folders are rewritten from the YAML when you run <code>foundgine generate</code> (or <code>python tools/foundgine_generate.py --path &lt;folder&gt;</code>); every other file is yours.</li>
+          <li><code>generated/</code> holds the contracts, entities, handler interfaces and scenario tests in the languages you chose.</li>
+          <li>With .NET chosen, <code>dotnet/</code> holds the Definitions, Api and Tests projects. Files in <code>Generated/</code> folders are rewritten from the YAML when you run <code>foundgine generate</code> (or <code>python tools/foundgine_generate.py --path &lt;folder&gt;</code>); every other file is yours.</li>
           <li>The interfaces and systems you ticked are recorded in <code>foundgine.yaml</code>. The generated host serves <code>/health</code> and <code>/catalog</code> with a deny-all policy and does not act on them yet.</li></ul>
         <ul class="fsf-help" id="fsf-ws-notes"></ul>
         <label for="fsf-ws-file">File</label><select id="fsf-ws-file"></select>
-        <textarea class="fsf-output" id="fsf-ws-text" aria-label="Generated workspace file" spellcheck="false" readonly></textarea>
-        <div class="fsf-actions"><button type="button" id="fsf-ws-zip">Download workspace (.zip)</button></div>
+        <textarea class="fsf-output" id="fsf-ws-text" aria-label="Generated solution file" spellcheck="false" readonly></textarea>
+        <div class="fsf-actions"><button type="button" id="fsf-ws-zip">Download solution (.zip)</button></div>
       </div>`;
     var form = root.querySelector("#fsf-form"), output = root.querySelector("#fsf-output"), result = root.querySelector("#fsf-result-card"), status = root.querySelector("#fsf-status");
     var wsCard = root.querySelector("#fsf-ws-card"), wsFile = root.querySelector("#fsf-ws-file"), wsText = root.querySelector("#fsf-ws-text"), wsNotes = root.querySelector("#fsf-ws-notes"), workspace = null;
+    var wsState = root.querySelector("#fsf-ws-state"), wsZip = root.querySelector("#fsf-ws-zip"), run = 0;
     var yamlCard = root.querySelector("#fsf-yaml-card"), yamlFile = root.querySelector("#fsf-yaml-file"), yamlText = root.querySelector("#fsf-yaml"), warningList = root.querySelector("#fsf-warnings"), model = null;
     var includedEl = root.querySelector("#fsf-in"), leftOutEl = root.querySelector("#fsf-out");
 
@@ -220,20 +224,47 @@
       root.querySelectorAll(".fsf-app").forEach(function (s) { s.textContent = model ? model.app : "MyApp"; });
       // The chosen output decides which card appears: the YAML alone, or the whole workspace (which contains that YAML).
       var wantsProjects = (input.outputMode || "projects") !== "yaml";
-      workspace = null; wsNotes.textContent = ""; wsFile.textContent = "";
-      if (model && wantsProjects) {
-        try { workspace = window.FoundgineSpecWorkspace.build(model); }
-        catch (error) { var bad = document.createElement("li"); bad.textContent = "The projects could not be generated: " + error.message; warningList.appendChild(bad); }
-      }
-      if (workspace) {
-        workspace.notes.forEach(function (m) { var li = document.createElement("li"); li.textContent = m; wsNotes.appendChild(li); });
-        Object.keys(workspace.files).sort().forEach(function (path) { var o = document.createElement("option"); o.textContent = path; wsFile.appendChild(o); });
-        wsText.value = workspace.files[wsFile.value];
-        // generator warnings (for example roles that could not be read) still matter; show them with the workspace
-        Array.prototype.slice.call(warningList.children).forEach(function (li) { wsNotes.appendChild(li); });
-      }
-      wsCard.hidden = !workspace;
-      yamlCard.hidden = !!workspace;
+      clearWorkspace();
+      wsCard.hidden = !(model && wantsProjects);
+      yamlCard.hidden = !wsCard.hidden;
+      if (model && wantsProjects) generateProjects(model);
+    }
+    function note(list, text) { var li = document.createElement("li"); li.textContent = text; list.appendChild(li); }
+    function clearWorkspace() {
+      run++; workspace = null; wsNotes.textContent = ""; wsFile.textContent = ""; wsText.value = ""; wsZip.disabled = true; wsState.textContent = "";
+    }
+    function showWorkspace(built) {
+      workspace = built;
+      built.notes.forEach(function (m) { note(wsNotes, m); });
+      // generator warnings (for example roles that could not be read) still matter; show them with the workspace
+      Array.prototype.forEach.call(warningList.children, function (li) { note(wsNotes, li.textContent); });
+      Object.keys(built.files).sort().forEach(function (path) { var o = document.createElement("option"); o.textContent = path; wsFile.appendChild(o); });
+      wsText.value = built.files[wsFile.value];
+      wsZip.disabled = false;
+    }
+    function failed(message) {
+      wsCard.hidden = true; yamlCard.hidden = false;
+      note(warningList, "The projects could not be generated: " + message);
+    }
+    // The codegen is the Python package, running in the browser. If it cannot load, the built-in .NET builder still works.
+    function generateProjects(spec) {
+      var mine = run;
+      wsState.textContent = "Generating your solution… the first run loads the Python code generator.";
+      Promise.resolve()
+        .then(function () { return window.FoundgineSpecCodegen.generate(spec.files); })
+        .then(function (built) {
+          if (mine !== run) return;
+          if (built.error) { failed(built.error); return; }
+          wsState.textContent = "Generated " + Object.keys(built.files).length + " files with foundgine-codegen.";
+          showWorkspace(built);
+        }, function (error) {
+          if (mine !== run) return;
+          var built;
+          try { built = window.FoundgineSpecWorkspace.build(spec); } catch (other) { failed(other.message); return; }
+          built.notes = ["The full code generator could not load (" + error.message + "), so this is the basic .NET workspace without generated/. Generate again to retry, or run foundgine-codegen on the YAML."].concat(built.notes);
+          wsState.textContent = "";
+          showWorkspace(built);
+        });
     }
     yamlFile.addEventListener("change", function () { yamlText.value = model.files[yamlFile.value]; });
     wsFile.addEventListener("change", function () { wsText.value = workspace.files[wsFile.value]; });
@@ -241,7 +272,7 @@
       if (!workspace) return;
       var folder = {}; Object.keys(workspace.files).forEach(function (p) { folder[workspace.app + "/" + p] = workspace.files[p]; });
       var url = URL.createObjectURL(new Blob([window.FoundgineSpecYaml.zip(folder)], { type: "application/zip" })), a = document.createElement("a");
-      a.href = url; a.download = workspace.app + "-foundgine-workspace.zip"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      a.href = url; a.download = workspace.app + "-foundgine-solution.zip"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     });
     root.querySelector("#fsf-zip").addEventListener("click", function () {
       if (!model) return;
@@ -280,7 +311,7 @@
       output.value = prompt; result.hidden = false; status.textContent = "Brief generated. Review it before copying or downloading."; result.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     form.addEventListener("reset", function () {
-      result.hidden = true; yamlCard.hidden = true; wsCard.hidden = true; model = null; workspace = null; status.textContent = "";
+      result.hidden = true; yamlCard.hidden = true; wsCard.hidden = true; model = null; clearWorkspace(); status.textContent = "";
       setTimeout(function () {
         root.querySelectorAll(".fsf-panel").forEach(function (p) { p.hidden = true; });
         root.querySelectorAll("input[data-panel]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });

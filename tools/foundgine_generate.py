@@ -11,9 +11,13 @@ File kinds
 """
 import argparse, hashlib, json, pathlib, re, shutil, sys, tempfile
 import yaml
-from foundgine_init import pascal  # noqa: F401  (shared naming rules)
+try:
+    from .foundgine_init import pascal  # noqa: F401  (shared naming rules)
+except ImportError:  # run as a script from tools/
+    from foundgine_init import pascal  # noqa: F401
 
-PROJECTS = pathlib.Path(__file__).resolve().parent.parent / "templates" / "projects"
+_HERE = pathlib.Path(__file__).resolve().parent
+PROJECTS = (_HERE / "templates" if (_HERE / "templates").is_dir() else _HERE.parent / "templates") / "projects"
 LOCK = "foundgine.lock"
 SUPPORTED = {"csharp": "dotnet"}
 

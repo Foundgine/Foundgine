@@ -56,6 +56,17 @@ Authored as YAML: IntegrationKind, Capability, Protocol, Provider, Extension, Ad
 Workflow, Service, Evidence, Composition. IntentDomainMetadata is derived by the compiler, and ActivityMetadataEnvelope
 is a runtime shape, so only its type is generated. Database bindings from YAML v1 are PostgreSQL only.
 
+## Python package and whole solutions
+
+The generator is also the `foundgine-codegen` package ([package/README.md](package/README.md)): `generate_solution` and
+`foundgine-codegen solution` turn an app generator setup into a complete solution. The website runs the same wheel in the
+browser. After changing the generator, `templates/`, the platform compiler, schemas or registries, rebuild it:
+
+```sh
+python tools/build-codegen-package.py          # website wheel and codegen/package/dist/
+python tools/build-codegen-package.py --check  # what CI runs
+```
+
 ## Run the generated tests
 
 Every sample in `codegen/input/<name>/` has a `run-tests.ps1` and `run-tests.sh` launcher.

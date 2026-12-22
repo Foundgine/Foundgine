@@ -38,8 +38,8 @@ permissions:
 
 env:
   # Foundgine source revision packed as FOUNDGINE_VERSION (tag/commit of the Foundgine source).
-  FOUNDGINE_REF: v3.4.8
-  FOUNDGINE_VERSION: 3.4.8
+  FOUNDGINE_REF: v3.4.9
+  FOUNDGINE_VERSION: 3.4.9
 
 defaults:
   run:

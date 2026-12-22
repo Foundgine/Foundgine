@@ -52,7 +52,7 @@ class Parity(unittest.TestCase):
     def test_features_in_the_spec_are_carried_identically(self):
         self.both("init", "--lang", "csharp")
         spec = pathlib.Path(self.tmp.name) / "spec.zip"
-        settings = ('workspace:\n  name: Shop\n  namespace: Shop\n  foundgineVersion: "3.4.9"\nlanguages:\n- csharp\n'
+        settings = ('workspace:\n  name: Shop\n  namespace: Shop\n  foundgineVersion: "3.4.10"\nlanguages:\n- csharp\n'
                     'features:\n  api:\n  - "rest"\n  workflow: "temporal"\n  providers:\n    redis: true\n')
         with zipfile.ZipFile(spec, "w") as z:
             z.writestr("foundgine.yaml", settings)

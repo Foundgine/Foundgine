@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased (website)
+## 3.4.10 — December 23, 2026
+
+### Version alignment
+- All .NET, Java, TypeScript, Python and WebAssembly package versions, MCP manifests, adapter registry, generated outputs and release-facing pages are 3.4.10.
+- `enterprise-ci.yml` builds against the published `v3.4.9` tag.
+
+### Added
+- `foundgine-codegen` Python package (`tools/build-codegen-package.py`): `generate_solution` and the `foundgine-codegen` command turn an app generator setup into a solution (workspace, .NET projects, and C#/Java contracts, entities, handler interfaces, platform manifests and scenario tests). Published to PyPI from this release by `python-build.yml`.
+
+### Changed
+- App generator: "Generate all the projects" runs that package in the browser (Pyodide), so Java setups now get generated code. If it cannot load, the page falls back to the basic .NET workspace.
+
+### Website
 
 - Home page: the "Build once. Grow further." section is now a single tile in plain words. The six cards, YAML strip and measure box moved to `docs/wiki/why-foundgine.md`.
 - Home page: "Build once. Grow further.", "What Foundgine enables" and the YAML-driven architecture block are now one concise section (six cards, a four-step YAML strip, the measure box). The longer YAML "Used by the samples" text moved to `docs/wiki/yaml-driven-architecture.md`.
@@ -11,8 +23,6 @@
 - New evidence page `/agent-benchmark/customer360/` with all 14 test questions, method and limits.
 - `tools/apply-site-template.py` no longer rewrites the home page.
 
-## Unreleased
-
 ### Added
 - `codegen/generate.py` now writes scenario tests for a federation to `codegen/output/<name>/tests/` (C# and Java) from `definitions/scenarios.yaml`.
 
@@ -21,8 +31,6 @@
 - Code generator: an alternate root used by `targets` no longer compiles the sample's own platform contracts against it.
 - Platform tests read only files declaring `apiVersion` as platform contracts, which fixes the `CONTRACT_API_VERSION` failures.
 - `java-build.yml` and `Foundgine.E2E.Tests` read the workflow plan from `codegen/output/supply-chain/platform/`; `platform-build.yml` now also runs for changes to the supply-chain definitions, output and code generator.
-
-## Unreleased
 
 - Fixed: the Signed source release gate read only the first 100 check runs of a commit, so it could report a check as missing. It now reads every page.
 

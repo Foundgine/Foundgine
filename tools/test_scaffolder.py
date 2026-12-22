@@ -26,7 +26,7 @@ class Scaffolder(unittest.TestCase):
         self.assertEqual(run(init, "--path", str(target), "--lang", "csharp", "--name", "Shop", "--from", str(spec), "--yes")[0], 0)
         settings = yaml.safe_load((target / "foundgine.yaml").read_text())
         self.assertEqual(settings["features"], {"api": ["rest"], "providers": {"redis": True}})
-        self.assertEqual((settings["workspace"]["name"], settings["workspace"]["foundgineVersion"], settings["languages"]), ("Shop", "3.4.9", ["csharp"]))
+        self.assertEqual((settings["workspace"]["name"], settings["workspace"]["foundgineVersion"], settings["languages"]), ("Shop", "3.4.10", ["csharp"]))
 
     def test_no_features_in_the_spec_keeps_the_template_defaults(self):
         spec = pathlib.Path(self.tmp.name) / "spec"; (spec / "definitions").mkdir(parents=True)

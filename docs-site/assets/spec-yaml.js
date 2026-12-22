@@ -220,7 +220,7 @@
       keycloak: flag(form.ext_keycloak), temporal: flag(form.workflow_temporal)
     };
     var settings = {
-      workspace: { name: app, namespace: app, foundgineVersion: form.foundgineVersion || "3.4.9" },
+      workspace: { name: app, namespace: app, foundgineVersion: form.foundgineVersion || "3.4.10" },
       languages: /both/i.test(form.stack || "") ? ["csharp", "java"] : /java/i.test(form.stack || "") ? ["java"] : ["csharp"]
     };
     if (picks.api.length || picks.providers.length || picks.keycloak || picks.temporal) {
