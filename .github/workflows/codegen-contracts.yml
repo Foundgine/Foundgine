@@ -14,6 +14,10 @@ on:
       - "tools/foundgine_generate.py"
       - "tools/build-spec-templates.py"
       - "tools/test_spec_workspace.py"
+      - "tools/build-codegen-package.py"
+      - "docs-site/assets/spec-codegen.js"
+      - "docs-site/assets/codegen/**"
+      - "LICENSE"
       - "docs-site/assets/spec-workspace.js"
       - "docs-site/assets/spec-templates.js"
       - "templates/**"
@@ -29,6 +33,10 @@ on:
       - "tools/foundgine_generate.py"
       - "tools/build-spec-templates.py"
       - "tools/test_spec_workspace.py"
+      - "tools/build-codegen-package.py"
+      - "docs-site/assets/spec-codegen.js"
+      - "docs-site/assets/codegen/**"
+      - "LICENSE"
       - "docs-site/assets/spec-workspace.js"
       - "docs-site/assets/spec-templates.js"
       - "templates/**"
@@ -70,6 +78,11 @@ jobs:
         run: |
           npm install --no-save --prefix codegen/tests jsdom@31.3.0
           NODE_PATH=codegen/tests/node_modules python -m unittest discover -s codegen/tests -p "test_app_generator_options.py" -v
+      - name: Python package (solution generator) and the website's copy of it
+        run: |
+          python -m pip install setuptools==80.9.0 wheel==0.45.1
+          python tools/build-codegen-package.py --check
+          python -m unittest discover -s codegen/tests -p "test_solution.py" -v
       - name: Website workspace equals foundgine init and generate (byte for byte)
         run: python -m pip install pyyaml==6.0.3 && python -m unittest test_spec_workspace -v
         working-directory: tools

@@ -2,4 +2,4 @@
 # Leave it as `auto` (or delete it) to use the `host:` of each domain in definitions/integration/enterprise.yaml:
 # each service is generated only in the language of its domain's host (a java domain's service in Java, a csharp domain's in C#).
 # Explicit csharp | java | both generate every service in that language (both = twice). `--language <value>` overrides everything for one run.
-language: auto
+language: both

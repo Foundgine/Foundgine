@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import __version__
-from .contracts import PLATFORM_ROOT, Contract, SchemaRegistry, load_contracts, validate_document
+from .contracts import PACKAGED, PLATFORM_ROOT, Contract, SchemaRegistry, load_contracts, validate_document
 from .diagnostics import Diagnostics
 from .composition import compile_composition, stitching_model
 from .grounding import compile_grounding
@@ -51,6 +51,10 @@ def sha256(data: bytes) -> str:
 def display_path(path) -> str:
     """Repository-relative POSIX path; files outside the repository keep only their name (no absolute paths)."""
     path = Path(path).resolve()
+    if PACKAGED:  # same names as in a checkout, so the package generates byte-identical manifests
+        if path.is_relative_to(PLATFORM_ROOT):
+            return "src/platform/" + path.relative_to(PLATFORM_ROOT).as_posix()
+        return path.name
     try:
         return path.relative_to(REPO_ROOT).as_posix()
     except ValueError:

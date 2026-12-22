@@ -2,7 +2,7 @@
 
 Every combination is checked three ways: the v1 schema (tools/check_workspace_yaml.py), the platform compiler and the
 typed code generator. Needs node, pyyaml and jsonschema; skipped without node."""
-import contextlib, io, json, pathlib, shutil, subprocess, sys, tempfile, unittest
+import contextlib, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "codegen"), str(ROOT / "tools"), str(ROOT / "src" / "platform" / "compiler")]
@@ -191,7 +191,8 @@ def _has_jsdom():
 @unittest.skipUnless(_has_jsdom(), "jsdom is not installed (npm install --no-save jsdom)")
 class FormScreen(unittest.TestCase):
     def test_panels_open_only_when_ticked_and_nothing_leaks_when_closed(self):
-        done = subprocess.run(["node", str(ROOT / "codegen/tests/spec_form_ui.js")], capture_output=True, text=True)
+        done = subprocess.run(["node", str(ROOT / "codegen/tests/spec_form_ui.js")], capture_output=True, text=True,
+                              env={**os.environ, "PYTHON": sys.executable})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 

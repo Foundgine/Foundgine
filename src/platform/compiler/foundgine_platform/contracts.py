@@ -16,7 +16,11 @@ import yaml
 from .diagnostics import Diagnostics
 from .schema_validation import SchemaValidators
 
-PLATFORM_ROOT = Path(__file__).resolve().parents[2]
+# The installed foundgine-codegen package carries the schemas and registries beside this module (_data/); a repository
+# checkout reads them from src/platform.
+_DATA = Path(__file__).resolve().parent / "_data"
+PACKAGED = _DATA.is_dir()
+PLATFORM_ROOT = _DATA if PACKAGED else Path(__file__).resolve().parents[2]
 SCHEMA_ROOT = PLATFORM_ROOT / "contracts" / "schemas"
 SCHEMA_BASE = "https://foundgine.io/schemas/platform/v1/"
 API_VERSION = "foundgine.io/v1"

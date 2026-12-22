@@ -17,7 +17,7 @@ class Resolution(unittest.TestCase):
         entries = result.artifacts["integrations/integration-manifest.v1.json"]["entries"]
         self.assertEqual(entries["product-database"]["resolution"], {
             "kind": "database", "protocol": "postgresql-wire", "protocolVersion": "3.0", "provider": "postgresql",
-            "providerVersion": "16", "adapter": "foundgine-postgresql", "adapterVersion": "3.4.9",
+            "providerVersion": "16", "adapter": "foundgine-postgresql", "adapterVersion": "3.4.10",
             "capabilities": ["mutation", "query", "transaction"], "extensions": []})
         self.assertEqual(entries["product-vectors"]["resolution"]["adapter"], "foundgine-pgvector")
         self.assertEqual(entries["product-graph"]["resolution"]["adapter"], "foundgine-postgresql-age")

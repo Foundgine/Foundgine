@@ -224,3 +224,6 @@ __pycache__/
 # Committed: Program.cs needs it to compile before it can be regenerated.
 !src/csharp/samples/Foundgine.Mapping.Benchmark/Generated/
 !src/csharp/samples/Foundgine.Mapping.Benchmark/Generated/**
+
+# foundgine-codegen build output (the website's copy in docs-site/assets/codegen is committed)
+codegen/package/dist/

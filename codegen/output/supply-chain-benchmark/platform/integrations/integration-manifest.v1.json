@@ -88,7 +88,7 @@
       "model": "Bench.SupplyChain.Product@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -189,7 +189,7 @@
       "model": "Bench.SupplyChain.Supplier@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],
@@ -277,7 +277,7 @@
       "model": "Bench.SupplyChain.Warehouse@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.4.9",
+        "adapterVersion": "3.4.10",
         "capabilities": [
           "query"
         ],

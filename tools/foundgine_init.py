@@ -7,9 +7,11 @@ substitution into a temporary folder, validates it, and moves it into place only
 """
 import argparse, pathlib, re, shutil, sys, tempfile, zipfile
 
-TEMPLATES = pathlib.Path(__file__).resolve().parent.parent / "templates" / "workspace"
+_HERE = pathlib.Path(__file__).resolve().parent
+# templates/ sits beside this file inside the foundgine-codegen package, one level up in the repository
+TEMPLATES = (_HERE / "templates" if (_HERE / "templates").is_dir() else _HERE.parent / "templates") / "workspace"
 LANGS = {"1": "csharp", "2": "java", "3": "both", "csharp": "csharp", "java": "java", "both": "both"}
-FOUNDGINE_VERSION = "3.4.9"
+FOUNDGINE_VERSION = "3.4.10"
 
 def pascal(text):
     parts = re.findall(r"[A-Za-z0-9]+", text)
@@ -137,7 +139,10 @@ def main(argv=None):
             shutil.move(str(item), str(path / item.name))
     print(f"Created workspace '{name}' ({lang}) in {path}: {len(files)} files.")
     if a.generate or (not a.yes and ask("Generate projects from the YAML now? (y/n)", "y").lower().startswith("y")):
-        import foundgine_generate
+        try:
+            from . import foundgine_generate
+        except ImportError:  # run as a script from tools/
+            import foundgine_generate
         return foundgine_generate.main(["--path", str(path), "--yes"])
     print("Next: run option 2 to generate projects from the YAML.")
     return 0
