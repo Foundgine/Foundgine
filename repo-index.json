@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 5403,
-  "totalBytes": 181728305,
+  "totalBytes": 181728904,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1686,
@@ -5227,7 +5227,7 @@
   {"path": "src/typescript/.gitignore", "bytes": 36},
   {"path": "src/typescript/LICENSE", "bytes": 10291},
   {"path": "src/typescript/README.md", "bytes": 3457},
-  {"path": "src/typescript/package-lock.json", "bytes": 12599},
+  {"path": "src/typescript/package-lock.json", "bytes": 13198},
   {"path": "src/typescript/package.json", "bytes": 1138},
   {"path": "src/typescript/src/client.ts", "bytes": 3866},
   {"path": "src/typescript/src/errors.ts", "bytes": 1951},
