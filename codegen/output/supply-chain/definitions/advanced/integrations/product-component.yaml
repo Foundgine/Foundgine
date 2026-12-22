@@ -1,0 +1,9 @@
+# Binds the model(s) of models/product-component.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: product-component-v1-db
+  kind: db
+  model: ProductComponent@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: product_components

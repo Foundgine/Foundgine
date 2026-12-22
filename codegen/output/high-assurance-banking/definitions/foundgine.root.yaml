@@ -1,0 +1,15 @@
+schemaVersion: 1
+domain:
+  name: HighAssuranceBanking
+  namespace: Bench.HighAssurance
+  version: 1.0.0
+  description: Bank accounts, idempotent transfers and their audit trail for the high-assurance mutation fixtures (agent end-to-end and Java agent
+    benchmarks).
+include:
+- assets/postgres.yaml
+- domains/banking/models/bank-account.yaml
+- domains/banking/integrations/bank-account.yaml
+- domains/banking/models/transfer-idempotency.yaml
+- domains/banking/integrations/transfer-idempotency.yaml
+- domains/banking/models/transfer-audit.yaml
+- domains/banking/integrations/transfer-audit.yaml

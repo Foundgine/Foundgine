@@ -55,3 +55,20 @@ classes shaped for one consumer (navigations, `Row` suffix, renames, owned value
 Authored as YAML: IntegrationKind, Capability, Protocol, Provider, Extension, Adapter, Model, Integration, Grounding,
 Workflow, Service, Evidence, Composition. IntentDomainMetadata is derived by the compiler, and ActivityMetadataEnvelope
 is a runtime shape, so only its type is generated. Database bindings from YAML v1 are PostgreSQL only.
+
+## Run the generated tests
+
+Every sample in `codegen/input/<name>/` has a `run-tests.ps1` and `run-tests.sh` launcher.
+Run one sample from its input folder, or run all eight from the repository root:
+
+```powershell
+./codegen/run-tests.ps1
+./codegen/input/coffee-beanery/run-tests.ps1
+```
+
+```sh
+./codegen/run-tests.sh
+./codegen/input/coffee-beanery/run-tests.sh
+```
+
+The seven contract samples run their C# executable test project and Java contract runner. Customer360 runs its C# federation test project and generated scenario test project. Java Customer360 scenario execution is reported separately as blocked until a Java test project wires `ScenarioTests.java` to `src/federation/java` and the generated catalog.

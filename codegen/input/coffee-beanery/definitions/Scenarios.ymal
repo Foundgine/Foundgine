@@ -1,0 +1,69 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Integration:
+  - account-v1-db
+  - contact-point-v1-db
+  - contract-v1-db
+  - customer-banking-relationship-v1-db
+  - customer-customer-relationship-v1-db
+  - customer-v1-db
+  - transaction-v1-db
+  Model:
+  - bench-coffee-account-v1
+  - bench-coffee-contactpoint-v1
+  - bench-coffee-contract-v1
+  - bench-coffee-customer-v1
+  - bench-coffee-customerbankingrelationship-v1
+  - bench-coffee-customercustomerrelationship-v1
+  - bench-coffee-transaction-v1
+shapes:
+  Account:
+    Id: int32
+    AccountKey: uuid
+    AccountNumber: string
+    AccountName: string
+    ProcessedDateTime: datetime
+  ContactPoint:
+    Id: int32
+    ContactPointKey: uuid
+    ContactPointType: int32
+    ContactPointValue: string
+    CustomerId: int32
+    ProcessedDateTime: datetime
+  Contract:
+    Id: int32
+    ContractKey: uuid
+    ContractType: int32
+    Amount: decimal
+    AccountId: int32
+    CustomerBankingRelationshipId: int32
+    ProcessedDateTime: datetime
+  Customer:
+    Id: int32
+    CustomerKey: uuid
+    FirstName: string
+    LastName: string
+    FullName: string
+    CustomerType: int32
+    ProcessedDateTime: datetime
+  CustomerBankingRelationship:
+    Id: int32
+    CustomerBankingRelationshipKey: uuid
+    CustomerId: int32
+    ProcessedDateTime: datetime
+  CustomerCustomerRelationship:
+    Id: int32
+    CustomerCustomerRelationshipKey: uuid
+    OuterCustomerId: int32
+    InnerCustomerId: int32
+    CustomerCustomerRelationshipType: int32
+    ProcessedDateTime: datetime
+  Transaction:
+    Id: int32
+    TransactionKey: uuid
+    Amount: decimal
+    Balance: decimal
+    ContractId: int32
+    AccountId: int32
+    ProcessedDateTime: datetime
+handlers: []

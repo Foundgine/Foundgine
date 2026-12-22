@@ -5,7 +5,7 @@ using Foundgine.Workflow;
 using Microsoft.AspNetCore.Hosting;
 
 // Commands:
-//   conformance <definitions> [--summary <file>]       run scenarios.yaml in-process; exit 1 on any failure
+//   conformance <definitions> [--summary <file>]       run Scenarios.yml in-process; exit 1 on any failure
 //   ask <definitions> --caller <name> [--workflow <name>] [--as-of <date>] [--unavailable a,b] <intent>   (default: the first workflow)
 //   ask-http <definitions> --caller <name> [--as-of <date>] <intent>
 //   serve <definitions> --domain <name> [--port <port>] [--jwt-issuer <iss> --jwt-audience <aud> --jwks-uri <url>]
@@ -84,9 +84,9 @@ static Orchestrator InProcess(FederationDefinition federation, IEnumerable<strin
 
 static int Conformance(FederationDefinition federation, string? summaryPath)
 {
-    var doc = (Dictionary<string, object?>)Yaml.Parse(File.ReadAllText(Path.Combine(federation.Root, "scenarios.yaml"), Encoding.UTF8))!;
+    var doc = (Dictionary<string, object?>)Yaml.Parse(File.ReadAllText(Path.Combine(federation.Root, "Scenarios.yml"), Encoding.UTF8))!;
     var asOf = (string)doc["asOf"]!;
-    // scenarios.yaml names what is specific to this federation: the row's identity field and the boundary probe.
+    // Scenarios.yml names what is specific to this federation: the row's identity field and the boundary probe.
     var identityField = (string)doc["identityField"]!;
     var boundary = (Dictionary<string, object?>)doc["boundary"]!;
     var guarded = (string)boundary["domain"]!;

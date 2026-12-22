@@ -1,0 +1,48 @@
+models:
+- name: Contract
+  version: v1
+  contractVersion: v1
+  description: Contract
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: ContractKey
+    type: uuid
+  - name: ContractType
+    type: int32
+  - name: Amount
+    type: decimal
+  - name: AccountId
+    type: int32
+  - name: CustomerBankingRelationshipId
+    type: int32
+  - name: ProcessedDateTime
+    type: datetime
+  semantic:
+    description: Contract
+    relationships:
+    - name: bankingRelationship
+      target: CustomerBankingRelationship
+      cardinality: one
+      sourceProperty: CustomerBankingRelationshipId
+      targetProperty: Id
+    - name: account
+      target: Account
+      cardinality: one
+      sourceProperty: AccountId
+      targetProperty: Id
+    - name: transactions
+      target: Transaction
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ContractId
+  operations:
+  - id: contract.read
+    type: read
+  - id: contract.create
+    type: create
+  - id: contract.update
+    type: update
+  - id: contract.delete
+    type: delete

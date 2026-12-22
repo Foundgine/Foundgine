@@ -1,0 +1,13 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: update-inventory-result
+  version: 1.0.0
+spec:
+  description: Inventory row after the update.
+  fields:
+  - { name: warehouseId, type: int32, required: true }
+  - { name: productId, type: int32, required: true }
+  - { name: quantity, type: int32, required: true }
+  - { name: inventoryId, type: int32, required: true }
+  - { name: quantityOnHand, type: int32, required: true }

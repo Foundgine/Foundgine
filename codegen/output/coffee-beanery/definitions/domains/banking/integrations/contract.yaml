@@ -1,0 +1,27 @@
+integrations:
+- id: contract-v1-db
+  kind: db
+  model: Contract@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: lending
+    table: Contract
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      ContractKey: ContractKey
+      ContractType: ContractType
+      Amount: Amount
+      AccountId: AccountId
+      CustomerBankingRelationshipId: CustomerBankingRelationshipId
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    contract.read:
+      timeout: 5s
+    contract.create:
+      timeout: 10s
+    contract.update:
+      timeout: 10s
+    contract.delete:
+      timeout: 10s

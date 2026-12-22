@@ -1,0 +1,26 @@
+# Binds the model(s) of models/product.v1.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: product-v1-db
+  kind: db
+  model: Product@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: products
+    key:
+    - product_id
+    propertyMappings:
+      Id: product_id
+      Sku: sku
+      Name: product_name
+      Category: category
+      SafetyStock: safety_stock
+  operations:
+    product.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s
+    product.update:
+      timeout: 10s

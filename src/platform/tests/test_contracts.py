@@ -3,7 +3,7 @@ import unittest
 
 from support import PLATFORM, PRODUCT_MODEL, compile_with, contract, integration
 
-from foundgine_platform.contracts import SchemaRegistry
+from foundgine_platform.contracts import SchemaRegistry, discover
 from foundgine_platform.schema_validation import SUPPORTED_KEYWORDS, keywords_used
 
 
@@ -33,6 +33,23 @@ class ContractEnforcement(unittest.TestCase):
         self.assertIn("CONTRACT_KIND_UNKNOWN", compile_with(contract("Teleporter", "x", {})).diagnostics.error_codes())
         bad = PRODUCT_MODEL.replace("apiVersion: foundgine.io/v1", "apiVersion: foundgine.io/v0")
         self.assertIn("CONTRACT_API_VERSION", compile_with(bad).diagnostics.error_codes())
+
+    def test_directory_discovery_ignores_ordinary_yaml_v1_configuration(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ordinary = root / "runtime.yaml"
+            ordinary.write_text("apiVersion: v1\ndomain:\n  namespace: Shop\nmodels: []\n", encoding="utf-8")
+            self.assertEqual(discover([root]), [])
+            # Explicit file paths are never silently filtered; strict validation applies.
+            self.assertEqual(discover([ordinary]), [ordinary])
+            from foundgine_platform.contracts import parse_documents, validate_document
+            from foundgine_platform.diagnostics import Diagnostics
+            diagnostics = Diagnostics()
+            validate_document(parse_documents(ordinary.read_text(encoding="utf-8"))[0], str(ordinary),
+                              SchemaRegistry(), diagnostics)
+            self.assertIn("CONTRACT_API_VERSION", diagnostics.error_codes())
 
     def test_yaml_1_2_booleans(self):
         # 'yes' is a string in YAML 1.2, so a boolean field given 'yes' fails the schema instead of silently passing.

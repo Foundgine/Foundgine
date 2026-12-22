@@ -1,0 +1,20 @@
+models:
+- name: Product
+  version: v1
+  contractVersion: v1
+  description: Product
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Sku
+    type: string
+  - name: Title
+    type: string
+  - name: ListPrice
+    type: decimal
+  semantic:
+    description: Product
+  operations:
+  - id: product.read
+    type: read

@@ -1,0 +1,32 @@
+models:
+- name: Warehouse
+  version: v1
+  contractVersion: v1
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+    semantic: false
+  - name: TenantId
+    type: string
+  semantic:
+    relationships:
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+    - name: inventory
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: WarehouseId
+    fieldNaming: PascalCase
+    dimensions:
+    - BusinessUnitId
+    - TenantId
+    dimensionNames:
+      BusinessUnitId: businessUnit
+      TenantId: tenant

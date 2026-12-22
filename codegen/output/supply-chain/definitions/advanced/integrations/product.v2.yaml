@@ -1,0 +1,9 @@
+# Binds the model(s) of models/product.v2.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: product-v2-db
+  kind: db
+  model: Product@v2
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: products

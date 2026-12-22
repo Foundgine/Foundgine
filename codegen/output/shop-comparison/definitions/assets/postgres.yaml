@@ -1,0 +1,4 @@
+assets:
+- id: shop-postgres
+  kind: postgres
+  connectionStringRef: secrets/shop-postgres

@@ -1,0 +1,17 @@
+integrations:
+- id: payment-v1-db
+  kind: db
+  model: Payment@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: payments
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      OrderId: order_id
+      Amount: amount
+  operations:
+    payment.read:
+      timeout: 5s

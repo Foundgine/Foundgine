@@ -1,0 +1,9 @@
+# Binds the model(s) of models/warehouse.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: warehouse-v1-db
+  kind: db
+  model: Warehouse@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: warehouses

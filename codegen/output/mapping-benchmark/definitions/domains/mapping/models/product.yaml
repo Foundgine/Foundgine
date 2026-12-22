@@ -1,0 +1,18 @@
+models:
+- name: Product
+  version: v1
+  contractVersion: v1
+  description: Product
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: TenantId
+    type: string
+  - name: Name
+    type: string
+  semantic:
+    description: Product
+  operations:
+  - id: product.read
+    type: read

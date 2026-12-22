@@ -1,0 +1,12 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: transfer-funds-request
+  version: 1.0.0
+spec:
+  description: Funds to move between two accounts.
+  fields:
+  - { name: sourceAccountId, type: uuid, required: true }
+  - { name: destinationAccountId, type: uuid, required: true }
+  - { name: amount, type: decimal, required: true }
+  - { name: idempotencyKey, type: string, required: true }

@@ -1,0 +1,35 @@
+models:
+- name: CustomerOrderLine
+  version: v1
+  contractVersion: v1
+  description: 'One product line of a customer order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  semantic:
+    description: 'One product line of a customer order.'
+    measures:
+    - Quantity
+    relationships:
+    - name: customerOrder
+      target: CustomerOrder
+      cardinality: one
+      sourceProperty: CustomerOrderId
+      targetProperty: Id
+      description: 'Order the line belongs to.'
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product ordered.'
+  operations:
+  - id: customerorderline.read
+    type: read

@@ -1,0 +1,18 @@
+integrations:
+- id: customer-v1-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: shop-postgres
+    schema: public
+    table: tbl_customer
+    key:
+    - cust_id
+    propertyMappings:
+      Id: cust_id
+      FirstName: first_nm
+      LastName: last_nm
+      Email: email_addr
+  operations:
+    customer.read:
+      timeout: 5s

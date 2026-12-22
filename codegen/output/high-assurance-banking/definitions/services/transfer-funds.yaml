@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: transfer-funds
+  version: 1.0.0
+spec:
+  description: Move funds between two accounts owned by the caller, once per idempotency key.
+  intent:
+    examples:
+    - Transfer 50 from my savings account to my cheque account.
+  input: { name: transfer-funds-request, version: 1.0.0 }
+  output: { name: transfer-funds-result, version: 1.0.0 }
+  capabilities: [mutation, transaction]
+  implementation:
+    type: host
+    handler: Foundgine.HighAssurance.TransferFundsHandler

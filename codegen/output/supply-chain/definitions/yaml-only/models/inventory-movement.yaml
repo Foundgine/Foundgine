@@ -1,0 +1,33 @@
+models:
+- name: InventoryMovement
+  version: v1
+  contractVersion: v1
+  description: 'An event that changed the quantity of an inventory lot.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: LotId
+    type: int32
+  - name: Quantity
+    type: decimal
+  - name: Reason
+    type: string
+  - name: OccurredAt
+    type: datetime
+  semantic:
+    description: 'An event that changed the quantity of an inventory lot.'
+    dimensions:
+    - Reason
+    measures:
+    - Quantity
+    relationships:
+    - name: lot
+      target: InventoryLot
+      cardinality: one
+      sourceProperty: LotId
+      targetProperty: Id
+      description: 'Inventory lot the movement applies to.'
+  operations:
+  - id: inventorymovement.read
+    type: read

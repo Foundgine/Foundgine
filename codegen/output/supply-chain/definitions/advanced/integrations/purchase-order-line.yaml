@@ -1,0 +1,9 @@
+# Binds the model(s) of models/purchase-order-line.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: purchase-order-line-v1-db
+  kind: db
+  model: PurchaseOrderLine@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: purchase_order_lines

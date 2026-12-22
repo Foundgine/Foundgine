@@ -1,0 +1,17 @@
+integrations:
+- id: product-v1-db
+  kind: db
+  model: Product@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: products
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TenantId: tenant_id
+      Name: name
+  operations:
+    product.read:
+      timeout: 5s

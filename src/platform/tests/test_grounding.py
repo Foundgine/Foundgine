@@ -1,5 +1,11 @@
 """Grounding compilation and the reference executor (spec 9-12; acceptance 23: grounding and retrieval)."""
 import unittest
+import sys
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
 
 from support import compile_with, example_grounding
 

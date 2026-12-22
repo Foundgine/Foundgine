@@ -1,0 +1,42 @@
+# Grounding contract (spec 11): cross-provider hybrid retrieval over Elasticsearch (lexical) and PostgreSQL (pgvector,
+# structured, Apache AGE graph), fused with reciprocal rank fusion. Describes behaviour only; no provider code.
+apiVersion: foundgine.io/v1
+kind: Grounding
+metadata:
+  name: product-knowledge
+  version: 1.0.0
+spec:
+  sources:
+    - name: product-lexical
+      integration: product-search
+      provider: elasticsearch
+      capabilities: [lexical_search]
+    - name: product-vectors
+      integration: product-vectors
+      provider: postgresql
+      extensions: [pgvector]
+      capabilities: [vector_search, structured_query]
+    - name: product-graph
+      integration: product-graph
+      provider: postgresql
+      extensions: [apache-age]
+      capabilities: [graph_search]
+  retrieval:
+    strategies: [lexical, vector, hybrid, graph, structured]
+    topK: 10
+  composition:
+    strategy: hybrid
+    ranking:
+      algorithm: reciprocal_rank_fusion
+      scoreNormalization: none
+      parameters: { k: 60 }
+    deduplication: true
+    preserveProvenance: true
+  authorization:
+    enforceSourcePermissions: true
+    tenantScoped: true
+    requiredClaims: [catalog.read]
+  output:
+    includeSources: true
+    includeRelationships: true
+    includeRelevance: true

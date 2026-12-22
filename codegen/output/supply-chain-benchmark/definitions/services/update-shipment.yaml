@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: update-shipment
+  version: 1.0.0
+spec:
+  description: Change the shipping status of a shipment.
+  intent:
+    examples:
+    - Mark shipment 88 as Delivered.
+  input: { name: update-shipment-request, version: 1.0.0 }
+  output: { name: update-shipment-result, version: 1.0.0 }
+  capabilities: [mutation]
+  implementation:
+    type: host
+    handler: Foundgine.SupplyChain.Advanced.OpenIntent.Services.UpdateShipmentHandler

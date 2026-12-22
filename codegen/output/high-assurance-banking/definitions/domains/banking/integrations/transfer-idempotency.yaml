@@ -1,0 +1,26 @@
+integrations:
+- id: transfer-idempotency-v1-db
+  kind: db
+  model: TransferIdempotency@v1
+  db:
+    connectionRef: highassurance-postgres
+    schema: banking
+    table: transfer_idempotency
+    key:
+    - idempotency_key
+    propertyMappings:
+      IdempotencyKey: idempotency_key
+      ActorId: actor_id
+      TenantId: tenant_id
+      SourceAccountId: source_account_id
+      DestinationAccountId: destination_account_id
+      Amount: amount
+      TransferId: transfer_id
+      SourceBalance: source_balance
+      DestinationBalance: destination_balance
+      CreatedAt: created_at
+  operations:
+    transferidempotency.read:
+      timeout: 5s
+    transferidempotency.create:
+      timeout: 10s

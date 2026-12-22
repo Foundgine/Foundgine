@@ -1,0 +1,10 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: inventory-replenishment-result
+  version: 1.0.0
+spec:
+  description: Outcome of a replenishment run.
+  fields:
+  - { name: warehouseId, type: int32, required: true }
+  - { name: replenishedProductCount, type: int32, required: true }

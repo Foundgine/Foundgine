@@ -1,0 +1,9 @@
+# Binds the model(s) of models/inventory-lot.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: inventory-lot-v1-db
+  kind: db
+  model: InventoryLot@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: inventory

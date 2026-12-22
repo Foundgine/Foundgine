@@ -1,0 +1,20 @@
+integrations:
+- id: contact-point-v1-db
+  kind: db
+  model: ContactPoint@v1
+  db:
+    connectionRef: coffeebeanery-postgres
+    schema: banking
+    table: ContactPoint
+    key:
+    - Id
+    propertyMappings:
+      Id: Id
+      ContactPointKey: ContactPointKey
+      ContactPointType: ContactPointType
+      ContactPointValue: ContactPointValue
+      CustomerId: CustomerId
+      ProcessedDateTime: ProcessedDateTime
+  operations:
+    contactpoint.read:
+      timeout: 5s

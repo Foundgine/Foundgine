@@ -1,0 +1,133 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Composition:
+  - supply-chain
+  Evidence:
+  - inventory-replenishment-request
+  - inventory-replenishment-result
+  - supplier-risk-review-request
+  - supplier-risk-review-result
+  Integration:
+  - business-unit-v1-db
+  - company-v1-db
+  - compliance-incident-v1-db
+  - customer-order-line-v1-db
+  - customer-order-v1-db
+  - inventory-lot-v1-db
+  - inventory-movement-v1-db
+  - product-component-v1-db
+  - product-v1-db
+  - product-v2-db
+  - production-output-v1-db
+  - purchase-order-line-v1-db
+  - purchase-order-v1-db
+  - shipment-v1-db
+  - supplier-certification-v1-db
+  - supplier-site-v1-db
+  - supplier-v1-db
+  - warehouse-v1-db
+  Model:
+  - foundgine-samples-supplychain-businessunit-v1
+  - foundgine-samples-supplychain-company-v1
+  - foundgine-samples-supplychain-complianceincident-v1
+  - foundgine-samples-supplychain-customerorder-v1
+  - foundgine-samples-supplychain-customerorderline-v1
+  - foundgine-samples-supplychain-inventorylot-v1
+  - foundgine-samples-supplychain-inventorymovement-v1
+  - foundgine-samples-supplychain-product-v1
+  - foundgine-samples-supplychain-product-v2
+  - foundgine-samples-supplychain-productcomponent-v1
+  - foundgine-samples-supplychain-productionoutput-v1
+  - foundgine-samples-supplychain-purchaseorder-v1
+  - foundgine-samples-supplychain-purchaseorderline-v1
+  - foundgine-samples-supplychain-shipment-v1
+  - foundgine-samples-supplychain-supplier-v1
+  - foundgine-samples-supplychain-suppliercertification-v1
+  - foundgine-samples-supplychain-suppliersite-v1
+  - foundgine-samples-supplychain-warehouse-v1
+  Service:
+  - inventory-replenishment
+  - supplier-risk-review
+  Workflow:
+  - supplier-risk-review
+shapes:
+  BusinessUnit:
+    Id: int32
+    CompanyId: int32
+  Company:
+    Id: int32
+    TenantId: string
+  ComplianceIncident:
+    Id: int32
+    SupplierId: int32
+    OccurredOn: date
+  CustomerOrder:
+    Id: int32
+  CustomerOrderLine:
+    Id: int32
+    CustomerOrderId: int32
+  FoundgineSamplesSupplyChainProductV1:
+    Id: int32
+    Sku: string
+    Name: string
+    Category: string
+    SafetyStock: decimal
+  FoundgineSamplesSupplyChainProductV2:
+    Id: int32
+    Sku: string
+    Name: string
+    Category: string
+    SafetyStock: decimal
+  InventoryLot:
+    Id: int32
+    WarehouseId: int32
+  InventoryMovement:
+    Id: int32
+    OccurredAt: datetime
+  InventoryReplenishmentRequest:
+    warehouseId: int32
+  InventoryReplenishmentResult:
+    warehouseId: int32
+    replenishedProductCount: int32
+  ProductComponent:
+    ParentProductId: int32
+    ComponentProductId: int32
+    QuantityPerParent: decimal
+  ProductionOutput:
+    Id: int32
+  PurchaseOrder:
+    Id: int32
+    SupplierId: int32
+    ExpectedArrival: date
+  PurchaseOrderLine:
+    Id: int32
+    PurchaseOrderId: int32
+    ProductId: int32
+  Shipment:
+    Id: int32
+    PurchaseOrderId: int32
+  Supplier:
+    Id: int32
+    Name: string
+    Country: string
+    TenantId: string
+  SupplierCertification:
+    Id: int32
+    SupplierId: int32
+  SupplierRiskReviewRequest:
+    supplierName: string
+  SupplierRiskReviewResult:
+    supplierName: string
+    certificationCount: int32
+    incidentCount: int32
+    purchaseOrderCount: int32
+    shipmentCount: int32
+  SupplierSite:
+    Id: int32
+    Country: string
+  Warehouse:
+    Id: int32
+    BusinessUnitId: int32
+    TenantId: string
+handlers:
+- InventoryReplenishment

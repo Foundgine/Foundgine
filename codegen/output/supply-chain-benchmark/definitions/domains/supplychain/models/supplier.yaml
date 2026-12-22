@@ -1,0 +1,22 @@
+models:
+- name: Supplier
+  version: v1
+  contractVersion: v1
+  description: Supplier
+  properties:
+  - name: SupplierId
+    type: int32
+    classification: identifier
+  - name: SupplierName
+    type: string
+  - name: Country
+    type: string
+  - name: RiskScore
+    type: decimal
+  - name: TenantId
+    type: string
+  semantic:
+    description: Supplier
+  operations:
+  - id: supplier.read
+    type: read

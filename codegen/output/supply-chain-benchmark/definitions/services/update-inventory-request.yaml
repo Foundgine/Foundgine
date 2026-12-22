@@ -1,0 +1,11 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: update-inventory-request
+  version: 1.0.0
+spec:
+  description: New on-hand quantity for a product in a warehouse.
+  fields:
+  - { name: warehouseId, type: int32, required: true }
+  - { name: productId, type: int32, required: true }
+  - { name: quantity, type: int32, required: true, validation: { minimum: 0 } }

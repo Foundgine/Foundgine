@@ -39,7 +39,7 @@ CONTRACTS_ROOT = "foundgine.root.yaml"
 FEDERATION, CONTRACTS = "federation", "contracts"
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 
-ALLOWED_ENTRIES = {MANIFEST, DEFINITIONS, "reference", "README.md"}
+ALLOWED_ENTRIES = {MANIFEST, DEFINITIONS, "reference", "README.md", "run-tests.ps1", "run-tests.sh"}
 ALLOWED_KEYS = {"description", "mirrors", "roots", "v1Models", "targets"}
 CONTRACT_ONLY_KEYS = {"roots", "v1Models", "targets"}
 # What a generator writes; none of it may sit in the inputs, or the next run would read its own output.
@@ -196,6 +196,11 @@ def _has_contracts(definitions: pathlib.Path):
             yield True
 
 
+def has_files(folder: pathlib.Path) -> bool:
+    """True when any file sits under `folder`. Git does not track folders, so a move or a delete can leave empty ones behind."""
+    return any(p.is_file() for p in folder.rglob("*"))
+
+
 def candidates(base: pathlib.Path | None = None) -> list[pathlib.Path]:
     """Folders that look like a sample (they hold a definitions/ folder), sorted by name."""
     folder = base or INPUT_DIR
@@ -208,7 +213,7 @@ def discover(base: pathlib.Path | None = None, kind: str | None = None, required
     """Every sample (optionally only one kind), sorted by name. Without `base`: codegen/input."""
     for old in RETIRED_DIRS:
         legacy = ROOT / "codegen" / old
-        if base is None and legacy.is_dir() and any(legacy.glob("*/definitions")):
+        if base is None and legacy.is_dir() and any(has_files(p) for p in legacy.glob("*/definitions")):
             raise DiscoveryError(f"codegen/{old}/<name>/ is retired: move each application to codegen/input/<name>/ "
                                  f"(its definitions/ folder stays as it is; add a {MANIFEST} with a description)")
     samples = [read(p) for p in candidates(base)]

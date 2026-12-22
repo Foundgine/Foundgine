@@ -83,7 +83,7 @@ class EverySample(unittest.TestCase):
                     list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
 
     def test_every_sample_has_output_and_every_output_has_a_sample(self) -> None:
-        self.assertEqual({s.name for s in SAMPLES}, {p.name for p in OUTPUT.iterdir() if p.is_dir()},
+        self.assertEqual({s.name for s in SAMPLES}, {p.name for p in OUTPUT.iterdir() if p.is_dir() and discovery.has_files(p)},
                          "run: python codegen/generate.py (or delete the output of a removed sample)")
 
     def test_sha256sums_lists_every_file_of_the_output_with_the_right_hash_and_nothing_else(self) -> None:
@@ -150,7 +150,7 @@ class ContractSamples(unittest.TestCase):
                         self.assertRegex(text, rf"namespace {namespace}\.Generated", relative)
                     elif relative.endswith(".java"):
                         self.assertRegex(text, rf"package {package}\.generated", relative)
-                        self.assertTrue(relative.startswith(f"java/{package}/generated/"), relative)
+                        self.assertTrue(relative.startswith(f"java/{package}/generated/") or relative == "tests/java/ScenarioTests.java", relative)
 
     def test_csharp_and_java_describe_the_same_entities(self) -> None:
         for s in CONTRACTS:
@@ -283,7 +283,7 @@ class FederationSamples(unittest.TestCase):
 
     def test_scenarios_only_name_workflows_the_federation_declares(self) -> None:
         for s in FEDERATION:
-            path = s.definitions / "scenarios.yaml"
+            path = s.definitions / "Scenarios.yml"
             if not path.is_file():
                 continue
             declared = {w["name"] for w in yaml.safe_load((s.definitions / "federation.yaml").read_text(encoding="utf-8"))
@@ -294,7 +294,7 @@ class FederationSamples(unittest.TestCase):
 
     def test_scenarios_only_expect_capabilities_and_domains_that_exist(self) -> None:
         for s in FEDERATION:
-            path = s.definitions / "scenarios.yaml"
+            path = s.definitions / "Scenarios.yml"
             if not path.is_file():
                 continue
             enterprise = yaml.safe_load((s.definitions / "integration" / "enterprise.yaml").read_text(encoding="utf-8"))

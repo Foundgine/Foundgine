@@ -1,0 +1,56 @@
+models:
+- name: Customer
+  version: v1
+  contractVersion: v1
+  description: Customer
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: CustomerKey
+    type: uuid
+  - name: FirstName
+    type: string
+    classification: personal
+  - name: LastName
+    type: string
+    classification: personal
+  - name: FullName
+    type: string
+    classification: personal
+  - name: CustomerType
+    type: int32
+  - name: ProcessedDateTime
+    type: datetime
+  semantic:
+    description: Customer
+    relationships:
+    - name: contactPoints
+      target: ContactPoint
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: bankingRelationships
+      target: CustomerBankingRelationship
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerId
+    - name: outerRelationships
+      target: CustomerCustomerRelationship
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: OuterCustomerId
+    - name: innerRelationships
+      target: CustomerCustomerRelationship
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: InnerCustomerId
+  operations:
+  - id: customer.read
+    type: read
+  - id: customer.create
+    type: create
+  - id: customer.update
+    type: update
+  - id: customer.delete
+    type: delete

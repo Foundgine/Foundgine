@@ -1,0 +1,24 @@
+# Binds the model(s) of models/compliance-incident.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: compliance-incident-v1-db
+  kind: db
+  model: ComplianceIncident@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: compliance_incidents
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      SupplierId: supplier_id
+      Severity: severity
+      OccurredOn: occurred_on
+      Description: description
+  operations:
+    complianceincident.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s

@@ -1,5 +1,11 @@
 """Protocol, provider, adapter, extension and capability resolution (spec 5-8, compiler passes 4-10)."""
 import unittest
+import sys
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
 
 from support import PRODUCT_MODEL, compile_with, integration
 

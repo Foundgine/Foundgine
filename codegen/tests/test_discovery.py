@@ -199,9 +199,17 @@ class Collisions(Base):
     def test_the_retired_apps_folder_is_an_error_with_the_migration_path(self) -> None:
         legacy = self.base / "codegen" / "apps" / "Old" / "definitions"
         legacy.mkdir(parents=True)
+        (legacy / "foundgine.root.yaml").write_text("", encoding="utf-8")
         with mock.patch.object(d, "ROOT", self.base):
             with self.assertRaisesRegex(d.DiscoveryError, "codegen/apps/<name>/ is retired"):
                 d.discover()
+
+    def test_empty_folders_left_in_a_retired_location_are_ignored(self) -> None:
+        inputs = self.base / "input"
+        sample(inputs, "shop")
+        (self.base / "codegen" / "apps" / "Old" / "definitions" / "domains").mkdir(parents=True)
+        with mock.patch.object(d, "ROOT", self.base), mock.patch.object(d, "INPUT_DIR", inputs):
+            self.assertEqual(["shop"], [s.name for s in d.discover()])
 
     def test_kind_filter(self) -> None:
         sample(self.base, "shop")

@@ -1,0 +1,66 @@
+models:
+- name: Product
+  version: v2
+  contractVersion: v2
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: Sku
+    type: string
+    required: true
+    aliases:
+    - PartNumber
+    constraints:
+    - kind: pattern
+      value: ^[A-Z0-9-]{3,64}$
+  - name: Name
+    type: string
+    required: true
+  - name: Category
+    type: string
+    required: true
+    capabilities:
+    - Filterable
+    - Sortable
+    - Selectable
+  - name: SafetyStock
+    type: decimal
+    capabilities:
+    - Filterable
+    - Sortable
+    - Selectable
+    - Aggregatable
+    - Writable
+    constraints:
+    - kind: range
+      minimum: 0
+      maximum: 100000
+  semantic:
+    dimensions:
+    - Category
+    dimensionNames:
+      Category: category
+    measures:
+    - SafetyStock
+    relationships:
+    - name: components
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ParentProductId
+    - name: purchaseOrderLines
+      target: PurchaseOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+    - name: usedInComponents
+      target: ProductComponent
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ComponentProductId
+    aliases:
+    - Item
+    - Item2
+    - Goods
+    fieldNaming: PascalCase

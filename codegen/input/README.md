@@ -30,3 +30,27 @@ Validate the YAML-only sample from the repository root:
 ```bash
 python tools/check-advanced-yaml-sample.py
 ```
+
+## Run generated tests
+
+Each input sample has a `run-tests.ps1` and `run-tests.sh` launcher. From that sample's folder, run:
+
+```powershell
+./run-tests.ps1
+```
+
+```bash
+./run-tests.sh
+```
+
+These call the shared `codegen/run-tests` runner for that sample. To run every sample from the repository root:
+
+```powershell
+./codegen/run-tests.ps1
+```
+
+```bash
+./codegen/run-tests.sh
+```
+
+The runner executes the seven C# and Java contract-test projects and, for Customer360, the C# federation and scenario test projects. It reports a clear failure when a required toolchain or generated Java federation project is missing.

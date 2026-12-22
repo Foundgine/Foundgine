@@ -173,7 +173,7 @@ def main() -> None:
 
     # an output folder whose sample was removed or renamed is stale (only for the repository's own output tree)
     if output == DEFAULT_OUTPUT and output.is_dir():
-        orphans = sorted(p.name for p in output.iterdir() if p.is_dir() and p.name not in {s.name for s in samples})
+        orphans = sorted(p.name for p in output.iterdir() if p.is_dir() and p.name not in {s.name for s in samples} and discovery.has_files(p))
         if orphans:
             print(f"{display(output)} has output without a sample: {', '.join(orphans)}", file=sys.stderr)
             if args.check:
