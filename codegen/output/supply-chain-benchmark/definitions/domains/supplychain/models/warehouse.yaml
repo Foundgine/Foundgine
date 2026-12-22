@@ -1,0 +1,20 @@
+models:
+- name: Warehouse
+  version: v1
+  contractVersion: v1
+  description: Warehouse
+  properties:
+  - name: WarehouseId
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+  - name: WarehouseName
+    type: string
+  - name: TenantId
+    type: string
+  semantic:
+    description: Warehouse
+  operations:
+  - id: warehouse.read
+    type: read

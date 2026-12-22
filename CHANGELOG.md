@@ -13,6 +13,9 @@
 
 ## Unreleased
 
+### Added
+- `codegen/generate.py` now writes scenario tests for a federation to `codegen/output/<name>/tests/` (C# and Java) from `definitions/scenarios.yaml`.
+
 ### Fixed
 - Restored the supply-chain workflow, composition, service and Evidence definitions under `codegen/input/supply-chain/definitions/`, which were missing, and regenerated the supply-chain output.
 - Code generator: an alternate root used by `targets` no longer compiles the sample's own platform contracts against it.

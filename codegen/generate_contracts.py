@@ -17,13 +17,14 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from foundgine_codegen import contract_sample, discovery  # noqa: E402
+from foundgine_codegen import contract_sample, contract_tests, discovery  # noqa: E402
 from foundgine_codegen import contracts_gen as gen  # noqa: E402
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--init-tests", action="store_true", help="write definitions/Scenarios.ymal where a sample has none")
     ap.add_argument("--only", action="append", metavar="NAME")
     ap.add_argument("--definitions", type=pathlib.Path)
     ap.add_argument("--name")
@@ -45,6 +46,18 @@ def main(argv=None) -> int:
         ap.error("--out only applies with --definitions; samples are written to codegen/output/<name>/ (see --output-dir)")
     if a.output_dir and a.definitions:
         ap.error("--output-dir and --definitions cannot be combined; use --out")
+    if a.init_tests:
+        if a.check or a.definitions:
+            ap.error("--init-tests works on samples and cannot be combined with --check or --definitions")
+        for sample in discovery.discover(kind=discovery.CONTRACTS, required=False):
+            target = sample.definitions / contract_tests.FILE
+            if (a.only and sample.name not in a.only) or target.exists():
+                continue
+            result, platform = gen.compile_definitions(sample.definitions, sample.v1_model_paths, sample.root_paths)
+            text = contract_tests.scaffold(gen.select_contracts(result, platform))
+            target.write_text(text, encoding="utf-8", newline="\n")
+            print(f"{sample.name}: wrote {target}")
+        return 0
     failed = False
     if a.definitions:
         if not a.out:

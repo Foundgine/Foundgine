@@ -2,6 +2,13 @@
 import json
 import re
 import unittest
+import sys
+from pathlib import Path
+
+# Make shared test helpers importable on Windows and Linux.
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
 
 from support import EXAMPLES, OUTPUT, PRODUCT_MODEL, compile_with, integration
 

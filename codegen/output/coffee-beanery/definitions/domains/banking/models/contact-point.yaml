@@ -1,0 +1,31 @@
+models:
+- name: ContactPoint
+  version: v1
+  contractVersion: v1
+  description: ContactPoint
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: ContactPointKey
+    type: uuid
+  - name: ContactPointType
+    type: int32
+  - name: ContactPointValue
+    type: string
+    classification: personal
+  - name: CustomerId
+    type: int32
+  - name: ProcessedDateTime
+    type: datetime
+  semantic:
+    description: ContactPoint
+    relationships:
+    - name: customer
+      target: Customer
+      cardinality: one
+      sourceProperty: CustomerId
+      targetProperty: Id
+  operations:
+  - id: contactpoint.read
+    type: read

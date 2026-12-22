@@ -1,0 +1,9 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: supplier-risk-review-request
+  version: 1.0.0
+spec:
+  description: Supplier to review.
+  fields:
+  - { name: supplierName, type: string, required: true }

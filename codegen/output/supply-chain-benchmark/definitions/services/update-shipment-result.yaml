@@ -1,0 +1,10 @@
+apiVersion: foundgine.io/v1
+kind: Evidence
+metadata:
+  name: update-shipment-result
+  version: 1.0.0
+spec:
+  description: Shipment status after the update.
+  fields:
+  - { name: shipmentId, type: int32, required: true }
+  - { name: shippingStatus, type: string, required: true }

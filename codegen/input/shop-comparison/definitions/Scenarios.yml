@@ -1,0 +1,35 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Integration:
+  - customer-v1-db
+  - order-line-v1-db
+  - order-v1-db
+  - product-v1-db
+  Model:
+  - bench-shop-customer-v1
+  - bench-shop-order-v1
+  - bench-shop-orderline-v1
+  - bench-shop-product-v1
+shapes:
+  Customer:
+    Id: int32
+    FirstName: string
+    LastName: string
+    Email: string
+  Order:
+    Id: int32
+    CustomerId: int32
+    Status: string
+    Total: decimal
+  OrderLine:
+    Id: int32
+    OrderId: int32
+    ProductId: int32
+    Quantity: int32
+    UnitPrice: decimal
+  Product:
+    Id: int32
+    Sku: string
+    Title: string
+    ListPrice: decimal
+handlers: []

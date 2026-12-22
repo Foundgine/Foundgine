@@ -65,7 +65,7 @@ Rules, enforced before anything is generated (`src/federation/tools/definition_s
   `src/federation/tools/tests/test_definition_sets.py`).
 
 To add a set, copy a sample folder under `codegen/input/`, rename it and `domain.name`, choose unused ports, secrets and topics,
-give `scenarios.yaml` an `identityField` and a `boundary`, and run `python codegen/generate.py`. The tools that read a single set
+give `Scenarios.yml` an `identityField` and a `boundary`, and run `python codegen/generate.py`. The tools that read a single set
 (`platform_check.py`, `sync_codegen.py`, the Python sync runtime) take `--definitions DIR` or `FOUNDGINE_DEFINITION_SET=<Name>`;
 without either they work on `Customer360`.
 

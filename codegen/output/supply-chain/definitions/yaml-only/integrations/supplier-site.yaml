@@ -1,0 +1,23 @@
+# Binds the model(s) of models/supplier-site.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: supplier-site-v1-db
+  kind: db
+  model: SupplierSite@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: supplier_sites
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      SupplierId: supplier_id
+      Country: country
+      Name: name
+  operations:
+    suppliersite.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s

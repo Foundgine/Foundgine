@@ -1,0 +1,96 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Evidence:
+  - cancel-order-request
+  - cancel-order-result
+  - create-shipment-request
+  - create-shipment-result
+  - place-order-request
+  - place-order-result
+  - update-inventory-request
+  - update-inventory-result
+  - update-shipment-request
+  - update-shipment-result
+  Integration:
+  - product-v1-db
+  - supplier-v1-db
+  - warehouse-v1-db
+  Model:
+  - bench-supplychain-product-v1
+  - bench-supplychain-supplier-v1
+  - bench-supplychain-warehouse-v1
+  Service:
+  - cancel-order
+  - create-shipment
+  - place-order
+  - update-inventory
+  - update-shipment
+shapes:
+  CancelOrderRequest:
+    customerId: int32
+    orderId: int32
+  CancelOrderResult:
+    orderId: int32
+    status: string
+    restoredInventory: boolean
+  CreateShipmentRequest:
+    orderId: int32
+    carrierId: int32
+    warehouseId: int32
+    trackingNumber: string
+  CreateShipmentResult:
+    shipmentId: int32
+    orderId: int32
+    carrierId: int32
+    warehouseId: int32
+    trackingNumber: string
+    shippingStatus: string
+  PlaceOrderRequest:
+    customerId: int32
+    lines: array
+    idempotencyKey: string
+  PlaceOrderResult:
+    orderId: int32
+    replay: boolean
+    total: decimal?
+    plan: string
+    evidence: string?
+  Product:
+    ProductId: int32
+    Sku: string
+    ProductName: string
+    Category: string
+    SafetyStock: decimal
+  Supplier:
+    SupplierId: int32
+    SupplierName: string
+    Country: string
+    RiskScore: decimal
+    TenantId: string
+  UpdateInventoryRequest:
+    warehouseId: int32
+    productId: int32
+    quantity: int32
+  UpdateInventoryResult:
+    warehouseId: int32
+    productId: int32
+    quantity: int32
+    inventoryId: int32
+    quantityOnHand: int32
+  UpdateShipmentRequest:
+    shipmentId: int32
+    status: string
+  UpdateShipmentResult:
+    shipmentId: int32
+    shippingStatus: string
+  Warehouse:
+    WarehouseId: int32
+    BusinessUnitId: int32
+    WarehouseName: string
+    TenantId: string
+handlers:
+- CancelOrder
+- CreateShipment
+- PlaceOrder
+- UpdateInventory
+- UpdateShipment

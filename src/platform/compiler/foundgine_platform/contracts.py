@@ -107,12 +107,29 @@ class SchemaRegistry:
 
 
 def discover(inputs) -> list[Path]:
+    """Discover platform contracts without claiming ordinary YAML configuration files.
+
+    Platform contracts have a top-level ``kind`` discriminator. Runtime YAML v1
+    configurations do not and are imported separately by ``v1_import``. Once a
+    file is identified as a contract, ``validate_document`` strictly validates
+    its apiVersion, including missing and unsupported values. Explicit file
+    inputs remain strict and are always passed to validation.
+    Malformed YAML is retained so the normal loader can report YAML_INVALID.
+    """
     files: list[Path] = []
     for item in inputs:
         item = Path(item)
         if item.is_dir():
-            files.extend(p for p in sorted(item.rglob("*")) if p.suffix in (".yaml", ".yml")
-                         and "generated" not in p.relative_to(item).parts)
+            for path in sorted(item.rglob("*")):
+                if path.suffix not in (".yaml", ".yml") or "generated" in path.relative_to(item).parts:
+                    continue
+                try:
+                    documents = parse_documents(path.read_text(encoding="utf-8"))
+                except (yaml.YAMLError, OSError):
+                    files.append(path)
+                    continue
+                if any(isinstance(document, dict) and "kind" in document for document in documents):
+                    files.append(path)
         elif item.exists():
             files.append(item)
     return files

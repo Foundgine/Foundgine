@@ -1,5 +1,11 @@
 """Business service contracts compile independently from protocol endpoints."""
 import unittest
+import sys
+from pathlib import Path
+
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
 
 from support import compile_supply, compile_with, contract
 

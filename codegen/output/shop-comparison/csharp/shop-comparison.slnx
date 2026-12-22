@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="../tests/csharp/ScenarioTests.csproj" />
+  </Folder>
+  <Project Path="Generated.csproj" />
+</Solution>

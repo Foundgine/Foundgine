@@ -68,8 +68,15 @@ def locate(name: str) -> pathlib.Path:
 
 
 def default_definitions() -> pathlib.Path:
-    """What a tool run on its own (without --definitions) works on: $FOUNDGINE_DEFINITION_SET or Customer360."""
-    return locate(os.environ.get("FOUNDGINE_DEFINITION_SET") or DEFAULT_SET)
+    """What a tool run on its own (without --definitions) works on: $FOUNDGINE_DEFINITION_SET, else Customer360,
+    else the first federation set there is. The tools evaluate this as an argument default, so it must not depend on any
+    particular sample being present."""
+    name = os.environ.get("FOUNDGINE_DEFINITION_SET")
+    if name:
+        return locate(name)
+    if (INPUT_DIR / DEFAULT_SET / discovery.DEFINITIONS).is_dir():
+        return locate(DEFAULT_SET)
+    return discover()[0]
 
 
 def discover(base: pathlib.Path | None = None, required: bool = True) -> list[pathlib.Path]:

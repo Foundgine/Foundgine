@@ -1,0 +1,23 @@
+schemaVersion: 1
+domain:
+  name: CoffeeBeanery
+  namespace: Bench.Coffee
+  version: 1.0.0
+  description: Banking graph Customer -> CustomerBankingRelationship -> Contract -> Transaction across the banking, lending and accounting schemas
+    (CoffeeBeanery performance benchmark and the agent end-to-end scenario). Enumerations are stored as integers.
+include:
+- assets/postgres.yaml
+- domains/banking/models/customer.yaml
+- domains/banking/integrations/customer.yaml
+- domains/banking/models/contact-point.yaml
+- domains/banking/integrations/contact-point.yaml
+- domains/banking/models/customer-banking-relationship.yaml
+- domains/banking/integrations/customer-banking-relationship.yaml
+- domains/banking/models/customer-customer-relationship.yaml
+- domains/banking/integrations/customer-customer-relationship.yaml
+- domains/banking/models/contract.yaml
+- domains/banking/integrations/contract.yaml
+- domains/banking/models/transaction.yaml
+- domains/banking/integrations/transaction.yaml
+- domains/banking/models/account.yaml
+- domains/banking/integrations/account.yaml

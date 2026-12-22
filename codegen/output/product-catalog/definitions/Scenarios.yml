@@ -1,0 +1,31 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Grounding:
+  - product-knowledge
+  Integration:
+  - customer-database
+  - product-database
+  - product-graph
+  - product-search
+  - product-vectors
+  Model:
+  - catalog-product-v1
+  - example-integration-customer-v1
+  - example-integration-order-v1
+shapes:
+  Customer:
+    Id: uuid
+    Name: string
+    Email: string?
+  Order:
+    Id: uuid
+    CustomerId: uuid
+    Total: decimal
+  Product:
+    Id: uuid
+    Sku: string
+    Name: string
+    Description: string?
+    Price: decimal?
+    Embedding: vector?
+handlers: []

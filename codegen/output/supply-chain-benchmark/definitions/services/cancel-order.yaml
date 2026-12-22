@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: cancel-order
+  version: 1.0.0
+spec:
+  description: Cancel a pending order owned by the customer and restore its reserved inventory in one transaction.
+  intent:
+    examples:
+    - Cancel order 4021 for customer 7.
+  input: { name: cancel-order-request, version: 1.0.0 }
+  output: { name: cancel-order-result, version: 1.0.0 }
+  capabilities: [mutation, transaction]
+  implementation:
+    type: host
+    handler: Foundgine.SupplyChain.Advanced.OpenIntent.Services.CancelOrderHandler

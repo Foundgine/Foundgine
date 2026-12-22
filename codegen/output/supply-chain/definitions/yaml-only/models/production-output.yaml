@@ -1,0 +1,29 @@
+models:
+- name: ProductionOutput
+  version: v1
+  contractVersion: v1
+  description: 'Finished quantity reported by a production order.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: ProductionOrderId
+    type: int32
+  - name: ProductId
+    type: int32
+  - name: Quantity
+    type: decimal
+  semantic:
+    description: 'Finished quantity reported by a production order.'
+    measures:
+    - Quantity
+    relationships:
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: 'Product produced.'
+  operations:
+  - id: productionoutput.read
+    type: read

@@ -1,0 +1,32 @@
+models:
+- name: BankAccount
+  version: v1
+  contractVersion: v1
+  description: BankAccount
+  properties:
+  - name: Id
+    type: uuid
+    classification: identifier
+  - name: TenantId
+    type: int32
+  - name: OwnerId
+    type: uuid
+  - name: Balance
+    type: decimal
+  - name: PendingTransactions
+    type: decimal
+  - name: RegulatoryHold
+    type: decimal
+  - name: DailyTransferred
+    type: decimal
+  - name: DailyLimit
+    type: decimal
+  - name: IsFrozen
+    type: boolean
+  semantic:
+    description: BankAccount
+  operations:
+  - id: bankaccount.read
+    type: read
+  - id: bankaccount.update
+    type: update

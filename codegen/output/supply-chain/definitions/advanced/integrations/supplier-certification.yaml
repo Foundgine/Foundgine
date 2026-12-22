@@ -1,0 +1,9 @@
+# Binds the model(s) of models/supplier-certification.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: supplier-certification-v1-db
+  kind: db
+  model: SupplierCertification@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: supplier_certifications

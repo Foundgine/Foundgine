@@ -1,5 +1,5 @@
 """App generator -> YAML -> typed C#/Java. Compile and Node tests are skipped when the tool is not installed."""
-import contextlib, io, json, pathlib, shutil, subprocess, sys, tempfile, unittest, zipfile
+import contextlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, unittest, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "codegen"), str(ROOT / "tools")]
@@ -38,6 +38,19 @@ def compile_output(test, files, folder: pathlib.Path) -> None:
         test.assertEqual(result.returncode, 0, result.stdout[-3000:])
 
 
+def run_contract_tests(test, folder: pathlib.Path) -> None:
+    if shutil.which("javac") and shutil.which("java"):
+        sources = [str(p) for d in ("java", "tests/java") for p in (folder / d).rglob("*.java")]
+        runner = (folder / "tests" / "java" / "ScenarioTests.java").read_text(encoding="utf-8")
+        main = re.search(r"(?m)^package ([\w.]+);", runner).group(1) + ".ScenarioTests"
+        for command in (["javac", "-d", str(folder / "classes"), *sources], ["java", "-cp", str(folder / "classes"), main]):
+            result = subprocess.run(command, capture_output=True, text=True)
+            test.assertEqual(result.returncode, 0, result.stderr[-3000:])
+    if shutil.which("dotnet"):
+        result = subprocess.run(["dotnet", "run", "--project", str(folder / "tests" / "csharp")], capture_output=True, text=True)
+        test.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])
+
+
 class Contracts(unittest.TestCase):
     def test_schema_mirror_is_current(self):
         self.assertEqual(gen.schema_drift(), [], "run: python codegen/generate_contracts.py")
@@ -54,6 +67,32 @@ class Contracts(unittest.TestCase):
                 files = contract_sample.files(sample)
                 self.assertEqual(files, contract_sample.files(sample))
                 compile_output(self, files, pathlib.Path(tmp))
+                run_contract_tests(self, pathlib.Path(tmp))
+
+    def test_every_contract_sample_declares_tests(self):
+        for sample in discovery.discover(kind=discovery.CONTRACTS):
+            with self.subTest(sample.name):
+                self.assertTrue((sample.definitions / "Scenarios.ymal").is_file(),
+                                f"run: python codegen/generate_contracts.py --init-tests --only {sample.name}")
+
+    def test_every_contract_sample_generates_solution_and_scenario_runners(self):
+        for sample in discovery.discover(kind=discovery.CONTRACTS):
+            with self.subTest(sample.name):
+                files = contract_sample.files(sample)
+                self.assertIn(f"csharp/{sample.name}.slnx", files)
+                self.assertIn("tests/csharp/ScenarioTests.csproj", files)
+                self.assertIn("tests/csharp/ScenarioTests.cs", files)
+                self.assertIn("tests/java/ScenarioTests.java", files)
+
+    def test_declared_tests_that_disagree_with_the_yaml_stop_generation(self):
+        sample = discovery.locate("product-catalog")
+        with tempfile.TemporaryDirectory() as tmp:
+            definitions = pathlib.Path(tmp) / "definitions"
+            shutil.copytree(sample.definitions, definitions)
+            tests = definitions / "Scenarios.ymal"
+            tests.write_text(tests.read_text(encoding="utf-8").replace("Product:", "Missing:", 1), encoding="utf-8")
+            with self.assertRaisesRegex(gen.GenerationError, "Scenarios.ymal does not match"):
+                gen.generate(definitions, sample.name, sample.v1_model_paths, sample.root_paths, sample.targets)
 
     def test_a_host_service_gets_a_handler_interface_in_both_languages(self):
         """Only the boundary is generated; a sample without services gets no handler."""
@@ -71,8 +110,22 @@ class Contracts(unittest.TestCase):
         self.assertEqual([supply.definitions / "advanced.yaml"], supply.root_paths)
         self.assertEqual([ROOT / "src/conformance/configuration/valid/customer-integration.yaml"], catalog.v1_model_paths)
         for sample in (supply, catalog):
-            self.assertEqual(gen.generate(sample.definitions, sample.name, sample.v1_model_paths, sample.root_paths, sample.targets), {
-                k: v for k, v in contract_sample.files(sample).items() if k != "SHA256SUMS"})
+            generated = gen.generate(
+                sample.definitions,
+                sample.name,
+                sample.v1_model_paths,
+                sample.root_paths,
+                sample.targets,
+            )
+            packaged = contract_sample.files(sample)
+
+            # Packaging may add README, source definitions and workspace files.
+            # Every compiler-generated artifact must nevertheless be preserved unchanged.
+            self.assertTrue(set(generated).issubset(packaged))
+            self.assertEqual(
+                generated,
+                {path: content for path, content in packaged.items() if path in generated},
+            )
 
     def test_a_root_bound_twice_is_bound_once(self):
         supply = discovery.locate("supply-chain")

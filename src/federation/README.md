@@ -33,6 +33,8 @@ codegen/input/Customer360/definitions/
 └── scenarios.yaml                              # shared C#/Java conformance vectors
 ```
 
+`python codegen/generate.py` turns `scenarios.yaml` into scenario tests in `codegen/output/<name>/tests/`. Run the C# ones with `dotnet run --project codegen/output/Customer360/tests/csharp`.
+
 Build the C# and Java runners from the repository root:
 
 ```powershell

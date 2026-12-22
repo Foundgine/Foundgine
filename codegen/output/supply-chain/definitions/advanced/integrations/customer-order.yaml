@@ -1,0 +1,9 @@
+# Binds the model(s) of models/customer-order.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: customer-order-v1-db
+  kind: db
+  model: CustomerOrder@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: customer_orders

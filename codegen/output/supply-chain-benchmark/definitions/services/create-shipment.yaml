@@ -1,0 +1,16 @@
+apiVersion: foundgine.io/v1
+kind: Service
+metadata:
+  name: create-shipment
+  version: 1.0.0
+spec:
+  description: Create an In Transit shipment with a tracking number for an order.
+  intent:
+    examples:
+    - Ship order 4021 with carrier 2 from warehouse 3, tracking TRK123.
+  input: { name: create-shipment-request, version: 1.0.0 }
+  output: { name: create-shipment-result, version: 1.0.0 }
+  capabilities: [mutation]
+  implementation:
+    type: host
+    handler: Foundgine.SupplyChain.Advanced.OpenIntent.Services.CreateShipmentHandler

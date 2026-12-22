@@ -32,7 +32,7 @@ def compile_with(*snippets, examples=False, v1=False):
 
 def contract(kind, name, spec, version="1.0.0"):
     return yaml.safe_dump({"apiVersion": "foundgine.io/v1", "kind": kind,
-                           "metadata": {"name": name, "version": version}, "spec": spec}, sort_keys=False)
+                        "metadata": {"name": name, "version": version}, "spec": spec}, sort_keys=False)
 
 
 def integration(name="probe", **overrides):

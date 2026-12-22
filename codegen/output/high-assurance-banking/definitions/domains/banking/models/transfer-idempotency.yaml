@@ -1,0 +1,45 @@
+models:
+- name: TransferIdempotency
+  version: v1
+  contractVersion: v1
+  description: TransferIdempotency
+  properties:
+  - name: IdempotencyKey
+    type: string
+    classification: identifier
+  - name: ActorId
+    type: uuid
+  - name: TenantId
+    type: int32
+  - name: SourceAccountId
+    type: uuid
+  - name: DestinationAccountId
+    type: uuid
+  - name: Amount
+    type: decimal
+  - name: TransferId
+    type: uuid
+  - name: SourceBalance
+    type: decimal
+  - name: DestinationBalance
+    type: decimal
+  - name: CreatedAt
+    type: datetime
+  semantic:
+    description: TransferIdempotency
+    relationships:
+    - name: sourceAccount
+      target: BankAccount
+      cardinality: one
+      sourceProperty: SourceAccountId
+      targetProperty: Id
+    - name: destinationAccount
+      target: BankAccount
+      cardinality: one
+      sourceProperty: DestinationAccountId
+      targetProperty: Id
+  operations:
+  - id: transferidempotency.read
+    type: read
+  - id: transferidempotency.create
+    type: create

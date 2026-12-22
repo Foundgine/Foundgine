@@ -1,0 +1,17 @@
+integrations:
+- id: category-v1-db
+  kind: db
+  model: Category@v1
+  db:
+    connectionRef: mapping-postgres
+    schema: public
+    table: categories
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      TenantId: tenant_id
+      Name: name
+  operations:
+    category.read:
+      timeout: 5s

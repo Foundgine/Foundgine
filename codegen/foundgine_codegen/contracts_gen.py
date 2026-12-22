@@ -535,6 +535,8 @@ def generate(definitions: pathlib.Path, app: str, v1=(), v1_bind=(), targets=())
     out["csharp/Generated.csproj"] = ("<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n"
                                       "    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n"
                                       f"    <RootNamespace>{cs_ns}</RootNamespace>\n  </PropertyGroup>\n</Project>\n")
+    from . import contract_tests  # noqa: PLC0415
+    out.update(contract_tests.render(definitions, contracts, cs_ns, java_pkg))
     rendered = {path: text.encode("utf-8") for path, text in out.items()}
     rendered.update({f"platform/{path}": data for path, data in result.render().items()})
     return dict(sorted(rendered.items()))

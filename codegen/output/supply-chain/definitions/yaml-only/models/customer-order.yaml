@@ -1,0 +1,40 @@
+models:
+- name: CustomerOrder
+  version: v1
+  contractVersion: v1
+  description: 'An order placed by a customer with a business unit.'
+  properties:
+  - name: Id
+    type: int32
+    classification: identifier
+  - name: BusinessUnitId
+    type: int32
+  - name: PlacedOn
+    type: date
+  - name: Status
+    type: string
+  semantic:
+    description: 'An order placed by a customer with a business unit.'
+    dimensions:
+    - BusinessUnitId
+    - Status
+    relationships:
+    - name: lines
+      target: CustomerOrderLine
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CustomerOrderId
+      description: 'Lines of the order.'
+    - name: businessUnit
+      target: BusinessUnit
+      cardinality: one
+      sourceProperty: BusinessUnitId
+      targetProperty: Id
+      description: 'Business unit that took the order.'
+  operations:
+  - id: customerorder.read
+    type: read
+  - id: customerorder.update
+    type: update
+    requiredClaims:
+    - tenant_id

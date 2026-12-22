@@ -1,0 +1,25 @@
+# Binds the model(s) of models/warehouse.yaml to a provider. The model file is the contract; this file is the integration.
+integrations:
+- id: warehouse-v1-db
+  kind: db
+  model: Warehouse@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: warehouses
+    key:
+    - warehouse_id
+    propertyMappings:
+      Id: warehouse_id
+      BusinessUnitId: business_unit_id
+      Name: warehouse_name
+      TenantId: tenant_id
+  operations:
+    warehouse.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s
+    warehouse.update:
+      timeout: 10s

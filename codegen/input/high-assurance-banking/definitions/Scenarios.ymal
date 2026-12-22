@@ -1,0 +1,57 @@
+# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
+catalog:
+  Evidence:
+  - transfer-funds-request
+  - transfer-funds-result
+  Integration:
+  - bank-account-v1-db
+  - transfer-audit-v1-db
+  - transfer-idempotency-v1-db
+  Model:
+  - bench-highassurance-bankaccount-v1
+  - bench-highassurance-transferaudit-v1
+  - bench-highassurance-transferidempotency-v1
+  Service:
+  - transfer-funds
+shapes:
+  BankAccount:
+    Id: uuid
+    TenantId: int32
+    OwnerId: uuid
+    Balance: decimal
+    PendingTransactions: decimal
+    RegulatoryHold: decimal
+    DailyTransferred: decimal
+    DailyLimit: decimal
+    IsFrozen: boolean
+  TransferAudit:
+    Id: int64
+    TransferId: uuid
+    Action: string
+    ActorId: uuid
+    TenantId: int32
+    SourceAccountId: uuid
+    DestinationAccountId: uuid
+    Amount: decimal
+    CreatedAt: datetime
+  TransferFundsRequest:
+    sourceAccountId: uuid
+    destinationAccountId: uuid
+    amount: decimal
+    idempotencyKey: string
+  TransferFundsResult:
+    transferId: uuid
+    replay: boolean
+  TransferIdempotency:
+    IdempotencyKey: string
+    ActorId: uuid
+    TenantId: int32
+    SourceAccountId: uuid
+    DestinationAccountId: uuid
+    Amount: decimal
+    TransferId: uuid
+    SourceBalance: decimal
+    DestinationBalance: decimal
+    CreatedAt: datetime
+handlers:
+- TransferFunds
