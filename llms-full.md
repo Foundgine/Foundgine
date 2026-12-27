@@ -1,4 +1,4 @@
-# Foundgine 3.4.10 — Technical context
+# Foundgine 3.4.11 — Technical context
  
 Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
  
@@ -80,6 +80,8 @@ Three thin transport clients for a running Foundgine server are published as pac
 | TypeScript | `@foundgine/typescript` (npm) | `import { FoundgineClient } from "@foundgine/typescript"` | Node.js 20+ or any runtime with `fetch` |
 | Python | `foundgine` (PyPI) | `from foundgine import FoundgineClient` (also `FoundgineSyncClient`) | Python 3.11+, httpx |
 | WebAssembly | `@foundgine/wasm` (npm) | `import { FoundgineClient, init } from "@foundgine/wasm"` | Node.js 20+, browsers, Workers, Deno; host supplies `fetch` |
+
+The three source manifests are aligned to 3.4.11. This does not establish that 3.4.11 is published; check the npm and PyPI registry pages before pinning that version.
  
 **Protocols:** MCP over Streamable HTTP (default path `/mcp`, default protocol version 2025-06-18) and the Temporal workflow HTTP routes under `/foundgine/workflows` (processes, describe, start, status, decide, cancel, plus waitForCompletion, watch, startAndWatch).
  
@@ -103,7 +105,7 @@ Three thin transport clients for a running Foundgine server are published as pac
 - **foundgine-extensions** — GraphQL, Keycloak and Temporal extensions.
 ## Current release
  
-3.4.10 · .NET 10 and Java 27
+3.4.11 · .NET 10 and Java 27
  
 The fluent configuration API (introduced in 2.3.0) is part of the current model API (`FoundgineModel`) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator.
 

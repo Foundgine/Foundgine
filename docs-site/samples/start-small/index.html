@@ -395,7 +395,7 @@ public AuthorizationPredicate getPredicate(EntityId entity, AuthorizationOperati
 ./run.sh parity                        # run both apps, diff their GraphQL answers, smoke-test MCP
 python3 tools/mint_token.py customer 1 # a token for your own requests</code></pre></div><div class="code-panel" role="tabpanel" id="p30-java" aria-labelledby="t30-java" data-lang="java"><pre><code>cd src/java/samples/foundgine-comparison
 ./run.sh                               # Postgres, Foundgine :5001 and the Spring baseline :5002, then a parity diff
-./run.sh foundgine                     # Foundgine alone: exact row-level and denial checks against :5001</code></pre></div></div><p class="code-note">Needs Docker (PostgreSQL only). C#: .NET 10 SDK and python3. Java: JDK 21+ and Maven; the Java sample's own README says its runtime checks are not yet confirmed, so treat its output as a first run.</p></div>
+./run.sh foundgine                     # Foundgine alone: exact row-level and denial checks against :5001</code></pre></div></div><p class="code-note">Needs Docker (PostgreSQL only). C#: .NET 10 SDK and python3. Java: JDK 27+ and Maven; the Java sample's own README says its runtime checks are not yet confirmed, so treat its output as a first run.</p></div>
         </section>
         <section>
           <h2 id="next">What to read next</h2>
@@ -463,7 +463,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.10 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.11 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>

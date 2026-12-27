@@ -1,4 +1,4 @@
-# Foundgine 3.4.10 — Website full technical context
+# Foundgine 3.4.11 — Website full technical context
 
 Foundgine is an open-source **business capability integration and governance platform** for .NET and Java. It helps teams build business applications faster, connect independently owned business systems, reuse business rules, and govern how applications, APIs, workflows and AI agents access business capabilities. Foundgine complements existing databases, application frameworks and identity systems rather than requiring wholesale replacement.
 
@@ -96,7 +96,7 @@ Three thin **transport clients** for a running Foundgine server live in this rep
 - **Protocols:** MCP over Streamable HTTP (default path `/mcp`, default protocol version `2025-06-18`) and the Temporal workflow HTTP routes under `/foundgine/workflows` (`processes`, `describe`, `start`, `status`, `decide`, `cancel`, plus `waitForCompletion`, `watch`, `startAndWatch`).
 - **Main calls:** `listCapabilities()` / `list_capabilities()`, `execute(toolName, args)`, `notifications()`, `close()`, and the `workflows` client.
 - **Server MCP tools they call:** `foundgine_capabilities`, `foundgine_query` (open intent), `foundgine_query_semantic` (structured JSON intent), `foundgine_mutation_dry_run`, `foundgine_mutation_approve`, `foundgine_mutation_execute_approved`. Query tools take one `intentJson` string (`rootEntity`, `selections`, optional `filter`/`order`/`limit`/`offset`/`after`). Discovery via `foundgine_capabilities` is advisory and is not authorization.
-- **Status:** all three are published at version 3.4.4 (`@foundgine/typescript` and `@foundgine/wasm` on npm, `foundgine` on PyPI). SDK unit/build gates are defined in their workflows; server integration and browser-runtime coverage are separate from server C# / Java parity.
+- **Status:** the TypeScript, Python and WebAssembly source manifests are aligned to 3.4.11. Source version alignment is not publication evidence; check the [TypeScript npm package](https://www.npmjs.com/package/@foundgine/typescript), [WebAssembly npm package](https://www.npmjs.com/package/@foundgine/wasm) and [Python PyPI package](https://pypi.org/project/foundgine/) before pinning a version. SDK unit/build gates are defined in their workflows; server integration and browser-runtime coverage are separate from server C# / Java parity.
 - **Docs:** `src/README.md` (layout), `src/typescript/README.md`, `src/python/README.md`, `src/wasm/README.md`, and `docs/wiki/client-sdks.md` (comparison, quick start, verification status).
 - **Do not describe the SDKs as:** a semantic runtime, a Foundgine server, an authorization layer, or an ORM/database client.
 
@@ -143,7 +143,7 @@ The source reactor also contains `foundgine-migrations` and `foundgine-aot-gener
 
 ## Current release
 
-**3.4.10 · .NET 10 and Java 27**
+**3.4.11 · .NET 10 and Java 27**
 
 The fluent configuration API was introduced in 2.3.0 and remains part of the current model API (`FoundgineModel`, with semantic, persistence, entity-map, connection and model-connection configuration classes) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator; see `docs/MAPPING.md`.
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Builds the foundgine-codegen Python package from the sources the repository already uses (nothing is duplicated in git).
+"""Build the foundgine-codegen Python package from the repository sources.
 
-    python tools/build-codegen-package.py            wheel into codegen/package/dist/ and docs-site/assets/codegen/
-    python tools/build-codegen-package.py --sdist    also a source distribution in codegen/package/dist/ (needs `build`)
-    python tools/build-codegen-package.py --check    fail when the website's wheel is older than the sources (CI)
+    python tools/build-codegen-package.py            build wheel into codegen/package/dist/
+    python tools/build-codegen-package.py --sdist    also build a source distribution (needs `build`)
+    python tools/build-codegen-package.py --check    verify the website's PyPI version reference (CI)
 
-Needs setuptools and wheel. The website wheel is committed, like spec-templates.js, because Cloudflare serves docs-site as is.
+The website installs the published package from PyPI in Pyodide. Release wheels are not committed to the website.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -105,10 +106,23 @@ def build(out: pathlib.Path, sdist: bool) -> pathlib.Path:
         stage(project)
         commands = [[sys.executable, "-m", "pip", "wheel", "--quiet", "--no-deps", "--no-build-isolation", "-w", str(out), str(project)]]
         if sdist:
-            commands.append([sys.executable, "-m", "build", "--sdist", "--outdir", str(out), str(project)])
-        for command in commands:
-            subprocess.run(command, check=True, env=env, cwd=tmp)
-    return next(out.glob(f"foundgine_codegen-{FOUNDGINE_VERSION}-*.whl"))
+            commands.append([sys.executable, "-c", "from setuptools.build_meta import build_sdist; build_sdist(" + repr(str(out)) + ")"])
+        for index, command in enumerate(commands):
+            subprocess.run(command, check=True, env=env, cwd=project if index == 1 else tmp)
+    wheel = next(out.glob(f"foundgine_codegen-{FOUNDGINE_VERSION}-*.whl"))
+    with zipfile.ZipFile(wheel) as archive:
+        metadata = next(archive.read(name).decode("utf-8") for name in archive.namelist()
+                        if name.endswith(".dist-info/METADATA"))
+        if f"Name: foundgine-codegen\n" not in metadata or f"Version: {FOUNDGINE_VERSION}\n" not in metadata:
+            raise RuntimeError("built wheel metadata does not match foundgine-codegen release version")
+    if sdist:
+        source = next(out.glob(f"foundgine_codegen-{FOUNDGINE_VERSION}.tar.gz"))
+        with tarfile.open(source, "r:gz") as archive:
+            metadata_name = next(name for name in archive.getnames() if name.endswith("/PKG-INFO"))
+            metadata = archive.extractfile(metadata_name).read().decode("utf-8")
+            if f"Name: foundgine-codegen\n" not in metadata or f"Version: {FOUNDGINE_VERSION}\n" not in metadata:
+                raise RuntimeError("built source distribution metadata does not match foundgine-codegen release version")
+    return wheel
 
 
 def contents(wheel: pathlib.Path) -> dict[str, bytes]:
@@ -132,30 +146,33 @@ def main() -> int:
     ap.add_argument("--sdist", action="store_true")
     a = ap.parse_args()
     manifest = SITE / "manifest.json"
+    text = json.dumps({"version": FOUNDGINE_VERSION}, indent=2) + "\n"
+    form = FORM.read_text(encoding="utf-8")
+    browser_loader = (ROOT / "docs-site" / "assets" / "spec-codegen.js").read_text(encoding="utf-8")
+    if a.check:
+        if not (manifest.is_file() and manifest.read_text(encoding="utf-8") == text
+                and "pip install foundgine-codegen" in form
+                and "foundgine-codegen==@VERSION@" in (ROOT / "codegen" / "package" / "README.md").read_text(encoding="utf-8")
+                and "micropip.install" in browser_loader
+                and not any(SITE.glob("*.whl"))):
+            print("stale: run python tools/build-codegen-package.py", file=sys.stderr)
+            return 1
+        print(f"ok: website installs foundgine-codegen=={FOUNDGINE_VERSION} from PyPI; no wheel is committed")
+        return 0
     with tempfile.TemporaryDirectory() as tmp:
-        wheel = build(pathlib.Path(tmp), a.sdist and not a.check)
-        text = json.dumps({"version": FOUNDGINE_VERSION, "wheel": wheel.name}, indent=2) + "\n"
-        if a.check:
-            current = SITE / wheel.name
-            if not (current.is_file() and manifest.is_file() and manifest.read_text(encoding="utf-8") == text
-                    and contents(current) == contents(wheel)
-                    and f"/assets/codegen/{wheel.name}" in FORM.read_text(encoding="utf-8")):
-                print("stale: run python tools/build-codegen-package.py", file=sys.stderr)
-                return 1
-            print(f"ok: {current.relative_to(ROOT).as_posix()} is current")
-            return 0
-        for folder in (SITE, DIST):
-            folder.mkdir(parents=True, exist_ok=True)
-            for old in [*folder.glob("foundgine_codegen-*")]:
-                old.unlink()
+        build(pathlib.Path(tmp), a.sdist)
+        DIST.mkdir(parents=True, exist_ok=True)
+        for old in [*DIST.glob("foundgine_codegen-*")]:
+            old.unlink()
         for artifact in pathlib.Path(tmp).iterdir():
             shutil.copy(artifact, DIST / artifact.name)
-        shutil.copy(wheel, SITE / wheel.name)
+        SITE.mkdir(parents=True, exist_ok=True)
+        for old in [*SITE.glob("foundgine_codegen-*")]:
+            old.unlink()
         manifest.write_text(text, encoding="utf-8", newline="\n")
-        # the page's `pip install` link follows the version
-        form = FORM.read_bytes()
-        FORM.write_bytes(re.sub(rb"foundgine_codegen-[0-9][A-Za-z0-9.]*-py3-none-any\.whl", wheel.name.encode(), form))
-        print(f"wrote {(SITE / wheel.name).relative_to(ROOT).as_posix()} and {DIST.relative_to(ROOT).as_posix()}/")
+        form = re.sub(r"foundgine_codegen-[0-9][A-Za-z0-9.]*-py3-none-any\.whl", f"foundgine-codegen=={FOUNDGINE_VERSION}", form)
+        FORM.write_text(form, encoding="utf-8", newline="\n")
+        print(f"wrote {DIST.relative_to(ROOT).as_posix()}/; website references PyPI version {FOUNDGINE_VERSION}")
     return 0
 
 

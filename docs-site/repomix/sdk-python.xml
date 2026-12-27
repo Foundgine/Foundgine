@@ -385,7 +385,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "foundgine"
-version = "3.4.10"
+version = "3.4.11"
 description = "Thin MCP client for Foundgine (transport only)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -469,7 +469,7 @@ from .workflows import (
     WorkflowWatch,
 )
 
-__version__ = "3.4.10"
+__version__ = "3.4.11"
 
 __all__ = [
     "DEFAULT_PROTOCOL_VERSION",
@@ -895,7 +895,7 @@ T = TypeVar("T")
 TokenProvider = str | Callable[[], "Awaitable[str | None] | str | None"] | None
 """A bearer token: a string, or a sync/async callable resolved for every request."""
 
-USER_AGENT = "foundgine-python/3.4.10"
+USER_AGENT = "foundgine-python/3.4.11"
 
 
 async def resolve_token(token: TokenProvider) -> str | None:
@@ -1216,7 +1216,7 @@ class McpSession:
             "params": {
                 "protocolVersion": self._requested_version,
                 "capabilities": {},
-                "clientInfo": {"name": "foundgine-python", "version": "3.4.10"},
+                "clientInfo": {"name": "foundgine-python", "version": "3.4.11"},
             },
         }
         try:

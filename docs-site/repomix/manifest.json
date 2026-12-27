@@ -29,8 +29,8 @@
         "src/java/foundgine-providers/samples"
       ],
       "files": 192,
-      "characters": 938905,
-      "approxTokens": 234726,
+      "characters": 938977,
+      "approxTokens": 234744,
       "site": "https://foundgine.io/repomix/samples-java.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
     },
@@ -68,8 +68,8 @@
         "src/wasm"
       ],
       "files": 28,
-      "characters": 174851,
-      "approxTokens": 43712,
+      "characters": 174884,
+      "approxTokens": 43721,
       "site": "https://foundgine.io/repomix/sdk-webassembly.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-webassembly.xml"
     }

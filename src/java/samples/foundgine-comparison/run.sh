@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Needs Docker (Postgres only), JDK 21+ and Maven.
+# Needs Docker (Postgres only), JDK 27+ and Maven.
 #   ./run.sh              start Postgres, both apps (Foundgine :5001, baseline :5002) and run the two-app parity diff
 #   ./run.sh check        baseline alone: exact row-level and denial checks
 #   ./run.sh foundgine    Foundgine alone: same exact checks against :5001

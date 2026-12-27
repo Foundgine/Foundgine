@@ -334,7 +334,7 @@ const data = await requester.graphql.execute("query { __typename }");
 <file path="src/typescript/package.json">
 {
   "name": "@foundgine/typescript",
-  "version": "3.4.10",
+  "version": "3.4.11",
   "description": "Thin TypeScript client for Foundgine MCP and workflow endpoints.",
   "license": "Apache-2.0",
   "homepage": "https://foundgine.io/",
@@ -673,7 +673,7 @@ export class McpSession {
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#token = options.token;
     this.#requestedVersion = options.protocolVersion ?? DEFAULT_PROTOCOL_VERSION;
-    this.#userAgent = options.userAgent ?? "foundgine/3.4.10";
+    this.#userAgent = options.userAgent ?? "foundgine/3.4.11";
   }
 
   get session(): string | undefined { return this.#session; }
@@ -803,7 +803,7 @@ export class McpSession {
 
   async #initializeCore(): Promise<void> {
     const id = this.#nextId++;
-    const payload = { jsonrpc: "2.0", id, method: "initialize", params: { protocolVersion: this.#requestedVersion, capabilities: {}, clientInfo: { name: "foundgine-typescript", version: "3.4.10" } } };
+    const payload = { jsonrpc: "2.0", id, method: "initialize", params: { protocolVersion: this.#requestedVersion, capabilities: {}, clientInfo: { name: "foundgine-typescript", version: "3.4.11" } } };
     let response: Response;
     try { response = await this.#fetch(this.url, { method: "POST", headers: await this.#headers(undefined, true), body: JSON.stringify(payload) }); }
     catch { throw new FoundgineError("MCP initialization failed before an HTTP response was received"); }

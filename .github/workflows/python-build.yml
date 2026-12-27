@@ -83,9 +83,9 @@ jobs:
           set -euo pipefail
           wheel=$(ls dist/*.whl)
           version=$(unzip -p "$wheel" '*.dist-info/METADATA' | sed -n 's/^Version: //p' | head -1)
-          pip install --quiet packaging==26.4
+          # pip vendors packaging; use that copy rather than downloading another runtime dependency.
           # PEP 440 normalises 0.1.0-rc.1 to 0.1.0rc1, so compare normalised forms.
-          tag=$(python3 -c "import sys; from packaging.version import Version; print(Version(sys.argv[1]))" "${GITHUB_REF_NAME#py-v}")
+          tag=$(python3 -c "import sys; from pip._vendor.packaging.version import Version; print(Version(sys.argv[1]))" "${GITHUB_REF_NAME#py-v}")
           test "$tag" = "$version" || { echo "::error::tag $GITHUB_REF_NAME does not match package version $version"; exit 1; }
           if curl -fsS "https://pypi.org/pypi/foundgine/$version/json" >/dev/null 2>&1; then
             echo "::error::foundgine $version is already on PyPI"; exit 1
@@ -104,13 +104,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
-      - run: pip install -r codegen/requirements.txt setuptools==80.9.0 wheel==0.45.1 build==1.6.1 twine==7.0.0
-      - name: Website copy is current and solutions generate
-        run: |
-          python tools/build-codegen-package.py --check
-          python -m unittest discover -s codegen/tests -p "test_solution.py" -v
-      - name: Build sdist and wheel
-        run: python tools/build-codegen-package.py --sdist && twine check codegen/package/dist/*
+      - name: Install hash-locked codegen build dependencies
+        run: python -m pip install --require-hashes -r .github/requirements/codegen-build.txt
+      - name: Website package reference is current
+        run: python tools/build-codegen-package.py --check
+      - name: Build and validate sdist and wheel
+        run: python tools/build-codegen-package.py --sdist
+      - name: Solutions generate from source and the built package
+        run: python -m unittest discover -s codegen/tests -p "test_solution.py" -v
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: codegen-package
@@ -141,8 +142,7 @@ jobs:
           set -euo pipefail
           wheel=$(ls dist/*.whl)
           version=$(unzip -p "$wheel" '*.dist-info/METADATA' | sed -n 's/^Version: //p' | head -1)
-          pip install --quiet packaging==26.4
-          tag=$(python3 -c "import sys; from packaging.version import Version; print(Version(sys.argv[1]))" "${GITHUB_REF_NAME#v}")
+          tag=$(python3 -c "import sys; from pip._vendor.packaging.version import Version; print(Version(sys.argv[1]))" "${GITHUB_REF_NAME#v}")
           test "$tag" = "$version" || { echo "::error::tag $GITHUB_REF_NAME does not match package version $version"; exit 1; }
           if curl -fsS "https://pypi.org/pypi/foundgine-codegen/$version/json" >/dev/null 2>&1; then
             echo "::error::foundgine-codegen $version is already on PyPI"; exit 1

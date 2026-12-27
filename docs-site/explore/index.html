@@ -77,7 +77,7 @@
         "codeRepository": "https://github.com/Foundgine/Foundgine",
         "programmingLanguage": ["C#", "Java", "TypeScript", "Python", "Rust"],
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "version": "3.4.10",
+        "version": "3.4.11",
         "url": "https://foundgine.io/"
       }
     </script>
@@ -467,7 +467,7 @@ public AuthorizationPredicate getPredicate(EntityId entity, AuthorizationOperati
 ./run.sh parity                        # run both apps, diff their GraphQL answers, smoke-test MCP
 python3 tools/mint_token.py customer 1 # a token for your own requests</code></pre></div><div class="code-panel" role="tabpanel" id="p5-java" aria-labelledby="t5-java" data-lang="java"><pre><code>cd src/java/samples/foundgine-comparison
 ./run.sh                               # Postgres, Foundgine :5001 and the Spring baseline :5002, then a parity diff
-./run.sh foundgine                     # Foundgine alone: exact row-level and denial checks against :5001</code></pre></div></div><p class="code-note">Needs Docker (PostgreSQL only). C#: .NET 10 SDK and python3. Java: JDK 21+ and Maven; the Java sample's own README says its runtime checks are not yet confirmed, so treat its output as a first run.</p></div>
+./run.sh foundgine                     # Foundgine alone: exact row-level and denial checks against :5001</code></pre></div></div><p class="code-note">Needs Docker (PostgreSQL only). C#: .NET 10 SDK and python3. Java: JDK 27+ and Maven; the Java sample's own README says its runtime checks are not yet confirmed, so treat its output as a first run.</p></div>
           <p class="fx-links"><a class="fx-btn primary" href="/samples/start-small/">Read the full walkthrough</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/tree/main/src/csharp/samples/Foundgine.Comparison">C# source</a> <a class="fx-btn ghost" href="https://github.com/Foundgine/Foundgine/tree/main/src/java/samples/foundgine-comparison">Java source</a></p>
         </div>
       </section>
@@ -549,7 +549,7 @@ python3 tools/mint_token.py customer 1 # a token for your own requests</code></p
         <div class="fx-wrap"><div class="fx-feature-card">
           <div>
             <h2 id="technical-overview-title">For developers: the full technical overview</h2>
-            <p>Architecture and developer reference for v3.4.4, covering .NET 10 and Java 27 on one searchable page.</p>
+            <p>Architecture and developer reference for v3.4.11, covering .NET 10 and Java 27 on one searchable page.</p>
             <a class="fx-btn primary" href="/foundgine-overview">Open the technical overview →</a>
           </div>
           <nav class="fx-topics" aria-label="Popular overview topics">
@@ -753,7 +753,7 @@ extensions:
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.10 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.11 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js" defer></script>

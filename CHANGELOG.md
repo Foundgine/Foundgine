@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 3.4.11 — December 27, 2026
+
+### Version alignment
+- All .NET, Java, TypeScript, Python and WebAssembly package versions, MCP client manifests, adapter registry entries, generated outputs and release-facing install examples are aligned to 3.4.11.
+- The enterprise CI compatibility build now targets the previous published release, `v3.4.10`.
+
 ### Added
 - Python, TypeScript and WebAssembly clients: `gateway` and `graphql` clients. In Python, `FoundgineSyncClient` has them too.
 - Java: `FoundgineTemporalMcpTools` exposes workflow start, status, cancel and, when the host supplies an approver check, decide as MCP tools.

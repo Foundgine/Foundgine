@@ -1,6 +1,6 @@
 # Foundgine YAML v1 pipeline test
 
-This is the repeatable release/CI gate for the shared YAML configuration contract in Foundgine 3.4.10.
+This is the repeatable release/CI gate for the shared YAML configuration contract in Foundgine 3.4.11.
 
 ## Run locally
 

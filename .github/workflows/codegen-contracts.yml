@@ -78,9 +78,8 @@ jobs:
         run: |
           npm install --no-save --prefix codegen/tests jsdom@31.3.0
           NODE_PATH=codegen/tests/node_modules python -m unittest discover -s codegen/tests -p "test_app_generator_options.py" -v
-      - name: Python package (solution generator) and the website's copy of it
+      - name: Python package (solution generator) and website package reference
         run: |
-          python -m pip install setuptools==80.9.0 wheel==0.45.1
           python tools/build-codegen-package.py --check
           python -m unittest discover -s codegen/tests -p "test_solution.py" -v
       - name: Website workspace equals foundgine init and generate (byte for byte)

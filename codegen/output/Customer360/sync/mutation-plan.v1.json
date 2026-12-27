@@ -19,7 +19,7 @@
     "we",
     "you"
   ],
-  "fingerprint": "acd78ab0e950e7f1ef7f51e356fd0e60c16be14694b733e53308d482e95322b1",
+  "fingerprint": "dad9e77eeff198f020dc9142b3e421a7725938996ffe107768e8d829686fb10c",
   "mutations": [
     {
       "claims": [
@@ -245,5 +245,5 @@
     }
   ],
   "schemaVersion": 1,
-  "syncPlanFingerprint": "596829bfbf97c016423f32368e2691522c7b8b428123c9dc58d3b0d2149cff83"
+  "syncPlanFingerprint": "b9c525a792e1bbee26341d6203c33eef8b9e47393f30673e3930d3b3cfd72220"
 }
