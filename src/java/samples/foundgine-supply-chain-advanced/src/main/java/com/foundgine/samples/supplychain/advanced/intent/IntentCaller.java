@@ -19,7 +19,11 @@ import java.util.regex.Pattern;
  * client can set. The defaults are the least privileged role and the first fixture tenant, and every
  * response echoes the effective caller so the choice is never silent.
  */
-public record IntentCaller(String tenantId, Role role) {
+public record IntentCaller(String tenantId, Role role, String userId) {
+    /** DEMO ONLY: names the person, so two-person approval can tell the approver from the executor. */
+    public static final String USER_HEADER = "X-Foundgine-User";
+
+    private static final Pattern USER = Pattern.compile("[a-z0-9][a-z0-9._@-]{0,63}");
     public static final String TENANT_HEADER = "X-Foundgine-Tenant";
     public static final String ROLE_HEADER = "X-Foundgine-Role";
     public static final String DEFAULT_TENANT = "tenant-a";
@@ -53,6 +57,33 @@ public record IntentCaller(String tenantId, Role role) {
             }
         }
         return new IntentCaller(tenant, role);
+    }
+
+    /** A caller with a tenant and role but no named person. Such a caller can neither approve nor execute. */
+    public IntentCaller(String tenantId, Role role) {
+        this(tenantId, role, null);
+    }
+
+    /** {@link #resolve(String, String, Set)} plus the optional {@link #USER_HEADER}. */
+    public static IntentCaller resolve(
+            String tenantHeader, String roleHeader, String userHeader, Set<String> knownTenants) {
+        IntentCaller caller = resolve(tenantHeader, roleHeader, knownTenants);
+        if (blank(userHeader)) return caller;
+        // Lower-cased so that "Alice" and "alice" cannot pass as two people.
+        String user = userHeader.strip().toLowerCase(Locale.ROOT);
+        if (!USER.matcher(user).matches()) {
+            throw new SecurityException("Invalid value for header " + USER_HEADER + ".");
+        }
+        return new IntentCaller(caller.tenantId(), caller.role(), user);
+    }
+
+    public boolean named() {
+        return userId != null;
+    }
+
+    /** The person when the host named one, otherwise the tenant and role. */
+    public String subject() {
+        return tenantId + ":" + (userId == null ? role.name() : userId);
     }
 
     private static boolean blank(String value) {

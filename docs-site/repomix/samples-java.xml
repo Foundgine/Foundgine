@@ -22,7 +22,7 @@ All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, found
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>192 files, 938977 characters</stats>
+<stats>194 files, 959208 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -238,6 +238,7 @@ src/
                           AdvancedMcpFacade.java
                           AdvancedMutationPipeline.java
                           CancelOrderService.java
+                          MutationWarrantAuthority.java
                           PlaceOrderService.java
                         postgres/
                           PostgresAdvancedMutationProvider.java
@@ -282,6 +283,7 @@ src/
                         AdvancedSemanticModelTest.java
                         AdvancedSupplyChainTest.java
                         AdversarialInvariantParityTest.java
+                        ApprovalGateTest.java
                         AuthorizationMcpPenetrationParityTest.java
                         AuthorizationPolicyParityTest.java
                         CanonicalIntentEndpointTest.java
@@ -3099,8 +3101,17 @@ derived from the host-supplied caller, not from JSON. `approve` returns an opaqu
 `approvalId`; `execute_approved` accepts only that handle. The demo keeps approvals in a bounded,
 ten-minute in-memory store bound to tenant and role. Production applications should replace that
 store with durable, distributed approval storage and audit/revocation controls. The MCP tool refuses
-`approve`; a person approves over HTTP. Note that `execute` needs no approval in this sample, so the
-approval lifecycle demonstrates the API and does not gate writes.
+`approve`; a person approves over HTTP or GraphQL.
+
+Approval gates every write made through HTTP, GraphQL and MCP. `execute` is refused
+(`requireApproval(true)`), `approve` and `execute_approved` need a named user
+(`X-Foundgine-User`), and the user who approved cannot execute. A refused self-execution also uses
+up the approval. Approver and executor must share the tenant and role. The sample host makes the
+two-person check itself, because its callers carry no signed security context for the engine to
+compare.
+
+The headers are for the demo only: any client can set any name, so a real host must take the user
+from an authenticated principal.
 
 ```bash
 mvn -q -pl samples/foundgine-supply-chain-advanced -am exec:java \
@@ -3118,12 +3129,12 @@ curl -s localhost:4783/intent -H 'X-Foundgine-Role: analyst' -H 'X-Foundgine-Ten
 # 3. Mutation lifecycle: dry-run / approve / execute-approved (approval IDs are one-time)
 curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
   -d '{"tool":"place_order","mode":"dry_run","customerId":1,"productId":4,"quantity":1,"idempotencyKey":"demo-place-001"}'
-curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
+curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' -H 'X-Foundgine-User: alice' \
   -d '{"tool":"place_order","mode":"approve","customerId":1,"productId":4,"quantity":1,"idempotencyKey":"demo-place-001"}'
 # Copy the returned approvalId into the next request; it is bound to the tenant/role and expires in ten minutes.
 # Successful execution returns a provider-neutral receipt with plan/authorization/result fingerprints,
 # affected operation nodes, effects, provider identity and approval metadata.
-curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
+curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' -H 'X-Foundgine-User: bob' \
   -d '{"mode":"execute_approved","approvalId":"<approvalId-from-previous-response>"}'
 
 # 4. A relationship name resolves to the declared path (Product > PurchaseOrderLine > PurchaseOrder > Shipment)
@@ -5694,6 +5705,7 @@ public final class AdvancedGraphQLIntentEndpoint {
         return IntentCaller.resolve(
                 request.header(IntentCaller.TENANT_HEADER),
                 request.header(IntentCaller.ROLE_HEADER),
+                request.header(IntentCaller.USER_HEADER),
                 intents.knownTenants());
     }
 }
@@ -5791,7 +5803,11 @@ import java.util.regex.Pattern;
  * client can set. The defaults are the least privileged role and the first fixture tenant, and every
  * response echoes the effective caller so the choice is never silent.
  */
-public record IntentCaller(String tenantId, Role role) {
+public record IntentCaller(String tenantId, Role role, String userId) {
+    /** DEMO ONLY: names the person, so two-person approval can tell the approver from the executor. */
+    public static final String USER_HEADER = "X-Foundgine-User";
+
+    private static final Pattern USER = Pattern.compile("[a-z0-9][a-z0-9._@-]{0,63}");
     public static final String TENANT_HEADER = "X-Foundgine-Tenant";
     public static final String ROLE_HEADER = "X-Foundgine-Role";
     public static final String DEFAULT_TENANT = "tenant-a";
@@ -5825,6 +5841,33 @@ public record IntentCaller(String tenantId, Role role) {
             }
         }
         return new IntentCaller(tenant, role);
+    }
+
+    /** A caller with a tenant and role but no named person. Such a caller can neither approve nor execute. */
+    public IntentCaller(String tenantId, Role role) {
+        this(tenantId, role, null);
+    }
+
+    /** {@link #resolve(String, String, Set)} plus the optional {@link #USER_HEADER}. */
+    public static IntentCaller resolve(
+            String tenantHeader, String roleHeader, String userHeader, Set<String> knownTenants) {
+        IntentCaller caller = resolve(tenantHeader, roleHeader, knownTenants);
+        if (blank(userHeader)) return caller;
+        // Lower-cased so that "Alice" and "alice" cannot pass as two people.
+        String user = userHeader.strip().toLowerCase(Locale.ROOT);
+        if (!USER.matcher(user).matches()) {
+            throw new SecurityException("Invalid value for header " + USER_HEADER + ".");
+        }
+        return new IntentCaller(caller.tenantId(), caller.role(), user);
+    }
+
+    public boolean named() {
+        return userId != null;
+    }
+
+    /** The person when the host named one, otherwise the tenant and role. */
+    public String subject() {
+        return tenantId + ":" + (userId == null ? role.name() : userId);
     }
 
     private static boolean blank(String value) {
@@ -6476,7 +6519,7 @@ public final class SupplyChainRuntimeIntentHandler
             case DRY_RUN -> CompletableFuture.<Object>completedFuture(
                     mutations.dryRun(request.mutation(), request.correlationId()));
             case APPROVE -> CompletableFuture.<Object>completedFuture(
-                    mutations.approve(request.mutation(), caller.tenantId() + ":" + caller.role().name(),
+                    mutations.approve(request.mutation(), caller.subject(),
                             request.correlationId()));
             case EXECUTE -> mutations.executeAsync(request.mutation(), executionContext, cancellationToken)
                     .thenApply(result -> (Object) result);
@@ -7093,6 +7136,7 @@ public final class AdvancedIntentEndpoint {
         return IntentCaller.resolve(
                 request.header(IntentCaller.TENANT_HEADER),
                 request.header(IntentCaller.ROLE_HEADER),
+                request.header(IntentCaller.USER_HEADER),
                 service.knownTenants());
     }
 
@@ -7102,6 +7146,7 @@ public final class AdvancedIntentEndpoint {
         return IntentCaller.resolve(
                 headers.getFirst(IntentCaller.TENANT_HEADER),
                 headers.getFirst(IntentCaller.ROLE_HEADER),
+                headers.getFirst(IntentCaller.USER_HEADER),
                 service.knownTenants());
     }
 
@@ -8662,6 +8707,7 @@ public final class AdvancedMcpFacade {
     private final Authorization.Context authorizationTemplate;
     private final IAuditLog auditLog = new HashChainedAuditLog(new InMemoryAuditLog());
     private final MutationApprovalHandleStore<MutationPlanApproval> approvals = new MutationApprovalHandleStore<>();
+    private final MutationWarrantAuthority warrants = new MutationWarrantAuthority();
 
     public AdvancedMcpFacade(SupplyChainData data, Authorization.Context auth) {
         this(data, auth, 1);
@@ -8675,16 +8721,23 @@ public final class AdvancedMcpFacade {
         this.intentService = new SupplyChainIntentService(data, auditLog, modelVersion);
         this.intentHandler = new SupplyChainRuntimeIntentHandler(
                 intentService,
-                caller -> new AdvancedMutationPipeline(
-                        this.data,
-                        new Authorization.Context(
-                                caller.tenantId(),
-                                this.authorizationTemplate.allowedWarehouses(),
-                                Authorization.Role.valueOf(caller.role().name()),
-                                this.authorizationTemplate.readOnly()),
-                        this.auditLog));
+                this::pipelineFor);
         this.queryTools = new FoundgineMcpTools(this::query);
         this.mutationTools = new FoundgineMcpMutationTools(this::mutate);
+    }
+
+    /** The caller's engine: approval required, and the executor identified by a signed warrant. */
+    private AdvancedMutationPipeline pipelineFor(IntentCaller caller) {
+        return new AdvancedMutationPipeline(
+                data,
+                new Authorization.Context(
+                        caller.tenantId(),
+                        authorizationTemplate.allowedWarehouses(),
+                        Authorization.Role.valueOf(caller.role().name()),
+                        authorizationTemplate.readOnly()),
+                auditLog,
+                warrants)
+                .requireApproval(true);
     }
 
     /**
@@ -8730,6 +8783,10 @@ public final class AdvancedMcpFacade {
             if ("execute_approved".equals(mode)) {
                 rejectUnknownProperties(request, java.util.Set.of("mode", "approvalId"));
                 String handle = requiredText(request, "approvalId");
+                if (!caller.named()) {
+                    return refused(caller, correlationId, handle, "approval_requires_user",
+                            "Executing an approved mutation needs a named user.");
+                }
                 MutationPlanApproval approval;
                 try {
                     approval = approvals.take(handle, caller.tenantId(), caller.role().name());
@@ -8744,11 +8801,18 @@ public final class AdvancedMcpFacade {
                             com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
                             "approval_invalid", invalid.getMessage()));
                 }
-                // Demo only: the sample authenticates a tenant and role, not a person, and the approval handle is
-                // bound to that same pair, so the approver is also the executor. A real host should pass each
-                // user's security context and keep the engine's default, which refuses self-approval.
+                // The handle is already consumed, so a self-execution attempt also voids the approval.
+                if (approval.approvedBy().equals(caller.subject())) {
+                    return refused(caller, correlationId, handle, "self_approval",
+                            "A mutation cannot be executed by the person who approved it.");
+                }
+                // The engine checks again, against the executor named in the signed warrant.
+                var presented = new MutationPlanApproval(
+                        pipelineFor(caller).asCaller(approval.request(), caller.subject(), caller.tenantId()),
+                        approval.approvalId(), approval.planFingerprint(), approval.approvedBy(),
+                        approval.approvedAt());
                 return intentHandler.handleMutationAsync(
-                        FoundgineMutationIntentRequest.executeApproved(approval.withSelfApproval(true))
+                        FoundgineMutationIntentRequest.executeApproved(presented)
                                 .withCorrelationId(correlationId), caller)
                         .thenApply(this::transportResult);
             }
@@ -8758,7 +8822,8 @@ public final class AdvancedMcpFacade {
             String tool = requiredText(request, "tool");
             String actor = trustedActor && request.hasNonNull("actor")
                     ? requiredText(request, "actor")
-                    : caller.tenantId() + ":" + caller.role().name();
+                    // A named user is the actor, so a customer can write their own orders.
+                    : caller.named() ? caller.userId() : caller.tenantId() + ":" + caller.role().name();
             AdvancedMutationPipeline callerPipeline = new AdvancedMutationPipeline(
                     data,
                     new Authorization.Context(
@@ -8772,6 +8837,11 @@ public final class AdvancedMcpFacade {
                         actor, requiredInt(request, "orderId"), requiredText(request, "idempotencyKey"));
                 default -> throw new IllegalArgumentException("Unknown Advanced MCP mutation tool: " + tool);
             };
+
+            if ("approve".equals(mode) && !caller.named()) {
+                return refused(caller, correlationId, tool, "approval_requires_user",
+                        "Approving a mutation needs a named user.");
+            }
 
             FoundgineMutationIntentRequest command = switch (mode) {
                 case "execute" -> FoundgineMutationIntentRequest.execute(mutation).withCorrelationId(correlationId);
@@ -8819,12 +8889,19 @@ public final class AdvancedMcpFacade {
         return result;
     }
 
+    private CompletionStage<FoundgineIntentResult> refused(
+            IntentCaller caller, String correlationId, String subject, String code, String message) {
+        recordBoundaryDenied(caller, correlationId, subject, code.replace('_', '-'));
+        return CompletableFuture.completedFuture(FoundgineIntentResult.failure(
+                com.foundgine.runtime.FoundgineIntentOutcome.FORBIDDEN, code, message));
+    }
+
     private void recordBoundaryDenied(IntentCaller caller, String correlationId, String subject, String reason) {
         String trace = correlationId != null && correlationId.matches("[A-Za-z0-9._:-]{1,128}")
                 ? correlationId : UUID.randomUUID().toString();
         auditLog.record(AuditEvent.createCorrelated(
                 AuditEvent.AuditCategory.MUTATION_DENIED, "semantic_mutation_boundary",
-                caller == null ? null : caller.tenantId() + ":" + caller.role().name(),
+                caller == null ? null : caller.subject(),
                 caller == null ? null : caller.tenantId(),
                 ExecutionEvidenceFactory.hash(String.valueOf(subject)),
                 "Mutation boundary denied request: " + reason, trace));
@@ -8895,7 +8972,9 @@ public final class AdvancedMcpFacade {
         if (requestsApproval(json)) return approvalRefused();
         IntentCaller configuredCaller = new IntentCaller(
                 authorizationTemplate.tenantId(),
-                SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()));
+                SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()),
+                // The agent has its own name: it can execute what a person approved, and cannot approve.
+                "mcp-agent");
         return dispatchMutation(json, configuredCaller, null, true).thenApply(result -> {
             if (!result.succeeded()) {
                 throw new java.util.concurrent.CompletionException(
@@ -9004,6 +9083,8 @@ import com.foundgine.core.semantic.SemanticModel;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import com.foundgine.core.semantic.mutation.*;
 import com.foundgine.core.semantic.security.SecurityInvariantIds;
+import com.foundgine.core.semantic.security.warrants.CapabilityGrant;
+import com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery;
 import com.foundgine.runtime.*;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
@@ -9026,6 +9107,8 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
     private final SupplyChainData data;
     private final Authorization.Context auth;
     private final FoundgineMutationEngine engine;
+    private final MutationWarrantAuthority warrants;
+    private final List<CapabilityGrant> grants;
 
     public AdvancedMutationPipeline(SupplyChainData data, Authorization.Context auth) {
         this(data, auth, new DomainMutationProvider(data, auth));
@@ -9047,25 +9130,56 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
             Authorization.Context auth,
             IMutationBatchExecutionProvider provider,
             IAuditLog auditLog) {
+        this(data, auth, provider, auditLog, null);
+    }
+
+    /** With a warrant authority, the engine verifies who executes and refuses the approver. */
+    public AdvancedMutationPipeline(
+            SupplyChainData data, Authorization.Context auth, IAuditLog auditLog, MutationWarrantAuthority warrants) {
+        this(data, auth, new DomainMutationProvider(data, auth), auditLog, Objects.requireNonNull(warrants));
+    }
+
+    private AdvancedMutationPipeline(
+            SupplyChainData data,
+            Authorization.Context auth,
+            IMutationBatchExecutionProvider provider,
+            IAuditLog auditLog,
+            MutationWarrantAuthority warrants) {
         this.data = Objects.requireNonNull(data);
         this.auth = Objects.requireNonNull(auth);
         var model = mutationModel();
         var schema = schema(model);
         var policy =
                 SupplyChainAuthorization.create(auth, Map.of());
+        this.warrants = warrants;
+        this.grants = SemanticCapabilityContractDiscovery.describe(model, policy).capabilities().stream()
+                .map(c -> new CapabilityGrant(c.id(), c.operation(), List.of()))
+                .toList();
         this.engine =
                 new FoundgineMutationEngine(
                         schema,
                         policy,
                         Objects.requireNonNull(provider),
                         model,
+                        warrants == null ? null : warrants.resolver(),
+                        warrants == null ? null : MutationWarrantAuthority.ISSUER,
+                        warrants == null ? null : warrants.replays,
                         null,
-                        null,
-                        null,
-                        null,
-                        null,
+                        warrants == null ? null : warrants.revocations,
                         null,
                         Objects.requireNonNull(auditLog, "auditLog"));
+    }
+
+    /** The same mutation, stating who is calling now. */
+    public SemanticMutationRequest asCaller(SemanticMutationRequest request, String subject, String tenant) {
+        if (warrants == null) throw new IllegalStateException("No warrant authority is configured.");
+        return new SemanticMutationRequest(request.graph(), warrants.contextFor(subject, tenant, grants));
+    }
+
+    /** Refuses direct execution: every mutation must be approved and then executed as approved. */
+    public AdvancedMutationPipeline requireApproval(boolean value) {
+        engine.requireApproval(value);
+        return this;
     }
 
     public SemanticMutationRequest createPlaceOrderRequest(
@@ -9577,6 +9691,67 @@ public final class CancelOrderService {
             return result.toString();
         } catch (Exception e) {
             throw new IllegalStateException(e);
+        }
+    }
+}
+</file>
+
+<file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/mutation/MutationWarrantAuthority.java">
+package com.foundgine.samples.supplychain.advanced.mutation;
+
+import com.foundgine.core.semantic.security.warrants.ISecurityWarrantKeyResolver;
+import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
+import com.foundgine.core.semantic.security.warrants.CapabilityGrant;
+import com.foundgine.core.semantic.security.warrants.SecurityWarrant;
+import com.foundgine.core.semantic.security.warrants.SecurityWarrantConstraints;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantReplayStore;
+import com.foundgine.runtime.security.warrants.MemorySecurityWarrantRevocationStore;
+import com.foundgine.runtime.security.warrants.SecurityWarrantSigner;
+
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Issues the short-lived signed warrant that tells the mutation engine who is executing, so the engine can refuse
+ * execution by the approver. A per-process demo key: a real host takes warrants from its identity system.
+ */
+public final class MutationWarrantAuthority {
+    static final String ISSUER = "supplychain-sample";
+    private static final String AUDIENCE = "supplychain-mutations";
+    private static final String KEY_ID = "sample-host-key";
+
+    private final KeyPair keys = generate();
+    final MemorySecurityWarrantReplayStore replays = new MemorySecurityWarrantReplayStore();
+    final MemorySecurityWarrantRevocationStore revocations = new MemorySecurityWarrantRevocationStore();
+
+    ISecurityWarrantKeyResolver resolver() {
+        return keyId -> {
+            if (!KEY_ID.equals(keyId)) throw new SecurityException("Unknown warrant key.");
+            return (RSAPublicKey) keys.getPublic();
+        };
+    }
+
+    SecurityExecutionContext contextFor(String subject, String tenant, List<CapabilityGrant> grants) {
+        Instant now = Instant.now();
+        var warrant = SecurityWarrantSigner.sign(SecurityWarrant.ofDefaults(
+                UUID.randomUUID().toString(), ISSUER, subject, AUDIENCE, grants,
+                SecurityWarrantConstraints.UNRESTRICTED, now.minusSeconds(5), now.plusSeconds(60),
+                UUID.randomUUID().toString(), KEY_ID, null, new byte[0]), keys.getPrivate());
+        return new SecurityExecutionContext(warrant, subject, AUDIENCE, tenant, null);
+    }
+
+    private static KeyPair generate() {
+        try {
+            var generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("RSA is unavailable.", e);
         }
     }
 }
@@ -11196,10 +11371,20 @@ class AdvancedMutationTest {
         var facade =
                 new com.foundgine.samples.supplychain.advanced.mutation.AdvancedMcpFacade(
                         data, auth);
+        // A person approves through the application; the MCP agent then executes that approval.
+        var approver = new com.foundgine.samples.supplychain.advanced.intent.IntentCaller(
+                "tenant-a",
+                com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization.Role.CUSTOMER,
+                "alice");
+        var approved = facade.dispatchMutation(
+                        "{\"tool\":\"place_order\",\"mode\":\"approve\",\"customerId\":1,\"productId\":4,\"quantity\":2,\"idempotencyKey\":\"mcp-place-1\"}",
+                        approver)
+                .toCompletableFuture()
+                .join();
+        String approvalId = (String) ((java.util.Map<?, ?>) approved.data()).get("approvalId");
         var response =
                 facade.mutationTools()
-                        .foundgineMutation(
-                                "{\"tool\":\"place_order\",\"actor\":\"alice\",\"customerId\":1,\"productId\":4,\"quantity\":2,\"idempotencyKey\":\"mcp-place-1\"}")
+                        .foundgineMutation("{\"mode\":\"execute_approved\",\"approvalId\":\"" + approvalId + "\"}")
                         .toCompletableFuture()
                         .join();
         var json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(response);
@@ -12265,6 +12450,226 @@ class AdversarialInvariantParityTest {
 }
 </file>
 
+<file path="src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/ApprovalGateTest.java">
+package com.foundgine.samples.supplychain.advanced;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.foundgine.runtime.MutationPlanApproval;
+import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
+import com.foundgine.samples.supplychain.advanced.authorization.Authorization;
+import com.foundgine.samples.supplychain.advanced.data.SupplyChainData;
+import com.foundgine.samples.supplychain.advanced.intent.IntentCaller;
+import com.foundgine.samples.supplychain.advanced.mcp.AdvancedMcpServer;
+import com.foundgine.samples.supplychain.advanced.mutation.AdvancedMcpFacade;
+import com.foundgine.samples.supplychain.advanced.mutation.AdvancedMutationPipeline;
+import com.foundgine.samples.supplychain.advanced.mutation.MutationWarrantAuthority;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Direct execution and self-approval are refused over HTTP, GraphQL and MCP; two people can write. */
+class ApprovalGateTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private final HttpClient client = HttpClient.newHttpClient();
+    private SupplyChainData data;
+    private AdvancedMcpServer server;
+
+    @BeforeEach
+    void start() throws Exception {
+        data = SupplyChainData.seed();
+        var auth = new Authorization.Context(
+                "tenant-a", Set.of(1, 2), Authorization.Role.SUPPLY_CHAIN_MANAGER, false);
+        server = new AdvancedMcpServer(new AdvancedMcpFacade(data, auth), "localhost", 0);
+        server.start();
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop();
+    }
+
+    @Test
+    void httpRefusesDirectExecutionAndSelfApprovalAndAllowsASecondPerson() throws Exception {
+        int before = data.orderItems.size();
+
+        var direct = http("alice", order("execute", "gate-http"));
+        assertEquals(403, direct.statusCode(), direct.body());
+        assertTrue(direct.body().contains("requires approval"), direct.body());
+
+        var unnamed = http(null, order("approve", "gate-http"));
+        assertEquals(403, unnamed.statusCode(), unnamed.body());
+        assertTrue(unnamed.body().contains("approval_requires_user"), unnamed.body());
+
+        String own = approve("alice", "gate-http");
+        var self = http("ALICE", executeApproved(own));
+        assertEquals(403, self.statusCode(), self.body());
+        assertTrue(self.body().contains("self_approval"), self.body());
+        // The refused attempt used up the handle, even for a second person.
+        assertEquals(400, http("bob", executeApproved(own)).statusCode());
+
+        String approval = approve("alice", "gate-http");
+        var anonymous = http(null, executeApproved(approval));
+        assertEquals(403, anonymous.statusCode(), anonymous.body());
+        assertEquals(before, data.orderItems.size(), "nothing may be written by a refused request");
+
+        var second = http("bob", executeApproved(approval));
+        assertEquals(200, second.statusCode(), second.body());
+        assertEquals("tenant-a:alice", JSON.readTree(second.body()).at("/receipt/approvedBy").asText());
+        assertEquals(before + 1, data.orderItems.size());
+    }
+
+    @Test
+    void mcpRefusesDirectExecutionApprovalAndSelfExecution() throws Exception {
+        int before = data.orderItems.size();
+
+        assertRefused(mcp("alice", order("execute", "gate-mcp")), "requires approval");
+        assertRefused(mcp("alice", order("approve", "gate-mcp")), "not available over MCP");
+
+        String own = approve("alice", "gate-mcp");
+        assertRefused(mcp("alice", executeApproved(own)), "self_approval");
+        assertEquals(before, data.orderItems.size());
+
+        String approval = approve("alice", "gate-mcp");
+        var second = mcp("agent-7", executeApproved(approval));
+        assertTrue(!second.at("/result/isError").asBoolean(), second.toString());
+        assertEquals(before + 1, data.orderItems.size());
+    }
+
+    @Test
+    void graphQlRefusesDirectExecutionAndSelfApproval() throws Exception {
+        int before = data.orderItems.size();
+
+        var direct = graphQl("alice", order("execute", "gate-graphql"));
+        assertTrue(direct.at("/errors/0/message").asText().contains("requires approval"), direct.toString());
+
+        String own = graphQl("alice", order("approve", "gate-graphql"))
+                .at("/data/foundgineMutation/approvalId").asText();
+        var self = graphQl("alice", executeApproved(own));
+        assertEquals("self_approval", self.at("/errors/0/extensions/code").asText(), self.toString());
+        assertEquals(before, data.orderItems.size());
+
+        String approval = approve("alice", "gate-graphql");
+        var second = graphQl("bob", executeApproved(approval));
+        assertTrue(!second.has("errors"), second.toString());
+        assertEquals(before + 1, data.orderItems.size());
+    }
+
+    @Test
+    void theEngineItselfRefusesDirectAndSelfApprovedExecution() {
+        int before = data.orderItems.size();
+        var auth = new Authorization.Context(
+                "tenant-a", Set.of(1, 2), Authorization.Role.SUPPLY_CHAIN_MANAGER, false);
+        var pipeline = new AdvancedMutationPipeline(data, auth, new InMemoryAuditLog(), new MutationWarrantAuthority())
+                .requireApproval(true);
+        var request = pipeline.createPlaceOrderRequest("tenant-a:alice", 1, 4, 1, "gate-engine");
+
+        assertThrows(Exception.class, () -> pipeline
+                .executeAsync(pipeline.asCaller(request, "tenant-a:bob", "tenant-a")).toCompletableFuture().join());
+
+        // No host check or handle store in the way: this rests on the engine's own self-approval check.
+        var approval = pipeline.approve(request, "tenant-a:alice");
+        var self = assertThrows(Exception.class, () -> pipeline
+                .executeApprovedAsync(presentedBy(pipeline, approval, "tenant-a:alice")).toCompletableFuture().join());
+        assertTrue(self.toString().contains("subject who approved it"), self.toString());
+        assertEquals(before, data.orderItems.size());
+
+        pipeline.executeApprovedAsync(presentedBy(pipeline, approval, "tenant-a:bob")).toCompletableFuture().join();
+        assertEquals(before + 1, data.orderItems.size());
+    }
+
+    private static MutationPlanApproval presentedBy(
+            AdvancedMutationPipeline pipeline, MutationPlanApproval approval, String executor) {
+        return new MutationPlanApproval(
+                pipeline.asCaller(approval.request(), executor, "tenant-a"), approval.approvalId(),
+                approval.planFingerprint(), approval.approvedBy(), approval.approvedAt());
+    }
+
+    @Test
+    void aCustomerApprovesOnlyTheirOwnOrder() throws Exception {
+        int before = data.orderItems.size();
+
+        // Ownership is checked at execution, against the approver: bob's approval of customer 1 cannot write.
+        var other = asCustomer("bob", order("approve", "gate-other"));
+        assertEquals(200, other.statusCode(), other.body());
+        var refused = asCustomer("alice", executeApproved(JSON.readTree(other.body()).path("approvalId").asText()));
+        assertEquals(403, refused.statusCode(), refused.body());
+        assertEquals(before, data.orderItems.size());
+
+        var own = asCustomer("alice", order("approve", "gate-owner"));
+        assertEquals(200, own.statusCode(), own.body());
+        var executed = asCustomer("bob", executeApproved(JSON.readTree(own.body()).path("approvalId").asText()));
+        assertEquals(200, executed.statusCode(), executed.body());
+        assertEquals(before + 1, data.orderItems.size());
+    }
+
+    private HttpResponse<String> asCustomer(String user, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/intent/mutation"))
+                .header(IntentCaller.ROLE_HEADER, "customer")
+                .header(IntentCaller.USER_HEADER, user)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String approve(String user, String key) throws Exception {
+        var response = http(user, order("approve", key));
+        assertEquals(200, response.statusCode(), response.body());
+        return JSON.readTree(response.body()).path("approvalId").asText();
+    }
+
+    private static String order(String mode, String key) {
+        return "{\"tool\":\"place_order\",\"mode\":\"" + mode
+                + "\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"" + key + "\"}";
+    }
+
+    private static String executeApproved(String approvalId) {
+        return "{\"mode\":\"execute_approved\",\"approvalId\":\"" + approvalId + "\"}";
+    }
+
+    private static void assertRefused(JsonNode response, String reason) {
+        assertTrue(response.at("/result/isError").asBoolean(), response.toString());
+        assertTrue(response.at("/result/content/0/text").asText().contains(reason), response.toString());
+    }
+
+    private JsonNode mcp(String user, String mutation) throws Exception {
+        var body = JSON.writeValueAsString(Map.of(
+                "jsonrpc", "2.0", "id", 1, "method", "tools/call",
+                "params", Map.of("name", "foundgine_mutation", "arguments", Map.of("mutationJson", mutation))));
+        return JSON.readTree(post("/mcp", user, body).body());
+    }
+
+    private JsonNode graphQl(String user, String mutation) throws Exception {
+        var body = JSON.writeValueAsString(Map.of(
+                "query", "mutation($mutation: Any!) { foundgineMutation(mutation: $mutation) }",
+                "variables", Map.of("mutation", JSON.readTree(mutation))));
+        return JSON.readTree(post("/graphql", user, body).body());
+    }
+
+    private HttpResponse<String> http(String user, String body) throws Exception {
+        return post("/intent/mutation", user, body);
+    }
+
+    private HttpResponse<String> post(String path, String user, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + path))
+                .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (user != null) request.header(IntentCaller.USER_HEADER, user);
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+}
+</file>
+
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/test/java/com/foundgine/samples/supplychain/advanced/AuthorizationMcpPenetrationParityTest.java">
 package com.foundgine.samples.supplychain.advanced;
 
@@ -13052,8 +13457,7 @@ class CanonicalIntentEndpointTest {
             // HTTP mutation: the authenticated caller, not the JSON body, selects tenant/role policy.
             String mutationJson = "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-intent-place-1\"}";
             var httpMutation = post(client, base + "/intent/mutation", "supply_chain_manager", mutationJson);
-            assertEquals(200, httpMutation.statusCode(), httpMutation.body());
-            assertTrue(JSON.readTree(httpMutation.body()).has("planFingerprint"));
+            assertEquals(403, httpMutation.statusCode(), httpMutation.body());
 
             // The full propose -> dry-run -> approve -> execute-approved lifecycle uses the same handler.
             String approvalMutation = "{\"tool\":\"place_order\",\"mode\":\"dry_run\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-approval-place-1\"}";
@@ -13067,16 +13471,21 @@ class CanonicalIntentEndpointTest {
             assertEquals(400, spoofedMutationResponse.statusCode());
 
             String approveMutation = "{\"tool\":\"place_order\",\"mode\":\"approve\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-approval-place-1\"}";
-            var approved = post(client, base + "/intent/mutation", "supply_chain_manager", approveMutation);
+            var approved = client.send(HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
+                    .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
+                    .header(IntentCaller.USER_HEADER, "alice")
+                    .POST(HttpRequest.BodyPublishers.ofString(approveMutation)).build(),
+                    HttpResponse.BodyHandlers.ofString());
             assertEquals(200, approved.statusCode(), approved.body());
             String approvalId = JSON.readTree(approved.body()).path("approvalId").asText();
             assertFalse(approvalId.isBlank());
-            assertEquals("tenant-a:SUPPLY_CHAIN_MANAGER", JSON.readTree(approved.body()).path("approvedBy").asText());
+            assertEquals("tenant-a:alice", JSON.readTree(approved.body()).path("approvedBy").asText());
 
             String executeApproved = "{\"mode\":\"execute_approved\",\"approvalId\":" + JSON.writeValueAsString(approvalId) + "}";
             var wrongTenantApproval = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.TENANT_HEADER, "tenant-b")
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .header("X-Correlation-ID", "approval-wrong-tenant-010")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var wrongTenantResult = client.send(wrongTenantApproval, HttpResponse.BodyHandlers.ofString());
@@ -13085,6 +13494,7 @@ class CanonicalIntentEndpointTest {
             var executedApprovalRequest = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
                     .header("X-Correlation-ID", "mutation-trace-009")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var executedApproval = client.send(executedApprovalRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, executedApproval.statusCode(), executedApproval.body());
@@ -13092,13 +13502,14 @@ class CanonicalIntentEndpointTest {
             assertTrue(executedJson.has("resultFingerprint"));
             assertTrue(executedJson.hasNonNull("receipt"));
             assertEquals(approvalId, executedJson.path("receipt").path("approvalId").asText());
-            assertEquals("tenant-a:SUPPLY_CHAIN_MANAGER", executedJson.path("receipt").path("approvedBy").asText());
+            assertEquals("tenant-a:alice", executedJson.path("receipt").path("approvedBy").asText());
             assertEquals("mutation-trace-009", executedJson.path("receipt").path("correlationId").asText());
             assertFalse(executedJson.path("receipt").path("authorizationFingerprint").asText().isBlank());
             assertFalse(executedJson.path("receipt").path("provider").asText().isBlank());
             var approvalReplayRequest = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
                     .header("X-Correlation-ID", "approval-replay-011")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var approvalReplay = client.send(approvalReplayRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(400, approvalReplay.statusCode());
@@ -13118,9 +13529,7 @@ class CanonicalIntentEndpointTest {
                     .POST(HttpRequest.BodyPublishers.ofString(mcpMutationBody)).build();
             var mcpMutation = client.send(mcpMutationRequest, HttpResponse.BodyHandlers.ofString());
             var mcpMutationPayload = JSON.readTree(mcpMutation.body());
-            assertFalse(mcpMutationPayload.at("/result/isError").asBoolean());
-            JsonNode mcpMutationData = JSON.readTree(mcpMutationPayload.at("/result/content/0/text").asText());
-            assertEquals("mcp-mutation-trace-003", mcpMutationData.at("/receipt/correlationId").asText());
+            assertTrue(mcpMutationPayload.at("/result/isError").asBoolean(), mcpMutation.body());
 
             // GraphQL: the library's foundgineIntent and foundgineMutation over the same handler.
             String graphqlBody = JSON.writeValueAsString(Map.of(
@@ -13143,8 +13552,7 @@ class CanonicalIntentEndpointTest {
                             "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}"))));
             var graphqlMutation = post(client, base + "/graphql", "supply_chain_manager", graphqlMutationBody);
             var graphqlMutationJson = JSON.readTree(graphqlMutation.body());
-            assertFalse(graphqlMutationJson.has("errors"), graphqlMutation.body());
-            assertTrue(graphqlMutationJson.at("/data/foundgineMutation").has("planFingerprint"), graphqlMutation.body());
+            assertTrue(graphqlMutationJson.has("errors"), graphqlMutation.body());
 
             var graphqlDenied = post(client, base + "/graphql", "customer", graphqlBody);
             assertEquals("forbidden", JSON.readTree(graphqlDenied.body()).at("/errors/0/extensions/code").asText());

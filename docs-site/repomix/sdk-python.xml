@@ -22,12 +22,16 @@ The foundgine Python client SDK (source, tests, packaging). Packed for AI analys
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>27 files, 136719 characters</stats>
+<stats>29 files, 139787 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   python/
+    examples/
+      secure-agent/
+        README.md
+        secure_agent.py
     src/
       foundgine/
         __init__.py
@@ -277,6 +281,10 @@ ruff check . && mypy && pytest
 
 The package is published on PyPI as [`foundgine`](https://pypi.org/project/foundgine/): `pip install foundgine`. The commands above are for working on the source.
 
+## Runnable sample
+
+See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable, read-only agent example with capability discovery and server-authorized semantic reads.
+
 ## MCP client
 
 ```python
@@ -376,6 +384,95 @@ data = await requester.graphql.execute("query { __typename }")
 ```
 
 `FoundgineSyncClient` has the same `gateway` and `graphql` methods without `await`, and takes the same `gateway_path` and `graphql_path` options.
+</file>
+
+<file path="src/python/examples/secure-agent/README.md">
+# Secure agent sample (Python)
+
+A small remote-agent example for a Foundgine host. It demonstrates capability discovery,
+server-authorized semantic reads, per-request bearer-token resolution, and safe handling
+of tool-level errors.
+
+## Run
+
+From this directory:
+
+```sh
+python -m venv .venv
+. .venv/bin/activate                 # Windows: .venv\\Scripts\\activate
+pip install -e ../../
+export FOUNDGINE_BASE_URL=https://your-foundgine-host.example
+export FOUNDGINE_TOKEN='your-user-token'
+export FOUNDGINE_ROOT_ENTITY=Customer
+export FOUNDGINE_SELECT_FIELD=Name
+python secure_agent.py
+```
+
+The entity and field defaults are illustrative. Set them to values exposed by your host's
+`foundgine_capabilities` contract. The sample performs a read only; it does not attempt
+to approve or execute a mutation.
+
+## Security notes
+
+- Use a short-lived token issued for the actual caller; never put a privileged service token
+  in an agent prompt or source control.
+- The SDK sends the token on each request. The host remains authoritative for identity,
+  tenant, capability and row-level authorization.
+- Capability discovery is informational, not an authorization grant. The server must
+  authorize every execution independently.
+- `is_error` is a tool result, distinct from transport/protocol exceptions.
+</file>
+
+<file path="src/python/examples/secure-agent/secure_agent.py">
+import asyncio
+import json
+import os
+import sys
+
+from foundgine import FoundgineClient
+
+
+async def main() -> int:
+    base_url = os.environ.get("FOUNDGINE_BASE_URL")
+    token = os.environ.get("FOUNDGINE_TOKEN")
+    if not base_url or not token:
+        print("Set FOUNDGINE_BASE_URL and FOUNDGINE_TOKEN.", file=sys.stderr)
+        return 2
+
+    root_entity = os.environ.get("FOUNDGINE_ROOT_ENTITY", "Customer")
+    select_field = os.environ.get("FOUNDGINE_SELECT_FIELD", "Name")
+
+    async with FoundgineClient(base_url, token=lambda: os.environ.get("FOUNDGINE_TOKEN")) as client:
+        tools = await client.list_capabilities()
+        names = {tool.name for tool in tools}
+        print("Available tools:", ", ".join(sorted(names)))
+
+        required = "foundgine_query_semantic"
+        if required not in names:
+            print(f"The host does not expose {required}; no request was made.", file=sys.stderr)
+            return 3
+
+        intent = {
+            "rootEntity": root_entity,
+            "selections": [{"field": select_field}],
+            "limit": 10,
+        }
+        result = await client.execute(required, {"intentJson": json.dumps(intent)})
+        if result.is_error:
+            print("The host rejected the tool call:", result.content, file=sys.stderr)
+            return 4
+
+        output = (
+            result.structured_content
+            if result.structured_content is not None
+            else result.content
+        )
+        print(json.dumps(output, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
 </file>
 
 <file path="src/python/pyproject.toml">

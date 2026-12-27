@@ -43,7 +43,30 @@ public sealed class MutationSelfApprovalAttackTests
             SemanticMutationBuilder.Update(customer, [new SemanticMutationField(new FieldId(2), "a")],
                 new SemanticFieldFilter(new FieldId(1), SemanticFilterOperator.Eq, 1))]), security);
 
-        var approval = engine.Approve(request, "alice");
+        // Reproduce the engine-level authenticity gap: obtain only the public plan
+        // fingerprint, then manufacture the approval record without calling Approve.
+        // The executor is alice, while the forged approver is mallory, so this does
+        // not exercise or bypass the separate self-approval guard.
+        var dryRun = engine.DryRun(request);
+        var forged = new MutationPlanApproval(request, "forged-approval",
+            dryRun.PlanFingerprint, "mallory", DateTimeOffset.UtcNow);
+        await engine.ExecuteApprovedAsync(forged);
+        Assert.Equal(1, provider.Calls);
+
+        // The forged execution above correctly consumed its single-use warrant.
+        // Use a fresh signed warrant for the independent self-approval scenarios;
+        // keep the same replay store so nonce reuse remains observable.
+        provider.Calls = 0;
+        var selfApprovalWarrant = SecurityWarrantSigner.Sign(
+            new SecurityWarrant("w2", "issuer", "alice", "mcp", grants,
+                SecurityWarrantConstraints.Unrestricted, DateTimeOffset.UtcNow.AddMinutes(-1),
+                DateTimeOffset.UtcNow.AddMinutes(5), Guid.NewGuid().ToString("N"), "wk", null, []), key);
+        var selfApprovalSecurity = new SecurityExecutionContext(selfApprovalWarrant, "alice", "mcp", "t1", null);
+        var selfApprovalRequest = new SemanticMutationRequest(new SemanticMutationOperationGraph([
+            SemanticMutationBuilder.Update(customer, [new SemanticMutationField(new FieldId(2), "a")],
+                new SemanticFieldFilter(new FieldId(1), SemanticFilterOperator.Eq, 1))]), selfApprovalSecurity);
+
+        var approval = engine.Approve(selfApprovalRequest, "alice");
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => engine.ExecuteApprovedAsync(approval));
         Assert.Equal(0, provider.Calls);
 

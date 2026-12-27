@@ -61,6 +61,25 @@ public sealed class McpAuditTests
     }
 
     [Fact]
+    public void ABrokenSinkIsCounted()
+    {
+        long failures = 0;
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, l) =>
+        {
+            if (instrument.Name == "foundgine.mcp.audit.sink_failures") l.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((_, value, _, _) => Interlocked.Add(ref failures, value));
+        listener.Start();
+
+        using var a = RSA.Create(2048);
+        new FoundgineMcpApprovalKeyRing(TimeSpan.Zero, () => _now, new BrokenSink()).ActivateSigningKey("k1", a);
+
+        // At least one: other tests may drive a broken sink in parallel.
+        Assert.True(Interlocked.Read(ref failures) >= 1);
+    }
+
+    [Fact]
     public void SessionEventsCarryFingerprintsNotIdsAndNothingForGarbage()
     {
         var manager = new FoundgineMcpSessionManager(

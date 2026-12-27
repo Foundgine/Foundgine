@@ -141,6 +141,7 @@ public final class AdvancedIntentEndpoint {
         return IntentCaller.resolve(
                 request.header(IntentCaller.TENANT_HEADER),
                 request.header(IntentCaller.ROLE_HEADER),
+                request.header(IntentCaller.USER_HEADER),
                 service.knownTenants());
     }
 
@@ -150,6 +151,7 @@ public final class AdvancedIntentEndpoint {
         return IntentCaller.resolve(
                 headers.getFirst(IntentCaller.TENANT_HEADER),
                 headers.getFirst(IntentCaller.ROLE_HEADER),
+                headers.getFirst(IntentCaller.USER_HEADER),
                 service.knownTenants());
     }
 

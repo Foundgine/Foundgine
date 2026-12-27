@@ -5,7 +5,7 @@ public sealed record PlaceOrderCommand(int CustomerId, IReadOnlyList<OrderLineCo
 public sealed record OrderLineCommand(int ProductId, int Quantity);
 public sealed record CancelOrderCommand(int OrderId, string IdempotencyKey);
 public sealed record MutationReceipt(string Operation, int OrderId, bool Replay, decimal Total,
-    string CorrelationId, string PlanFingerprint, DateTimeOffset CompletedAt);
+    string CorrelationId, string PlanFingerprint, DateTimeOffset CompletedAt, string? ApprovedBy = null);
 public sealed record MutationAuditEntry(DateTimeOffset At, string Event, string Subject, string Tenant,
     string CorrelationId, string Detail);
 public sealed record MutationDispatchResult(string Status, string? ApprovalHandle = null,

@@ -1,3 +1,4 @@
+using Foundgine.Runtime;
 using Foundgine.Runtime.Execution;
 using System.Collections.Concurrent;
 using System.Security.Claims;
@@ -9,7 +10,10 @@ using Foundgine.SupplyChain.Advanced.Intent;
 
 namespace Foundgine.SupplyChain.Advanced.Mutation;
 
-/// <summary>One authenticated application boundary for direct, dry-run, approve and execute-approved mutations.</summary>
+/// <summary>
+/// One authenticated boundary for dry-run, approve and execute-approved mutations. A change needs two people:
+/// the mutation engine refuses direct execution and execution by the approver.
+/// </summary>
 public sealed class SupplyChainMutationDispatcher
 {
     public const int MaxMutationBytes = 65_536;
@@ -19,6 +23,10 @@ public sealed class SupplyChainMutationDispatcher
     private readonly ConcurrentQueue<MutationAuditEntry> _audit = new();
     private readonly PlaceOrderService _place;
     private readonly CancelOrderService _cancel;
+    private readonly SupplyChainMutationGate _gate;
+
+    /// <summary>What the handle store keeps, so execution presents the engine's own approval.</summary>
+    private sealed record Approved(string ApprovalId, DateTimeOffset ApprovedAt, string Command);
 
     public SupplyChainMutationDispatcher(SupplyChainMutationStore? store = null, MutationApprovalHandleStore? approvals = null)
     {
@@ -26,6 +34,7 @@ public sealed class SupplyChainMutationDispatcher
         _approvals = approvals ?? new MutationApprovalHandleStore();
         _place = new(_store);
         _cancel = new(_store);
+        _gate = new(_place, _cancel);
     }
 
     public IReadOnlyList<MutationAuditEntry> Audit => _audit.ToArray();
@@ -35,7 +44,6 @@ public sealed class SupplyChainMutationDispatcher
     {
         ArgumentNullException.ThrowIfNull(principal);
         cancellationToken.ThrowIfCancellationRequested();
-        await Task.CompletedTask;
         var trace = Guid.NewGuid().ToString("N");
         string subject = "unknown", tenant = "unknown", role = "unknown", tool = "unknown";
         try
@@ -67,13 +75,17 @@ public sealed class SupplyChainMutationDispatcher
                 if (root.EnumerateObject().Any(x => x.Name is not ("mode" or "approvalId")))
                     throw new ArgumentException("execute_approved accepts only mode and approvalId.");
                 var handle = RequiredString(root, "approvalId");
-                var approval = _approvals.Take(handle, subject, tenant, role);
-                tool = approval.Tool;
-                var currentFingerprint = Preview(approval.Tool, approval.Payload, subject, tenant);
-                if (!StringComparer.Ordinal.Equals(currentFingerprint, approval.Fingerprint))
-                    throw new InvalidOperationException("Approved mutation plan no longer matches the current request.");
-                var receipt = Execute(approval.Tool, approval.Payload, subject, tenant, trace);
-                Record("mutation.executed", subject, tenant, trace, $"{tool}; approved={approval.Fingerprint}");
+                var taken = _approvals.TakeAsSecondPerson(handle, subject, tenant, role);
+                tool = taken.Tool;
+                var stored = JsonSerializer.Deserialize<Approved>(taken.Payload, JsonOptions)!;
+                // The change belongs to the approver; the engine checks that the caller is someone else.
+                var request = _gate.Request(tool, stored.Command, taken.ApprovedBy, subject, tenant);
+                var approval = new MutationPlanApproval(request, stored.ApprovalId, taken.Fingerprint,
+                    taken.ApprovedBy, stored.ApprovedAt);
+                var receipt = await _gate.ExecuteApprovedAsync(approval, trace, cancellationToken)
+                    .ConfigureAwait(false) with { ApprovedBy = taken.ApprovedBy };
+                Record("mutation.executed", subject, tenant, trace,
+                    $"{tool}; approved={taken.Fingerprint}; approvedBy={taken.ApprovedBy}");
                 return new("executed", Receipt: receipt);
             }
 
@@ -81,22 +93,33 @@ public sealed class SupplyChainMutationDispatcher
             if (tool is not ("place_order" or "cancel_order")) throw new ArgumentException("Unknown mutation tool.");
             var payload = CanonicalPayload(root, tool);
             ValidateShape(tool, payload);
-            var fingerprint = Preview(tool, payload, subject, tenant);
-            switch (mode)
+            var mutation = _gate.Request(tool, payload, subject, subject, tenant);
+            if (mode == "execute")
             {
-                case "dry_run":
-                    Record("mutation.dry_run", subject, tenant, trace, $"{tool}; plan={fingerprint}");
-                    return new("dry_run", PlanFingerprint: fingerprint);
-                case "approve":
-                    var handle = _approvals.Issue(subject, tenant, role, tool, payload, fingerprint);
-                    Record("mutation.approved", subject, tenant, trace, $"{tool}; plan={fingerprint}");
-                    return new("approved", ApprovalHandle: handle, PlanFingerprint: fingerprint);
-                case "execute":
-                    var receipt = Execute(tool, payload, subject, tenant, trace);
-                    Record("mutation.executed", subject, tenant, trace, tool);
-                    return new("executed", PlanFingerprint: fingerprint, Receipt: receipt);
-                default: throw new ArgumentException("Mode must be dry_run, approve, execute or execute_approved.");
+                await _gate.ExecuteDirectAsync(mutation, cancellationToken).ConfigureAwait(false);
+                throw new InvalidOperationException("The mutation engine must refuse direct execution.");
             }
+            if (mode is not ("dry_run" or "approve"))
+                throw new ArgumentException("Mode must be dry_run, approve, execute or execute_approved.");
+
+            Validate(tool, payload, subject, tenant);
+            if (mode == "dry_run")
+            {
+                var plan = _gate.Plan(mutation);
+                Record("mutation.dry_run", subject, tenant, trace, $"{tool}; plan={plan}");
+                return new("dry_run", PlanFingerprint: plan);
+            }
+            var issued = _gate.Approve(mutation, subject);
+            var approvalHandle = _approvals.Issue(subject, tenant, role, tool,
+                JsonSerializer.Serialize(new Approved(issued.ApprovalId, issued.ApprovedAt, payload), JsonOptions),
+                issued.PlanFingerprint);
+            Record("mutation.approved", subject, tenant, trace, $"{tool}; plan={issued.PlanFingerprint}");
+            return new("approved", ApprovalHandle: approvalHandle, PlanFingerprint: issued.PlanFingerprint);
+        }
+        catch (MutationSelfApprovalException ex)
+        {
+            Record("mutation.denied", subject, tenant, trace, ex.Message);
+            return new("denied", ErrorCode: "self_approval", ErrorMessage: ex.Message);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
         {
@@ -110,19 +133,16 @@ public sealed class SupplyChainMutationDispatcher
         }
     }
 
-    private string Preview(string tool, string payload, string subject, string tenant) => tool switch
+    /// <summary>Business checks (ownership, tenant, stock) before a plan is shown or approved.</summary>
+    private void Validate(string tool, string payload, string subject, string tenant)
     {
-        "place_order" => _place.Preview(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!),
-        "cancel_order" => _cancel.Preview(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!),
-        _ => throw new ArgumentException("Unknown mutation tool.")
-    };
-
-    private MutationReceipt Execute(string tool, string payload, string subject, string tenant, string trace) => tool switch
-    {
-        "place_order" => _place.Place(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!, trace),
-        "cancel_order" => _cancel.Cancel(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!, trace),
-        _ => throw new ArgumentException("Unknown mutation tool.")
-    };
+        _ = tool switch
+        {
+            "place_order" => _place.Preview(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!),
+            "cancel_order" => _cancel.Preview(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!),
+            _ => throw new ArgumentException("Unknown mutation tool.")
+        };
+    }
 
     private static string CanonicalPayload(JsonElement root, string tool)
     {

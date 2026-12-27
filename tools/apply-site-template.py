@@ -55,11 +55,11 @@ TITLES = {
     "spec-form/index.html": "App generator — Foundgine",
     "walkthrough/index.html": "Natural Language to Authorized Database Query | Foundgine",
     "what-is-foundgine.html": "What Is Foundgine? A Semantic Layer for .NET and Java",
-    "index.html": "Foundgine | The business capability platform",
+    "index.html": "Foundgine | Describe your business in YAML",
     "404.html": "Page not found — Foundgine",
     "verified/index.html": "Verified claims: what Foundgine promises and where it is enforced — Foundgine",
 }
-HOME_DESC = "Connect your business systems and make their capabilities reusable across applications, APIs, workflows and AI agents. Foundgine is an open-source semantic execution platform for .NET and Java that helps teams define business capabilities once, generate implementation artifacts, coordinate existing services and enforce application-owned authorization without replacing their technology stack."
+HOME_DESC = "Describe your business in YAML. Foundgine compiles it into the semantic model each .NET or Java service API runs on, plus workflows that join services. You still write the entity classes and host the API."
 FALLBACK_DESC = "Foundgine helps teams build connected, governed business systems across applications, APIs, workflows and AI agents."
 
 # ---------------------------------------------------------------- shared parts

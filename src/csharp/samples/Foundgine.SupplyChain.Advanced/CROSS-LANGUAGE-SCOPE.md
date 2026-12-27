@@ -27,9 +27,9 @@ The parity gate is backed by the C# and Java YAML configuration tests, fluent-co
 
 ## Mutation boundary
 
-The C# semantic API exposes `foundgine_mutation` over MCP and `foundgineMutation` over GraphQL. Both adapters call the same application-owned `SupplyChainMutationDispatcher`; neither adapter implements its own authorization or execution path. The dispatcher resolves the authenticated host principal, enforces tenant and role boundaries, validates the command shape, and delegates to typed `PlaceOrderService` / `CancelOrderService` operations.
+The C# semantic API exposes `foundgine_mutation` over MCP and `foundgineMutation` over GraphQL. Both adapters call the same application-owned `SupplyChainMutationDispatcher`; neither adapter implements its own authorization or execution path. The dispatcher resolves the authenticated host principal, enforces tenant and role boundaries, validates the command shape, and runs writes through `FoundgineMutationEngine` with approval required, which calls the typed `PlaceOrderService` / `CancelOrderService` operations.
 
-Supported lifecycle modes are `dry_run`, `approve`, `execute`, and `execute_approved`. Approval handles are opaque, short-lived, single-use, and bound to subject, tenant, role, tool, and the planned request fingerprint. Receipts and audit entries carry correlation IDs. The sample's mutation store and approval store are in-memory teaching fixtures; production applications must provide durable transactional persistence, durable replay protection, and an audit sink appropriate to their deployment.
+Supported lifecycle modes are `dry_run`, `approve` and `execute_approved`; `execute` is refused, and the approver cannot execute. Approval handles are opaque, short-lived, single-use, and bound to the approver, tenant, role, tool, and the planned request fingerprint. Receipts and audit entries carry correlation IDs. The sample's mutation store and approval store are in-memory teaching fixtures; production applications must provide durable transactional persistence, durable replay protection, and an audit sink appropriate to their deployment.
 
 ## Verification
 
