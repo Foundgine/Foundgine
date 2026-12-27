@@ -41,9 +41,9 @@
       "sourcePaths": [
         "src/python"
       ],
-      "files": 31,
-      "characters": 149362,
-      "approxTokens": 37340,
+      "files": 33,
+      "characters": 149622,
+      "approxTokens": 37405,
       "site": "https://foundgine.io/repomix/sdk-python.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
     },

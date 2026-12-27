@@ -63,7 +63,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 | [`docs/`](docs/) | 217 | 1.2 MB | Shared technical reference: architecture, authorization, security, runtime, mapping, grounding, guides |
 | [`docs-site/`](docs-site/) | 133 | 4.8 MB | Static public website published with GitHub Pages (HTML, Markdown mirrors, assets) |
 | [`scripts/`](scripts/) | 3 | 34.6 KB |  |
-| [`src/`](src/) | 4079 | 162.8 MB |  |
+| [`src/`](src/) | 4079 | 162.9 MB |  |
 | [`templates/`](templates/) | 22 | 15 KB |  |
 | [`tools/`](tools/) | 172 | 665.5 KB | Repository tooling: link auditor, foundgine-perf benchmark harness, this index generator |
 | [`worker/`](worker/) | 1 | 891 B |  |
@@ -535,5 +535,5 @@ Raw benchmark data. Summaries and conclusions are in the `docs-site/agent-benchm
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/10000-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/01000-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/00010-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
-| `docs-site/repomix/samples-csharp.xml` | 1.1 MB |
+| `docs-site/repomix/samples-csharp.xml` | 1 MB |
 

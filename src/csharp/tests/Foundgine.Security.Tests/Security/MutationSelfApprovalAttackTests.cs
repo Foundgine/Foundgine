@@ -53,9 +53,20 @@ public sealed class MutationSelfApprovalAttackTests
         await engine.ExecuteApprovedAsync(forged);
         Assert.Equal(1, provider.Calls);
 
-        // Keep the existing self-approval assertions isolated from the forged call.
+        // The forged execution above correctly consumed its single-use warrant.
+        // Use a fresh signed warrant for the independent self-approval scenarios;
+        // keep the same replay store so nonce reuse remains observable.
         provider.Calls = 0;
-        var approval = engine.Approve(request, "alice");
+        var selfApprovalWarrant = SecurityWarrantSigner.Sign(
+            new SecurityWarrant("w2", "issuer", "alice", "mcp", grants,
+                SecurityWarrantConstraints.Unrestricted, DateTimeOffset.UtcNow.AddMinutes(-1),
+                DateTimeOffset.UtcNow.AddMinutes(5), Guid.NewGuid().ToString("N"), "wk", null, []), key);
+        var selfApprovalSecurity = new SecurityExecutionContext(selfApprovalWarrant, "alice", "mcp", "t1", null);
+        var selfApprovalRequest = new SemanticMutationRequest(new SemanticMutationOperationGraph([
+            SemanticMutationBuilder.Update(customer, [new SemanticMutationField(new FieldId(2), "a")],
+                new SemanticFieldFilter(new FieldId(1), SemanticFilterOperator.Eq, 1))]), selfApprovalSecurity);
+
+        var approval = engine.Approve(selfApprovalRequest, "alice");
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => engine.ExecuteApprovedAsync(approval));
         Assert.Equal(0, provider.Calls);
 

@@ -22,12 +22,15 @@ The foundgine Python client SDK (source, tests, packaging). Packed for AI analys
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>31 files, 149362 characters</stats>
+<stats>33 files, 149622 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   python/
+    .ruff_cache/
+      .gitignore
+      CACHEDIR.TAG
     examples/
       open-intent/
         README.md
@@ -78,6 +81,15 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .coverage
+</file>
+
+<file path="src/python/.ruff_cache/.gitignore">
+# Automatically created by ruff.
+*
+</file>
+
+<file path="src/python/.ruff_cache/CACHEDIR.TAG">
+Signature: 8a477f597d28d172789f06886806bc55
 </file>
 
 <file path="src/python/LICENSE">
@@ -444,6 +456,7 @@ The host must expose `foundgine_query`, the gateway mutation routes, and the wor
 
 <file path="src/python/examples/open-intent/open_intent.py">
 """End-to-end open intent, approved mutation and long-running workflow sample."""
+
 import asyncio
 import json
 import os
@@ -471,12 +484,17 @@ async def main() -> int:
         print("Discovered capabilities:", ", ".join(sorted(names)))
         if "foundgine_query" not in names:
             raise RuntimeError("Host does not expose foundgine_query")
-        result = await client.execute("foundgine_query", {
-            "intentJson": os.environ.get("FOUNDGINE_OPEN_INTENT", "show customer orders")
-        })
+        result = await client.execute(
+            "foundgine_query", {"intentJson": os.environ.get("FOUNDGINE_OPEN_INTENT", "show customer orders")}
+        )
         if result.is_error:
             raise RuntimeError(f"Open intent rejected: {result.content}")
-        print("Open-intent result:", json.dumps(result.structured_content if result.structured_content is not None else result.content, indent=2))
+        print(
+            "Open-intent result:",
+            json.dumps(
+                result.structured_content if result.structured_content is not None else result.content, indent=2
+            ),
+        )
 
         # 2. Mutation lifecycle. The operation shape is deliberately supplied by the host application;
         # this generic SDK sample must not invent domain-specific operation contracts.
@@ -494,7 +512,9 @@ async def main() -> int:
                 if not approver_token:
                     print("Execution not attempted: provide a separately authenticated FOUNDGINE_APPROVER_TOKEN.")
                 else:
-                    async with FoundgineClient(base_url, token=lambda: os.environ.get("FOUNDGINE_APPROVER_TOKEN")) as approver:
+                    async with FoundgineClient(
+                        base_url, token=lambda: os.environ.get("FOUNDGINE_APPROVER_TOKEN")
+                    ) as approver:
                         executed = await approver.gateway.execute_approved(receipt["handle"])
                         print("Approved mutation result:", json.dumps(executed, indent=2))
         else:
@@ -512,13 +532,18 @@ async def main() -> int:
 
             decision_step = os.environ.get("FOUNDGINE_WORKFLOW_DECISION_STEP")
             decision = os.environ.get("FOUNDGINE_WORKFLOW_APPROVED")
-            approver_token = os.environ.get("FOUNDGINE_WORKFLOW_APPROVER_TOKEN") or os.environ.get("FOUNDGINE_APPROVER_TOKEN")
+            approver_token = os.environ.get("FOUNDGINE_WORKFLOW_APPROVER_TOKEN") or os.environ.get(
+                "FOUNDGINE_APPROVER_TOKEN"
+            )
             if decision_step and decision is not None and approver_token:
                 if not any(s.name == decision_step and s.requires_approval for s in description.steps):
                     raise ValueError(f"{decision_step} is not an approval step in this process")
                 async with FoundgineClient(base_url, token=lambda: approver_token) as approver:
                     await approver.workflows.decide(
-                        process, business_key, decision_step, decision == "true",
+                        process,
+                        business_key,
+                        decision_step,
+                        decision == "true",
                         os.environ.get("FOUNDGINE_WORKFLOW_DECISION_REASON"),
                     )
 
@@ -528,7 +553,8 @@ async def main() -> int:
 
             timeout = float(os.environ.get("FOUNDGINE_WORKFLOW_TIMEOUT_SECONDS", "300"))
             watch = client.workflows.watch(
-                process, business_key,
+                process,
+                business_key,
                 interval=float(os.environ.get("FOUNDGINE_WORKFLOW_POLL_SECONDS", "1.5")),
                 timeout=timeout,
                 on_update=lambda status: print("Workflow status:", status.temporal_status),
@@ -625,11 +651,7 @@ async def main() -> int:
             print("The host rejected the tool call:", result.content, file=sys.stderr)
             return 4
 
-        output = (
-            result.structured_content
-            if result.structured_content is not None
-            else result.content
-        )
+        output = result.structured_content if result.structured_content is not None else result.content
         print(json.dumps(output, indent=2))
     return 0
 
