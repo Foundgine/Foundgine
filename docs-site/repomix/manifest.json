@@ -68,8 +68,8 @@
         "src/wasm"
       ],
       "files": 28,
-      "characters": 174884,
-      "approxTokens": 43721,
+      "characters": 174851,
+      "approxTokens": 43712,
       "site": "https://foundgine.io/repomix/sdk-webassembly.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-webassembly.xml"
     }
