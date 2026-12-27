@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
+using Foundgine.Extensions.Temporal.Hosting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,6 +15,8 @@ public static class FederatedIntentHttpEndpoints
     /// <summary>
     /// Exposes POST /federation/intents. Tenant and initiator are read from the authenticated principal,
     /// never from the request body; the original bearer token is passed to the trusted caller-claims resolver.
+    /// Responses and size limits follow <c>MapFoundgineWorkflowIntents</c>: <c>{ workflowId, alreadyExisted }</c> on
+    /// success and <c>{ error }</c> for a refused request.
     /// </summary>
     public static IEndpointRouteBuilder MapFederatedIntentSubmission(
         this IEndpointRouteBuilder endpoints,
@@ -43,6 +47,11 @@ public static class FederatedIntentHttpEndpoints
                 request.Payload.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
                 return Results.BadRequest(new { error = "businessKey, intent and payload are required." });
 
+            if (Encoding.UTF8.GetByteCount(request.Intent) > FoundgineTemporalOperations.MaxIntentBytes)
+                return Results.BadRequest(new { error = $"An intent of at most {FoundgineTemporalOperations.MaxIntentBytes} bytes is required." });
+            if (Encoding.UTF8.GetByteCount(request.Payload.GetRawText()) > FoundgineTemporalOperations.DefaultMaxPayloadBytes)
+                return Results.BadRequest(new { error = "Payload too large." });
+
             var authorization = http.Request.Headers.Authorization.ToString();
             const string bearerPrefix = "Bearer ";
             var bearer = authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
@@ -61,16 +70,28 @@ public static class FederatedIntentHttpEndpoints
                 return Results.BadRequest(new { error = ex.Message });
             }
 
-            if (result.Status == "STARTED")
-                return Results.Accepted($"/federation/workflows/{Uri.EscapeDataString(result.Workflow!.WorkflowId)}", result);
-            if (result.Status == "DENIED")
-                return Results.Forbid();
-            return Results.UnprocessableEntity(result);
+            return ToHttpResult(result, http.Response);
         });
 
         if (string.IsNullOrWhiteSpace(authorizationPolicy)) route.RequireAuthorization();
         else route.RequireAuthorization(authorizationPolicy);
         return endpoints;
+    }
+
+    internal static IResult ToHttpResult(FederatedIntentSubmissionResult result, HttpResponse response)
+    {
+        if (result.Status == "DENIED")
+            return Results.Forbid();
+        if (result.Status != "STARTED")
+            return Results.UnprocessableEntity(new { error = result.Message });
+
+        var started = result.Workflow!;
+        var location = $"/federation/workflows/{Uri.EscapeDataString(started.WorkflowId)}";
+        var body = new { started.WorkflowId, started.AlreadyExisted };
+        if (!started.AlreadyExisted)
+            return Results.Accepted(location, body);
+        response.Headers.Location = location;
+        return Results.Ok(body);
     }
 }
 

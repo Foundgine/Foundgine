@@ -73,3 +73,15 @@ services.AddFoundgineIntentHttpPrincipal();
 services.AddGraphQLServer().AddQueryType<FoundgineIntentGraphQLResolver>();
 app.MapGraphQL("/graphql");
 ```
+
+## Mutations
+
+If the application registers an `IFoundgineMutationDispatcher`, add `FoundgineIntentMutationGraphQLResolver` to expose `foundgineMutation(mutation: Any!)`:
+
+```csharp
+services.AddGraphQLServer()
+    .AddQueryType<FoundgineIntentGraphQLResolver>()
+    .AddMutationType<FoundgineIntentMutationGraphQLResolver>();
+```
+
+The dispatcher receives the command body and the authenticated principal. It owns which commands exist and how approvals work.

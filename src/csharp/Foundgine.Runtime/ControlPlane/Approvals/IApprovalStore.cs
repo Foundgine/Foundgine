@@ -7,6 +7,13 @@ public interface IApprovalStore
     bool TryGet(string approvalId, out ApprovalRequest? request);
 
     ApprovalRequest RecordDecision(string approvalId, ApprovalGrant grant);
+
+    /// <summary>
+    /// Atomically moves a <see cref="ApprovalStatus.Granted"/> request to <see cref="ApprovalStatus.Consumed"/>.
+    /// Returns false for any other state, so at most one caller can ever use an approval. A durable store must
+    /// make this a single conditional update.
+    /// </summary>
+    bool TryConsume(string approvalId);
 }
 
 /// <summary>
@@ -53,6 +60,19 @@ public sealed class InMemoryApprovalStore : IApprovalStore
             var updated = existing.WithGrant(grant);
             _requests[approvalId] = updated;
             return updated;
+        }
+    }
+
+    public bool TryConsume(string approvalId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(approvalId);
+        lock (_gate)
+        {
+            if (!_requests.TryGetValue(approvalId, out var existing) || existing.Status != ApprovalStatus.Granted)
+                return false;
+
+            _requests[approvalId] = existing with { Status = ApprovalStatus.Consumed };
+            return true;
         }
     }
 }

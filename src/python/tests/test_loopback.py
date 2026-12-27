@@ -31,7 +31,7 @@ class Server:
             body = await reader.readexactly(int(headers.get("content-length", "0")))
             self.requests.append((line, headers, body))
             if line.startswith("POST"):
-                msg: dict[str, Any] = json.loads(body)
+                msg: dict[str, Any] = json.loads(body or b"{}")  # some gateway POSTs have no body
                 if "id" not in msg:
                     writer.write(b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
                 else:

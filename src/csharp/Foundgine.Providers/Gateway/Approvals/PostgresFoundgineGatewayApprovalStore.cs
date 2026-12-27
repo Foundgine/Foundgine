@@ -14,7 +14,8 @@ public interface IFoundgineGatewayApprovalPayloadCodec
 }
 
 /// <summary>PostgreSQL approval store. Approval and ApprovalRequested outbox row share one transaction.</summary>
-public sealed class PostgresFoundgineGatewayApprovalStore : IAtomicFoundgineGatewayApprovalStore
+public sealed class PostgresFoundgineGatewayApprovalStore : IAtomicFoundgineGatewayApprovalStore,
+    ITwoPersonFoundgineGatewayApprovalStore
 {
     /// <summary>Outbox routing partition for approvals without a tenant. Real tenants may never use this id.</summary>
     public const string GlobalOutboxPartition = "__foundgine_global__";
@@ -112,11 +113,19 @@ public sealed class PostgresFoundgineGatewayApprovalStore : IAtomicFoundgineGate
     /// connection; phase 2 deletes the row with the same predicates and wins only if it is still present. A decode
     /// failure consumes nothing; concurrent consumers may both decode but exactly one delete succeeds.
     /// </summary>
-    public async ValueTask<MutationPlanApproval?> TakeAsync(string handleDigest, string subject, string? tenant,
-        DateTimeOffset now, CancellationToken cancellationToken = default)
+    public ValueTask<MutationPlanApproval?> TakeAsync(string handleDigest, string subject, string? tenant,
+        DateTimeOffset now, CancellationToken cancellationToken = default) =>
+        TakeMatchingAsync(handleDigest, subject, "subject=@subject", tenant, now, cancellationToken);
+
+    public ValueTask<MutationPlanApproval?> TakeByAnotherAsync(string handleDigest, string approverSubject, string? tenant,
+        DateTimeOffset now, CancellationToken cancellationToken = default) =>
+        TakeMatchingAsync(handleDigest, approverSubject, "subject<>@subject", tenant, now, cancellationToken);
+
+    private async ValueTask<MutationPlanApproval?> TakeMatchingAsync(string handleDigest, string subject,
+        string subjectPredicate, string? tenant, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (handleDigest is null || !DigestPattern.IsMatch(handleDigest) || subject is null) return null;
-        var match = "handle_digest=@digest AND subject=@subject AND tenant_id IS NOT DISTINCT FROM @tenant AND expires_at>@now"
+        var match = "handle_digest=@digest AND " + subjectPredicate + " AND tenant_id IS NOT DISTINCT FROM @tenant AND expires_at>@now"
             + (_enforceDatabaseClock ? " AND expires_at>clock_timestamp()" : "");
         string? payload;
         await using (var c = await _dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false))

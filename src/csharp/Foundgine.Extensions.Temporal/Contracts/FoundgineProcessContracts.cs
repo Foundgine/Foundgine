@@ -12,6 +12,7 @@ namespace Foundgine.Extensions.Temporal.Contracts;
 /// configured timeout policy if approval is not received within this duration.</param>
 /// <param name="Integration">Integration workflow.</param>
 /// <param name="Grounding">Grounded semantic provenance for the step, carried from the validated intent plan; null for ungrounded steps.</param>
+/// <param name="AllowInitiatorApproval">Let the process initiator approve this step. Off by default.</param>
 public sealed record FoundgineProcessStep(
     string Name,
     string Operation,
@@ -19,7 +20,8 @@ public sealed record FoundgineProcessStep(
     bool RequiresApproval = false,
     TimeSpan? ApprovalTimeout = null,
     string? Integration = null,
-    FoundgineGroundedStepContext? Grounding = null);
+    FoundgineGroundedStepContext? Grounding = null,
+    bool AllowInitiatorApproval = false);
 
 /// <summary>Grounded semantic provenance carried from the validated intent plan into the activity.</summary>
 public sealed record FoundgineGroundedStepContext(

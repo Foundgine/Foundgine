@@ -424,7 +424,7 @@ public final class SupplyChainIntentService {
     }
 
     /** The intent body was not a valid canonical read intent. */
-    static final class InvalidIntentException extends RuntimeException {
+    static final class InvalidIntentException extends IllegalArgumentException {
         InvalidIntentException(String message) {
             super(message);
         }

@@ -51,7 +51,14 @@ public sealed record MutationPlanApproval(
     string ApprovalId,
     string PlanFingerprint,
     string ApprovedBy,
-    DateTimeOffset ApprovedAt);
+    DateTimeOffset ApprovedAt)
+{
+    /// <summary>
+    /// The engine refuses an approval whose approver is also the executing subject. Set this only in host code
+    /// where a human really confirmed their own change; never from model or request input.
+    /// </summary>
+    public bool SelfApprovalAllowed { get; init; }
+}
 
 /// <summary>Outcome of a mutation. <c>Receipt</c> is the evidence of the execution; for an idempotent replay it is the receipt of the original execution.</summary>
 public sealed record MutationExecutionResult(

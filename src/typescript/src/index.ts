@@ -9,3 +9,5 @@ export type { FetchLike, TokenProvider } from "./http.js";
 
 export { WorkflowClient } from "./workflows.js";
 export type { WorkflowProcessDescription, WorkflowStepDescription, WorkflowStartResult, WorkflowStatus, WorkflowWatch, WorkflowWatchOptions } from "./workflows.js";
+export { GatewayClient, GraphQLClient } from "./gateway.js";
+export type { ApprovalReceipt } from "./gateway.js";

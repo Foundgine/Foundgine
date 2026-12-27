@@ -49,7 +49,8 @@ public final class FoundgineTemporalPlanMapper {
                     step.version(), step.businessService(), step.dependsOn(), step.capabilities(),
                     step.requiredClaims(), step.metadataFingerprint());
             steps.add(new FoundgineProcessStep(step.id(), binding.operation(), binding.compensationOperation(),
-                    binding.requiresApproval(), binding.approvalTimeout(), binding.integration(), grounding));
+                    binding.requiresApproval(), binding.approvalTimeout(), binding.integration(), grounding,
+                    binding.allowInitiatorApproval()));
         }
         return new FoundgineProcessDefinition(processName, steps,
                 plan.metadata().stream().map(s -> new FoundgineDomainMetadataStatus(

@@ -11,7 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Single-process development store. Intentionally not durable or shared across replicas; production hosts must
  * register a distributed implementation of {@link IFoundgineGatewayApprovalStore}.
  */
-public final class InMemoryFoundgineGatewayApprovalStore implements IAtomicFoundgineGatewayApprovalStore {
+public final class InMemoryFoundgineGatewayApprovalStore implements IAtomicFoundgineGatewayApprovalStore,
+        ITwoPersonFoundgineGatewayApprovalStore {
     private record Entry(MutationPlanApproval approval, String subject, String tenant, Instant expiresAt) { }
     private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
     private final Clock clock;
@@ -44,8 +45,19 @@ public final class InMemoryFoundgineGatewayApprovalStore implements IAtomicFound
     }
 
     @Override public synchronized Optional<MutationPlanApproval> take(String handleDigest, String subject, String tenant, Instant now) {
+        return take(handleDigest, subject, tenant, now, false);
+    }
+
+    @Override public synchronized Optional<MutationPlanApproval> takeByAnother(String handleDigest, String approverSubject,
+            String tenant, Instant now) {
+        return take(handleDigest, approverSubject, tenant, now, true);
+    }
+
+    private Optional<MutationPlanApproval> take(String handleDigest, String subject, String tenant, Instant now,
+            boolean byAnother) {
         var entry = entries.get(handleDigest);
-        if (entry == null || !Objects.equals(entry.subject, subject) || !Objects.equals(entry.tenant, tenant)) return Optional.empty();
+        if (entry == null || Objects.equals(entry.subject, subject) == byAnother || !Objects.equals(entry.tenant, tenant))
+            return Optional.empty();
         boolean removed = entries.remove(handleDigest, entry);   // atomic: only one taker wins
         if (!removed || !entry.expiresAt.isAfter(now)) return Optional.empty();
         return Optional.of(entry.approval);

@@ -18,6 +18,7 @@ public final class GatewayHttpRouter {
     private final List<GatewayHttpRoute> routes;
     private final GatewayHttpAuthorizer authorizer;
     private java.util.function.Consumer<RuntimeException> onUnhandled;
+    private java.util.function.BiFunction<GatewayHttpRequest, Integer, String> refusalMessage;
 
     public GatewayHttpRouter(List<GatewayHttpRoute> routes, GatewayHttpAuthorizer authorizer) {
         this.routes = List.copyOf(routes);
@@ -29,6 +30,26 @@ public final class GatewayHttpRouter {
 
     public List<GatewayHttpRoute> routes() { return routes; }
 
+    /**
+     * Adds a JSON error object to the refusals the router decides itself (401, 403, 404, 405 and 500), which otherwise
+     * carry a status only. {@code message} may return {@code null} for the default text; whatever it returns is shown to
+     * the caller.
+     */
+    public GatewayHttpRouter withErrorBodies(java.util.function.BiFunction<GatewayHttpRequest, Integer, String> message) {
+        this.refusalMessage = java.util.Objects.requireNonNull(message, "message");
+        return this;
+    }
+
+    private void refuse(GatewayHttpRequest request, GatewayHttpResponse response, int status, String type, String fallback)
+            throws IOException {
+        response.status(status);
+        if (refusalMessage == null || "HEAD".equals(request.method())) return;
+        var message = refusalMessage.apply(request, status);
+        var body = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+        body.putObject("error").put("type", type).put("message", message == null ? fallback : message);
+        response.writeJson(body.toString());
+    }
+
     public void dispatch(GatewayHttpRequest request, GatewayHttpResponse response) {
         try {
             var allowed = new LinkedHashSet<String>();
@@ -39,22 +60,38 @@ public final class GatewayHttpRouter {
                 var bound = request.withPathParams(params);
                 if (route.requireAuthorization()) {
                     var decision = authorizer.authorize(bound);
-                    if (decision == GatewayHttpAuthorizer.Decision.UNAUTHENTICATED) { response.status(401); return; }
-                    if (decision != GatewayHttpAuthorizer.Decision.ALLOWED) { response.status(403); return; }
+                    if (decision == GatewayHttpAuthorizer.Decision.UNAUTHENTICATED) {
+                        refuse(request, response, 401, "unauthenticated", "An authenticated caller is required.");
+                        return;
+                    }
+                    if (decision != GatewayHttpAuthorizer.Decision.ALLOWED) {
+                        refuse(request, response, 403, "forbidden", "The caller is not allowed.");
+                        return;
+                    }
                 }
                 route.handler().handle(bound, response);
                 return;
             }
-            if (allowed.isEmpty()) { response.status(404); return; }
-            response.status(405);
-            response.header("Allow", String.join(", ", allowed));
+            if (allowed.isEmpty()) {
+                refuse(request, response, 404, "not_found", "Unknown path.");
+                return;
+            }
+            var methods = String.join(", ", allowed);
+            response.header("Allow", methods);
+            refuse(request, response, 405, "method_not_allowed", "Use " + methods + " for this path.");
         } catch (CancellationException | UncheckedIOException clientGone) {
             // The client disconnected or the host is stopping; nothing to report.
         } catch (IOException clientGone) {
             // Same: a failed write means the peer is gone.
         } catch (Exception failure) {
             // Never leak exception detail to the caller; hosts log through their own adapter.
-            if (!response.isCommitted()) response.status(500);
+            if (!response.isCommitted()) {
+                try {
+                    refuse(request, response, 500, "internal_error", "The request could not be completed.");
+                } catch (IOException | RuntimeException unwritable) {
+                    response.status(500);
+                }
+            }
             if (failure instanceof RuntimeException re && onUnhandled != null) onUnhandled.accept(re);
         }
     }

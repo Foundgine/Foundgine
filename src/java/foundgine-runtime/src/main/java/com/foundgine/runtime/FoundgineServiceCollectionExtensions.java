@@ -91,7 +91,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()).requireApproval(options.requireMutationApproval()));
         }
         return services;
     }
@@ -166,7 +166,7 @@ public final class FoundgineServiceCollectionExtensions {
                                         options.warrantReplayStore(), options.securityResourceLimits(),
                                         options.warrantRevocationStore(), options.warrantDelegationTrustResolver(),
                                         options.auditLog(), options.mutationLedger(), options.mutationReconciler(),
-                                        options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache());
+                                        options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()).requireApproval(options.requireMutationApproval());
                             }));
         }
 
@@ -197,7 +197,7 @@ public final class FoundgineServiceCollectionExtensions {
                                     options.auditLog(),
                                     options.mutationLedger(),
                                     options.mutationReconciler(),
-                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()));
+                                    options.mutationLease(), options.mutationRecoveryLease()).resultCacheInvalidator(options.resultCache()).requireApproval(options.requireMutationApproval()));
         }
         options.applyCapabilities(services);
         return services;

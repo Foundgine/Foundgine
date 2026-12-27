@@ -22,7 +22,7 @@ The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). Packed for AI ana
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>25 files, 163923 characters</stats>
+<stats>28 files, 174851 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -31,6 +31,7 @@ src/
     js/
       client.js
       errors.js
+      gateway.js
       index.d.ts
       index.js
       mcp.js
@@ -40,12 +41,14 @@ src/
       bindings.rs
       client.rs
       errors.rs
+      gateway.rs
       http.rs
       lib.rs
       mcp.rs
       sse.rs
       workflows.rs
     test/
+      gateway.test.mjs
       mcp.test.mjs
       server.mjs
       sse.test.mjs
@@ -212,6 +215,15 @@ Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, 
 ## Status and known limits
 
 Implemented and tested: typed errors, SSE parser (including shared SSE vectors), MCP session initialization, JSON-RPC requests, paged capability listing, tool execution, cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, workflow polling/watch helpers, the `wasm-bindgen` layer, and the ES-module wrapper—backed by 53 Rust unit tests and a 29-test Node harness driving the compiled `.wasm` against a real in-process HTTP server.
+## Gateway and GraphQL
+
+`client.gateway` calls the gateway HTTP routes and `client.graphql` posts to a GraphQL endpoint. Data changes through the gateway only with an approval. For two-person approval, use two clients with different tokens. GraphQL errors are returned as data.
+
+```js
+const { handle } = await requester.gateway.requestApproval(operations);
+const result = await approver.gateway.executeApproved(handle);
+const data = await requester.graphql.execute("query { __typename }");
+```
 </file>
 
 <file path="src/wasm/js/client.js">
@@ -220,6 +232,7 @@ Implemented and tested: typed errors, SSE parser (including shared SSE vectors),
 import { core, init, resolveFetch } from "./runtime.js";
 import { McpSession } from "./mcp.js";
 import { WorkflowClient } from "./workflows.js";
+import { GatewayClient, GraphQLClient } from "./gateway.js";
 import { call } from "./runtime.js";
 
 export class FoundgineClient {
@@ -248,6 +261,9 @@ export class FoundgineClient {
       userAgent: options.userAgent,
     });
     this.workflows = new WorkflowClient({ baseUrl, fetch: fetchImpl, token: options.token });
+    const routes = new (core().GatewayRoutesCore)(baseUrl, options.gatewayPath, options.graphqlPath);
+    this.gateway = new GatewayClient(routes, fetchImpl, options.token);
+    this.graphql = new GraphQLClient(routes, fetchImpl, options.token);
   }
 
   /** Load the WebAssembly module (once) and construct a client. `wasm` is passed to `init`. */
@@ -394,6 +410,61 @@ export function errorToObject(error) {
 }
 </file>
 
+<file path="src/wasm/js/gateway.js">
+// Gateway HTTP routes and GraphQL. Requests are built in the Rust core; this file does the host side.
+// Redirects are not followed, so a mutation is never replayed against another address.
+
+import { FoundgineError } from "./errors.js";
+import { call, core, resolveToken, send } from "./runtime.js";
+
+async function run(fetchImpl, token, build) {
+  const bearer = await resolveToken(token);
+  const request = JSON.parse(call(() => build(bearer)));
+  const response = await send(fetchImpl, request, undefined, "manual");
+  if (response.status < 200 || response.status >= 300) {
+    call(() => core().parseEmptyResponse(JSON.stringify(response)));
+  }
+  if (response.status === 204 || !response.body.trim()) return {};
+  let value;
+  try { value = JSON.parse(response.body); } catch { throw new FoundgineError("The server returned invalid JSON"); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new FoundgineError("The server returned a non-object JSON response");
+  return value;
+}
+
+export class GatewayClient {
+  #routes;
+  #fetch;
+  #token;
+  constructor(routes, fetchImpl, token) {
+    this.#routes = routes;
+    this.#fetch = fetchImpl;
+    this.#token = token;
+  }
+  #run(build) { return run(this.#fetch, this.#token, build); }
+  read(request) { return this.#run((t) => this.#routes.readRequest(JSON.stringify(request), t)); }
+  dryRun(operations) { return this.#run((t) => this.#routes.dryRunRequest(JSON.stringify(operations), t)); }
+  requestApproval(operations) { return this.#run((t) => this.#routes.approvalRequest(JSON.stringify(operations), t)); }
+  executeApproved(handle) { return this.#run((t) => this.#routes.executeRequest(handle, t)); }
+  async revoke(handle) { await this.#run((t) => this.#routes.revokeRequest(handle, t)); }
+}
+
+export class GraphQLClient {
+  #routes;
+  #fetch;
+  #token;
+  constructor(routes, fetchImpl, token) {
+    this.#routes = routes;
+    this.#fetch = fetchImpl;
+    this.#token = token;
+  }
+  /** GraphQL `errors` are returned as data, not thrown. */
+  execute(query, variables, operationName) {
+    const json = variables === undefined ? undefined : JSON.stringify(variables);
+    return run(this.#fetch, this.#token, (t) => this.#routes.graphqlRequest(query, json, operationName, t));
+  }
+}
+</file>
+
 <file path="src/wasm/js/index.d.ts">
 export type JsonObject = { [key: string]: unknown };
 export type TokenSource = string | undefined | (() => string | undefined | Promise<string | undefined>);
@@ -411,6 +482,8 @@ export interface FoundgineClientOptions {
   fetch?: typeof fetch;
   /** MCP endpoint path. Default `/mcp`. */
   mcpPath?: string;
+  gatewayPath?: string;
+  graphqlPath?: string;
   protocolVersion?: string;
   userAgent?: string;
 }
@@ -512,7 +585,19 @@ export class WorkflowClient {
   startAndWatch(process: string, businessKey: string, payload?: unknown, options?: WatchOptions): Promise<{ start: WorkflowStartResult; watch: WorkflowWatch }>;
 }
 
+export class GatewayClient {
+  read(request: Record<string, unknown>): Promise<Record<string, unknown>>;
+  dryRun(operations: readonly Record<string, unknown>[]): Promise<Record<string, unknown>>;
+  requestApproval(operations: readonly Record<string, unknown>[]): Promise<Record<string, unknown>>;
+  executeApproved(handle: string): Promise<Record<string, unknown>>;
+  revoke(handle: string): Promise<void>;
+}
+export class GraphQLClient {
+  execute(query: string, variables?: Record<string, unknown>, operationName?: string): Promise<Record<string, unknown>>;
+}
 export class FoundgineClient {
+  readonly gateway: GatewayClient;
+  readonly graphql: GraphQLClient;
   constructor(options: FoundgineClientOptions);
   static create(options: FoundgineClientOptions, wasm?: Parameters<typeof init>[0]): Promise<FoundgineClient>;
   readonly mcp: McpSession;
@@ -556,6 +641,7 @@ export { init } from "./runtime.js";
 export { FoundgineClient } from "./client.js";
 export { McpSession } from "./mcp.js";
 export { WorkflowClient, WorkflowWatch } from "./workflows.js";
+export { GatewayClient, GraphQLClient } from "./gateway.js";
 export {
   FoundgineError,
   FoundgineHttpError,
@@ -866,10 +952,11 @@ export function headersToPairs(headers) {
  * Send one request the core built and return the `{status, headers, body}` it understands (body read as text).
  * A caller abort becomes `FoundgineAbortError`; other network failures propagate unchanged, as with the TS SDK.
  */
-export async function send(fetchImpl, request, signal) {
+export async function send(fetchImpl, request, signal, redirect) {
   throwIfAborted(signal);
   const init = { method: request.method, headers: Object.fromEntries(request.headers), signal };
   if (request.body !== null && request.body !== undefined) init.body = request.body;
+  if (redirect) init.redirect = redirect;
   try {
     const res = await fetchImpl(request.url, init);
     const body = await res.text();
@@ -1584,6 +1671,57 @@ impl McpCore {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Gateway and GraphQL
+// ---------------------------------------------------------------------------------------------
+
+#[wasm_bindgen]
+pub struct GatewayRoutesCore {
+    inner: crate::gateway::GatewayRoutes,
+}
+
+#[wasm_bindgen]
+impl GatewayRoutesCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new(base_url: &str, gateway_path: Option<String>, graphql_path: Option<String>) -> GatewayRoutesCore {
+        GatewayRoutesCore { inner: crate::gateway::GatewayRoutes::new(base_url, gateway_path.as_deref(), graphql_path.as_deref()) }
+    }
+
+    #[wasm_bindgen(js_name = readRequest)]
+    pub fn read_request(&self, request_json_text: String, token: Option<String>) -> Result<String, JsValue> {
+        let request = optional_value(Some(request_json_text), "request")?.unwrap_or_default();
+        Ok(request_json(&self.inner.read_request(request, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = dryRunRequest)]
+    pub fn dry_run_request(&self, operations_json: String, token: Option<String>) -> Result<String, JsValue> {
+        let operations = optional_value(Some(operations_json), "operations")?.unwrap_or_default();
+        Ok(request_json(&self.inner.dry_run_request(operations, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = approvalRequest)]
+    pub fn approval_request(&self, operations_json: String, token: Option<String>) -> Result<String, JsValue> {
+        let operations = optional_value(Some(operations_json), "operations")?.unwrap_or_default();
+        Ok(request_json(&self.inner.approval_request(operations, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = executeRequest)]
+    pub fn execute_request(&self, handle: &str, token: Option<String>) -> String {
+        request_json(&self.inner.execute_request(handle, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = revokeRequest)]
+    pub fn revoke_request(&self, handle: &str, token: Option<String>) -> String {
+        request_json(&self.inner.revoke_request(handle, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = graphqlRequest)]
+    pub fn graphql_request(&self, query: &str, variables_json: Option<String>, operation_name: Option<String>, token: Option<String>) -> Result<String, JsValue> {
+        let variables = optional_value(variables_json, "variables")?;
+        Ok(request_json(&self.inner.graphql_request(query, variables, operation_name.as_deref(), token.as_deref())))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Workflows
 // ---------------------------------------------------------------------------------------------
 
@@ -2008,6 +2146,77 @@ mod tests {
 }
 </file>
 
+<file path="src/wasm/src/gateway.rs">
+//! Request builders for the gateway HTTP routes and a GraphQL endpoint. Mirrors `gateway.ts`.
+//! Data changes only through an approval; for two-person approval use two clients with different tokens.
+
+use serde_json::{json, Map, Value};
+
+use crate::http::{bearer_header, encode_path_segment, join_url};
+use crate::mcp::HttpRequest;
+
+#[derive(Debug, Clone)]
+pub struct GatewayRoutes {
+    gateway_url: String,
+    graphql_url: String,
+}
+
+impl GatewayRoutes {
+    /// Paths default to `/foundgine` and `/graphql`.
+    pub fn new(base_url: &str, gateway_path: Option<&str>, graphql_path: Option<&str>) -> Self {
+        GatewayRoutes { gateway_url: join_url(base_url, gateway_path.unwrap_or("/foundgine")), graphql_url: join_url(base_url, graphql_path.unwrap_or("/graphql")) }
+    }
+
+    fn build(method: &'static str, url: String, body: Option<Value>, token: Option<&str>) -> HttpRequest {
+        let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
+        if let Some(auth) = bearer_header(token) {
+            headers.push(("Authorization".to_string(), auth));
+        }
+        if body.is_some() {
+            headers.push(("Content-Type".to_string(), "application/json".to_string()));
+        }
+        HttpRequest { method, url, headers, body: body.map(|b| b.to_string()) }
+    }
+
+    fn post(&self, path: &str, body: Option<Value>, token: Option<&str>) -> HttpRequest {
+        Self::build("POST", format!("{}{path}", self.gateway_url), body, token)
+    }
+
+    pub fn read_request(&self, request: Value, token: Option<&str>) -> HttpRequest {
+        self.post("/read", Some(request), token)
+    }
+
+    pub fn dry_run_request(&self, operations: Value, token: Option<&str>) -> HttpRequest {
+        self.post("/mutations/dry-run", Some(json!({ "operations": operations })), token)
+    }
+
+    pub fn approval_request(&self, operations: Value, token: Option<&str>) -> HttpRequest {
+        self.post("/mutations/approvals", Some(json!({ "operations": operations })), token)
+    }
+
+    pub fn execute_request(&self, handle: &str, token: Option<&str>) -> HttpRequest {
+        self.post(&format!("/mutations/approvals/{}/execute", encode_path_segment(handle)), None, token)
+    }
+
+    pub fn revoke_request(&self, handle: &str, token: Option<&str>) -> HttpRequest {
+        let url = format!("{}/mutations/approvals/{}", self.gateway_url, encode_path_segment(handle));
+        Self::build("DELETE", url, None, token)
+    }
+
+    pub fn graphql_request(&self, query: &str, variables: Option<Value>, operation_name: Option<&str>, token: Option<&str>) -> HttpRequest {
+        let mut body = Map::new();
+        body.insert("query".into(), json!(query));
+        if let Some(v) = variables {
+            body.insert("variables".into(), v);
+        }
+        if let Some(n) = operation_name {
+            body.insert("operationName".into(), json!(n));
+        }
+        Self::build("POST", self.graphql_url.clone(), Some(Value::Object(body)), token)
+    }
+}
+</file>
+
 <file path="src/wasm/src/http.rs">
 //! Pure HTTP helpers shared by the MCP and workflow clients. Mirrors `http.ts` / `http.py`.
 //! Token resolution and `fetch` itself live in the JS binding layer (a later checkpoint).
@@ -2150,6 +2359,7 @@ mod tests {
 
 pub mod client;
 pub mod errors;
+pub mod gateway;
 pub mod http;
 pub mod mcp;
 pub mod sse;
@@ -3421,6 +3631,38 @@ mod tests {
         assert_eq!(WaitPoller::new(None, None, 0).observe(&st("RUNNING", 1), 9_999_999), PollStep::Sleep(1000));
     }
 }
+</file>
+
+<file path="src/wasm/test/gateway.test.mjs">
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FoundgineClient, FoundgineHttpError, init } from "../js/index.js";
+
+
+await init();
+
+test("gateway approval routes, token and refusal; GraphQL errors are data", async () => {
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push([init.method, String(url), init.headers.Authorization, init.redirect]);
+    if (String(url).endsWith("/graphql")) return Response.json({ errors: [{ message: "no" }] });
+    if (String(url).endsWith("/approvals")) return Response.json({ handle: "h/1" }, { status: 201 });
+    if (init.method === "DELETE") return new Response(null, { status: 204 });
+    return Response.json({}, { status: 403 });
+  };
+  const client = await FoundgineClient.create({ baseUrl: "https://f.test", token: "tok", fetch });
+  const { handle } = await client.gateway.requestApproval([{ entityId: 1, kind: "Create" }]);
+  await assert.rejects(client.gateway.executeApproved(handle), (e) => e instanceof FoundgineHttpError && e.status === 403);
+  await client.gateway.revoke(handle);
+  assert.equal((await client.graphql.execute("mutation { x }", { a: 1 })).errors[0].message, "no");
+  assert.deepEqual(calls.map((c) => c.slice(0, 2)), [
+    ["POST", "https://f.test/foundgine/mutations/approvals"],
+    ["POST", "https://f.test/foundgine/mutations/approvals/h%2F1/execute"],
+    ["DELETE", "https://f.test/foundgine/mutations/approvals/h%2F1"],
+    ["POST", "https://f.test/graphql"],
+  ]);
+  assert.ok(calls.every((c) => c[2] === "Bearer tok" && c[3] === "manual"));
+});
 </file>
 
 <file path="src/wasm/test/mcp.test.mjs">

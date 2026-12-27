@@ -285,6 +285,22 @@ class FoundgineTemporalWorkflowTest {
     }
 
     @Test
+    void initiatorAndAnonymousApprovalsDoNotOpenTheGate() throws Exception {
+        operations.add(op("ship", c -> null));
+        start(new FoundgineProcessStep("ship", "ship", null, true, null));
+        var id = begin("k1");
+        awaitApproval(id);
+        engine.signalDecision(id, new FoundgineApprovalDecision("ship", true, null, "alice"));
+        engine.signalDecision(id, new FoundgineApprovalDecision("ship", true));
+        Thread.sleep(100);
+        assertEquals(FoundgineProcessState.AWAITING_APPROVAL, engine.describe(id).process().state());
+        assertEquals(List.of(), log);
+        engine.signalDecision(id, new FoundgineApprovalDecision("ship", true, null, "boss"));
+        assertEquals(FoundgineWorkflowStatus.COMPLETED, finish(id));
+        assertEquals(List.of("ship"), log);
+    }
+
+    @Test
     void rejectedApprovalCompensatesAndEndsRejected() throws Exception {
         operations.add(op("a", c -> null));
         operations.add(op("undo-a", c -> null));

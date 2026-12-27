@@ -76,3 +76,12 @@ Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, 
 ## Status and known limits
 
 Implemented and tested: typed errors, SSE parser, MCP session initialization, JSON-RPC requests, paged capability listing (`listCapabilities`), tool execution (`execute`), cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `waitForCompletion`, `watch`, `startAndWatch`, and the workflow catalog (`processes()`, `describe()`).
+## Gateway and GraphQL
+
+`client.gateway` calls the gateway HTTP routes and `client.graphql` posts to a GraphQL endpoint. Data changes through the gateway only with an approval. For two-person approval, use two clients with different tokens. GraphQL errors are returned as data.
+
+```js
+const { handle } = await requester.gateway.requestApproval(operations);
+const result = await approver.gateway.executeApproved(handle);
+const data = await requester.graphql.execute("query { __typename }");
+```

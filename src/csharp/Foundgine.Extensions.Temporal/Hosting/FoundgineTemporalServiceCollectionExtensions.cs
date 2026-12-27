@@ -53,6 +53,7 @@ public static class FoundgineTemporalServiceCollectionExtensions
         });
 
         services.TryAddSingleton<IFoundgineWorkflowStarter, FoundgineWorkflowStarter>();
+        services.TryAddSingleton<IFoundgineWorkflowControl, FoundgineTemporalWorkflowControl>();
         services.AddFoundgineProvider<FoundgineTemporalProvider>();
         return new(services, options, catalog, domainMetadata);
     }

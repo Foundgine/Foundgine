@@ -128,8 +128,12 @@ public final class AdvancedMcpFacade {
                             com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
                             "approval_invalid", invalid.getMessage()));
                 }
+                // Demo only: the sample authenticates a tenant and role, not a person, and the approval handle is
+                // bound to that same pair, so the approver is also the executor. A real host should pass each
+                // user's security context and keep the engine's default, which refuses self-approval.
                 return intentHandler.handleMutationAsync(
-                        FoundgineMutationIntentRequest.executeApproved(approval).withCorrelationId(correlationId), caller)
+                        FoundgineMutationIntentRequest.executeApproved(approval.withSelfApproval(true))
+                                .withCorrelationId(correlationId), caller)
                         .thenApply(this::transportResult);
             }
 
@@ -210,12 +214,26 @@ public final class AdvancedMcpFacade {
                 "Mutation boundary denied request: " + reason, trace));
     }
 
+    private boolean requestsApproval(String json) {
+        try {
+            return "approve".equalsIgnoreCase(mapper.readTree(json).path("mode").asText(""));
+        } catch (Exception invalid) {
+            return false; // the dispatcher reports invalid JSON
+        }
+    }
+
+    private static CompletionStage<Object> approvalRefused() {
+        return java.util.concurrent.CompletableFuture.failedFuture(new SecurityException(
+                "forbidden: Approval is not available over MCP. A person approves through the application."));
+    }
+
     /** MCP convenience wrapper preserving the existing tool response shape. */
     public CompletionStage<Object> mutate(String json, IntentCaller caller) {
         return mutate(json, caller, null);
     }
 
     public CompletionStage<Object> mutate(String json, IntentCaller caller, String correlationId) {
+        if (requestsApproval(json)) return approvalRefused();
         return dispatchMutation(json, caller, correlationId).thenApply(result -> {
             if (!result.succeeded()) {
                 throw new java.util.concurrent.CompletionException(
@@ -258,6 +276,7 @@ public final class AdvancedMcpFacade {
     }
 
     private CompletionStage<Object> mutate(String json) {
+        if (requestsApproval(json)) return approvalRefused();
         IntentCaller configuredCaller = new IntentCaller(
                 authorizationTemplate.tenantId(),
                 SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()));

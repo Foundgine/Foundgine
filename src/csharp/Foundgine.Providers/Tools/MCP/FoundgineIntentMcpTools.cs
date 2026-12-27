@@ -14,7 +14,8 @@ namespace Foundgine.Providers.Tools.MCP;
 [McpServerToolType]
 public sealed class FoundgineIntentMcpTools(
     IFoundgineIntentHandler handler,
-    IFoundgineIntentPrincipalProvider principalProvider)
+    IFoundgineIntentPrincipalProvider principalProvider,
+    IFoundgineCorrelationIdProvider? correlationIdProvider = null)
 {
     public const int MaxIntentBytes = 65_536;
 
@@ -48,8 +49,16 @@ public sealed class FoundgineIntentMcpTools(
             if (operation != FoundgineIntentOperation.Capabilities && !TryGetIntentJson(intent, out intentJson, out var problem))
                 return Error($"invalid_intent: {problem}");
 
+            var suppliedCorrelationId = correlationIdProvider?.GetCurrentCorrelationId();
+            if (string.IsNullOrWhiteSpace(suppliedCorrelationId)) suppliedCorrelationId = null;
+            if (!FoundgineCorrelation.IsValid(suppliedCorrelationId))
+                return Error("invalid_intent: correlationId must contain 1-128 safe identifier characters.");
+
             var result = await handler.HandleAsync(
-                new FoundgineIntentRequest(operation.Value, intentJson),
+                new FoundgineIntentRequest(
+                    operation.Value,
+                    intentJson,
+                    suppliedCorrelationId ?? Guid.NewGuid().ToString()),
                 principal,
                 cancellationToken).ConfigureAwait(false);
 

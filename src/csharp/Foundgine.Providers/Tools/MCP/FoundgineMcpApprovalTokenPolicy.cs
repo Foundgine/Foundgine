@@ -16,13 +16,19 @@ public sealed class FoundgineMcpApprovalTokenPolicy
     private readonly TimeSpan _allowedFutureSkew;
     private readonly Func<long> _clock;
     private readonly IFoundgineMcpApprovalTokenReplayStore _replayStore;
+    private readonly bool _allowSelfApproval;
+
+    /// <summary>Whether the approver may also execute.</summary>
+    public bool AllowSelfApproval => _allowSelfApproval;
 
     public FoundgineMcpApprovalTokenPolicy(
         IFoundgineMcpApprovalTokenReplayStore replayStore,
         TimeSpan? maximumAge = null,
         TimeSpan? allowedFutureSkew = null,
-        Func<long>? unixMillisecondsClock = null)
+        Func<long>? unixMillisecondsClock = null,
+        bool allowSelfApproval = false)
     {
+        _allowSelfApproval = allowSelfApproval;
         _replayStore = replayStore ?? throw new ArgumentNullException(nameof(replayStore));
         _maximumAge = maximumAge ?? TimeSpan.FromMinutes(5);
         _allowedFutureSkew = allowedFutureSkew ?? TimeSpan.FromSeconds(30);
@@ -44,15 +50,24 @@ public sealed class FoundgineMcpApprovalTokenPolicy
     public TimeSpan MinimumKeyRetention => _maximumAge + _allowedFutureSkew;
 
     /// <summary>Must be called only after signature verification and before provider execution.</summary>
-    public void ValidateAndConsume(FoundgineMcpApprovalTokenClaims claims)
+    /// <param name="claims">The verified token claims.</param>
+    /// <param name="executingSubject">
+    /// Host-resolved subject presenting the token. It must differ from the approver unless the host set
+    /// <c>allowSelfApproval</c>: the approve tool is callable by a model, so one identity doing both is no approval.
+    /// </param>
+    public void ValidateAndConsume(FoundgineMcpApprovalTokenClaims claims, string executingSubject)
     {
         ArgumentNullException.ThrowIfNull(claims);
+        ArgumentException.ThrowIfNullOrWhiteSpace(executingSubject);
         var now = _clock();
         var approvedAt = claims.ApprovedAtUnixMilliseconds;
         var futureLimit = SaturatingAdd(now, checked((long)_allowedFutureSkew.TotalMilliseconds));
         if (approvedAt > futureLimit) throw new CryptographicException("MCP approval token is not yet valid.");
         var expiresAt = SaturatingAdd(approvedAt, checked((long)_maximumAge.TotalMilliseconds));
         if (now >= expiresAt) throw new CryptographicException("MCP approval token has expired.");
+        // Before consumption, so a refused caller cannot burn a token meant for someone else.
+        if (!_allowSelfApproval && string.Equals(claims.ApprovedBy, executingSubject, StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("MCP approval token cannot be executed by the caller who approved it.");
         if (!_replayStore.TryConsume(claims.ApprovalId, expiresAt))
             throw new CryptographicException("MCP approval token has already been consumed.");
     }

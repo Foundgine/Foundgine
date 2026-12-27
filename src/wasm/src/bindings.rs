@@ -448,6 +448,57 @@ impl McpCore {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Gateway and GraphQL
+// ---------------------------------------------------------------------------------------------
+
+#[wasm_bindgen]
+pub struct GatewayRoutesCore {
+    inner: crate::gateway::GatewayRoutes,
+}
+
+#[wasm_bindgen]
+impl GatewayRoutesCore {
+    #[wasm_bindgen(constructor)]
+    pub fn new(base_url: &str, gateway_path: Option<String>, graphql_path: Option<String>) -> GatewayRoutesCore {
+        GatewayRoutesCore { inner: crate::gateway::GatewayRoutes::new(base_url, gateway_path.as_deref(), graphql_path.as_deref()) }
+    }
+
+    #[wasm_bindgen(js_name = readRequest)]
+    pub fn read_request(&self, request_json_text: String, token: Option<String>) -> Result<String, JsValue> {
+        let request = optional_value(Some(request_json_text), "request")?.unwrap_or_default();
+        Ok(request_json(&self.inner.read_request(request, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = dryRunRequest)]
+    pub fn dry_run_request(&self, operations_json: String, token: Option<String>) -> Result<String, JsValue> {
+        let operations = optional_value(Some(operations_json), "operations")?.unwrap_or_default();
+        Ok(request_json(&self.inner.dry_run_request(operations, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = approvalRequest)]
+    pub fn approval_request(&self, operations_json: String, token: Option<String>) -> Result<String, JsValue> {
+        let operations = optional_value(Some(operations_json), "operations")?.unwrap_or_default();
+        Ok(request_json(&self.inner.approval_request(operations, token.as_deref())))
+    }
+
+    #[wasm_bindgen(js_name = executeRequest)]
+    pub fn execute_request(&self, handle: &str, token: Option<String>) -> String {
+        request_json(&self.inner.execute_request(handle, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = revokeRequest)]
+    pub fn revoke_request(&self, handle: &str, token: Option<String>) -> String {
+        request_json(&self.inner.revoke_request(handle, token.as_deref()))
+    }
+
+    #[wasm_bindgen(js_name = graphqlRequest)]
+    pub fn graphql_request(&self, query: &str, variables_json: Option<String>, operation_name: Option<String>, token: Option<String>) -> Result<String, JsValue> {
+        let variables = optional_value(variables_json, "variables")?;
+        Ok(request_json(&self.inner.graphql_request(query, variables, operation_name.as_deref(), token.as_deref())))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Workflows
 // ---------------------------------------------------------------------------------------------
 

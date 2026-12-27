@@ -241,7 +241,8 @@ public sealed class MutationEngineLedgerTests
         var audit = new InMemoryAuditLog();
         var engine = Engine(new FakeProvider(), null, audit);
 
-        var approval = engine.Approve(Request("a"), "human");
+        // This test covers audit and receipts, so it opts out of the approver/executor separation rule.
+        var approval = engine.Approve(Request("a"), "human") with { SelfApprovalAllowed = true };
         var result = await engine.ExecuteApprovedAsync(approval, Context());
 
         var categories = audit.Query().Select(x => x.Category).ToList();
@@ -254,6 +255,20 @@ public sealed class MutationEngineLedgerTests
         var tampered = approval with { PlanFingerprint = "tampered" };
         await Assert.ThrowsAsync<InvalidOperationException>(() => engine.ExecuteApprovedAsync(tampered, Context()));
         Assert.Contains(AuditCategory.MutationDenied, audit.Query().Select(x => x.Category).ToList());
+    }
+
+    [Fact]
+    public async Task Approved_execution_with_no_security_context_is_refused_before_the_provider()
+    {
+        var provider = new FakeProvider();
+        var engine = Engine(provider, null);
+        var approval = engine.Approve(Request("a"), "human");
+
+        var refused = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => engine.ExecuteApprovedAsync(approval, Context()));
+
+        Assert.Contains("security context", refused.Message);
+        Assert.Equal(0, provider.Calls);
     }
 
     private sealed class FakeSchema(MutationEntitySchema entity) : IMutationSchema

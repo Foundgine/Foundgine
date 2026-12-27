@@ -200,3 +200,14 @@ result 400/409/410/429/404 or 200; DELETE 204) free of Spring, and `FoundgineMcp
 `mcp-sse-transport-scenarios.json` (statuses). Single instance only: the registry, buffers, limits and sweep are in-process, so a
 cluster needs a shared event log and shared limits. The `foundgine.mcp.*` properties are described in
 `META-INF/additional-spring-configuration-metadata.json` of `foundgine-providers`.
+
+## Approval needs a second identity
+
+`foundgine_mutation_execute_approved` refuses a token when the caller is the subject that approved it, because a model can call the approve tool. Approve as one identity and execute as another. A host whose approve tool no model can reach may opt out with `allowingSelfApproval()` on the token policy.
+
+
+### Open-intent correlation
+
+`FoundgineIntentMcpTools.addTo` accepts a host-supplied correlation-ID supplier.
+The value must come from trusted request context, never tool arguments. Null or blank
+values generate a new ID. Values must match `[A-Za-z0-9._:-]{1,128}`.

@@ -16,7 +16,8 @@ public sealed record FoundgineTemporalOperationBinding(
     string? CompensationOperation = null,
     bool RequiresApproval = false,
     TimeSpan? ApprovalTimeout = null,
-    string? Integration = null);
+    string? Integration = null,
+    bool AllowInitiatorApproval = false);
 
 /// <summary>Compiles a validated, grounded intent plan into the existing generic Temporal process contract.</summary>
 public static class FoundgineTemporalPlanMapper
@@ -116,7 +117,8 @@ public static class FoundgineTemporalPlanMapper
                 binding.RequiresApproval, binding.ApprovalTimeout, binding.Integration,
                 new FoundgineGroundedStepContext(step.Domain, step.Kind, step.Capability, step.Version,
                     step.BusinessService, step.DependsOn.ToArray(), step.Capabilities.ToArray(),
-                    step.RequiredClaims.ToArray(), step.MetadataFingerprint)));
+                    step.RequiredClaims.ToArray(), step.MetadataFingerprint),
+                binding.AllowInitiatorApproval));
         }
 
         return new FoundgineProcessDefinition(processName, steps,

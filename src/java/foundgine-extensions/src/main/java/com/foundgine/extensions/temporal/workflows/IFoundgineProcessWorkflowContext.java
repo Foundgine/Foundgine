@@ -51,4 +51,7 @@ public interface IFoundgineProcessWorkflowContext {
      * @throws FoundgineWorkflowCancelledException when the workflow is cancelled while waiting
      */
     boolean waitCondition(BooleanSupplier condition, Duration timeout);
+
+    /** False only when replaying history recorded before initiators were barred from approving their own steps. */
+    default boolean enforceInitiatorSeparation() { return true; }
 }

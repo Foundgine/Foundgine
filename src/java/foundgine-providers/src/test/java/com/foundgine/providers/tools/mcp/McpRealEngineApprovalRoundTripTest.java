@@ -66,14 +66,17 @@ class McpRealEngineApprovalRoundTripTest {
     private static final class Fixture {
         final AtomicInteger batches = new AtomicInteger();
         final FoundgineMutationEngine engine;
+        final SemanticModel model;
+        final MutationSchema schema;
         final MemorySecurityWarrantRevocationStore revocations = new MemorySecurityWarrantRevocationStore();
         final SecurityWarrant warrant;
+        final SecurityExecutionContext ctx;
         final FoundgineMcpMutationTools tools;
         final KeyPair approvalTokenKey;
         final FoundgineMcpApprovalToken.Signer approvalSigner;
 
         Fixture() throws Exception {
-            var model = new SemanticModelBuilder()
+            model = new SemanticModelBuilder()
                     .entity(CUSTOMER, "Customer", e -> e.identity(ID, "Id").field(NAME, "Name", String.class))
                     .build();
             var columns = new LinkedHashMap<FieldId, ColumnId>();
@@ -81,7 +84,7 @@ class McpRealEngineApprovalRoundTripTest {
             columns.put(NAME, new ColumnId(2));
             var entitySchema = new MutationEntitySchema(
                     CUSTOMER, "Customer", new LinkedHashSet<>(columns.values()), columns, new ColumnId(1));
-            MutationSchema schema = new MutationSchema() {
+            schema = new MutationSchema() {
                 @Override public MutationEntitySchema getEntity(EntityId id) {
                     if (CUSTOMER.equals(id)) return entitySchema;
                     throw new NoSuchElementException();
@@ -112,7 +115,7 @@ class McpRealEngineApprovalRoundTripTest {
                             now.minusSeconds(60), now.plusSeconds(600), "nonce-1", "key-1", null, new byte[0], null,
                             List.of()),
                     key.getPrivate());
-            var ctx = new SecurityExecutionContext(warrant, "alice", "api", "tenant-a", "tenant-a");
+            ctx = new SecurityExecutionContext(warrant, "alice", "api", "tenant-a", "tenant-a");
             var tokenKeyGenerator = KeyPairGenerator.getInstance("RSA");
             tokenKeyGenerator.initialize(2048);
             approvalTokenKey = tokenKeyGenerator.generateKeyPair();
@@ -122,8 +125,63 @@ class McpRealEngineApprovalRoundTripTest {
                     FoundgineMcpApprovalTokenPolicy.defaults(new FoundgineMcpApprovalTokenPolicy.ReplayStore() {
                         private final java.util.Set<String> used = java.util.concurrent.ConcurrentHashMap.newKeySet();
                         public boolean tryConsume(String id, long expiresAt) { return used.add(id); }
-                    }));
+                    }).allowingSelfApproval());
         }
+    }
+
+    @Test
+    void requireApprovalRefusesDirectExecutionButRunsApprovedExecution() throws Exception {
+        var f = new Fixture();
+        f.engine.requireApproval(true);
+        var request = new com.foundgine.runtime.SemanticMutationRequest(
+                MutationJsonAdapter.parse(mutation("Ada")).graph(), f.ctx);
+        assertThrows(SecurityException.class, () -> f.engine.executeAsync(request, null, CancellationToken.NONE));
+        assertEquals(0, f.batches.get());
+        f.engine.executeApprovedAsync(f.engine.approve(request, "bob"), null, CancellationToken.NONE)
+                .toCompletableFuture().get();
+        assertEquals(1, f.batches.get());
+    }
+
+    @Test
+    void engineRefusesSelfApprovedExecutionOnAnyRoute() throws Exception {
+        var f = new Fixture();
+        var parsed = MutationJsonAdapter.parse(mutation("Ada"));
+        var request = new com.foundgine.runtime.SemanticMutationRequest(parsed.graph(), f.ctx);
+        var approval = f.engine.approve(request, "alice");
+        assertThrows(SecurityException.class,
+                () -> f.engine.executeApprovedAsync(approval, null, CancellationToken.NONE));
+        assertEquals(0, f.batches.get());
+        f.engine.executeApprovedAsync(approval.withSelfApproval(true), null, CancellationToken.NONE)
+                .toCompletableFuture().get();
+        assertEquals(1, f.batches.get());
+    }
+
+    @Test
+    void engineRefusesAnApprovedExecutionWithNoExecutorIdentity() throws Exception {
+        var f = new Fixture();
+        // No warrant resolver, so nothing but the separation rule can stop this request.
+        var engine = new FoundgineMutationEngine(f.schema, new AllowAllSemanticAuthorizationPolicy(),
+                new StubProvider(f.batches), f.model, null, null, null, null, null, null);
+        var request = new com.foundgine.runtime.SemanticMutationRequest(
+                MutationJsonAdapter.parse(mutation("Ada")).graph());
+        var approval = engine.approve(request, "alice");
+        var refused = assertThrows(SecurityException.class,
+                () -> engine.executeApprovedAsync(approval, null, CancellationToken.NONE));
+        assertTrue(refused.getMessage().contains("security context"), refused.getMessage());
+        assertEquals(0, f.batches.get());
+    }
+
+    @Test
+    void oneCallerCannotApproveAndExecuteItsOwnMutation() throws Exception {
+        var f = new Fixture();
+        var agent = new FoundgineMcpMutationTools(f.engine, () -> f.ctx, null, f.approvalSigner,
+                keyId -> f.approvalTokenKey.getPublic(),
+                FoundgineMcpApprovalTokenPolicy.defaults((id, expiresAt) -> true));
+        var token = agent.approve(mutation("Ada"), "a-human-honest");
+        var failure = assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> agent.executeApprovedAsync(token).toCompletableFuture().get());
+        assertInstanceOf(SecurityException.class, failure.getCause());
+        assertEquals(0, f.batches.get());
     }
 
     @Test

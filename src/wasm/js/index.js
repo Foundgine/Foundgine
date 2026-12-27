@@ -2,6 +2,7 @@ export { init } from "./runtime.js";
 export { FoundgineClient } from "./client.js";
 export { McpSession } from "./mcp.js";
 export { WorkflowClient, WorkflowWatch } from "./workflows.js";
+export { GatewayClient, GraphQLClient } from "./gateway.js";
 export {
   FoundgineError,
   FoundgineHttpError,

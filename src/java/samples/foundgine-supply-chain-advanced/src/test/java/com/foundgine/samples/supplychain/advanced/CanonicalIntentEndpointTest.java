@@ -230,6 +230,24 @@ class CanonicalIntentEndpointTest {
     }
 
     @Test
+    void readPathAppliesTheLibraryOpenIntentRules() {
+        var endpoint = new com.foundgine.samples.supplychain.advanced.mcp.AdvancedIntentEndpoint(SERVICE);
+        var analyst = caller("tenant-a", "analyst");
+
+        assertTrue(endpoint.invoke(analyst, "EXECUTE", SUPPLIER_NAMES).succeeded());
+
+        var rejected = endpoint.invoke(analyst, "execute", "{");
+        assertEquals("invalid_intent", rejected.errorCode());
+        assertEquals("The intent is not valid.", rejected.errorMessage());
+
+        var oversized = endpoint.invoke(analyst, "execute", " ".repeat(65_536) + SUPPLIER_NAMES);
+        assertEquals("invalid_intent", oversized.errorCode());
+
+        var badId = endpoint.invoke(analyst, "execute", SUPPLIER_NAMES, "not safe");
+        assertEquals("invalid_intent", badId.errorCode());
+    }
+
+    @Test
     void httpGraphQlAndMcpUseTheSameBoundaryAndCallerComesFromHeadersOnly() throws Exception {
         var auth = new Authorization.Context("tenant-a", Set.of(1, 2), Authorization.Role.SUPPLY_CHAIN_MANAGER, false);
         var facade = new AdvancedMcpFacade(SupplyChainData.seed(), auth);
@@ -268,6 +286,15 @@ class CanonicalIntentEndpointTest {
             assertEquals(405, get.statusCode());
             var oversized = post(client, base + "/intent", "analyst", "a".repeat(70_000));
             assertEquals(413, oversized.statusCode());
+
+            // HTTP: refusals the router decides still carry the usual error object.
+            assertEquals("method_not_allowed", JSON.readTree(get.body()).at("/error/type").asText());
+            var unknownRole = post(client, base + "/intent", "nobody", SUPPLIER_NAMES);
+            assertEquals(403, unknownRole.statusCode());
+            assertTrue(JSON.readTree(unknownRole.body()).at("/error/message").asText().startsWith("Unknown role"));
+            var unknownPath = post(client, base + "/intent/nope", "analyst", SUPPLIER_NAMES);
+            assertEquals(404, unknownPath.statusCode());
+            assertEquals("not_found", JSON.readTree(unknownPath.body()).at("/error/type").asText());
 
             // MCP: the same service, through the foundgine_intent tool, same header-based caller.
             String mcpReadBody = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"foundgine_intent\","
@@ -363,38 +390,34 @@ class CanonicalIntentEndpointTest {
             JsonNode mcpMutationData = JSON.readTree(mcpMutationPayload.at("/result/content/0/text").asText());
             assertEquals("mcp-mutation-trace-003", mcpMutationData.at("/receipt/correlationId").asText());
 
-            // GraphQL: the resolver delegates to the exact same runtime intent handler.
-            String graphqlBody = "{\"query\":\"query($intent: String!) { foundgineIntent(mode: \\\"execute\\\", intentJson: $intent) { outcome data errorCode } }\","
-                    + "\"variables\":{\"intent\":" + JSON.writeValueAsString(SUPPLIERS_WITH_RISK) + "}}";
+            // GraphQL: the library's foundgineIntent and foundgineMutation over the same handler.
+            String graphqlBody = JSON.writeValueAsString(Map.of(
+                    "query", "query($intent: Any) { foundgineIntent(intent: $intent) }",
+                    "variables", Map.of("intent", JSON.readTree(SUPPLIERS_WITH_RISK))));
             var graphqlRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
                     .header(IntentCaller.ROLE_HEADER, "analyst")
                     .header("X-Correlation-ID", "graphql-trace-004")
                     .POST(HttpRequest.BodyPublishers.ofString(graphqlBody)).build();
             var graphqlResponse = client.send(graphqlRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, graphqlResponse.statusCode());
-            var graphqlPayload = JSON.readTree(graphqlResponse.body()).at("/data/foundgineIntent");
-            assertEquals("SUCCEEDED", graphqlPayload.path("outcome").asText());
-            var graphqlData = JSON.readTree(graphqlPayload.path("data").asText());
-            assertEquals(2, graphqlData.path("rowCount").asInt());
+            var graphqlData = JSON.readTree(graphqlResponse.body()).at("/data/foundgineIntent");
+            assertEquals(2, graphqlData.path("rowCount").asInt(), graphqlResponse.body());
             assertEquals("graphql-trace-004", graphqlData.at("/receipt/correlationId").asText());
             assertTrue(graphqlData.at("/rows/0").has("Supplier.RiskScore"));
 
-            String graphqlMutationBody = "{\"query\":\"mutation($mutation: String!) { foundgineMutation(mutationJson: $mutation) { outcome data errorCode } }\","
-                    + "\"variables\":{\"mutation\":" + JSON.writeValueAsString(
-                            "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}") + "}}";
-            var graphqlMutationRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
-                    .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
-                    .POST(HttpRequest.BodyPublishers.ofString(graphqlMutationBody)).build();
-            var graphqlMutationResponse = client.send(graphqlMutationRequest, HttpResponse.BodyHandlers.ofString());
-            assertEquals("SUCCEEDED", JSON.readTree(graphqlMutationResponse.body())
-                    .at("/data/foundgineMutation/outcome").asText(), graphqlMutationResponse.body());
+            String graphqlMutationBody = JSON.writeValueAsString(Map.of(
+                    "query", "mutation($mutation: Any!) { foundgineMutation(mutation: $mutation) }",
+                    "variables", Map.of("mutation", JSON.readTree(
+                            "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}"))));
+            var graphqlMutation = post(client, base + "/graphql", "supply_chain_manager", graphqlMutationBody);
+            var graphqlMutationJson = JSON.readTree(graphqlMutation.body());
+            assertFalse(graphqlMutationJson.has("errors"), graphqlMutation.body());
+            assertTrue(graphqlMutationJson.at("/data/foundgineMutation").has("planFingerprint"), graphqlMutation.body());
 
-            var graphqlDeniedRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
-                    .header(IntentCaller.ROLE_HEADER, "customer")
-                    .POST(HttpRequest.BodyPublishers.ofString(graphqlBody)).build();
-            var graphqlDenied = client.send(graphqlDeniedRequest, HttpResponse.BodyHandlers.ofString());
-            assertEquals("FORBIDDEN", JSON.readTree(graphqlDenied.body())
-                    .at("/data/foundgineIntent/outcome").asText());
+            var graphqlDenied = post(client, base + "/graphql", "customer", graphqlBody);
+            assertEquals("forbidden", JSON.readTree(graphqlDenied.body()).at("/errors/0/extensions/code").asText());
+
+            assertEquals(403, post(client, base + "/graphql", "root", graphqlBody).statusCode());
         } finally {
             server.stop();
         }

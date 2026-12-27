@@ -17,7 +17,7 @@ namespace Foundgine.Extensions.Temporal.Workflows;
 [Workflow("foundgine.process")]
 public sealed class FoundgineProcessWorkflow
 {
-    private readonly Dictionary<string, FoundgineApprovalDecision> _decisions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<FoundgineApprovalDecision>> _decisions = new(StringComparer.Ordinal);
     private readonly List<string> _completed = [];
     private readonly List<string> _compensated = [];
     private string _state = FoundgineProcessState.Running;
@@ -37,8 +37,10 @@ public sealed class FoundgineProcessWorkflow
     [WorkflowSignal("decision")]
     public Task DecideAsync(FoundgineApprovalDecision decision)
     {
-        // First decision per step wins; duplicate signals are ignored so signal retries are harmless.
-        _decisions.TryAdd(decision.Step, decision);
+        // The first acceptable decision per step wins, so signal retries are harmless.
+        if (!_decisions.TryGetValue(decision.Step, out var received))
+            _decisions[decision.Step] = received = [];
+        received.Add(decision);
         return Task.CompletedTask;
     }
 
@@ -88,23 +90,30 @@ public sealed class FoundgineProcessWorkflow
 
                 if (step.RequiresApproval)
                 {
+                    // Patched: executions recorded before this rule replay as they originally ran.
+                    var separate = TemporalWorkflow.Patched("foundgine-initiator-approval") && !step.AllowInitiatorApproval;
+                    FoundgineApprovalDecision? Accepted() => _decisions.GetValueOrDefault(step.Name)?.FirstOrDefault(d =>
+                        !separate || !d.Approved ||
+                        (!string.IsNullOrWhiteSpace(d.DecidedBy) &&
+                         !string.Equals(d.DecidedBy, input.Initiator, StringComparison.Ordinal)));
                     _state = FoundgineProcessState.AwaitingApproval;
                     _pendingApproval = step.Name;
                     bool decided;
                     if (step.ApprovalTimeout is { } timeout)
                     {
-                        decided = await TemporalWorkflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name), timeout);
+                        decided = await TemporalWorkflow.WaitConditionAsync(() => Accepted() is not null, timeout);
                     }
                     else
                     {
-                        await TemporalWorkflow.WaitConditionAsync(() => _decisions.ContainsKey(step.Name));
+                        await TemporalWorkflow.WaitConditionAsync(() => Accepted() is not null);
                         decided = true;
                     }
                     _pendingApproval = null;
 
-                    if (!decided || !_decisions[step.Name].Approved)
+                    var verdict = decided ? Accepted() : null;
+                    if (verdict is not { Approved: true })
                     {
-                        _failure = decided ? _decisions[step.Name].Reason ?? "Rejected." : "Approval timed out.";
+                        _failure = verdict is null ? "Approval timed out." : verdict.Reason ?? "Rejected.";
                         await CompensateAsync(input, executed, outputs);
                         await AfterQuietlyAsync(FoundgineProcessState.Rejected);
                         _state = FoundgineProcessState.Rejected;

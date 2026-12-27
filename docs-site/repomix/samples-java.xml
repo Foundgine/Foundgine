@@ -22,7 +22,7 @@ All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, found
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>191 files, 946805 characters</stats>
+<stats>192 files, 938905 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -221,6 +221,7 @@ src/
                           AdvancedMcpClientDemo.java
                           AdvancedMcpEndpoint.java
                           AdvancedMcpServer.java
+                          GatewayHttpHandlerAdapter.java
                         migrations/
                           AdvancedMigrationGenerator.java
                         model/
@@ -3097,7 +3098,9 @@ Mutation JSON identifies a semantic command (`place_order` or `cancel_order`) an
 derived from the host-supplied caller, not from JSON. `approve` returns an opaque, one-time
 `approvalId`; `execute_approved` accepts only that handle. The demo keeps approvals in a bounded,
 ten-minute in-memory store bound to tenant and role. Production applications should replace that
-store with durable, distributed approval storage and audit/revocation controls.
+store with durable, distributed approval storage and audit/revocation controls. The MCP tool refuses
+`approve`; a person approves over HTTP. Note that `execute` needs no approval in this sample, so the
+approval lifecycle demonstrates the API and does not gate writes.
 
 ```bash
 mvn -q -pl samples/foundgine-supply-chain-advanced -am exec:java \
@@ -3131,38 +3134,26 @@ curl -s localhost:4783/intent/explain -H 'X-Foundgine-Role: analyst' \
 curl -s localhost:4783/intent/capabilities -H 'X-Foundgine-Role: customer'
 ```
 
-GraphQL uses the same canonical read intent and host-owned caller context:
+GraphQL is the library's open-intent route (`FoundgineIntentGraphQL`) with the same host-owned caller context:
 
 ```graphql
-query RunIntent($intent: String!) {
-  foundgineIntent(mode: "execute", intentJson: $intent) {
-    outcome
-    data
-    errorCode
-    errorMessage
-  }
+query RunIntent($intent: Any) {
+  foundgineIntent(intent: $intent, mode: "execute")
 }
 ```
 
-Send this query to `POST /graphql` with a JSON `variables` object containing the `intent` string. The
-GraphQL `data` field is JSON text so the intent result shape remains transport-neutral without
-introducing a second GraphQL-specific domain model. This focused endpoint is not the schema-derived
-entity GraphQL adapter; the latter remains available through `foundgine-extensions` and the
-`foundgine-shop` comparison sample. Mutations use the corresponding GraphQL mutation field:
+Send this query to `POST /graphql` with the intent object (or its JSON text) as the `intent` variable. The
+result is returned as JSON, and failures are GraphQL errors with the failure type in `extensions.code`. This
+endpoint is not the schema-derived entity GraphQL adapter; the latter remains available through
+`foundgine-extensions` and the `foundgine-shop` comparison sample. Mutations use the mutation field:
 
 ```graphql
-mutation PlaceOrder($mutation: String!) {
-  foundgineMutation(mutationJson: $mutation) {
-    outcome
-    data
-    errorCode
-    errorMessage
-  }
+mutation PlaceOrder($mutation: Any!) {
+  foundgineMutation(mutation: $mutation)
 }
 ```
 
-Pass the same mutation JSON string shown for `/intent/mutation` as the `mutation` variable. The
-`data` field contains JSON text for the mutation result or approval receipt.
+Pass the command shown for `/intent/mutation` as the `mutation` variable.
 
 | Path | Method | Does |
 | --- | --- | --- |
@@ -3172,14 +3163,14 @@ Pass the same mutation JSON string shown for `/intent/mutation` as the `mutation
 | `/intent/mutation` | POST | `{"tool":"place_order"|"cancel_order", "mode":"execute\|dry_run\|approve", ...}`; `execute_approved` accepts only the opaque `approvalId`. |
 | `/mcp` tool `foundgine_intent` | POST | `{"intent": {...}, "mode": "execute\|explain\|capabilities"}`, same service and header-based caller. |
 | `/mcp` tool `foundgine_mutation` | POST | `mutationJson` carries the same command and lifecycle mode as `/intent/mutation`. |
-| `/graphql` field `foundgineIntent` | POST | GraphQL wrapper around the same runtime read request; `data` is JSON-encoded result content. |
-| `/graphql` field `foundgineMutation` | POST | GraphQL wrapper around the same runtime mutation handler and approval lifecycle. |
+| `/graphql` field `foundgineIntent` | POST | `foundgineIntent(intent: Any, mode: String): Any` over the same runtime read request. |
+| `/graphql` field `foundgineMutation` | POST | `foundgineMutation(mutation: Any!): Any` over the same runtime mutation handler and approval lifecycle. |
 
 HTTP errors are `{"error":{"type","message"}}`: `invalid_intent` (400, including unknown names and any
 identity-shaped property such as `tenant`, `role` or `approvedBy` in either intent body), `forbidden` (403),
 `payload_too_large` (413, limit 64 KiB), `method_not_allowed` (405), `timeout` (504), and
-`approval_invalid` (400 for expired, replayed or unknown approval handles). The GraphQL adapter returns
-`FoundgineIntentOutcome` in the GraphQL field; MCP maps the same failure classification to a tool error.
+`approval_invalid` (400 for expired, replayed or unknown approval handles). GraphQL reports the failure
+type in the error's `extensions.code` and refuses an unknown tenant or role with HTTP 403; MCP maps the same failure classification to a tool error.
 
 DEMO ONLY: `X-Foundgine-Tenant` and `X-Foundgine-Role` are plain headers so the sample can show one intent
 behaving differently per role. A real host derives identity from an authenticated principal. Unknown
@@ -3942,6 +3933,11 @@ services:
     <dependency>
       <groupId>io.foundgine</groupId>
       <artifactId>foundgine-providers</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-extensions</artifactId>
       <version>${revision}</version>
     </dependency>
     <dependency>
@@ -5650,181 +5646,55 @@ public final class Domain {
 <file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/graphql/AdvancedGraphQLIntentEndpoint.java">
 package com.foundgine.samples.supplychain.advanced.graphql;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.foundgine.runtime.FoundgineIntentOutcome;
-import com.foundgine.runtime.FoundgineIntentResult;
+import com.foundgine.extensions.graphql.http.FoundgineIntentGraphQL;
+import com.foundgine.providers.gateway.http.GatewayHttpAuthorizer;
+import com.foundgine.providers.gateway.http.GatewayHttpRequest;
+import com.foundgine.providers.gateway.http.GatewayHttpRouter;
+import com.foundgine.providers.tools.intent.FoundgineOpenIntent;
 import com.foundgine.samples.supplychain.advanced.intent.IntentCaller;
 import com.foundgine.samples.supplychain.advanced.mcp.AdvancedIntentEndpoint;
-import graphql.ExecutionInput;
-import graphql.GraphQL;
-import graphql.schema.DataFetcher;
-import graphql.schema.idl.RuntimeWiring;
-import graphql.schema.idl.SchemaGenerator;
-import graphql.schema.idl.SchemaParser;
-import graphql.schema.idl.TypeRuntimeWiring;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
+import com.foundgine.samples.supplychain.advanced.mcp.GatewayHttpHandlerAdapter;
 import com.sun.net.httpserver.HttpServer;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
-/** GraphQL transport adapter for the same runtime intent boundary used by HTTP and MCP. */
-public final class AdvancedGraphQLIntentEndpoint implements HttpHandler {
+/**
+ * Mounts the library's {@link FoundgineIntentGraphQL} route on the sample's JDK {@code HttpServer}, with the caller
+ * taken from the same demo headers as HTTP and MCP. An unknown tenant or role is refused with 403.
+ */
+public final class AdvancedGraphQLIntentEndpoint {
     public static final String PATH = "/graphql";
-    private static final int MAX_BODY_BYTES = 1 << 20;
-    private static final String SCHEMA = """
-            type Query {
-              foundgineIntent(mode: String!, intentJson: String): FoundgineIntentResult!
-            }
-            type Mutation {
-              foundgineMutation(mutationJson: String!): FoundgineIntentResult!
-            }
-            type FoundgineIntentResult {
-              outcome: String!
-              data: String
-              errorCode: String
-              errorMessage: String
-            }
-            """;
 
     private final AdvancedIntentEndpoint intents;
-    private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final GatewayHttpHandlerAdapter adapter;
 
     public AdvancedGraphQLIntentEndpoint(AdvancedIntentEndpoint intents) {
         this.intents = Objects.requireNonNull(intents, "intents");
+        var openIntent = new FoundgineOpenIntent<IntentCaller>(intents.handler(), intents::parseIntent);
+        var route = FoundgineIntentGraphQL.route(PATH, openIntent, this::caller,
+                (json, caller, correlationId) ->
+                        CompletableFuture.completedFuture(intents.invokeMutation(caller, json, correlationId)));
+        this.adapter = new GatewayHttpHandlerAdapter(new GatewayHttpRouter(List.of(route), request -> {
+            try {
+                caller(request);
+                return GatewayHttpAuthorizer.Decision.ALLOWED;
+            } catch (SecurityException denied) {
+                return GatewayHttpAuthorizer.Decision.FORBIDDEN;
+            }
+        }));
     }
 
     public void register(HttpServer server) {
-        server.createContext(PATH, this);
+        server.createContext(PATH, adapter);
     }
 
-    @Override
-    public void handle(HttpExchange exchange) throws IOException {
-        try (exchange) {
-            try {
-                if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                    exchange.getResponseHeaders().set("Allow", "POST");
-                    write(exchange, 405, Map.of("errors", new Object[]{Map.of("message", "Only POST is supported.")}));
-                    return;
-                }
-
-                byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
-                if (body.length > MAX_BODY_BYTES) {
-                    write(exchange, 413, Map.of("errors", new Object[]{Map.of("message", "GraphQL request body is too large.")}));
-                    return;
-                }
-
-                JsonNode request;
-                try {
-                    request = json.readTree(body);
-                } catch (Exception malformed) {
-                    write(exchange, 400, Map.of("errors", new Object[]{Map.of("message", "GraphQL request must be valid JSON.")}));
-                    return;
-                }
-                if (request == null || !request.isObject() || !request.hasNonNull("query")) {
-                    write(exchange, 400, Map.of("errors", new Object[]{Map.of("message", "A GraphQL query is required.")}));
-                    return;
-                }
-
-                String query = request.path("query").asText();
-                if (query.isBlank()) {
-                    write(exchange, 400, Map.of("errors", new Object[]{Map.of("message", "A non-empty GraphQL query is required.")}));
-                    return;
-                }
-                JsonNode variablesNode = request.get("variables");
-                if (variablesNode != null && !variablesNode.isNull() && !variablesNode.isObject()) {
-                    write(exchange, 400, Map.of("errors", new Object[]{Map.of("message", "GraphQL variables must be a JSON object.")}));
-                    return;
-                }
-                Map<String, Object> variables = variablesNode != null && !variablesNode.isNull()
-                        ? json.convertValue(variablesNode, new TypeReference<LinkedHashMap<String, Object>>() {})
-                        : Map.of();
-
-                IntentCaller caller = null;
-                FoundgineIntentResult authenticationFailure = null;
-                try {
-                    caller = IntentCaller.resolve(
-                            exchange.getRequestHeaders().getFirst(IntentCaller.TENANT_HEADER),
-                            exchange.getRequestHeaders().getFirst(IntentCaller.ROLE_HEADER),
-                            intents.knownTenants());
-                } catch (SecurityException denied) {
-                    authenticationFailure = FoundgineIntentResult.failure(
-                            FoundgineIntentOutcome.FORBIDDEN, "forbidden", "The supplied caller context is not permitted.");
-                }
-
-                String correlationId = correlationId(exchange);
-                GraphQL graphQL = graphQL(caller, authenticationFailure, correlationId);
-                ExecutionInput input = ExecutionInput.newExecutionInput()
-                        .query(query)
-                        .variables(variables)
-                        .build();
-                var result = graphQL.execute(input);
-                write(exchange, 200, result.toSpecification());
-            } catch (RuntimeException failure) {
-                write(exchange, 500, Map.of("errors", new Object[]{Map.of("message", "The GraphQL request could not be processed.")}));
-            }
-        }
-    }
-
-    private GraphQL graphQL(IntentCaller caller, FoundgineIntentResult authenticationFailure, String correlationId) {
-        DataFetcher<Map<String, Object>> resolver = environment -> {
-            if (authenticationFailure != null) return shape(authenticationFailure);
-            String mode = environment.getArgument("mode");
-            String intentJson = environment.getArgument("intentJson");
-            return shape(intents.invoke(caller, mode, intentJson, correlationId));
-        };
-        DataFetcher<Map<String, Object>> mutationResolver = environment -> {
-            if (authenticationFailure != null) return shape(authenticationFailure);
-            String mutationJson = environment.getArgument("mutationJson");
-            return shape(intents.invokeMutation(caller, mutationJson, correlationId));
-        };
-        var wiring = RuntimeWiring.newRuntimeWiring()
-                .type(TypeRuntimeWiring.newTypeWiring("Query").dataFetcher("foundgineIntent", resolver))
-                .type(TypeRuntimeWiring.newTypeWiring("Mutation").dataFetcher("foundgineMutation", mutationResolver))
-                .build();
-        var schema = new SchemaGenerator().makeExecutableSchema(new SchemaParser().parse(SCHEMA), wiring);
-        return GraphQL.newGraphQL(schema).build();
-    }
-
-    private static String correlationId(HttpExchange exchange) {
-        String supplied = exchange.getRequestHeaders().getFirst("X-Correlation-ID");
-        if (supplied == null || supplied.isBlank()) return java.util.UUID.randomUUID().toString();
-        if (supplied.length() > 128 || !supplied.matches("[A-Za-z0-9._:-]+"))
-            throw new IllegalArgumentException("X-Correlation-ID must be 1-128 safe identifier characters.");
-        return supplied;
-    }
-
-    private Map<String, Object> shape(FoundgineIntentResult result) {
-        var value = new LinkedHashMap<String, Object>();
-        value.put("outcome", result.outcome().name());
-        if (result.data() != null) {
-            try {
-                value.put("data", json.writeValueAsString(result.data()));
-            } catch (IOException e) {
-                value.put("outcome", FoundgineIntentOutcome.FAILED.name());
-                value.put("errorCode", "serialization_failed");
-                value.put("errorMessage", "The intent result could not be serialized.");
-                return value;
-            }
-        }
-        value.put("errorCode", result.errorCode());
-        value.put("errorMessage", result.errorMessage());
-        return value;
-    }
-
-    private void write(HttpExchange exchange, int status, Object body) throws IOException {
-        byte[] bytes = json.writeValueAsBytes(body);
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-        exchange.sendResponseHeaders(status, bytes.length);
-        try (OutputStream output = exchange.getResponseBody()) {
-            output.write(bytes);
-        }
+    private IntentCaller caller(GatewayHttpRequest request) {
+        return IntentCaller.resolve(
+                request.header(IntentCaller.TENANT_HEADER),
+                request.header(IntentCaller.ROLE_HEADER),
+                intents.knownTenants());
     }
 }
 </file>
@@ -6390,7 +6260,7 @@ public final class SupplyChainIntentService {
     }
 
     /** The intent body was not a valid canonical read intent. */
-    static final class InvalidIntentException extends RuntimeException {
+    static final class InvalidIntentException extends IllegalArgumentException {
         InvalidIntentException(String message) {
             super(message);
         }
@@ -7083,22 +6953,23 @@ public class WarehouseEntity {
 package com.foundgine.samples.supplychain.advanced.mcp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foundgine.samples.supplychain.advanced.intent.IntentCaller;
 import com.foundgine.samples.supplychain.advanced.intent.SupplyChainIntentService;
 import com.foundgine.samples.supplychain.advanced.intent.SupplyChainRuntimeIntentHandler;
+import com.foundgine.core.execution.CancellationToken;
+import com.foundgine.providers.gateway.http.GatewayHttpAuthorizer;
+import com.foundgine.providers.gateway.http.GatewayHttpRequest;
+import com.foundgine.providers.gateway.http.GatewayHttpRouter;
+import com.foundgine.providers.tools.intent.FoundgineIntentHttpRoutes;
+import com.foundgine.providers.tools.intent.FoundgineOpenIntent;
+import com.foundgine.providers.tools.mcp.FoundgineIntentMcpTools;
+import com.foundgine.providers.tools.mcp.FoundgineMcpServer;
 import com.foundgine.runtime.FoundgineIntentOutcome;
-import com.foundgine.runtime.FoundgineIntentRequest;
 import com.foundgine.runtime.FoundgineIntentResult;
 import com.foundgine.runtime.IFoundgineIntentHandler;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.concurrent.CompletableFuture;
@@ -7134,12 +7005,12 @@ import java.util.concurrent.CompletionStage;
  */
 public final class AdvancedIntentEndpoint {
     public static final String PATH = "/intent";
-    public static final int MAX_BODY_BYTES = 65_536;
-
-    private static final ObjectMapper JSON = new ObjectMapper();
+    public static final int MAX_BODY_BYTES = FoundgineOpenIntent.MAX_INTENT_BYTES;
 
     private final SupplyChainIntentService service;
     private final IFoundgineIntentHandler<IntentCaller> handler;
+    private final FoundgineOpenIntent<IntentCaller> openIntent;
+
     @FunctionalInterface
     public interface MutationDispatcher {
         CompletionStage<FoundgineIntentResult> dispatch(String json, IntentCaller caller, String correlationId);
@@ -7172,6 +7043,7 @@ public final class AdvancedIntentEndpoint {
         this.service = Objects.requireNonNull(service, "service");
         this.handler = Objects.requireNonNull(handler, "handler");
         this.mutationDispatcher = mutationDispatcher;
+        this.openIntent = new FoundgineOpenIntent<>(handler, this::parseIntent);
     }
 
     /** Shared protocol-neutral handler mounted by the HTTP, MCP and GraphQL surfaces. */
@@ -7179,66 +7051,49 @@ public final class AdvancedIntentEndpoint {
         return handler;
     }
 
+    /** The sample's intent language, shared by every surface. */
+    public com.foundgine.core.semantic.intent.ReadIntent parseIntent(String json) {
+        return service.parseIntent(json);
+    }
+
     public java.util.Set<String> knownTenants() {
         return service.knownTenants();
     }
 
+    /** Mounts the library's {@link FoundgineIntentHttpRoutes}; an unknown tenant or role is refused with 403. */
     public void register(HttpServer server) {
-        server.createContext(PATH, this::handle);
+        FoundgineIntentHttpRoutes.MutationDispatcher<IntentCaller> mutations = mutationDispatcher == null ? null
+                : (json, caller, correlationId) ->
+                        CompletableFuture.completedFuture(invokeMutation(caller, json, correlationId));
+        var routes = FoundgineIntentHttpRoutes.map(PATH, openIntent, this::caller, mutations);
+        server.createContext(PATH, new GatewayHttpHandlerAdapter(new GatewayHttpRouter(routes, request -> {
+            try {
+                caller(request);
+                return GatewayHttpAuthorizer.Decision.ALLOWED;
+            } catch (SecurityException denied) {
+                return GatewayHttpAuthorizer.Decision.FORBIDDEN;
+            }
+        }).withErrorBodies((request, status) -> switch (status) {
+            case 403 -> refusal(request);
+            case 404 -> "Unknown intent path.";
+            default -> null;
+        })));
     }
 
-    // ------------------------------------------------------------------ HTTP
-
-    private void handle(HttpExchange exchange) throws IOException {
-        try (exchange) {
-            String path = exchange.getRequestURI().getPath();
-            String method = exchange.getRequestMethod();
-            try {
-                switch (path) {
-                    case PATH -> {
-                        if (!requireMethod(exchange, method, "POST")) return;
-                        var caller = caller(exchange);
-                        var result = invoke(caller, "execute", readBody(exchange), correlationId(exchange));
-                        respond(exchange, status(result), resultBody(result));
-                    }
-                    case PATH + "/mutation" -> {
-                        if (!requireMethod(exchange, method, "POST")) return;
-                        if (mutationDispatcher == null) {
-                            respondError(exchange, 404, "mutation_not_configured", "Mutations are not configured on this endpoint.");
-                            return;
-                        }
-                        var result = mutationDispatcher.dispatch(readBody(exchange), caller(exchange), correlationId(exchange))
-                                .toCompletableFuture().join();
-                        respond(exchange, status(result), resultBody(result));
-                    }
-                    case PATH + "/explain" -> {
-                        if (!requireMethod(exchange, method, "POST")) return;
-                        var caller = caller(exchange);
-                        var result = invoke(caller, "explain", readBody(exchange), correlationId(exchange));
-                        respond(exchange, status(result), resultBody(result));
-                    }
-                    case PATH + "/capabilities" -> {
-                        if (!requireMethod(exchange, method, "GET")) return;
-                        var result = invoke(caller(exchange), "capabilities", null, correlationId(exchange));
-                        respond(exchange, status(result), resultBody(result));
-                    }
-                    default -> respondError(exchange, 404, "not_found", "Unknown intent path.");
-                }
-            } catch (PayloadTooLarge e) {
-                respondError(exchange, 413, "payload_too_large", e.getMessage());
-            } catch (Throwable t) {
-                var failure = SupplyChainIntentService.failure(t);
-                respondError(exchange, failure.status(), failure.type(), failure.message());
-            }
+    private String refusal(GatewayHttpRequest request) {
+        try {
+            caller(request);
+            return "The caller is not allowed.";
+        } catch (SecurityException denied) {
+            return denied.getMessage();
         }
     }
 
-    private static boolean requireMethod(HttpExchange exchange, String actual, String expected)
-            throws IOException {
-        if (expected.equalsIgnoreCase(actual)) return true;
-        exchange.getResponseHeaders().add("Allow", expected);
-        respondError(exchange, 405, "method_not_allowed", "Use " + expected + " for this path.");
-        return false;
+    private IntentCaller caller(GatewayHttpRequest request) {
+        return IntentCaller.resolve(
+                request.header(IntentCaller.TENANT_HEADER),
+                request.header(IntentCaller.ROLE_HEADER),
+                service.knownTenants());
     }
 
     /** The caller for a request, from headers only. */
@@ -7250,71 +7105,24 @@ public final class AdvancedIntentEndpoint {
                 service.knownTenants());
     }
 
-    private static String readBody(HttpExchange exchange) throws IOException {
-        byte[] bytes = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
-        if (bytes.length > MAX_BODY_BYTES) {
-            throw new PayloadTooLarge("An intent may not exceed " + MAX_BODY_BYTES + " bytes.");
-        }
-        return new String(bytes, StandardCharsets.UTF_8);
-    }
-
-    private static final class PayloadTooLarge extends RuntimeException {
-        PayloadTooLarge(String message) {
-            super(message);
-        }
-    }
-
-    private static void respond(HttpExchange exchange, int status, Object body) throws IOException {
-        write(exchange, status, JSON.writeValueAsBytes(body));
-    }
-
-    private static void respondError(HttpExchange exchange, int status, String type, String message)
-            throws IOException {
-        var error = new LinkedHashMap<String, Object>();
-        error.put("type", type);
-        error.put("message", message);
-        respond(exchange, status, Map.of("error", error));
-    }
-
-    private static void write(HttpExchange exchange, int status, byte[] bytes) throws IOException {
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
-        try (OutputStream os = exchange.getResponseBody()) {
-            os.write(bytes);
-        }
-    }
-
     // ------------------------------------------------------------------ MCP
 
     /**
-     * Handles the {@code foundgine_intent} MCP tool. Completes with the JSON text of the result, or
-     * fails with the underlying exception (classify it with {@link
-     * SupplyChainIntentService#failure}).
+     * Runs the library's {@code foundgine_intent} MCP tool for this caller. Completes with the JSON text of the result,
+     * or fails with an {@link IllegalArgumentException} whose message starts with the failure type.
      */
     public CompletionStage<String> callTool(IntentCaller caller, JsonNode arguments) {
         return callTool(caller, arguments, null);
     }
 
     public CompletionStage<String> callTool(IntentCaller caller, JsonNode arguments, String correlationId) {
+        var tool = FoundgineIntentMcpTools
+                .addTo(FoundgineMcpServer.builder(), openIntent, () -> caller, () -> correlationId)
+                .build().tools().iterator().next();
         try {
-            String mode = arguments.path("mode").asText("execute");
-            JsonNode intent = arguments.get("intent");
-            String intentJson = "capabilities".equals(mode) ? null : intentText(intent);
-            FoundgineIntentResult result = invoke(caller, mode, intentJson, correlationId);
-            if (!result.succeeded()) {
-                RuntimeException failure = switch (result.outcome()) {
-                    case FORBIDDEN -> new SecurityException(result.errorMessage());
-                    case INVALID_INTENT -> new IllegalArgumentException(result.errorMessage());
-                    case TIMEOUT -> new IllegalStateException("deadline: " + result.errorMessage());
-                    case UNAUTHENTICATED -> new SecurityException(result.errorMessage());
-                    case FAILED -> new IllegalStateException(result.errorMessage());
-                    case SUCCEEDED -> new IllegalStateException("Unexpected successful result.");
-                };
-                return CompletableFuture.failedFuture(failure);
-            }
-            return CompletableFuture.completedFuture(toJson(result.data()));
-        } catch (Throwable t) {
-            return CompletableFuture.failedFuture(t);
+            return tool.handler().call(arguments, CancellationToken.NONE);
+        } catch (Exception error) {
+            return CompletableFuture.failedFuture(error);
         }
     }
 
@@ -7342,79 +7150,13 @@ public final class AdvancedIntentEndpoint {
         }
     }
 
-    /** Converts the protocol's mode and JSON payload into the shared runtime request. */
+    /** Applies the library's open-intent rules (mode, size, correlation id, parsing) to one read request. */
     public FoundgineIntentResult invoke(IntentCaller caller, String mode, String intentJson) {
         return invoke(caller, mode, intentJson, null);
     }
 
     public FoundgineIntentResult invoke(IntentCaller caller, String mode, String intentJson, String correlationId) {
-        try {
-            if (mode == null || mode.isBlank()) {
-                throw new IllegalArgumentException("An intent mode is required.");
-            }
-            if (!"capabilities".equals(mode) && (intentJson == null || intentJson.isBlank())) {
-                throw new IllegalArgumentException("An intent payload is required for execute and explain.");
-            }
-            FoundgineIntentRequest request = switch (mode) {
-                case "capabilities" -> FoundgineIntentRequest.capabilities();
-                case "explain" -> FoundgineIntentRequest.explain(service.parseIntent(intentJson));
-                case "execute" -> FoundgineIntentRequest.execute(service.parseIntent(intentJson), correlationId);
-                default -> throw new IllegalArgumentException(
-                        "Unknown mode '" + mode + "'. Use execute, explain or capabilities.");
-            };
-            return handler.handleAsync(request, caller).toCompletableFuture().join();
-        } catch (Throwable error) {
-            var failure = SupplyChainIntentService.failure(error);
-            var outcome = switch (failure.status()) {
-                case 400 -> FoundgineIntentOutcome.INVALID_INTENT;
-                case 403 -> FoundgineIntentOutcome.FORBIDDEN;
-                case 504 -> FoundgineIntentOutcome.TIMEOUT;
-                default -> FoundgineIntentOutcome.FAILED;
-            };
-            return FoundgineIntentResult.failure(outcome, failure.type(), failure.message());
-        }
-    }
-
-    private static String correlationId(HttpExchange exchange) {
-        String supplied = exchange.getRequestHeaders().getFirst("X-Correlation-ID");
-        if (supplied == null || supplied.isBlank()) return java.util.UUID.randomUUID().toString();
-        if (supplied.length() > 128 || !supplied.matches("[A-Za-z0-9._:-]+"))
-            throw new IllegalArgumentException("X-Correlation-ID must be 1-128 safe identifier characters.");
-        return supplied;
-    }
-
-    private static int status(FoundgineIntentResult result) {
-        if (result.succeeded()) return 200;
-        return switch (result.outcome()) {
-            case UNAUTHENTICATED -> 401;
-            case FORBIDDEN -> 403;
-            case INVALID_INTENT -> 400;
-            case TIMEOUT -> 504;
-            case FAILED -> 500;
-            case SUCCEEDED -> 200;
-        };
-    }
-
-    private static Object resultBody(FoundgineIntentResult result) {
-        if (result.succeeded()) return result.data();
-        return Map.of("error", Map.of("type", result.errorCode(), "message", result.errorMessage()));
-    }
-
-
-    /** The intent as a JSON string, from either an object or an already-serialized string. */
-    private static String intentText(JsonNode intent) {
-        if (intent == null || intent.isNull() || intent.isMissingNode()) {
-            throw new IllegalArgumentException("Missing 'intent'.");
-        }
-        return intent.isTextual() ? intent.asText() : intent.toString();
-    }
-
-    private static String toJson(Object value) {
-        try {
-            return JSON.writeValueAsString(value);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to serialize the intent result.", e);
-        }
+        return openIntent.invoke(caller, mode, intentJson, correlationId);
     }
 }
 </file>
@@ -7675,8 +7417,9 @@ public final class AdvancedMcpEndpoint {
     /** Intent errors keep their classification (e.g. "forbidden: ..."); other tools keep the root message. */
     private static String toolErrorMessage(String toolName, Throwable error) {
         if ("foundgine_intent".equals(toolName)) {
+            // The library tool already reports "type: message"; a refused caller never reaches it.
             var failure = SupplyChainIntentService.failure(error);
-            return failure.type() + ": " + failure.message();
+            return failure.status() == 403 ? failure.type() + ": " + failure.message() : rootMessage(error);
         }
         return rootMessage(error);
     }
@@ -7907,6 +7650,76 @@ public final class AdvancedMcpServer {
                         + server.port()
                         + AdvancedIntentEndpoint.PATH
                         + "  (also /explain, /capabilities; headers X-Foundgine-Tenant, X-Foundgine-Role)");
+    }
+}
+</file>
+
+<file path="src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/mcp/GatewayHttpHandlerAdapter.java">
+package com.foundgine.samples.supplychain.advanced.mcp;
+
+import com.foundgine.providers.gateway.http.GatewayHttpRequest;
+import com.foundgine.providers.gateway.http.GatewayHttpResponse;
+import com.foundgine.providers.gateway.http.GatewayHttpRouter;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Objects;
+
+/** Mounts library gateway routes on the sample's JDK {@code HttpServer}. */
+public final class GatewayHttpHandlerAdapter implements HttpHandler {
+    private final GatewayHttpRouter router;
+
+    public GatewayHttpHandlerAdapter(GatewayHttpRouter router) {
+        this.router = Objects.requireNonNull(router, "router");
+    }
+
+    @Override
+    public void handle(HttpExchange exchange) throws IOException {
+        try (exchange) {
+            var request = GatewayHttpRequest.builder(exchange.getRequestMethod(), exchange.getRequestURI().getRawPath())
+                    .body(exchange.getRequestBody(), -1);
+            exchange.getRequestHeaders()
+                    .forEach((name, values) -> values.forEach(value -> request.header(name, value)));
+            var response = new ExchangeResponse(exchange);
+            router.dispatch(request.build(), response);
+            if (!response.isCommitted()) exchange.sendResponseHeaders(response.status, -1);
+        }
+    }
+
+    private static final class ExchangeResponse implements GatewayHttpResponse {
+        private final HttpExchange exchange;
+        private int status = 200;
+        private OutputStream body;
+
+        ExchangeResponse(HttpExchange exchange) {
+            this.exchange = exchange;
+        }
+
+        @Override
+        public void status(int code) {
+            status = code;
+        }
+
+        @Override
+        public void header(String name, String value) {
+            if (body == null) exchange.getResponseHeaders().set(name, value);
+        }
+
+        @Override
+        public boolean isCommitted() {
+            return body != null;
+        }
+
+        @Override
+        public OutputStream body() throws IOException {
+            if (body == null) {
+                exchange.sendResponseHeaders(status, 0);
+                body = exchange.getResponseBody();
+            }
+            return body;
+        }
     }
 }
 </file>
@@ -8931,8 +8744,12 @@ public final class AdvancedMcpFacade {
                             com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
                             "approval_invalid", invalid.getMessage()));
                 }
+                // Demo only: the sample authenticates a tenant and role, not a person, and the approval handle is
+                // bound to that same pair, so the approver is also the executor. A real host should pass each
+                // user's security context and keep the engine's default, which refuses self-approval.
                 return intentHandler.handleMutationAsync(
-                        FoundgineMutationIntentRequest.executeApproved(approval).withCorrelationId(correlationId), caller)
+                        FoundgineMutationIntentRequest.executeApproved(approval.withSelfApproval(true))
+                                .withCorrelationId(correlationId), caller)
                         .thenApply(this::transportResult);
             }
 
@@ -9013,12 +8830,26 @@ public final class AdvancedMcpFacade {
                 "Mutation boundary denied request: " + reason, trace));
     }
 
+    private boolean requestsApproval(String json) {
+        try {
+            return "approve".equalsIgnoreCase(mapper.readTree(json).path("mode").asText(""));
+        } catch (Exception invalid) {
+            return false; // the dispatcher reports invalid JSON
+        }
+    }
+
+    private static CompletionStage<Object> approvalRefused() {
+        return java.util.concurrent.CompletableFuture.failedFuture(new SecurityException(
+                "forbidden: Approval is not available over MCP. A person approves through the application."));
+    }
+
     /** MCP convenience wrapper preserving the existing tool response shape. */
     public CompletionStage<Object> mutate(String json, IntentCaller caller) {
         return mutate(json, caller, null);
     }
 
     public CompletionStage<Object> mutate(String json, IntentCaller caller, String correlationId) {
+        if (requestsApproval(json)) return approvalRefused();
         return dispatchMutation(json, caller, correlationId).thenApply(result -> {
             if (!result.succeeded()) {
                 throw new java.util.concurrent.CompletionException(
@@ -9061,6 +8892,7 @@ public final class AdvancedMcpFacade {
     }
 
     private CompletionStage<Object> mutate(String json) {
+        if (requestsApproval(json)) return approvalRefused();
         IntentCaller configuredCaller = new IntentCaller(
                 authorizationTemplate.tenantId(),
                 SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()));
@@ -13130,6 +12962,24 @@ class CanonicalIntentEndpointTest {
     }
 
     @Test
+    void readPathAppliesTheLibraryOpenIntentRules() {
+        var endpoint = new com.foundgine.samples.supplychain.advanced.mcp.AdvancedIntentEndpoint(SERVICE);
+        var analyst = caller("tenant-a", "analyst");
+
+        assertTrue(endpoint.invoke(analyst, "EXECUTE", SUPPLIER_NAMES).succeeded());
+
+        var rejected = endpoint.invoke(analyst, "execute", "{");
+        assertEquals("invalid_intent", rejected.errorCode());
+        assertEquals("The intent is not valid.", rejected.errorMessage());
+
+        var oversized = endpoint.invoke(analyst, "execute", " ".repeat(65_536) + SUPPLIER_NAMES);
+        assertEquals("invalid_intent", oversized.errorCode());
+
+        var badId = endpoint.invoke(analyst, "execute", SUPPLIER_NAMES, "not safe");
+        assertEquals("invalid_intent", badId.errorCode());
+    }
+
+    @Test
     void httpGraphQlAndMcpUseTheSameBoundaryAndCallerComesFromHeadersOnly() throws Exception {
         var auth = new Authorization.Context("tenant-a", Set.of(1, 2), Authorization.Role.SUPPLY_CHAIN_MANAGER, false);
         var facade = new AdvancedMcpFacade(SupplyChainData.seed(), auth);
@@ -13168,6 +13018,15 @@ class CanonicalIntentEndpointTest {
             assertEquals(405, get.statusCode());
             var oversized = post(client, base + "/intent", "analyst", "a".repeat(70_000));
             assertEquals(413, oversized.statusCode());
+
+            // HTTP: refusals the router decides still carry the usual error object.
+            assertEquals("method_not_allowed", JSON.readTree(get.body()).at("/error/type").asText());
+            var unknownRole = post(client, base + "/intent", "nobody", SUPPLIER_NAMES);
+            assertEquals(403, unknownRole.statusCode());
+            assertTrue(JSON.readTree(unknownRole.body()).at("/error/message").asText().startsWith("Unknown role"));
+            var unknownPath = post(client, base + "/intent/nope", "analyst", SUPPLIER_NAMES);
+            assertEquals(404, unknownPath.statusCode());
+            assertEquals("not_found", JSON.readTree(unknownPath.body()).at("/error/type").asText());
 
             // MCP: the same service, through the foundgine_intent tool, same header-based caller.
             String mcpReadBody = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"foundgine_intent\","
@@ -13263,38 +13122,34 @@ class CanonicalIntentEndpointTest {
             JsonNode mcpMutationData = JSON.readTree(mcpMutationPayload.at("/result/content/0/text").asText());
             assertEquals("mcp-mutation-trace-003", mcpMutationData.at("/receipt/correlationId").asText());
 
-            // GraphQL: the resolver delegates to the exact same runtime intent handler.
-            String graphqlBody = "{\"query\":\"query($intent: String!) { foundgineIntent(mode: \\\"execute\\\", intentJson: $intent) { outcome data errorCode } }\","
-                    + "\"variables\":{\"intent\":" + JSON.writeValueAsString(SUPPLIERS_WITH_RISK) + "}}";
+            // GraphQL: the library's foundgineIntent and foundgineMutation over the same handler.
+            String graphqlBody = JSON.writeValueAsString(Map.of(
+                    "query", "query($intent: Any) { foundgineIntent(intent: $intent) }",
+                    "variables", Map.of("intent", JSON.readTree(SUPPLIERS_WITH_RISK))));
             var graphqlRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
                     .header(IntentCaller.ROLE_HEADER, "analyst")
                     .header("X-Correlation-ID", "graphql-trace-004")
                     .POST(HttpRequest.BodyPublishers.ofString(graphqlBody)).build();
             var graphqlResponse = client.send(graphqlRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, graphqlResponse.statusCode());
-            var graphqlPayload = JSON.readTree(graphqlResponse.body()).at("/data/foundgineIntent");
-            assertEquals("SUCCEEDED", graphqlPayload.path("outcome").asText());
-            var graphqlData = JSON.readTree(graphqlPayload.path("data").asText());
-            assertEquals(2, graphqlData.path("rowCount").asInt());
+            var graphqlData = JSON.readTree(graphqlResponse.body()).at("/data/foundgineIntent");
+            assertEquals(2, graphqlData.path("rowCount").asInt(), graphqlResponse.body());
             assertEquals("graphql-trace-004", graphqlData.at("/receipt/correlationId").asText());
             assertTrue(graphqlData.at("/rows/0").has("Supplier.RiskScore"));
 
-            String graphqlMutationBody = "{\"query\":\"mutation($mutation: String!) { foundgineMutation(mutationJson: $mutation) { outcome data errorCode } }\","
-                    + "\"variables\":{\"mutation\":" + JSON.writeValueAsString(
-                            "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}") + "}}";
-            var graphqlMutationRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
-                    .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
-                    .POST(HttpRequest.BodyPublishers.ofString(graphqlMutationBody)).build();
-            var graphqlMutationResponse = client.send(graphqlMutationRequest, HttpResponse.BodyHandlers.ofString());
-            assertEquals("SUCCEEDED", JSON.readTree(graphqlMutationResponse.body())
-                    .at("/data/foundgineMutation/outcome").asText(), graphqlMutationResponse.body());
+            String graphqlMutationBody = JSON.writeValueAsString(Map.of(
+                    "query", "mutation($mutation: Any!) { foundgineMutation(mutation: $mutation) }",
+                    "variables", Map.of("mutation", JSON.readTree(
+                            "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}"))));
+            var graphqlMutation = post(client, base + "/graphql", "supply_chain_manager", graphqlMutationBody);
+            var graphqlMutationJson = JSON.readTree(graphqlMutation.body());
+            assertFalse(graphqlMutationJson.has("errors"), graphqlMutation.body());
+            assertTrue(graphqlMutationJson.at("/data/foundgineMutation").has("planFingerprint"), graphqlMutation.body());
 
-            var graphqlDeniedRequest = HttpRequest.newBuilder(URI.create(base + "/graphql"))
-                    .header(IntentCaller.ROLE_HEADER, "customer")
-                    .POST(HttpRequest.BodyPublishers.ofString(graphqlBody)).build();
-            var graphqlDenied = client.send(graphqlDeniedRequest, HttpResponse.BodyHandlers.ofString());
-            assertEquals("FORBIDDEN", JSON.readTree(graphqlDenied.body())
-                    .at("/data/foundgineIntent/outcome").asText());
+            var graphqlDenied = post(client, base + "/graphql", "customer", graphqlBody);
+            assertEquals("forbidden", JSON.readTree(graphqlDenied.body()).at("/errors/0/extensions/code").asText());
+
+            assertEquals(403, post(client, base + "/graphql", "root", graphqlBody).statusCode());
         } finally {
             server.stop();
         }

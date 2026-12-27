@@ -122,3 +122,15 @@ hosted service purges expired sessions and drops orphaned buffers every `SweepSe
 **Single instance only.** The registry, buffers, limits and sweep are in-process. A multi-instance deployment needs a shared
 event log and shared limits; until then use sticky routing or one instance.
 
+## Approval needs a second identity
+
+`foundgine_mutation_execute_approved` refuses a token when the caller is the subject that approved it, because a model can call the approve tool. Approve as one identity and execute as another. A host whose approve tool no model can reach may opt out with `allowSelfApproval: true` on the token policy.
+
+
+### Open-intent correlation
+
+`FoundgineIntentMcpTools` uses the host's `IFoundgineCorrelationIdProvider` when registered.
+The provider must read trusted request context, never MCP tool arguments. A missing or blank
+value causes the adapter to generate a correlation ID. Values outside
+`[A-Za-z0-9._:-]{1,128}` are rejected. This matches Java's `FoundgineIntentMcpTools.addTo`,
+which accepts a host-supplied correlation-ID supplier.

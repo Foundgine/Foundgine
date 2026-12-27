@@ -4,6 +4,7 @@ using System.Text.Json;
 using Foundgine.Runtime;
 using HotChocolate;
 using HotChocolate.Types;
+using Microsoft.AspNetCore.Http;
 
 namespace Foundgine.Extensions.GraphQL.HotChocolate;
 
@@ -24,6 +25,7 @@ public sealed class FoundgineIntentGraphQLResolver
     public async Task<JsonElement> FoundgineIntent(
         [Service] IFoundgineIntentHandler handler,
         [Service] IFoundgineIntentPrincipalProvider principalProvider,
+        [Service] IEnumerable<IHttpContextAccessor> accessors,
         [GraphQLType(typeof(AnyType))] JsonElement? intent = null,
         string mode = "execute",
         CancellationToken cancellationToken = default)
@@ -39,7 +41,19 @@ public sealed class FoundgineIntentGraphQLResolver
         if (intentJson is not null && Encoding.UTF8.GetByteCount(intentJson) > MaxIntentBytes)
             throw GraphQLError("invalid_intent", $"An intent may not exceed {MaxIntentBytes} bytes.");
 
-        var result = await ExecuteAsync(handler, caller, intentJson, mode, cancellationToken).ConfigureAwait(false);
+        var correlationId = CorrelationIdFor(accessors);
+
+        FoundgineIntentResult result;
+        try
+        {
+            result = await ExecuteCoreAsync(handler, caller, intentJson, mode, correlationId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not (OperationCanceledException or GraphQLException))
+        {
+            // The handler classifies its own failures; anything that escapes it is never described to the client.
+            throw GraphQLError("internal_error", "The intent could not be completed.");
+        }
+
         if (!result.Succeeded)
             throw GraphQLError(result.ErrorCode ?? "intent_failed", result.ErrorMessage ?? "The intent could not be completed.");
 
@@ -49,12 +63,31 @@ public sealed class FoundgineIntentGraphQLResolver
 
     /// <summary>Protocol-neutral helper shared by GraphQL tests and host-specific GraphQL resolvers.</summary>
     [GraphQLIgnore]
-    public static async Task<FoundgineIntentResult> ExecuteAsync(
+    public static Task<FoundgineIntentResult> ExecuteAsync(
         IFoundgineIntentHandler handler,
         ClaimsPrincipal caller,
         string? intentJson,
         string mode = "execute",
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ExecuteCoreAsync(handler, caller, intentJson, mode, Guid.NewGuid().ToString(), cancellationToken);
+
+    /// <summary>The request's <c>X-Correlation-ID</c>, or a generated one. An unsafe value is rejected, never echoed.</summary>
+    internal static string CorrelationIdFor(IEnumerable<IHttpContextAccessor> accessors)
+    {
+        var supplied = accessors.FirstOrDefault()?.HttpContext?.Request.Headers[FoundgineCorrelation.Header].ToString();
+        if (string.IsNullOrWhiteSpace(supplied)) return Guid.NewGuid().ToString();
+        if (!FoundgineCorrelation.IsValid(supplied))
+            throw GraphQLError("invalid_intent", $"{FoundgineCorrelation.Header} must be 1-128 safe identifier characters.");
+        return supplied;
+    }
+
+    private static async Task<FoundgineIntentResult> ExecuteCoreAsync(
+        IFoundgineIntentHandler handler,
+        ClaimsPrincipal caller,
+        string? intentJson,
+        string mode,
+        string correlationId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         ArgumentNullException.ThrowIfNull(caller);
@@ -75,7 +108,10 @@ public sealed class FoundgineIntentGraphQLResolver
             return FoundgineIntentResult.Failure(FoundgineIntentOutcome.InvalidIntent, "invalid_intent", $"An intent may not exceed {MaxIntentBytes} bytes.");
 
         return await handler.HandleAsync(
-            new FoundgineIntentRequest(operation, operation == FoundgineIntentOperation.Capabilities ? null : intentJson),
+            new FoundgineIntentRequest(
+                operation,
+                operation == FoundgineIntentOperation.Capabilities ? null : intentJson,
+                correlationId),
             caller,
             cancellationToken).ConfigureAwait(false);
     }

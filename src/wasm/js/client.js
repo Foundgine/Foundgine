@@ -3,6 +3,7 @@
 import { core, init, resolveFetch } from "./runtime.js";
 import { McpSession } from "./mcp.js";
 import { WorkflowClient } from "./workflows.js";
+import { GatewayClient, GraphQLClient } from "./gateway.js";
 import { call } from "./runtime.js";
 
 export class FoundgineClient {
@@ -31,6 +32,9 @@ export class FoundgineClient {
       userAgent: options.userAgent,
     });
     this.workflows = new WorkflowClient({ baseUrl, fetch: fetchImpl, token: options.token });
+    const routes = new (core().GatewayRoutesCore)(baseUrl, options.gatewayPath, options.graphqlPath);
+    this.gateway = new GatewayClient(routes, fetchImpl, options.token);
+    this.graphql = new GraphQLClient(routes, fetchImpl, options.token);
   }
 
   /** Load the WebAssembly module (once) and construct a client. `wasm` is passed to `init`. */

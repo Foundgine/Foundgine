@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 
 from .errors import FoundgineError
+from .gateway import GatewayClient, GraphQLClient
 from .http import TokenProvider
 from .mcp import DEFAULT_PROTOCOL_VERSION, McpSession
 from .workflows import WorkflowClient
@@ -41,7 +42,7 @@ class ToolResult:
 
 
 class FoundgineClient:
-    """Thin client for Foundgine's MCP and workflow HTTP surfaces.
+    """Thin client for Foundgine's MCP, workflow, gateway and GraphQL HTTP surfaces.
 
     ``token`` may be a string or a sync/async callable, resolved for every request. If ``http_client`` is
     supplied the caller owns it and :meth:`close` leaves it open. Redirects are not followed.
@@ -54,6 +55,8 @@ class FoundgineClient:
         *,
         http_client: httpx.AsyncClient | None = None,
         mcp_path: str | None = None,
+        gateway_path: str = "/foundgine",
+        graphql_path: str = "/graphql",
         protocol_version: str | None = None,
         timeout: httpx.Timeout | float | None = None,
     ) -> None:
@@ -73,6 +76,8 @@ class FoundgineClient:
             token=token,
         )
         self.workflows = WorkflowClient(self.base_url, self._http, token)
+        self.gateway = GatewayClient(self.base_url, self._http, token, gateway_path)
+        self.graphql = GraphQLClient(self.base_url, self._http, token, graphql_path)
 
     async def list_capabilities(self) -> list[Tool]:
         """List every tool, following ``nextCursor`` until exhausted."""

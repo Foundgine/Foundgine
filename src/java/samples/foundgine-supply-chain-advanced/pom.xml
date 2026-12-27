@@ -35,6 +35,11 @@
     </dependency>
     <dependency>
       <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-extensions</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
       <artifactId>foundgine-migrations</artifactId>
       <version>${revision}</version>
     </dependency>

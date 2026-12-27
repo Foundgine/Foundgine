@@ -14,12 +14,23 @@ public sealed class McpApprovalTokenPolicyTests
         var policy = new FoundgineMcpApprovalTokenPolicy(store, TimeSpan.FromMinutes(5),
             TimeSpan.FromSeconds(30), () => now);
         var claims = new FoundgineMcpApprovalTokenClaims("k", "a1", "fp", "alice", now - 1_000, "{}");
-        policy.ValidateAndConsume(claims);
-        Assert.Throws<CryptographicException>(() => policy.ValidateAndConsume(claims));
+        policy.ValidateAndConsume(claims, "bob");
+        Assert.Throws<CryptographicException>(() => policy.ValidateAndConsume(claims, "bob"));
         Assert.Throws<CryptographicException>(() => policy.ValidateAndConsume(
-            claims with { ApprovalId = "old", ApprovedAtUnixMilliseconds = now - 300_001 }));
+            claims with { ApprovalId = "old", ApprovedAtUnixMilliseconds = now - 300_001 }, "bob"));
         Assert.Throws<CryptographicException>(() => policy.ValidateAndConsume(
-            claims with { ApprovalId = "future", ApprovedAtUnixMilliseconds = now + 30_001 }));
+            claims with { ApprovalId = "future", ApprovedAtUnixMilliseconds = now + 30_001 }, "bob"));
+    }
+
+    [Fact]
+    public void ApproverCannotExecuteOwnApprovalAndTheRefusalDoesNotBurnIt()
+    {
+        const long now = 1_000_000;
+        var policy = new FoundgineMcpApprovalTokenPolicy(new InMemoryReplayStore(), unixMillisecondsClock: () => now);
+        var claims = new FoundgineMcpApprovalTokenClaims("k", "a1", "fp", "alice", now - 1_000, "{}");
+
+        Assert.Throws<UnauthorizedAccessException>(() => policy.ValidateAndConsume(claims, "alice"));
+        policy.ValidateAndConsume(claims, "bob");
     }
 
     private sealed class InMemoryReplayStore : IFoundgineMcpApprovalTokenReplayStore

@@ -181,6 +181,16 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
     @Override
     public java.util.Optional<MutationRecovery> recovery() { return java.util.Optional.ofNullable(recovery); }
 
+    private boolean requireApproval;
+
+    /**
+     * When true, {@code executeAsync} refuses every request, so whichever protocol reaches this engine, only approved
+     * execution can change data. Off by default. Set during host setup.
+     */
+    public FoundgineMutationEngine requireApproval(boolean value) {
+        this.requireApproval = value; return this;
+    }
+
     /** Connects the host's read-result cache; invalidation occurs before every mutation dispatch attempt. */
     public FoundgineMutationEngine resultCacheInvalidator(com.foundgine.runtime.execution.IResultCacheInvalidator invalidator) {
         this.resultCacheInvalidator = invalidator; return this;
@@ -219,6 +229,9 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
         if (cancellationToken != null) cancellationToken.throwIfCancellationRequested();
         SemanticMutationPlan plan;
         try {
+            if (requireApproval)
+                throw new SecurityException(
+                        "This host requires approval for every mutation. Approve it, then call executeApprovedAsync.");
             plan = authorizeAndPlan(request);
         } catch (RuntimeException failure) {
             recordDenied(request, failure, context);
@@ -260,6 +273,15 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
 
         SemanticMutationPlan plan;
         try {
+            // Fails closed: without a security context the executor cannot be told apart from the approver.
+            if (!approval.selfApprovalAllowed()) {
+                var executor = approval.request().security();
+                if (executor == null || executor.subject() == null || executor.subject().isBlank())
+                    throw new SecurityException(
+                            "An approved mutation needs a security context that identifies who is executing it.");
+                if (Objects.equals(approval.approvedBy(), executor.subject()))
+                    throw new SecurityException("A mutation cannot be executed by the subject who approved it.");
+            }
             plan = authorizeAndPlan(approval.request());
             String fingerprint = fingerprint(plan);
             if (!fingerprint.equals(approval.planFingerprint()))
