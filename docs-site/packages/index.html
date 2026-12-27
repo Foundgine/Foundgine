@@ -263,12 +263,13 @@ Foundgine.Extensions  (optional framework integrations)</pre>
         <section>
           <h2 id="install-the-normal-application-stack">Install the normal application stack</h2>
           <pre>
-dotnet add package Foundgine.Runtime --version 3.4.10
-dotnet add package Foundgine.Providers --version 3.4.10</pre>
+dotnet add package Foundgine.Runtime --version 3.4.11
+dotnet add package Foundgine.Providers --version 3.4.11</pre>
           <p>
             <code>Foundgine.Core</code> is the provider-independent foundation and is brought in by
             the higher-level packages. Add it directly when your code intentionally targets its
-            contracts.
+            contracts. The repository version is 3.4.11; confirm that 3.4.11 is visible on NuGet
+            before pinning it. A source version or release candidate is not evidence of publication.
           </p>
         </section>
         <section>
@@ -276,29 +277,29 @@ dotnet add package Foundgine.Providers --version 3.4.10</pre>
           <p>
             The Java artifacts use the <code>io.foundgine</code> groupId and the
             repository has a Maven Central publishing configuration. The source POM version is
-            3.4.10; verify that the exact artifact/version is available in Central before pinning it,
+            3.4.11; verify that the exact artifact/version is available in Central before pinning it,
             because the publishing configuration alone is not publication evidence.
           </p>
           <pre>
 &lt;dependency&gt;
   &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-runtime&lt;/artifactId&gt;
-  &lt;version&gt;3.4.10&lt;/version&gt;
+  &lt;version&gt;3.4.11&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
   &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-providers&lt;/artifactId&gt;
-  &lt;version&gt;3.4.10&lt;/version&gt;
+  &lt;version&gt;3.4.11&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
   &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-extensions&lt;/artifactId&gt;
-  &lt;version&gt;3.4.10&lt;/version&gt;
+  &lt;version&gt;3.4.11&lt;/version&gt;
 &lt;/dependency&gt;
 &lt;dependency&gt;
   &lt;groupId&gt;io.foundgine&lt;/groupId&gt;
   &lt;artifactId&gt;foundgine-migrations&lt;/artifactId&gt;
-  &lt;version&gt;3.4.10&lt;/version&gt;
+  &lt;version&gt;3.4.11&lt;/version&gt;
 &lt;/dependency&gt;</pre>
           <p>
             <code>foundgine-core</code> is the provider-independent foundation and is brought in
@@ -359,9 +360,12 @@ dotnet add package Foundgine.Providers --version 3.4.10</pre>
             </tbody>
           </table>
           <p>
-            All three are published at version 3.4.10 on npm
-            (<code>@foundgine/typescript</code>, <code>@foundgine/wasm</code>) and PyPI
-            (<code>foundgine</code>). See the
+            The source manifests for all three clients are aligned to 3.4.11. This does not by itself
+            establish that 3.4.11 has been published. Before installing or pinning that version, confirm
+            it is listed in the relevant registry:
+            <a href="https://www.npmjs.com/package/@foundgine/typescript">TypeScript on npm</a>,
+            <a href="https://www.npmjs.com/package/@foundgine/wasm">WebAssembly on npm</a> and
+            <a href="https://pypi.org/project/foundgine/">Python on PyPI</a>. See the
             <a href="https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/client-sdks.md">client SDK overview</a>
             for a comparison, a quick start and the verification status.
           </p>
@@ -457,7 +461,7 @@ dotnet add package Foundgine.Providers --version 3.4.10</pre>
           <div><h2>Evidence</h2><a href="/agent-benchmark/">Benchmarks</a><a href="/performance/">Performance</a><a href="/verified/">Verified claims</a><a href="https://github.com/Foundgine/Foundgine">GitHub ↗</a></div>
         </nav>
       </div>
-      <div class="footer-meta">Foundgine 3.4.10 · .NET 10 &amp; Java 27 · Apache-2.0</div>
+      <div class="footer-meta">Foundgine 3.4.11 · .NET 10 &amp; Java 27 · Apache-2.0</div>
     </footer>
     <!-- /fx:footer -->
     <script src="/assets/site-nav.js"></script>

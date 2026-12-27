@@ -1,8 +1,8 @@
 # Claims audit
 
-What the Foundgine website says, where it is enforced and how it is tested. Version 3.4.10, checked 27 November 2026.
+What the Foundgine website says, where it is enforced and how it is tested. Historical code-path review; last checked against source version 3.4.2 on 27 November 2026.
 
-> How this was checked: by reading the code paths listed here in the 3.4.2 source on 27 November 2026. The listed tests are part of the repository. Run them in your own pipeline for your build before relying on a claim in production.
+> Audit limitation: this review was performed against the 3.4.2 source on 27 November 2026. It is not a fresh 3.4.11 security or parity audit. The listed tests remain in the repository; run the relevant tests against the exact release and deployment you intend to use before relying on a claim in production.
 
 ## Every request goes through the same checks, whichever door it uses.
 
@@ -151,9 +151,9 @@ The site promises no percentage of savings. It gives you a way to measure work d
 
 Benchmark pages report what was measured in those runs. They are not a forecast for your system.
 
-## Foundgine 3.4.10, .NET 10 and Java 27.
+## Foundgine 3.4.11, .NET 10 and Java 27.
 
-Version 3.4.10 is set in the .NET build, the Java build, and the TypeScript, Python and WebAssembly packages. .NET projects target net10.0 and the Java build compiles for release 27.
+Version 3.4.11 is set in the .NET build, the Java build, and the TypeScript, Python and WebAssembly packages. .NET projects target net10.0 and the Java build compiles for release 27.
 
 **Enforced in**
 
@@ -162,7 +162,7 @@ Version 3.4.10 is set in the .NET build, the Java build, and the TypeScript, Pyt
 - [`src/typescript/package.json`](../src/typescript/package.json): version
 - [`src/python/pyproject.toml`](../src/python/pyproject.toml): version
 - [`src/wasm/package.json`](../src/wasm/package.json): version
-- [`CHANGELOG.md`](../CHANGELOG.md): 3.4.10 entry
+- [`CHANGELOG.md`](../CHANGELOG.md): 3.4.11 entry
 
 **Scope**
 

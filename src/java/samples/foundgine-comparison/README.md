@@ -94,7 +94,7 @@ Foundgine has more application code in this small sample. The useful argument is
 ./run.sh foundgine
 ```
 
-Requires Docker, JDK 21 and Maven. The first command starts PostgreSQL, both applications and the parity comparison. `check` runs baseline expectations; `foundgine` runs the Foundgine application alone.
+Requires Docker, JDK 27 and Maven. The repository Maven reactor compiles with `maven.compiler.release=27`. The first command starts PostgreSQL, both applications and the parity comparison. `check` runs baseline expectations; `foundgine` runs the Foundgine application alone.
 
 ## Caveats
 

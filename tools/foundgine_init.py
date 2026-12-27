@@ -11,7 +11,7 @@ _HERE = pathlib.Path(__file__).resolve().parent
 # templates/ sits beside this file inside the foundgine-codegen package, one level up in the repository
 TEMPLATES = (_HERE / "templates" if (_HERE / "templates").is_dir() else _HERE.parent / "templates") / "workspace"
 LANGS = {"1": "csharp", "2": "java", "3": "both", "csharp": "csharp", "java": "java", "both": "both"}
-FOUNDGINE_VERSION = "3.4.10"
+FOUNDGINE_VERSION = "3.4.11"
 
 def pascal(text):
     parts = re.findall(r"[A-Za-z0-9]+", text)

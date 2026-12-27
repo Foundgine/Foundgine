@@ -4,7 +4,7 @@
   <parent>
     <groupId>io.foundgine.generated</groupId>
     <artifactId>customer360-java</artifactId>
-    <version>3.4.10</version>
+    <version>3.4.11</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
   <artifactId>customer-health-api</artifactId>

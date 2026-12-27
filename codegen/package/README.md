@@ -9,7 +9,7 @@ It is not the `foundgine` package, which is the client SDK.
 ## Install
 
 ```sh
-pip install https://foundgine.io/assets/codegen/foundgine_codegen-@VERSION@-py3-none-any.whl
+pip install foundgine-codegen==@VERSION@
 # or, from a clone of the repository
 python tools/build-codegen-package.py && pip install codegen/package/dist/*.whl
 ```

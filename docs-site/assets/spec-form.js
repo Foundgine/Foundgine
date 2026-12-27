@@ -146,7 +146,7 @@
           <li>Download the .zip below and unzip it into <code>codegen/input/<span class="fsf-app">MyApp</span>/</code>.</li>
           <li>Run <code>python codegen/generate.py</code>. The code appears in <code>codegen/output/<span class="fsf-app">MyApp</span>/</code>.</li></ol>
           <p>Prefer a full workspace with the .NET projects? Run <code>python tools/foundgine_init.py --path ../myapp --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --generate</code>, or go back and choose &ldquo;Generate all the projects&rdquo;.</p>
-          <p>Or use the Python package anywhere: <code>pip install <a href="/assets/codegen/foundgine_codegen-3.4.10-py3-none-any.whl">foundgine_codegen-3.4.10-py3-none-any.whl</a></code>, then <code>foundgine-codegen solution --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --out <span class="fsf-app">MyApp</span></code>.</p></div>
+          <p>Or install the published Python package anywhere: <code>pip install foundgine-codegen</code>, then <code>foundgine-codegen solution --from <span class="fsf-app">MyApp</span>-foundgine-yaml.zip --out <span class="fsf-app">MyApp</span></code>.</p></div>
         <ul class="fsf-help" id="fsf-warnings"></ul>
         <label for="fsf-yaml-file">File</label><select id="fsf-yaml-file"></select>
         <textarea class="fsf-output" id="fsf-yaml" aria-label="Generated YAML" spellcheck="false" readonly></textarea>
