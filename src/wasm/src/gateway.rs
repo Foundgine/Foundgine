@@ -15,10 +15,7 @@ pub struct GatewayRoutes {
 impl GatewayRoutes {
     /// Paths default to `/foundgine` and `/graphql`.
     pub fn new(base_url: &str, gateway_path: Option<&str>, graphql_path: Option<&str>) -> Self {
-        GatewayRoutes {
-            gateway_url: join_url(base_url, gateway_path.unwrap_or("/foundgine")),
-            graphql_url: join_url(base_url, graphql_path.unwrap_or("/graphql")),
-        }
+        GatewayRoutes { gateway_url: join_url(base_url, gateway_path.unwrap_or("/foundgine")), graphql_url: join_url(base_url, graphql_path.unwrap_or("/graphql")) }
     }
 
     fn build(method: &'static str, url: String, body: Option<Value>, token: Option<&str>) -> HttpRequest {

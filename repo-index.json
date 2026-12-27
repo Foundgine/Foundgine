@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 5774,
-  "totalBytes": 182652162,
+  "totalBytes": 182652178,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1779,
@@ -5622,7 +5622,7 @@
   {"path": "src/wasm/src/bindings.rs", "bytes": 25308},
   {"path": "src/wasm/src/client.rs", "bytes": 6136},
   {"path": "src/wasm/src/errors.rs", "bytes": 6636},
-  {"path": "src/wasm/src/gateway.rs", "bytes": 3014},
+  {"path": "src/wasm/src/gateway.rs", "bytes": 2981},
   {"path": "src/wasm/src/http.rs", "bytes": 5131},
   {"path": "src/wasm/src/lib.rs", "bytes": 888},
   {"path": "src/wasm/src/mcp.rs", "bytes": 20952},
@@ -5823,7 +5823,7 @@
   {"path": "tools/verify-scaffolder-checkpoint2.sh", "bytes": 1304},
   {"path": "tools/yaml-pipeline/README.md", "bytes": 3713},
   {"path": "tools/yaml-pipeline/requirements.txt", "bytes": 53},
-  {"path": "tools/yaml-pipeline/run.ps1", "bytes": 2937},
+  {"path": "tools/yaml-pipeline/run.ps1", "bytes": 2986},
   {"path": "tools/yaml-pipeline/run.sh", "bytes": 2299},
   {"path": "tools/yaml-pipeline/validate_contract.py", "bytes": 18726},
   {"path": "tools/yaml-pipeline/verify_reports.py", "bytes": 3591},
