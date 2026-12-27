@@ -108,10 +108,13 @@ public sealed class FoundgineMcpMutationTools
         cancellationToken.ThrowIfCancellationRequested();
         (_approvalTokenPolicy ?? throw new InvalidOperationException(
             "MCP approval-token expiry and replay policy is not configured; execution is disabled."))
-            .ValidateAndConsume(claims);
+            .ValidateAndConsume(claims, security.Subject);
         var approval = new MutationPlanApproval(request with { Security = security }, claims.ApprovalId,
             claims.PlanFingerprint, claims.ApprovedBy,
-            DateTimeOffset.FromUnixTimeMilliseconds(claims.ApprovedAtUnixMilliseconds));
+            DateTimeOffset.FromUnixTimeMilliseconds(claims.ApprovedAtUnixMilliseconds))
+        {
+            SelfApprovalAllowed = _approvalTokenPolicy.AllowSelfApproval
+        };
         // The single-use approval id is the idempotency key: it lets the engine's execution ledger answer
         // foundgine_mutation_reconcile even though the token itself can never be presented again.
         var context = new ExecutionContext(new Dictionary<string, object?>(StringComparer.Ordinal)

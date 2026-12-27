@@ -141,11 +141,12 @@ public final class FoundgineMcpMutationTools {
             var engine = requireMutations();
             if (approvalTokenPolicy == null)
                 throw new SecurityException("MCP approval-token expiry and replay policy is not configured; execution is disabled.");
-            approvalTokenPolicy.validateAndConsume(claims);
+            approvalTokenPolicy.validateAndConsume(claims, security.subject());
             var bound = new MutationPlanApproval(
                     new SemanticMutationRequest(request.graph(), security),
                     claims.approvalId(), claims.planFingerprint(), claims.approvedBy(),
-                    Instant.ofEpochMilli(claims.approvedAtUnixMilliseconds()));
+                    Instant.ofEpochMilli(claims.approvedAtUnixMilliseconds()),
+                    approvalTokenPolicy.allowsSelfApproval());
             // The single-use approval id is the idempotency key: it lets the engine's execution ledger answer
             // foundgine_mutation_reconcile even though the token itself can never be presented again.
             var context = new com.foundgine.core.execution.ExecutionContext(java.util.Map.of(

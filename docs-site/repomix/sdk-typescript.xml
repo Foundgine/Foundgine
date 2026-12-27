@@ -22,7 +22,7 @@ The @foundgine/typescript client SDK (source, tests, packaging). Packed for AI a
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>13 files, 66208 characters</stats>
+<stats>15 files, 72099 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -31,12 +31,14 @@ src/
     src/
       client.ts
       errors.ts
+      gateway.ts
       http.ts
       index.ts
       mcp.ts
       sse.ts
       workflows.ts
     test/
+      gateway.test.mjs
       sdk.test.mjs
     .gitignore
     LICENSE
@@ -318,6 +320,15 @@ Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, 
 ## Status and known limits
 
 Implemented and tested: typed errors, SSE parser, MCP session initialization, JSON-RPC requests, paged capability listing (`listCapabilities`), tool execution (`execute`), cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `waitForCompletion`, `watch`, `startAndWatch`, and the workflow catalog (`processes()`, `describe()`).
+## Gateway and GraphQL
+
+`client.gateway` calls the gateway HTTP routes and `client.graphql` posts to a GraphQL endpoint. Data changes through the gateway only with an approval. For two-person approval, use two clients with different tokens. GraphQL errors are returned as data.
+
+```js
+const { handle } = await requester.gateway.requestApproval(operations);
+const result = await approver.gateway.executeApproved(handle);
+const data = await requester.graphql.execute("query { __typename }");
+```
 </file>
 
 <file path="src/typescript/package.json">
@@ -361,6 +372,7 @@ import { FoundgineError } from "./errors.js";
 import { McpSession, type McpOptions } from "./mcp.js";
 import type { TokenProvider, FetchLike } from "./http.js";
 import { WorkflowClient } from "./workflows.js";
+import { GatewayClient, GraphQLClient } from "./gateway.js";
 import type { WorkflowWatchOptions } from "./workflows.js";
 
 export interface FoundgineClientOptions {
@@ -368,6 +380,8 @@ export interface FoundgineClientOptions {
   readonly token?: TokenProvider;
   readonly fetch?: FetchLike;
   readonly mcpPath?: string;
+  readonly gatewayPath?: string;
+  readonly graphqlPath?: string;
   readonly protocolVersion?: string;
 }
 export interface Tool { readonly name: string; readonly description?: string; readonly inputSchema: Record<string, unknown>; readonly raw: Record<string, unknown> }
@@ -377,6 +391,8 @@ export interface ToolResult { readonly content: readonly Record<string, unknown>
 export class FoundgineClient {
   readonly mcp: McpSession;
   readonly workflows: WorkflowClient;
+  readonly gateway: GatewayClient;
+  readonly graphql: GraphQLClient;
   readonly baseUrl: string;
   readonly #fetch: FetchLike;
   #closed = false;
@@ -388,6 +404,8 @@ export class FoundgineClient {
     const mcpOptions: McpOptions = { fetch: this.#fetch, token: options.token, ...(options.mcpPath ? { path: options.mcpPath } : {}), ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}) };
     this.mcp = new McpSession(this.baseUrl, mcpOptions);
     this.workflows = new WorkflowClient(this.baseUrl, this.#fetch, options.token);
+    this.gateway = new GatewayClient(this.baseUrl, this.#fetch, options.token, options.gatewayPath);
+    this.graphql = new GraphQLClient(this.baseUrl, this.#fetch, options.token, options.graphqlPath);
   }
 
   async listCapabilities(): Promise<Tool[]> {
@@ -488,6 +506,77 @@ export class FoundgineWatchTimeoutError extends FoundgineError {
 }
 </file>
 
+<file path="src/typescript/src/gateway.ts">
+import { FoundgineError } from "./errors.js";
+import { encodePathSegment, ensureSuccess, joinUrl, resolveToken, type FetchLike, type TokenProvider } from "./http.js";
+
+export interface ApprovalReceipt { readonly handle: string; readonly expiresAt: string; readonly planFingerprint: string }
+
+async function send(fetchLike: FetchLike, token: TokenProvider, method: string, url: string, body?: unknown): Promise<Record<string, unknown>> {
+  const headers = new Headers({ Accept: "application/json" });
+  const bearer = await resolveToken(token);
+  if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  // Redirects are not followed, so a mutation is never replayed against another address.
+  const response = await fetchLike(url, { method, headers, redirect: "manual", ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+  await ensureSuccess(response);
+  const text = response.status === 204 ? "" : await response.text();
+  if (!text.trim()) return {};
+  let value: unknown;
+  try { value = JSON.parse(text) as unknown; }
+  catch { throw new FoundgineError("The server returned invalid JSON"); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new FoundgineError("The server returned a non-object JSON response");
+  return value as Record<string, unknown>;
+}
+
+/**
+ * Gateway HTTP routes. Data changes only through an approval. For two-person approval use two clients with
+ * different tokens: one calls requestApproval, the other executeApproved.
+ */
+export class GatewayClient {
+  readonly #url: string;
+  readonly #fetch: FetchLike;
+  readonly #token: TokenProvider;
+  constructor(baseUrl: string, fetchLike: FetchLike, token?: TokenProvider, path = "/foundgine") {
+    this.#url = joinUrl(baseUrl, path);
+    this.#fetch = fetchLike;
+    this.#token = token;
+  }
+  read(request: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return send(this.#fetch, this.#token, "POST", `${this.#url}/read`, request);
+  }
+  dryRun(operations: readonly Record<string, unknown>[]): Promise<Record<string, unknown>> {
+    return send(this.#fetch, this.#token, "POST", `${this.#url}/mutations/dry-run`, { operations });
+  }
+  async requestApproval(operations: readonly Record<string, unknown>[]): Promise<ApprovalReceipt> {
+    return await send(this.#fetch, this.#token, "POST", `${this.#url}/mutations/approvals`, { operations }) as unknown as ApprovalReceipt;
+  }
+  executeApproved(handle: string): Promise<Record<string, unknown>> {
+    return send(this.#fetch, this.#token, "POST", `${this.#url}/mutations/approvals/${encodePathSegment(handle)}/execute`);
+  }
+  async revoke(handle: string): Promise<void> {
+    await send(this.#fetch, this.#token, "DELETE", `${this.#url}/mutations/approvals/${encodePathSegment(handle)}`);
+  }
+}
+
+/** Posts to a host's GraphQL endpoint. GraphQL errors are returned as data, not thrown. */
+export class GraphQLClient {
+  readonly #url: string;
+  readonly #fetch: FetchLike;
+  readonly #token: TokenProvider;
+  constructor(baseUrl: string, fetchLike: FetchLike, token?: TokenProvider, path = "/graphql") {
+    this.#url = joinUrl(baseUrl, path);
+    this.#fetch = fetchLike;
+    this.#token = token;
+  }
+  execute(query: string, variables?: Record<string, unknown>, operationName?: string): Promise<Record<string, unknown>> {
+    return send(this.#fetch, this.#token, "POST", this.#url, {
+      query, ...(variables !== undefined ? { variables } : {}), ...(operationName !== undefined ? { operationName } : {}),
+    });
+  }
+}
+</file>
+
 <file path="src/typescript/src/http.ts">
 import { FoundgineHttpError } from "./errors.js";
 
@@ -543,6 +632,8 @@ export type { FetchLike, TokenProvider } from "./http.js";
 
 export { WorkflowClient } from "./workflows.js";
 export type { WorkflowProcessDescription, WorkflowStepDescription, WorkflowStartResult, WorkflowStatus, WorkflowWatch, WorkflowWatchOptions } from "./workflows.js";
+export { GatewayClient, GraphQLClient } from "./gateway.js";
+export type { ApprovalReceipt } from "./gateway.js";
 </file>
 
 <file path="src/typescript/src/mcp.ts">
@@ -1066,6 +1157,32 @@ export class WorkflowClient {
 function isFinished(status: WorkflowStatus): boolean {
   return terminal.has(status.temporalStatus.toUpperCase());
 }
+</file>
+
+<file path="src/typescript/test/gateway.test.mjs">
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FoundgineClient, FoundgineHttpError } from "../dist/index.js";
+
+test("gateway approval routes, token and refusal", async () => {
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push([init.method, String(url), init.headers.get("Authorization"), init.redirect]);
+    if (String(url).endsWith("/approvals")) return Response.json({ handle: "h/1" }, { status: 201 });
+    if (init.method === "DELETE") return new Response(null, { status: 204 });
+    return Response.json({}, { status: 403 });
+  };
+  const client = new FoundgineClient({ baseUrl: "https://f.test", token: "tok", fetch });
+  const { handle } = await client.gateway.requestApproval([{ entityId: 1, kind: "Create" }]);
+  await assert.rejects(client.gateway.executeApproved(handle), (e) => e instanceof FoundgineHttpError && e.status === 403);
+  await client.gateway.revoke(handle);
+  assert.deepEqual(calls.map((c) => c.slice(0, 2)), [
+    ["POST", "https://f.test/foundgine/mutations/approvals"],
+    ["POST", "https://f.test/foundgine/mutations/approvals/h%2F1/execute"],
+    ["DELETE", "https://f.test/foundgine/mutations/approvals/h%2F1"],
+  ]);
+  assert.ok(calls.every((c) => c[2] === "Bearer tok" && c[3] === "manual"));
+});
 </file>
 
 <file path="src/typescript/test/sdk.test.mjs">

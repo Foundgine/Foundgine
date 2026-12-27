@@ -119,7 +119,7 @@ public sealed class McpMutationReconcileTests
             _engine, () => who,
             approvalTokenSigner: new FoundgineMcpRsaApprovalTokenSigner("token-key", _tokenKey),
             approvalTokenKeys: Keys,
-            approvalTokenPolicy: new FoundgineMcpApprovalTokenPolicy(new ReplayStore()));
+            approvalTokenPolicy: new FoundgineMcpApprovalTokenPolicy(new ReplayStore(), allowSelfApproval: true));
     }
 
     private sealed class TokenKeys(RSA key) : IFoundgineMcpApprovalTokenKeyResolver

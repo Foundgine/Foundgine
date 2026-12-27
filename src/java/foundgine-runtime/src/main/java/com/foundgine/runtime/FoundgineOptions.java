@@ -59,6 +59,10 @@ public final class FoundgineOptions {
     private com.foundgine.core.execution.mutation.IMutationBatchExecutionProvider mutationProvider;
     private IAuditLog auditLog = new InMemoryAuditLog();
     private IMutationExecutionLedger mutationLedger;
+    private boolean requireMutationApproval;
+    public boolean requireMutationApproval() { return requireMutationApproval; }
+    /** Refuse direct mutation execution on every protocol; only approved execution runs. */
+    public FoundgineOptions requireMutationApproval(boolean value) { this.requireMutationApproval = value; return this; }
     private IMutationReconciler mutationReconciler;
     private java.time.Duration mutationLease;
     private com.foundgine.runtime.recovery.MutationRecoveryLeaseOptions mutationRecoveryLease;

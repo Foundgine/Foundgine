@@ -74,3 +74,25 @@ def test_it_works_when_called_from_inside_a_running_loop(live: tuple[Server, str
             return len(client.list_capabilities())
 
     assert asyncio.run(inside()) == 0
+
+
+def test_blocking_gateway_and_graphql_calls(live: tuple[Server, str]) -> None:
+    server, url = live
+    with FoundgineSyncClient(url, "tok", gateway_path="/gw", graphql_path="/gql") as client:
+        client.gateway.read({"entityId": 1})
+        client.gateway.dry_run([])
+        client.gateway.request_approval([])
+        client.gateway.execute_approved("h/1")
+        client.gateway.revoke("h/1")
+        client.graphql.execute("query { __typename }")
+    assert [r[0].split()[:2] for r in server.requests] == [
+        ["POST", "/gw/read"],
+        ["POST", "/gw/mutations/dry-run"],
+        ["POST", "/gw/mutations/approvals"],
+        ["POST", "/gw/mutations/approvals/h%2F1/execute"],
+        ["DELETE", "/gw/mutations/approvals/h%2F1"],
+        ["POST", "/gql"],
+    ]
+    assert all(r[1]["authorization"] == "Bearer tok" for r in server.requests)
+    with pytest.raises(RuntimeError, match="closed"):
+        client.gateway.revoke("h")

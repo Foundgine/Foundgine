@@ -109,8 +109,9 @@ public final class AdvancedMcpEndpoint {
     /** Intent errors keep their classification (e.g. "forbidden: ..."); other tools keep the root message. */
     private static String toolErrorMessage(String toolName, Throwable error) {
         if ("foundgine_intent".equals(toolName)) {
+            // The library tool already reports "type: message"; a refused caller never reaches it.
             var failure = SupplyChainIntentService.failure(error);
-            return failure.type() + ": " + failure.message();
+            return failure.status() == 403 ? failure.type() + ": " + failure.message() : rootMessage(error);
         }
         return rootMessage(error);
     }

@@ -132,3 +132,32 @@ services.AddFoundgineTemporalWorker()
 At workflow start, `foundgine.domain-metadata.discover` retrieves the catalogues and records their immutable snapshots in Temporal history. An integration-backed `FoundgineProcessStep` declares its `Integration` identifier. Its operation must return `FoundgineOperationResult` with an `ActivityMetadataEnvelope` created against the discovered domain snapshot. The workflow validates the envelope, fingerprint, metadata version and every referenced contract before accepting the activity result.
 
 The Temporal extension remains domain-agnostic. Federation samples can place their generic domain capability activity in a separate integration assembly (for example `Foundgine.Federation.Temporal`) and map all grounded capabilities to one host-registered operation. That integration assembly owns domain endpoint registrations and a service-credential provider; credentials and endpoint URLs must not be supplied in workflow input. Read-only capability activities should not register compensation operations.
+
+## MCP and GraphQL
+
+Both take tenant and subject only from the host `ISecurityExecutionContextProvider`. Authenticate the transport.
+
+```csharp
+services.AddFoundgineTemporal();
+services.AddMcpServer().WithHttpTransport()
+    .AddFoundgineTemporalTools(canDecide: caller => IsApprover(caller));
+
+services.AddGraphQLServer()
+    .AddQueryType(d => d.Name("Query"))
+    .AddMutationType(d => d.Name("Mutation"))
+    .AddFoundgineTemporalGraphQL(canDecide: caller => IsApprover(caller));
+```
+
+MCP tools: `foundgine_workflow_start`, `_status`, `_cancel`, `_decide`. GraphQL fields: `startWorkflow`, `workflowStatus`, `cancelWorkflow`, `decideWorkflow`. Without `canDecide` the decision tool and field do not exist. The workflow still stops the initiator approving their own step unless that step allows it. `IsApprover` is your own rule.
+
+### Open workflow intent
+
+Register an `IFoundgineWorkflowIntentPlanner` to ground an intent into a plan for a federated workflow. Then turn it on per protocol:
+
+```csharp
+app.MapFoundgineWorkflowIntents();                        // HTTP
+mcp.AddFoundgineTemporalTools(acceptIntents: true);       // foundgine_workflow_intent
+graphql.AddFoundgineTemporalGraphQL(acceptIntents: true); // submitWorkflowIntent
+```
+
+For the data intent, `MapFoundgineIntentEndpoints("/foundgine/intent")` serves it beside the gateway routes.

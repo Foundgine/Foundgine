@@ -106,7 +106,7 @@ class McpReconcileRoundTripTest {
             var used = java.util.concurrent.ConcurrentHashMap.<String>newKeySet();
             var policyStore = FoundgineMcpApprovalTokenPolicy.defaults(new FoundgineMcpApprovalTokenPolicy.ReplayStore() {
                 public boolean tryConsume(String id, long expiresAt) { return used.add(id); }
-            });
+            }).allowingSelfApproval();
             tools = new FoundgineMcpMutationTools(engine, () -> ctx, null, signer, keys, policyStore);
             otherCaller = new FoundgineMcpMutationTools(engine, () -> otherCtx, null, signer, keys, policyStore);
         }

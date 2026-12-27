@@ -108,10 +108,11 @@ export function headersToPairs(headers) {
  * Send one request the core built and return the `{status, headers, body}` it understands (body read as text).
  * A caller abort becomes `FoundgineAbortError`; other network failures propagate unchanged, as with the TS SDK.
  */
-export async function send(fetchImpl, request, signal) {
+export async function send(fetchImpl, request, signal, redirect) {
   throwIfAborted(signal);
   const init = { method: request.method, headers: Object.fromEntries(request.headers), signal };
   if (request.body !== null && request.body !== undefined) init.body = request.body;
+  if (redirect) init.redirect = redirect;
   try {
     const res = await fetchImpl(request.url, init);
     const body = await res.text();

@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 
 /** PostgreSQL store: approval state and its ApprovalRequested outbox row commit in one transaction. */
-public final class PostgresFoundgineGatewayApprovalStore implements IAtomicFoundgineGatewayApprovalStore {
+public final class PostgresFoundgineGatewayApprovalStore implements IAtomicFoundgineGatewayApprovalStore,
+        ITwoPersonFoundgineGatewayApprovalStore {
     /**
      * Outbox routing partition used for approvals that have no tenant. The outbox {@code tenant_id} column is
      * NOT NULL, so global-scope events use this reserved value. Real tenants may never use it.
@@ -106,13 +107,23 @@ public final class PostgresFoundgineGatewayApprovalStore implements IAtomicFound
      * but only one conditional DELETE can consume the row. Decode failures leave the approval available for retry.
      */
     @Override public Optional<MutationPlanApproval> take(String digest, String subject, String tenant, Instant now) {
+        return takeMatching(digest, subject, "subject=?", tenant, now);
+    }
+
+    @Override public Optional<MutationPlanApproval> takeByAnother(String digest, String approverSubject, String tenant,
+            Instant now) {
+        return takeMatching(digest, approverSubject, "subject<>?", tenant, now);
+    }
+
+    private Optional<MutationPlanApproval> takeMatching(String digest, String subject, String subjectPredicate,
+            String tenant, Instant now) {
         if (digest == null || !DIGEST.matcher(digest).matches() || subject == null || now == null) return Optional.empty();
         String payload;
         String clockPredicate = enforceDatabaseClock ? " AND expires_at>clock_timestamp()" : "";
         try (Connection c = dataSource.getConnection()) {
-            try (PreparedStatement p = c.prepareStatement("""
-                    SELECT approval_payload::text FROM foundgine_gateway_approvals
-                    WHERE handle_digest=? AND subject=? AND tenant_id IS NOT DISTINCT FROM ? AND expires_at>?""" + clockPredicate)) {
+            try (PreparedStatement p = c.prepareStatement(
+                    "SELECT approval_payload::text FROM foundgine_gateway_approvals WHERE handle_digest=? AND "
+                            + subjectPredicate + " AND tenant_id IS NOT DISTINCT FROM ? AND expires_at>?" + clockPredicate)) {
                 p.setString(1, digest); p.setString(2, subject); p.setString(3, tenant);
                 p.setObject(4, OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
                 try (ResultSet rs = p.executeQuery()) { if (!rs.next()) return Optional.empty(); payload = rs.getString(1); }
@@ -121,9 +132,10 @@ public final class PostgresFoundgineGatewayApprovalStore implements IAtomicFound
 
         // Deliberately outside any transaction: codecs may perform slow decryption or host-specific work.
         MutationPlanApproval decoded = codec.decodeApproval(payload);
-        try (Connection c = dataSource.getConnection(); PreparedStatement p = c.prepareStatement("""
-                DELETE FROM foundgine_gateway_approvals
-                WHERE handle_digest=? AND subject=? AND tenant_id IS NOT DISTINCT FROM ? AND expires_at>? AND approval_payload=?::jsonb""" + clockPredicate)) {
+        try (Connection c = dataSource.getConnection(); PreparedStatement p = c.prepareStatement(
+                "DELETE FROM foundgine_gateway_approvals WHERE handle_digest=? AND " + subjectPredicate
+                        + " AND tenant_id IS NOT DISTINCT FROM ? AND expires_at>? AND approval_payload=?::jsonb"
+                        + clockPredicate)) {
             p.setString(1, digest); p.setString(2, subject); p.setString(3, tenant);
             p.setObject(4, OffsetDateTime.ofInstant(now, ZoneOffset.UTC)); p.setString(5, payload);
             return p.executeUpdate() == 1 ? Optional.of(decoded) : Optional.empty();

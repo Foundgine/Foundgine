@@ -20,7 +20,9 @@ public final class ApprovalRequest {
         PENDING,
         GRANTED,
         DENIED,
-        EXPIRED
+        EXPIRED,
+        /** A granted approval that has already let its one call proceed. */
+        CONSUMED
     }
 
     public record ApprovalGrant(
@@ -88,6 +90,11 @@ public final class ApprovalRequest {
         return grants;
     }
 
+    ApprovalRequest consumed() {
+        return new ApprovalRequest(
+                approvalId, requestFingerprint, requiredApprovals, ApprovalStatus.CONSUMED, grants);
+    }
+
     public ApprovalRequest withGrant(ApprovalGrant grant) {
         Objects.requireNonNull(grant, "grant");
         if (status != ApprovalStatus.PENDING) {
@@ -111,7 +118,9 @@ public final class ApprovalRequest {
                     updatedGrants);
         }
 
-        long grantedCount = updatedGrants.stream().filter(ApprovalGrant::granted).count();
+        // Distinct approvers: one person granting twice is still one approval.
+        long grantedCount = updatedGrants.stream().filter(ApprovalGrant::granted)
+                .map(ApprovalGrant::approverId).distinct().count();
         var newStatus =
                 grantedCount >= requiredApprovals ? ApprovalStatus.GRANTED : ApprovalStatus.PENDING;
         return new ApprovalRequest(

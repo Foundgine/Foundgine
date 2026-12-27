@@ -103,7 +103,7 @@ class McpApprovalKeyRotationTest {
     }
 
     @Test void retentionBelowPolicyMinimumIsRejectedAndNothingChanges() throws Exception {
-        var policy = FoundgineMcpApprovalTokenPolicy.defaults((id, exp) -> true);
+        var policy = FoundgineMcpApprovalTokenPolicy.defaults((id, exp) -> true).allowingSelfApproval();
         assertEquals(FIVE_MIN_30S, policy.minimumKeyRetention());
         var ring = FoundgineMcpApprovalKeyRing.forPolicy(policy);
         KeyPair k1 = newKey(), k2 = newKey();

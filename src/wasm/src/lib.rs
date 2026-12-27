@@ -6,6 +6,7 @@
 
 pub mod client;
 pub mod errors;
+pub mod gateway;
 pub mod http;
 pub mod mcp;
 pub mod sse;

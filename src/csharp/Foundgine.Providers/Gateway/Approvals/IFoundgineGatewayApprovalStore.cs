@@ -15,3 +15,14 @@ public interface IFoundgineGatewayApprovalStore
     ValueTask<bool> RevokeAsync(string handleDigest, string subject, string? tenant,
         CancellationToken cancellationToken = default);
 }
+
+/// <summary>Store contract required for two-person approval.</summary>
+public interface ITwoPersonFoundgineGatewayApprovalStore : IFoundgineGatewayApprovalStore
+{
+    /// <summary>
+    /// Atomically removes and returns an approval only when tenant and expiry match and the approval was created by a
+    /// subject OTHER than <paramref name="approverSubject"/>. A refused attempt consumes nothing.
+    /// </summary>
+    ValueTask<MutationPlanApproval?> TakeByAnotherAsync(string handleDigest, string approverSubject, string? tenant,
+        DateTimeOffset now, CancellationToken cancellationToken = default);
+}

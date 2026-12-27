@@ -20,4 +20,10 @@ public interface IApprovalStore {
     Optional<ApprovalRequest> tryGet(String approvalId);
 
     ApprovalRequest recordDecision(String approvalId, ApprovalRequest.ApprovalGrant grant);
+
+    /**
+     * Atomically moves a {@code GRANTED} request to {@code CONSUMED}. Returns false for any other state, so at most
+     * one caller can ever use an approval. A durable store must make this a single conditional update.
+     */
+    boolean tryConsume(String approvalId);
 }

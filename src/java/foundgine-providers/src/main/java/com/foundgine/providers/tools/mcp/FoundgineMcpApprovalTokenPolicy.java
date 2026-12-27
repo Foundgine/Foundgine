@@ -15,9 +15,16 @@ public final class FoundgineMcpApprovalTokenPolicy {
     private final long allowedFutureSkewMillis;
     private final LongSupplier clock;
     private final ReplayStore replayStore;
+    private final boolean allowSelfApproval;
 
     public FoundgineMcpApprovalTokenPolicy(Duration maximumAge, Duration allowedFutureSkew,
                                           LongSupplier clock, ReplayStore replayStore) {
+        this(maximumAge, allowedFutureSkew, clock, replayStore, false);
+    }
+
+    private FoundgineMcpApprovalTokenPolicy(Duration maximumAge, Duration allowedFutureSkew,
+                                            LongSupplier clock, ReplayStore replayStore, boolean allowSelfApproval) {
+        this.allowSelfApproval = allowSelfApproval;
         Objects.requireNonNull(maximumAge); Objects.requireNonNull(allowedFutureSkew);
         if (maximumAge.isZero() || maximumAge.isNegative()) throw new IllegalArgumentException("Maximum token age must be positive.");
         if (allowedFutureSkew.isNegative()) throw new IllegalArgumentException("Future clock skew cannot be negative.");
@@ -33,6 +40,18 @@ public final class FoundgineMcpApprovalTokenPolicy {
                 System::currentTimeMillis, replayStore);
     }
 
+    /**
+     * A copy that lets the approver execute their own approval. Only for hosts where the approve tool is not
+     * reachable by a model.
+     */
+    public FoundgineMcpApprovalTokenPolicy allowingSelfApproval() {
+        return new FoundgineMcpApprovalTokenPolicy(Duration.ofMillis(maximumAgeMillis),
+                Duration.ofMillis(allowedFutureSkewMillis), clock, replayStore, true);
+    }
+
+    /** Whether the approver may also execute. */
+    public boolean allowsSelfApproval() { return allowSelfApproval; }
+
     /** Maximum accepted token age. */
     public Duration maximumAge() { return Duration.ofMillis(maximumAgeMillis); }
 
@@ -46,8 +65,9 @@ public final class FoundgineMcpApprovalTokenPolicy {
     public Duration minimumKeyRetention() { return Duration.ofMillis(saturatingAdd(maximumAgeMillis, allowedFutureSkewMillis)); }
 
     /** Must be called only after signature verification and before provider execution. */
-    public void validateAndConsume(FoundgineMcpApprovalToken.Claims claims) {
+    public void validateAndConsume(FoundgineMcpApprovalToken.Claims claims, String executingSubject) {
         Objects.requireNonNull(claims);
+        Objects.requireNonNull(executingSubject);
         long now = clock.getAsLong();
         long approvedAt = claims.approvedAtUnixMilliseconds();
         if (approvedAt > saturatingAdd(now, allowedFutureSkewMillis))
@@ -55,6 +75,9 @@ public final class FoundgineMcpApprovalTokenPolicy {
         long expiresAt = saturatingAdd(approvedAt, maximumAgeMillis);
         if (now >= expiresAt)
             throw new SecurityException("MCP approval token has expired.");
+        // Before consumption, so a refused caller cannot burn a token meant for someone else.
+        if (!allowSelfApproval && executingSubject.equals(claims.approvedBy()))
+            throw new SecurityException("MCP approval token cannot be executed by the caller who approved it.");
         if (!replayStore.tryConsume(claims.approvalId(), expiresAt))
             throw new SecurityException("MCP approval token has already been consumed.");
     }

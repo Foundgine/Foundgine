@@ -23,6 +23,7 @@
     <ProjectReference Include="../Foundgine.Providers/Foundgine.Providers.csproj" />
     <ProjectReference Include="../Foundgine.Workflow/Foundgine.Workflow.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" PrivateAssets="all" />
+    <PackageReference Include="HotChocolate.AspNetCore" Version="16.7.3" />
     <PackageReference Include="Temporalio" Version="1.21.1" />
     <PackageReference Include="Temporalio.Extensions.Hosting" Version="1.18.0" />
   </ItemGroup>

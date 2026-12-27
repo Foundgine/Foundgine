@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Foundgine.Core.Semantic.Security.Execution;
 using Foundgine.Runtime.ControlPlane.Approvals;
 using Foundgine.Runtime.ControlPlane.AuditLog;
@@ -77,7 +79,7 @@ public sealed class ToolCallGovernor
                     PendingApproval: null);
 
             case PolicyOutcome.RequireApproval:
-                var approval = _approvals.Create(security.AuthorityCachePartition);
+                var approval = _approvals.Create(ApprovalFingerprint(toolName, security));
                 Audit(AuditCategory.ApprovalRequested, toolName, security, security.AuthorityCachePartition,
                     $"Approval '{approval.ApprovalId}' opened ({approval.RequiredApprovals} required).");
                 return new ToolCallGovernanceResult(PolicyOutcome.RequireApproval, decision.Reason, Contract: null,
@@ -101,6 +103,11 @@ public sealed class ToolCallGovernor
     /// once its <see cref="ApprovalRequest"/> reaches <see cref="ApprovalStatus.Granted"/>. Routing
     /// only happens here, after a human has signed off — never during the initial request-approval step.
     /// </summary>
+    /// <remarks>
+    /// An approval is usable once, only for the tool and caller (subject, tenant, audience, resource scope) it was
+    /// opened for, and only if the tool is still active and policy does not now deny it. The caller's own grant
+    /// does not count. It does not cover call arguments: the governor never sees them.
+    /// </remarks>
     public ToolCallGovernanceResult ResumeAfterApproval(string toolName, SecurityExecutionContext security,
         string approvalId)
     {
@@ -115,18 +122,54 @@ public sealed class ToolCallGovernor
             $"Approval '{approvalId}' is '{approval.Status}'.");
 
         if (approval.Status != ApprovalStatus.Granted)
-        {
-            var reason = $"Approval '{approvalId}' is '{approval.Status}', not granted.";
-            return new ToolCallGovernanceResult(PolicyOutcome.Deny, reason, Contract: null, PendingApproval: approval);
-        }
+            return Refuse($"Approval '{approvalId}' is '{approval.Status}', not granted.");
+
+        if (!string.Equals(approval.RequestFingerprint, ApprovalFingerprint(toolName, security),
+                StringComparison.Ordinal))
+            return Refuse($"Approval '{approvalId}' was not opened for this tool and caller.");
+
+        var approvers = approval.Grants
+            .Where(g => g.Granted && !string.Equals(g.ApproverId, security.Subject, StringComparison.Ordinal))
+            .Select(g => g.ApproverId)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+        if (approvers < approval.RequiredApprovals)
+            return Refuse($"Approval '{approvalId}' needs {approval.RequiredApprovals} approver(s) other than the caller.");
+
+        if (!_registry.TryGet(toolName, out var tool) || tool is null || tool.Status != ToolStatus.Active)
+            return Refuse($"Tool '{toolName}' is not registered or is not active.");
 
         var riskScore = _riskScorer.Score(toolName, security);
+        var decision = _policyGateway.Evaluate(tool, security, riskScore);
+        if (decision.Outcome == PolicyOutcome.Deny)
+            return Refuse(decision.Reason);
+
+        // Last check: only a call that would otherwise proceed spends the approval.
+        if (!_approvals.TryConsume(approvalId))
+            return Refuse($"Approval '{approvalId}' has already been used.");
+
         var routingContext = new RoutingContext(toolName, security, riskScore);
         var contract = _routing.Route(routingContext);
         Audit(AuditCategory.Routed, toolName, security, security.AuthorityCachePartition,
             $"Routed after approval as {contract.Mode}/{contract.Runtime}/{contract.Worker} (task '{contract.TaskId}').");
 
         return new ToolCallGovernanceResult(PolicyOutcome.Allow, "Approved by human reviewer.", contract, approval);
+
+        ToolCallGovernanceResult Refuse(string reason)
+        {
+            Audit(AuditCategory.Denied, toolName, security, security.AuthorityCachePartition, reason);
+            return new ToolCallGovernanceResult(PolicyOutcome.Deny, reason, Contract: null, PendingApproval: approval);
+        }
+    }
+
+    // Length-prefixed so no field can spill into its neighbour. The warrant digest is left out on purpose:
+    // a refreshed warrant must not orphan a pending approval, and policy is evaluated again on resume.
+    private static string ApprovalFingerprint(string toolName, SecurityExecutionContext security)
+    {
+        var canonical = string.Concat(
+            new[] { toolName, security.Subject, security.Tenant, security.Audience, security.ResourceScope }
+                .Select(v => v is null ? "-;" : $"{v.Length}:{v};"));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 
     private void Audit(AuditCategory category, string toolName, SecurityExecutionContext security, string fingerprint,

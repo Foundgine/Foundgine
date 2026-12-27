@@ -64,4 +64,19 @@ public final class InMemoryApprovalStore implements IApprovalStore {
             return updated;
         }
     }
+
+    @Override
+    public boolean tryConsume(String approvalId) {
+        if (approvalId == null || approvalId.isBlank()) {
+            throw new IllegalArgumentException("approvalId is required.");
+        }
+        synchronized (gate) {
+            var existing = requests.get(approvalId);
+            if (existing == null || existing.status() != ApprovalRequest.ApprovalStatus.GRANTED) {
+                return false;
+            }
+            requests.put(approvalId, existing.consumed());
+            return true;
+        }
+    }
 }

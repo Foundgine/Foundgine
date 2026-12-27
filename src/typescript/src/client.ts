@@ -2,6 +2,7 @@ import { FoundgineError } from "./errors.js";
 import { McpSession, type McpOptions } from "./mcp.js";
 import type { TokenProvider, FetchLike } from "./http.js";
 import { WorkflowClient } from "./workflows.js";
+import { GatewayClient, GraphQLClient } from "./gateway.js";
 import type { WorkflowWatchOptions } from "./workflows.js";
 
 export interface FoundgineClientOptions {
@@ -9,6 +10,8 @@ export interface FoundgineClientOptions {
   readonly token?: TokenProvider;
   readonly fetch?: FetchLike;
   readonly mcpPath?: string;
+  readonly gatewayPath?: string;
+  readonly graphqlPath?: string;
   readonly protocolVersion?: string;
 }
 export interface Tool { readonly name: string; readonly description?: string; readonly inputSchema: Record<string, unknown>; readonly raw: Record<string, unknown> }
@@ -18,6 +21,8 @@ export interface ToolResult { readonly content: readonly Record<string, unknown>
 export class FoundgineClient {
   readonly mcp: McpSession;
   readonly workflows: WorkflowClient;
+  readonly gateway: GatewayClient;
+  readonly graphql: GraphQLClient;
   readonly baseUrl: string;
   readonly #fetch: FetchLike;
   #closed = false;
@@ -29,6 +34,8 @@ export class FoundgineClient {
     const mcpOptions: McpOptions = { fetch: this.#fetch, token: options.token, ...(options.mcpPath ? { path: options.mcpPath } : {}), ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}) };
     this.mcp = new McpSession(this.baseUrl, mcpOptions);
     this.workflows = new WorkflowClient(this.baseUrl, this.#fetch, options.token);
+    this.gateway = new GatewayClient(this.baseUrl, this.#fetch, options.token, options.gatewayPath);
+    this.graphql = new GraphQLClient(this.baseUrl, this.#fetch, options.token, options.graphqlPath);
   }
 
   async listCapabilities(): Promise<Tool[]> {

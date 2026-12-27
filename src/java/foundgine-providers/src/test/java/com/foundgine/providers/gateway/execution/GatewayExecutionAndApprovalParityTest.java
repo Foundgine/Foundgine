@@ -155,7 +155,15 @@ class GatewayExecutionAndApprovalParityTest {
     private static FoundgineGatewayApprovalService service(Fakes f, AtomicReference<SecurityExecutionContext> who, MutableClock clock,
             InMemoryFoundgineGatewayApprovalStore store) {
         var exec = new FoundgineGatewayExecution(f, f, who::get, (t, s, c, p, a) -> { });
-        return new FoundgineGatewayApprovalService(exec, store, who::get, clock, Duration.ofMinutes(10));
+        return new FoundgineGatewayApprovalService(exec, store, who::get, clock, Duration.ofMinutes(10), true);
+    }
+
+    @Test void gatewayHandleIsRefusedUnlessTheHostAllowsSelfConfirmation() {
+        var f = new Fakes(); var clock = new MutableClock(); var store = new InMemoryFoundgineGatewayApprovalStore(clock);
+        var who = new AtomicReference<>(ctx("alice", "t1"));
+        var execution = new FoundgineGatewayExecution(f, f, who::get, new Events()::publish);
+        var strict = new FoundgineGatewayApprovalService(execution, store, who::get, clock, Duration.ofMinutes(10));
+        assertThrows(SecurityException.class, () -> strict.create(graph()));
     }
 
     @Test void approvalHandleIsOpaqueOneTimeAndOwnerBound() throws Exception {
@@ -188,6 +196,28 @@ class GatewayExecutionAndApprovalParityTest {
         assertTrue(svc.revoke(revoked.handle()));
         assertFalse(svc.revoke(revoked.handle()));
         assertTrue(svc.executeAsync(revoked.handle()).toCompletableFuture().get().isEmpty());
+    }
+
+    @Test void twoPersonApprovalNeedsADifferentEligibleSubjectInTheSameTenant() throws Exception {
+        var f = new Fakes(); var clock = new MutableClock(); var store = new InMemoryFoundgineGatewayApprovalStore(clock);
+        var who = new AtomicReference<>(ctx("alice", "t1"));
+        var exec = new FoundgineGatewayExecution(f, f, who::get, (t, s, c, p, a) -> { });
+        var svc = new FoundgineGatewayApprovalService(exec, store, who::get, clock, Duration.ofMinutes(10),
+                c -> !c.subject().equals("intern"));
+        var receipt = svc.create(graph());
+
+        assertTrue(svc.executeAsync(receipt.handle()).toCompletableFuture().get().isEmpty());  // creator
+        who.set(ctx("intern", "t1"));
+        var refused = assertThrows(java.util.concurrent.ExecutionException.class,
+                () -> svc.executeAsync(receipt.handle()).toCompletableFuture().get());
+        assertTrue(refused.getCause() instanceof SecurityException);
+        who.set(ctx("bob", "t2"));
+        assertTrue(svc.executeAsync(receipt.handle()).toCompletableFuture().get().isEmpty());  // other tenant
+
+        who.set(ctx("bob", "t1"));
+        assertTrue(svc.executeAsync(receipt.handle()).toCompletableFuture().get().isPresent());
+        assertEquals("bob", f.seenApprovedSecurity.subject());
+        assertTrue(svc.executeAsync(receipt.handle()).toCompletableFuture().get().isEmpty());  // one-time
     }
 
     @Test void malformedHandlesAndBadLifetimeAreRejected() {

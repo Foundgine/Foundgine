@@ -181,7 +181,8 @@ public static class FoundgineServiceCollectionExtensions
                             serviceProvider.GetService<Foundgine.Runtime.ControlPlane.AuditLog.IAuditLog>(),
                             options.MutationLedger ?? serviceProvider.GetService<Foundgine.Runtime.Recovery.IMutationExecutionLedger>(),
                             options.MutationReconciler ?? serviceProvider.GetService<Foundgine.Core.Execution.Mutation.IMutationReconciler>(),
-                            options.MutationLeaseDuration, options.ResultCache, options.MutationRecoveryLease);
+                            options.MutationLeaseDuration, options.ResultCache, options.MutationRecoveryLease)
+                            { RequireApproval = options.RequireMutationApproval };
                     }));
         }
 
@@ -223,7 +224,7 @@ public static class FoundgineServiceCollectionExtensions
                         serviceProvider.GetService<Foundgine.Core.Execution.Mutation.IMutationReconciler>(),
                     options.MutationLeaseDuration,
                     options.ResultCache,
-                    options.MutationRecoveryLease);
+                    options.MutationRecoveryLease) { RequireApproval = options.RequireMutationApproval };
             });
 
         return services;

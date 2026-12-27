@@ -127,7 +127,8 @@ class FoundgineGatewayHttpHandlersTest {
         Env() { rebuild(); }
 
         Env rebuild() {
-            var approvals = new FoundgineGatewayApprovalService(execution, new InMemoryFoundgineGatewayApprovalStore(), who::get);
+            var approvals = new FoundgineGatewayApprovalService(execution, new InMemoryFoundgineGatewayApprovalStore(), who::get,
+                    java.time.Clock.systemUTC(), null, true); // a human confirms their own change
             var services = FoundgineGatewayHttpServices.builder().gateway(gateway)
                     .semanticSource(() -> new FoundgineGatewaySemanticDescription(null, null)).semanticJson(semanticJson)
                     .execution(execution).approvals(approvals).hub(hub).streamOptions(stream).httpOptions(limits)
@@ -242,6 +243,16 @@ class FoundgineGatewayHttpHandlersTest {
         assertEquals(500, res.status);
         assertEquals("", res.text());
         assertEquals("secret detail", seen.get().getMessage());
+    }
+
+    @Test void errorBodiesAreOptInAndCarryNoExceptionDetail() {
+        var routes = List.of(new GatewayHttpRoute("GET", "/boom", false, (q, r) -> { throw new IllegalStateException("secret detail"); }));
+        var res = new FakeResponse();
+        new GatewayHttpRouter(routes, null).withErrorBodies((q, status) -> null)
+                .dispatch(GatewayHttpRequest.builder("GET", "/boom").build(), res);
+        assertEquals(500, res.status);
+        assertTrue(res.text().contains("internal_error"), res.text());
+        assertFalse(res.text().contains("secret detail"), res.text());
     }
 
     // ---- discovery -------------------------------------------------------------------------------------------

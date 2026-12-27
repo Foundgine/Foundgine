@@ -96,6 +96,11 @@ public final class TemporalFoundgineProcessWorkflow implements TemporalFoundgine
         }
 
         @Override
+        public boolean enforceInitiatorSeparation() {
+            return Workflow.getVersion("foundgine-initiator-approval", Workflow.DEFAULT_VERSION, 1) != Workflow.DEFAULT_VERSION;
+        }
+
+        @Override
         public boolean waitCondition(BooleanSupplier condition, Duration timeout) {
             try {
                 if (timeout == null) { Workflow.await(condition::getAsBoolean); return true; }

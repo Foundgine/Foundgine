@@ -114,7 +114,8 @@ public sealed class FoundgineAgentTools
         cancellationToken.ThrowIfCancellationRequested();
 
         // approvedBy is the host-resolved subject, never a model-supplied value.
-        var approval = mutations.Approve(request, security.Subject);
+        // A human approved this exact call (ApprovalRequiredAIFunction), so one identity is expected here.
+        var approval = mutations.Approve(request, security.Subject) with { SelfApprovalAllowed = true };
         var result = await mutations.ExecuteApprovedAsync(approval, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         return JsonSerializer.Serialize(result, JsonOptions);

@@ -11,8 +11,23 @@ namespace Foundgine.Providers.Gateway.Approvals;
 public sealed record FoundgineGatewayApprovalReceipt(string Handle, DateTimeOffset ExpiresAt, string PlanFingerprint);
 
 /// <summary>Creates, revokes and consumes opaque, one-time approval handles.</summary>
+/// <summary>Host settings for gateway approval handles.</summary>
+/// <param name="AllowSelfApproval">
+/// Enable when a human confirms their own change and no model or agent can reach both calls. The creator executes the
+/// handle, so it is not a two-person control.
+/// </param>
+/// <param name="IsApprover">
+/// Turns on two-person approval: the handle is executed by a DIFFERENT subject in the same tenant for whom this returns
+/// true. Evaluate trusted claims or warrant data only. The mutation runs under the approver's security context, and the
+/// receipt's ApprovedBy names the creator. Cannot be combined with <paramref name="AllowSelfApproval"/>.
+/// </param>
+public sealed record FoundgineGatewayApprovalOptions(
+    bool AllowSelfApproval = false, Func<SecurityExecutionContext, bool>? IsApprover = null);
+
 public sealed class FoundgineGatewayApprovalService
 {
+    private readonly bool _allowSelfApproval;
+    private readonly Func<SecurityExecutionContext, bool>? _isApprover;
     private readonly IFoundgineGatewayExecution _execution;
     private readonly IFoundgineGatewayApprovalStore _store;
     private readonly ISecurityExecutionContextProvider _security;
@@ -21,8 +36,13 @@ public sealed class FoundgineGatewayApprovalService
 
     public FoundgineGatewayApprovalService(IFoundgineGatewayExecution execution,
         IFoundgineGatewayApprovalStore store, ISecurityExecutionContextProvider security,
-        TimeProvider? timeProvider = null, TimeSpan? lifetime = null)
+        TimeProvider? timeProvider = null, TimeSpan? lifetime = null,
+        FoundgineGatewayApprovalOptions? options = null)
     {
+        _allowSelfApproval = options?.AllowSelfApproval ?? false;
+        _isApprover = options?.IsApprover;
+        if (_allowSelfApproval && _isApprover is not null)
+            throw new ArgumentException("Choose self-confirmation or two-person approval, not both.", nameof(options));
         _execution = execution ?? throw new ArgumentNullException(nameof(execution));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _security = security ?? throw new ArgumentNullException(nameof(security));
@@ -37,6 +57,11 @@ public sealed class FoundgineGatewayApprovalService
     {
         ArgumentNullException.ThrowIfNull(graph);
         var identity = RequireIdentity("gateway mutation approval");
+        if (!_allowSelfApproval && _isApprover is null)
+            throw new UnauthorizedAccessException(
+                "Gateway approval is not configured. Register FoundgineGatewayApprovalOptions with IsApprover for two-person approval, or AllowSelfApproval: true if a human confirms their own change.");
+        if (_isApprover is not null && _store is not ITwoPersonFoundgineGatewayApprovalStore)
+            throw new InvalidOperationException("Two-person approval requires an ITwoPersonFoundgineGatewayApprovalStore.");
         var approval = _execution.ApproveMutation(graph);
         if (approval.Request.Security is not { } approvedSecurity ||
             !string.Equals(approvedSecurity.Subject, identity.Subject, StringComparison.Ordinal) ||
@@ -55,7 +80,8 @@ public sealed class FoundgineGatewayApprovalService
     }
 
     /// <summary>
-    /// Consumes the handle (one-time) and executes; null when the handle is unknown, expired, revoked or not the caller's.
+    /// Consumes the handle (one-time) and executes; null when the handle is unknown, expired, revoked or not redeemable by
+    /// this caller (under two-person approval, the creator cannot redeem it).
     /// <b>At-most-once contract:</b> the approval is consumed (committed) BEFORE execution starts. If execution then fails
     /// or the process dies, the approval is not restored: the failure may have happened after side effects, so an
     /// automatic retry could run the mutation twice. A caller that needs to retry must obtain a fresh approval.
@@ -64,11 +90,27 @@ public sealed class FoundgineGatewayApprovalService
         CancellationToken cancellationToken = default)
     {
         ValidateHandle(handle);
-        var identity = RequireIdentity("gateway approved mutation execution");
-        var approval = await _store.TakeAsync(Digest(handle), identity.Subject, identity.Tenant,
-            _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        var context = _security.RequireSecurityExecutionContext("Gateway", "gateway approved mutation execution");
+        MutationPlanApproval? approval;
+        if (_isApprover is null)
+        {
+            approval = await _store.TakeAsync(Digest(handle), context.Subject, context.Tenant,
+                _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            // Checked before the take, so an ineligible caller cannot use up the handle.
+            if (!_isApprover(context))
+                throw new UnauthorizedAccessException("The caller is not an eligible approver.");
+            var store = _store as ITwoPersonFoundgineGatewayApprovalStore
+                ?? throw new InvalidOperationException("Two-person approval requires an ITwoPersonFoundgineGatewayApprovalStore.");
+            approval = await store.TakeByAnotherAsync(Digest(handle), context.Subject, context.Tenant,
+                _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        }
         if (approval is null) return null;
-        return await _execution.ExecuteApprovedMutationAsync(approval, cancellationToken: cancellationToken)
+        // The host setting decides, never the stored payload.
+        return await _execution.ExecuteApprovedMutationAsync(
+                approval with { SelfApprovalAllowed = _allowSelfApproval }, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
     }
 

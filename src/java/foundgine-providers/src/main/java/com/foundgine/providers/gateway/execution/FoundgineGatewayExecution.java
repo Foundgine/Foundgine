@@ -81,7 +81,8 @@ public final class FoundgineGatewayExecution implements IFoundgineGatewayExecuti
             // Rebind to the current authenticated caller. The engine re-plans, re-authorizes and verifies the
             // approved semantic plan fingerprint before provider execution.
             var secured = new MutationPlanApproval(new SemanticMutationRequest(approval.request().graph(), sec),
-                    approval.approvalId(), approval.planFingerprint(), approval.approvedBy(), approval.approvedAt());
+                    approval.approvalId(), approval.planFingerprint(), approval.approvedBy(), approval.approvedAt(),
+                    approval.selfApprovalAllowed());
             return mutations.executeApprovedAsync(secured, context, token(cancellationToken));
         });
     }

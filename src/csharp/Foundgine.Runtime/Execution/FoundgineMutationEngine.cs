@@ -105,6 +105,12 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
                 leaseOptions: recoveryLeaseOptions);
     }
 
+    /// <summary>
+    /// When true, <see cref="ExecuteAsync"/> refuses every request, so whichever protocol reaches this engine, only
+    /// approved execution can change data. Off by default.
+    /// </summary>
+    public bool RequireApproval { get; init; }
+
     /// <summary>Reconciliation and recovery operations, or <c>null</c> when no execution ledger is configured.</summary>
     public MutationRecovery? Recovery => _recovery;
 
@@ -148,6 +154,9 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         SemanticMutationPlan plan;
         try
         {
+            if (RequireApproval)
+                throw new UnauthorizedAccessException(
+                    "This host requires approval for every mutation. Approve it, then call ExecuteApprovedAsync.");
             plan = AuthorizeAndPlan(request);
         }
         catch (Exception failure)
@@ -193,6 +202,15 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         SemanticMutationPlan plan;
         try
         {
+            // Fails closed: without a security context the executor cannot be told apart from the approver.
+            if (!approval.SelfApprovalAllowed)
+            {
+                if (approval.Request.Security is not { } executor || string.IsNullOrWhiteSpace(executor.Subject))
+                    throw new UnauthorizedAccessException(
+                        "An approved mutation needs a security context that identifies who is executing it.");
+                if (string.Equals(approval.ApprovedBy, executor.Subject, StringComparison.Ordinal))
+                    throw new UnauthorizedAccessException("A mutation cannot be executed by the subject who approved it.");
+            }
             plan = AuthorizeAndPlan(approval.Request);
             var fingerprint = Fingerprint(plan);
             if (!string.Equals(fingerprint, approval.PlanFingerprint, StringComparison.Ordinal))

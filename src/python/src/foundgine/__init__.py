@@ -10,10 +10,11 @@ from .errors import (
     FoundgineSessionExpiredError,
     FoundgineWatchTimeoutError,
 )
+from .gateway import GatewayClient, GraphQLClient
 from .http import TokenProvider
 from .mcp import DEFAULT_PROTOCOL_VERSION, McpSession
 from .sse import SseEvent, SseParser
-from .sync import FoundgineSyncClient, SyncWorkflowClient
+from .sync import FoundgineSyncClient, SyncGatewayClient, SyncGraphQLClient, SyncWorkflowClient
 from .workflows import (
     StartAndWatch,
     WorkflowClient,
@@ -38,10 +39,14 @@ __all__ = [
     "FoundgineSessionExpiredError",
     "FoundgineSyncClient",
     "FoundgineWatchTimeoutError",
+    "GatewayClient",
+    "GraphQLClient",
     "McpSession",
     "SseEvent",
     "SseParser",
     "StartAndWatch",
+    "SyncGatewayClient",
+    "SyncGraphQLClient",
     "SyncWorkflowClient",
     "TokenProvider",
     "Tool",

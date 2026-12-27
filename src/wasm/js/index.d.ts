@@ -14,6 +14,8 @@ export interface FoundgineClientOptions {
   fetch?: typeof fetch;
   /** MCP endpoint path. Default `/mcp`. */
   mcpPath?: string;
+  gatewayPath?: string;
+  graphqlPath?: string;
   protocolVersion?: string;
   userAgent?: string;
 }
@@ -115,7 +117,19 @@ export class WorkflowClient {
   startAndWatch(process: string, businessKey: string, payload?: unknown, options?: WatchOptions): Promise<{ start: WorkflowStartResult; watch: WorkflowWatch }>;
 }
 
+export class GatewayClient {
+  read(request: Record<string, unknown>): Promise<Record<string, unknown>>;
+  dryRun(operations: readonly Record<string, unknown>[]): Promise<Record<string, unknown>>;
+  requestApproval(operations: readonly Record<string, unknown>[]): Promise<Record<string, unknown>>;
+  executeApproved(handle: string): Promise<Record<string, unknown>>;
+  revoke(handle: string): Promise<void>;
+}
+export class GraphQLClient {
+  execute(query: string, variables?: Record<string, unknown>, operationName?: string): Promise<Record<string, unknown>>;
+}
 export class FoundgineClient {
+  readonly gateway: GatewayClient;
+  readonly graphql: GraphQLClient;
   constructor(options: FoundgineClientOptions);
   static create(options: FoundgineClientOptions, wasm?: Parameters<typeof init>[0]): Promise<FoundgineClient>;
   readonly mcp: McpSession;

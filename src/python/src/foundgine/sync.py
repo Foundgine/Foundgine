@@ -87,6 +87,40 @@ class SyncWorkflowClient:
         )
 
 
+class SyncGatewayClient:
+    """Blocking counterpart of :class:`foundgine.GatewayClient`."""
+
+    def __init__(self, owner: FoundgineSyncClient) -> None:
+        self._owner = owner
+
+    def read(self, request: dict[str, Any]) -> dict[str, Any]:
+        return self._owner._run(self._owner._client.gateway.read(request))
+
+    def dry_run(self, operations: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._owner._run(self._owner._client.gateway.dry_run(operations))
+
+    def request_approval(self, operations: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._owner._run(self._owner._client.gateway.request_approval(operations))
+
+    def execute_approved(self, handle: str) -> dict[str, Any]:
+        return self._owner._run(self._owner._client.gateway.execute_approved(handle))
+
+    def revoke(self, handle: str) -> None:
+        self._owner._run(self._owner._client.gateway.revoke(handle))
+
+
+class SyncGraphQLClient:
+    """Blocking counterpart of :class:`foundgine.GraphQLClient`."""
+
+    def __init__(self, owner: FoundgineSyncClient) -> None:
+        self._owner = owner
+
+    def execute(
+        self, query: str, variables: dict[str, Any] | None = None, operation_name: str | None = None
+    ) -> dict[str, Any]:
+        return self._owner._run(self._owner._client.graphql.execute(query, variables, operation_name))
+
+
 class FoundgineSyncClient:
     """Blocking client with the same methods as :class:`foundgine.FoundgineClient`. Use it as a context manager."""
 
@@ -96,6 +130,8 @@ class FoundgineSyncClient:
         token: TokenProvider = None,
         *,
         mcp_path: str | None = None,
+        gateway_path: str = "/foundgine",
+        graphql_path: str = "/graphql",
         protocol_version: str | None = None,
         timeout: httpx.Timeout | float | None = None,
     ) -> None:
@@ -103,12 +139,14 @@ class FoundgineSyncClient:
         try:
             # Constructed on the loop thread so every asyncio object belongs to that loop.
             self._client: FoundgineClient = self._runner.run(
-                _build(base_url, token, mcp_path, protocol_version, timeout)
+                _build(base_url, token, mcp_path, gateway_path, graphql_path, protocol_version, timeout)
             )
         except BaseException:
             self._runner.stop()
             raise
         self.workflows = SyncWorkflowClient(self)
+        self.gateway = SyncGatewayClient(self)
+        self.graphql = SyncGraphQLClient(self)
         self._closed = False
 
     @property
@@ -166,7 +204,17 @@ async def _build(
     base_url: str,
     token: TokenProvider,
     mcp_path: str | None,
+    gateway_path: str,
+    graphql_path: str,
     protocol_version: str | None,
     timeout: httpx.Timeout | float | None,  # noqa: ASYNC109 - passed through to httpx
 ) -> FoundgineClient:
-    return FoundgineClient(base_url, token, mcp_path=mcp_path, protocol_version=protocol_version, timeout=timeout)
+    return FoundgineClient(
+        base_url,
+        token,
+        mcp_path=mcp_path,
+        gateway_path=gateway_path,
+        graphql_path=graphql_path,
+        protocol_version=protocol_version,
+        timeout=timeout,
+    )

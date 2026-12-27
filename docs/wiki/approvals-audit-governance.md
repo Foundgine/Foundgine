@@ -27,6 +27,8 @@
 
 `ToolCallGovernor` coordinates: tool registry (`IToolRegistry`, `ToolDescriptor`), risk rules (`IRiskRule`, `RiskScore`), policy gateway (`IPolicyGateway`, `PolicyDecision`), approvals (`IApprovalStore`, `ApprovalRequest`) and audit (`AuditEvent`). Audit writes happen before the final deny/approve/route branch, and the allow-path `Routed` audit happens before the allow result returns, so a sink failure never yields an allow. Open item: approval creation then audit is not yet atomic; a transactional approval+audit outbox is needed. Java adds authorization-context integrity key rings with rotation authorisation. See [AI agents and MCP](agents-mcp.md).
 
+Resuming after approval: an approval is single use, bound to the tool and caller it was opened for, needs approvers other than the caller, and policy and tool status are checked again. It does not cover call arguments.
+
 ## Where to look
 
 C#: `Foundgine.Providers/Gateway/Approvals`, `EventStore/Schema`, `Foundgine.Runtime/ControlPlane`. Java: `foundgine-providers/.../gateway/approvals`, `foundgine-runtime/.../controlplane`. Tests: `PostgresGatewayApprovalStoreIntegrationTests`, `ApprovalPayloadEnvelopeConformanceTests` and Java equivalents.

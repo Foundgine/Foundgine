@@ -6,6 +6,9 @@
     <RootNamespace>Foundgine.Federation.Temporal</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Foundgine.E2E.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Foundgine.Federation/Foundgine.Federation.csproj" />
     <ProjectReference Include="../../../csharp/Foundgine.Extensions.Temporal/Foundgine.Extensions.Temporal.csproj" />

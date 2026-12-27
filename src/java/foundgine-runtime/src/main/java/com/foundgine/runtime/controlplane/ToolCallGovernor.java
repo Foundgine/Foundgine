@@ -1,5 +1,9 @@
 package com.foundgine.runtime.controlplane;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import com.foundgine.core.semantic.security.execution.SecurityExecutionContext;
 import com.foundgine.runtime.controlplane.approvals.ApprovalRequest;
 import com.foundgine.runtime.controlplane.approvals.IApprovalStore;
@@ -106,7 +110,7 @@ public final class ToolCallGovernor {
                         PolicyDecision.PolicyOutcome.DENY, decision.reason(), null, null);
             }
             case REQUIRE_APPROVAL -> {
-                var approval = approvals.create(security.authorityCachePartition());
+                var approval = approvals.create(approvalFingerprint(toolName, security), 1);
                 audit(
                         AuditEvent.AuditCategory.APPROVAL_REQUESTED,
                         toolName,
@@ -151,6 +155,10 @@ public final class ToolCallGovernor {
      * PolicyDecision.PolicyOutcome#REQUIRE_APPROVAL} once its {@link ApprovalRequest} reaches
      * {@link ApprovalRequest.ApprovalStatus#GRANTED}. Routing only happens here, after a human has
      * signed off — never during the initial request-approval step.
+     *
+     * <p>An approval is usable once, only for the tool and caller (subject, tenant, audience, resource scope) it was
+     * opened for, and only if the tool is still active and policy does not now deny it. The caller's own grant does
+     * not count. It does not cover call arguments: the governor never sees them.
      */
     public ToolCallGovernanceResult resumeAfterApproval(
             String toolName, SecurityExecutionContext security, String approvalId) {
@@ -180,13 +188,42 @@ public final class ToolCallGovernor {
                 "Approval '" + approvalId + "' is '" + approval.status() + "'.");
 
         if (approval.status() != ApprovalRequest.ApprovalStatus.GRANTED) {
-            var reason =
-                    "Approval '" + approvalId + "' is '" + approval.status() + "', not granted.";
-            return new ToolCallGovernanceResult(
-                    PolicyDecision.PolicyOutcome.DENY, reason, null, approval);
+            return refuse(toolName, security, approval,
+                    "Approval '" + approvalId + "' is '" + approval.status() + "', not granted.");
+        }
+
+        if (!approval.requestFingerprint().equals(approvalFingerprint(toolName, security))) {
+            return refuse(toolName, security, approval,
+                    "Approval '" + approvalId + "' was not opened for this tool and caller.");
+        }
+
+        long approvers = approval.grants().stream()
+                .filter(g -> g.granted() && !security.subject().equals(g.approverId()))
+                .map(ApprovalRequest.ApprovalGrant::approverId)
+                .distinct()
+                .count();
+        if (approvers < approval.requiredApprovals()) {
+            return refuse(toolName, security, approval, "Approval '" + approvalId + "' needs "
+                    + approval.requiredApprovals() + " approver(s) other than the caller.");
+        }
+
+        var tool = registry.tryGet(toolName).orElse(null);
+        if (tool == null || tool.status() != ToolDescriptor.ToolStatus.ACTIVE) {
+            return refuse(toolName, security, approval,
+                    "Tool '" + toolName + "' is not registered or is not active.");
         }
 
         var riskScore = riskScorer.score(toolName, security);
+        var decision = policyGateway.evaluate(tool, security, riskScore);
+        if (decision.outcome() == PolicyDecision.PolicyOutcome.DENY) {
+            return refuse(toolName, security, approval, decision.reason());
+        }
+
+        // Last check: only a call that would otherwise proceed spends the approval.
+        if (!approvals.tryConsume(approvalId)) {
+            return refuse(toolName, security, approval, "Approval '" + approvalId + "' has already been used.");
+        }
+
         var routingContext = new RoutingContext(toolName, security, riskScore, null);
         var contract = routing.route(routingContext);
         audit(
@@ -209,6 +246,28 @@ public final class ToolCallGovernor {
                 "Approved by human reviewer.",
                 contract,
                 approval);
+    }
+
+    private ToolCallGovernanceResult refuse(
+            String toolName, SecurityExecutionContext security, ApprovalRequest approval, String reason) {
+        audit(AuditEvent.AuditCategory.DENIED, toolName, security, security.authorityCachePartition(), reason);
+        return new ToolCallGovernanceResult(PolicyDecision.PolicyOutcome.DENY, reason, null, approval);
+    }
+
+    // Length-prefixed so no field can spill into its neighbour. The warrant digest is left out on purpose:
+    // a refreshed warrant must not orphan a pending approval, and policy is evaluated again on resume.
+    private static String approvalFingerprint(String toolName, SecurityExecutionContext security) {
+        var canonical = new StringBuilder();
+        for (String value : new String[] {
+            toolName, security.subject(), security.tenant(), security.audience(), security.resourceScope()}) {
+            canonical.append(value == null ? "-;" : value.length() + ":" + value + ";");
+        }
+        try {
+            return HexFormat.of().withUpperCase().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable.", e);
+        }
     }
 
     private void audit(

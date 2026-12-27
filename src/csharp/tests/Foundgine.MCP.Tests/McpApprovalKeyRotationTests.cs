@@ -70,7 +70,7 @@ public sealed class McpApprovalKeyRotationTests
     [Fact]
     public void RetentionBelowPolicyMinimumIsRejectedAndNothingChanges()
     {
-        var policy = new FoundgineMcpApprovalTokenPolicy(new AlwaysConsume());
+        var policy = new FoundgineMcpApprovalTokenPolicy(new AlwaysConsume(), allowSelfApproval: true);
         Assert.Equal(FiveMin30S, policy.MinimumKeyRetention);
         var ring = FoundgineMcpApprovalKeyRing.ForPolicy(policy);
         using var k1 = RSA.Create(2048);

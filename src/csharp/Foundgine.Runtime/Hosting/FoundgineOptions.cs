@@ -206,6 +206,9 @@ public sealed class FoundgineOptions
     /// </summary>
     public Foundgine.Runtime.Recovery.IMutationExecutionLedger? MutationLedger { get; set; }
 
+    /// <summary>Refuse direct mutation execution on every protocol; only approved execution runs.</summary>
+    public bool RequireMutationApproval { get; set; }
+
     /// <summary>
     /// Optional reconciler used to resolve in-doubt executions. When null, a registered
     /// <c>IMutationReconciler</c> is used, then the mutation provider if it implements the interface.

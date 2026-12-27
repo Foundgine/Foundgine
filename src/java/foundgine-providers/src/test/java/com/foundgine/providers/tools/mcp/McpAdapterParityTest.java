@@ -196,7 +196,7 @@ class McpAdapterParityTest {
                 FoundgineMcpApprovalTokenPolicy.defaults(new FoundgineMcpApprovalTokenPolicy.ReplayStore() {
                     private final java.util.Set<String> used = java.util.concurrent.ConcurrentHashMap.newKeySet();
                     public boolean tryConsume(String id, long expiresAt) { return used.add(id); }
-                }));
+                }).allowingSelfApproval());
 
         assertTrue(tools.dryRun(MUTATION).contains("fp-1"));
         assertSame(ctx, m.requests.get(0).security());

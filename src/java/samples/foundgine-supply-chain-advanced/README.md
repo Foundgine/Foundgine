@@ -126,7 +126,9 @@ Mutation JSON identifies a semantic command (`place_order` or `cancel_order`) an
 derived from the host-supplied caller, not from JSON. `approve` returns an opaque, one-time
 `approvalId`; `execute_approved` accepts only that handle. The demo keeps approvals in a bounded,
 ten-minute in-memory store bound to tenant and role. Production applications should replace that
-store with durable, distributed approval storage and audit/revocation controls.
+store with durable, distributed approval storage and audit/revocation controls. The MCP tool refuses
+`approve`; a person approves over HTTP. Note that `execute` needs no approval in this sample, so the
+approval lifecycle demonstrates the API and does not gate writes.
 
 ```bash
 mvn -q -pl samples/foundgine-supply-chain-advanced -am exec:java \
@@ -160,38 +162,26 @@ curl -s localhost:4783/intent/explain -H 'X-Foundgine-Role: analyst' \
 curl -s localhost:4783/intent/capabilities -H 'X-Foundgine-Role: customer'
 ```
 
-GraphQL uses the same canonical read intent and host-owned caller context:
+GraphQL is the library's open-intent route (`FoundgineIntentGraphQL`) with the same host-owned caller context:
 
 ```graphql
-query RunIntent($intent: String!) {
-  foundgineIntent(mode: "execute", intentJson: $intent) {
-    outcome
-    data
-    errorCode
-    errorMessage
-  }
+query RunIntent($intent: Any) {
+  foundgineIntent(intent: $intent, mode: "execute")
 }
 ```
 
-Send this query to `POST /graphql` with a JSON `variables` object containing the `intent` string. The
-GraphQL `data` field is JSON text so the intent result shape remains transport-neutral without
-introducing a second GraphQL-specific domain model. This focused endpoint is not the schema-derived
-entity GraphQL adapter; the latter remains available through `foundgine-extensions` and the
-`foundgine-shop` comparison sample. Mutations use the corresponding GraphQL mutation field:
+Send this query to `POST /graphql` with the intent object (or its JSON text) as the `intent` variable. The
+result is returned as JSON, and failures are GraphQL errors with the failure type in `extensions.code`. This
+endpoint is not the schema-derived entity GraphQL adapter; the latter remains available through
+`foundgine-extensions` and the `foundgine-shop` comparison sample. Mutations use the mutation field:
 
 ```graphql
-mutation PlaceOrder($mutation: String!) {
-  foundgineMutation(mutationJson: $mutation) {
-    outcome
-    data
-    errorCode
-    errorMessage
-  }
+mutation PlaceOrder($mutation: Any!) {
+  foundgineMutation(mutation: $mutation)
 }
 ```
 
-Pass the same mutation JSON string shown for `/intent/mutation` as the `mutation` variable. The
-`data` field contains JSON text for the mutation result or approval receipt.
+Pass the command shown for `/intent/mutation` as the `mutation` variable.
 
 | Path | Method | Does |
 | --- | --- | --- |
@@ -201,14 +191,14 @@ Pass the same mutation JSON string shown for `/intent/mutation` as the `mutation
 | `/intent/mutation` | POST | `{"tool":"place_order"|"cancel_order", "mode":"execute\|dry_run\|approve", ...}`; `execute_approved` accepts only the opaque `approvalId`. |
 | `/mcp` tool `foundgine_intent` | POST | `{"intent": {...}, "mode": "execute\|explain\|capabilities"}`, same service and header-based caller. |
 | `/mcp` tool `foundgine_mutation` | POST | `mutationJson` carries the same command and lifecycle mode as `/intent/mutation`. |
-| `/graphql` field `foundgineIntent` | POST | GraphQL wrapper around the same runtime read request; `data` is JSON-encoded result content. |
-| `/graphql` field `foundgineMutation` | POST | GraphQL wrapper around the same runtime mutation handler and approval lifecycle. |
+| `/graphql` field `foundgineIntent` | POST | `foundgineIntent(intent: Any, mode: String): Any` over the same runtime read request. |
+| `/graphql` field `foundgineMutation` | POST | `foundgineMutation(mutation: Any!): Any` over the same runtime mutation handler and approval lifecycle. |
 
 HTTP errors are `{"error":{"type","message"}}`: `invalid_intent` (400, including unknown names and any
 identity-shaped property such as `tenant`, `role` or `approvedBy` in either intent body), `forbidden` (403),
 `payload_too_large` (413, limit 64 KiB), `method_not_allowed` (405), `timeout` (504), and
-`approval_invalid` (400 for expired, replayed or unknown approval handles). The GraphQL adapter returns
-`FoundgineIntentOutcome` in the GraphQL field; MCP maps the same failure classification to a tool error.
+`approval_invalid` (400 for expired, replayed or unknown approval handles). GraphQL reports the failure
+type in the error's `extensions.code` and refuses an unknown tenant or role with HTTP 403; MCP maps the same failure classification to a tool error.
 
 DEMO ONLY: `X-Foundgine-Tenant` and `X-Foundgine-Role` are plain headers so the sample can show one intent
 behaving differently per role. A real host derives identity from an authenticated principal. Unknown

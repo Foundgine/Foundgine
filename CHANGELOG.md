@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Python, TypeScript and WebAssembly clients: `gateway` and `graphql` clients. In Python, `FoundgineSyncClient` has them too.
+- Java: `FoundgineTemporalMcpTools` exposes workflow start, status, cancel and, when the host supplies an approver check, decide as MCP tools.
+- C#: the same workflow tools over MCP (`AddFoundgineTemporalTools`), with a new `IFoundgineWorkflowControl` seam.
+- C# and Java: Temporal over GraphQL (`startWorkflow`, `workflowStatus`, `cancelWorkflow`, and `decideWorkflow` only with an approver check). C#: `AddFoundgineTemporalGraphQL`. Java: `FoundgineTemporalGraphQL.route`.
+- Java: the open intent is now in the library over HTTP (`FoundgineIntentHttpRoutes`), MCP (`FoundgineIntentMcpTools`) and GraphQL (`FoundgineIntentGraphQL`), matching C#.
+- C# and Java: an open workflow intent over HTTP, MCP and GraphQL, grounded by a host-supplied `IFoundgineWorkflowIntentPlanner` and off unless configured.
+- Require approval for every mutation (C# `FoundgineOptions.RequireMutationApproval`, Java `requireMutationApproval(true)`): the mutation engine refuses direct execution, so GraphQL, direct callers and any other route through the engine cannot change data without an approved execution. Off by default.
+- Two-person gateway approval (C# and Java): register `FoundgineGatewayApprovalOptions(IsApprover: ...)` (C#) or pass an approver predicate to the service (Java). A different eligible subject in the same tenant executes the handle. The mutation runs under that approver's security context, and the receipt's approved-by field names the creator, whose permissions are not checked again. Custom stores must implement `ITwoPersonFoundgineGatewayApprovalStore`. No schema change.
+- Java: `FoundgineIntentMcpTools.addTo` has an overload that takes the host's correlation id.
+- C#: `FoundgineIntentMcpTools` now accepts the host-owned `IFoundgineCorrelationIdProvider`, matching Java's host-supplied correlation-ID supplier. Missing or blank values generate an ID; unsafe values fail closed.
+- Java: `FoundgineIntentGraphQL.route` has an overload with a mutation dispatcher that adds `foundgineMutation(mutation: Any!): Any`.
+- C#: `FoundgineIntentMutationGraphQLResolver` adds `foundgineMutation(mutation: Any!)` over the application's `IFoundgineMutationDispatcher`.
+- C#: `foundgineIntent` and the library `foundgineMutation` use the request's `X-Correlation-ID`, or generate one, and reject an unsafe value.
+- Java: `GatewayHttpRouter.withErrorBodies` opts in to JSON error objects on the router's own 401, 403, 404, 405 and 500 responses. The default is still a status only.
+- Java advanced sample: the `/intent` HTTP routes and the `foundgine_intent` MCP tool now use the library adapters.
+
+### Changed
+- **Breaking (sample):** the Java advanced sample serves GraphQL through the library route. `foundgineIntent(mode, intentJson)` is now `foundgineIntent(intent: Any, mode)`, `foundgineMutation(mutationJson)` is now `foundgineMutation(mutation: Any!)`, results are JSON values instead of `outcome`/`data` wrappers, failures are GraphQL errors with `extensions.code`, and an unknown tenant or role is HTTP 403.
+- **Breaking:** C# `POST /federation/intents` answers in the shape of `MapFoundgineWorkflowIntents`. A start returns 202 (200 if it already existed) with `{ workflowId, alreadyExisted }`; the plan is no longer returned. An intent that cannot be grounded is 422 `{ error }`. Intents and payloads over 64 KiB are refused.
+- Java supply chain advanced sample: the read path applies the library's open-intent rules (`FoundgineOpenIntent`). An intent that cannot be parsed is now reported only as "The intent is not valid.", read intents over 64 KiB are refused on every protocol, mode is case-insensitive and a blank mode means `execute`.
+
+### Security (breaking)
+- Mutation engine (C# and Java): `ExecuteApprovedAsync` / `executeApprovedAsync` refuses an approval whose approver is also the executing subject, and one whose request has no security context or a blank subject. Both are allowed only when the host opts out with `SelfApprovalAllowed = true` (C#) or `withSelfApproval(true)` (Java). The Agent Framework adapter opts out because a human approves each call there.
+  - **Migrating, two people:** before executing, attach the executor's authenticated security context to the approval's request. C#: `approval with { Request = approval.Request with { Security = executor } }`. Java: rebuild `MutationPlanApproval` with `new SemanticMutationRequest(approval.request().graph(), executor)` and the other components unchanged. The executor's subject is compared exactly with `approvedBy`, so use the same identifier form for both.
+  - **Migrating, self-confirmation:** set the opt-out in host code, only where a human really confirmed their own change and no model or agent can reach both calls. Never set it from model or request input.
+  - The Java supply chain advanced sample opts out, because it authenticates a tenant and role and not a person.
+- Gateway approval handles can only be executed by their creator, so creating one is now refused unless the host opts in: register `FoundgineGatewayApprovalOptions(AllowSelfApproval: true)` (C#) or construct the service with `allowSelfApproval` (Java). For two-person approval see Added below.
+- Temporal approval steps (C# and Java): the process initiator, and decisions without `DecidedBy`, can no longer approve. Rejections are unaffected. A step can set `AllowInitiatorApproval` / `allowInitiatorApproval`. Workflows recorded before this change replay under the old rule.
+- Supply chain samples: `approve` is refused over MCP. Direct `execute` still needs no approval, so approval in these samples is not a gate.
+- MCP mutations: the caller who approved a token can no longer execute it (C# and Java). `foundgine_mutation_approve` is model-callable, so one identity could approve its own change. Hosts whose approve tool is not reachable by a model can opt out with `allowSelfApproval: true` (C#) or `allowingSelfApproval()` (Java).
+- `FoundgineMcpApprovalTokenPolicy.ValidateAndConsume` / `validateAndConsume` now takes the executing subject.
+- `ToolCallGovernor.ResumeAfterApproval` (C# and Java): an approval is now single use, bound to the tool and caller it was opened for, needs approvers other than the caller, and policy and tool status are checked again. It does not cover call arguments, which the governor never receives.
+- `ApprovalRequest` counts distinct approvers, and `ApprovalStatus` gains `Consumed`. `IApprovalStore` requires `TryConsume` / `tryConsume`; custom stores must implement it as one atomic update.
+
 ## 3.4.10 — December 23, 2026
 
 ### Version alignment

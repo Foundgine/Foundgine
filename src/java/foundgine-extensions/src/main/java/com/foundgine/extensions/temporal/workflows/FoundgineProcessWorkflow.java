@@ -27,7 +27,7 @@ import java.util.Map;
  * {@link IFoundgineProcessWorkflowContext}. Signals and queries may arrive on other threads, so state is guarded.
  */
 public final class FoundgineProcessWorkflow {
-    private final Map<String, FoundgineApprovalDecision> decisions = new HashMap<>();
+    private final Map<String, List<FoundgineApprovalDecision>> decisions = new HashMap<>();
     private final List<String> completed = new ArrayList<>();
     private final List<String> compensated = new ArrayList<>();
     private String state = FoundgineProcessState.RUNNING;
@@ -42,14 +42,20 @@ public final class FoundgineProcessWorkflow {
         return new FoundgineProcessStatus(process, state, currentStep, completed, compensated, pendingApproval, failure, metadataStatus());
     }
 
-    /** Signal {@code decision}. The first decision per step wins; duplicate signals are ignored so retries are harmless. */
+    /** Signal {@code decision}. The first acceptable decision per step wins, so retries are harmless. */
     public synchronized void decide(FoundgineApprovalDecision decision) {
-        decisions.putIfAbsent(decision.step(), decision);
+        decisions.computeIfAbsent(decision.step(), k -> new ArrayList<>()).add(decision);
     }
 
-    private synchronized boolean hasDecision(String step) { return decisions.containsKey(step); }
-
-    private synchronized FoundgineApprovalDecision decision(String step) { return decisions.get(step); }
+    /** The first decision that counts: any rejection, or an approval from someone allowed to give it. */
+    private synchronized FoundgineApprovalDecision accepted(String step, String initiator, boolean separate) {
+        for (var d : decisions.getOrDefault(step, List.of())) {
+            if (!separate || !d.approved()
+                    || (d.decidedBy() != null && !d.decidedBy().isBlank() && !d.decidedBy().equals(initiator)))
+                return d;
+        }
+        return null;
+    }
 
     private synchronized void setState(String newState) { state = newState; }
 
@@ -76,11 +82,13 @@ public final class FoundgineProcessWorkflow {
                         state = FoundgineProcessState.AWAITING_APPROVAL;
                         pendingApproval = step.name();
                     }
-                    boolean decided = ctx.waitCondition(() -> hasDecision(step.name()), step.approvalTimeout());
+                    boolean separate = ctx.enforceInitiatorSeparation() && !step.allowInitiatorApproval();
+                    boolean decided = ctx.waitCondition(
+                            () -> accepted(step.name(), input.initiator(), separate) != null, step.approvalTimeout());
                     synchronized (this) { pendingApproval = null; }
-                    var decision = decided ? decision(step.name()) : null;
-                    if (!decided || !decision.approved()) {
-                        var reason = !decided ? "Approval timed out."
+                    var decision = decided ? accepted(step.name(), input.initiator(), separate) : null;
+                    if (decision == null || !decision.approved()) {
+                        var reason = decision == null ? "Approval timed out."
                                 : (decision.reason() != null ? decision.reason() : "Rejected.");
                         setFailure(reason);
                         compensate(input, executed, outputs, ctx);

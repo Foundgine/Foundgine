@@ -7,7 +7,8 @@ namespace Foundgine.Providers.Gateway.Approvals;
 /// Single-process development store. It is intentionally not durable or shared across replicas;
 /// production hosts must register a distributed implementation of IFoundgineGatewayApprovalStore.
 /// </summary>
-public sealed class InMemoryFoundgineGatewayApprovalStore : IAtomicFoundgineGatewayApprovalStore
+public sealed class InMemoryFoundgineGatewayApprovalStore : IAtomicFoundgineGatewayApprovalStore,
+    ITwoPersonFoundgineGatewayApprovalStore
 {
     private sealed record Entry(MutationPlanApproval Approval, string Subject, string? Tenant, DateTimeOffset ExpiresAt);
     private readonly ConcurrentDictionary<string, Entry> _entries = new(StringComparer.Ordinal);
@@ -51,11 +52,19 @@ public sealed class InMemoryFoundgineGatewayApprovalStore : IAtomicFoundgineGate
     }
 
     public ValueTask<MutationPlanApproval?> TakeAsync(string handleDigest, string subject, string? tenant,
-        DateTimeOffset now, CancellationToken cancellationToken = default)
+        DateTimeOffset now, CancellationToken cancellationToken = default) =>
+        Take(handleDigest, subject, tenant, now, byAnother: false, cancellationToken);
+
+    public ValueTask<MutationPlanApproval?> TakeByAnotherAsync(string handleDigest, string approverSubject, string? tenant,
+        DateTimeOffset now, CancellationToken cancellationToken = default) =>
+        Take(handleDigest, approverSubject, tenant, now, byAnother: true, cancellationToken);
+
+    private ValueTask<MutationPlanApproval?> Take(string handleDigest, string subject, string? tenant,
+        DateTimeOffset now, bool byAnother, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!_entries.TryGetValue(handleDigest, out var entry) ||
-            !Same(entry.Subject, subject) || !Same(entry.Tenant, tenant))
+            Same(entry.Subject, subject) == byAnother || !Same(entry.Tenant, tenant))
             return ValueTask.FromResult<MutationPlanApproval?>(null);
         if (entry.ExpiresAt <= now)
         {

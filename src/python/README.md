@@ -105,3 +105,14 @@ Also available: `processes`, `describe`, `start`, `status`, `decide`, `cancel`, 
 ## Status and known limits
 
 Implemented and tested: typed errors, SSE parser (including shared conformance vectors), MCP session initialization (once, even under concurrency), JSON-RPC requests, paged `list_capabilities`, `execute`, cancellation, resumable notification streaming, Temporal start/status/decision/cancel routes, `wait_for_completion`, `watch`, `start_and_watch`, and the workflow catalog (`processes()`, `describe()`). As in `@foundgine/typescript`, `watch` retries other polling errors up to `max_consecutive_errors`, but a 401 is fatal at once.
+## Gateway and GraphQL
+
+`client.gateway` calls the gateway HTTP routes and `client.graphql` posts to a GraphQL endpoint. Data changes through the gateway only with an approval. For two-person approval, use two clients with different tokens. GraphQL errors are returned as data.
+
+```python
+receipt = await requester.gateway.request_approval(operations)
+result = await approver.gateway.execute_approved(receipt["handle"])
+data = await requester.graphql.execute("query { __typename }")
+```
+
+`FoundgineSyncClient` has the same `gateway` and `graphql` methods without `await`, and takes the same `gateway_path` and `graphql_path` options.

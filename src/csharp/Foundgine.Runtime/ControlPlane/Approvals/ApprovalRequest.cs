@@ -7,6 +7,9 @@ public enum ApprovalStatus
     Granted,
     Denied,
     Expired,
+
+    /// <summary>A granted approval that has already let its one call proceed.</summary>
+    Consumed,
 }
 
 /// <summary>A single grant or denial recorded against an approval request.</summary>
@@ -52,7 +55,9 @@ public sealed record ApprovalRequest(
         if (!grant.Granted)
             return this with { Status = ApprovalStatus.Denied, Grants = grants };
 
-        var granted = grants.Count(g => g.Granted) >= RequiredApprovals;
+        // Distinct approvers: one person granting twice is still one approval.
+        var granted = grants.Where(g => g.Granted).Select(g => g.ApproverId).Distinct(StringComparer.Ordinal)
+            .Count() >= RequiredApprovals;
         return this with { Status = granted ? ApprovalStatus.Granted : ApprovalStatus.Pending, Grants = grants };
     }
 }
