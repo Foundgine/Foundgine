@@ -535,5 +535,5 @@ Raw benchmark data. Summaries and conclusions are in the `docs-site/agent-benchm
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/10000-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/01000-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
 | `src/csharp/benchmarks/AgentEndToEnd/Run5SameClient/artifacts/00010-customers/concurrency-064/run5-same-client-metadata.json` | 1.1 MB |
-| `docs-site/repomix/samples-csharp.xml` | 1 MB |
+| `docs-site/repomix/samples-csharp.xml` | 1.1 MB |
 
