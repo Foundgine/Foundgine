@@ -1,0 +1,70 @@
+name: Federation database tests
+
+# Called by the Maven Central and NuGet publish gates.
+# MutationDatabaseTest needs FOUNDGINE_TEST_JDBC; without it it is skipped, so the job also checks that it ran.
+on:
+  workflow_call: {}
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  java-federation-postgres:
+    name: Java Federation — PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Java 27
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+          cache-dependency-path: 'src/java/**/pom.xml'
+
+      - name: Start a dedicated PostgreSQL with one database per service
+        env:
+          POSTGRES_HOST_PORT: "55442"
+        run: |
+          set -euo pipefail
+          docker compose -p foundgine-java-federation -f docker-compose.postgres.yml up -d --wait postgres
+          for db in crm finance support health; do
+            docker compose -p foundgine-java-federation -f docker-compose.postgres.yml exec -T postgres createdb -U foundgine "$db"
+          done
+
+      - name: Run federation tests
+        env:
+          FOUNDGINE_TEST_JDBC: jdbc:postgresql://localhost:55442/
+          FOUNDGINE_TEST_JDBC_QUERY: "?user=foundgine&password=foundgine"
+        run: >
+          mvn -f src/java/pom.xml --batch-mode --no-transfer-progress --errors -Dgpg.skip=true
+          -pl ../federation/java -am test
+          -Dtest='com.foundgine.federation.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Verify the database test ran
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, sys
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("src/federation/java/target/surefire-reports/TEST-*MutationDatabaseTest.xml")
+          roots = [ET.parse(f).getroot() for f in files]
+          tests = sum(int(r.get("tests", 0)) for r in roots)
+          skipped = sum(int(r.get("skipped", 0)) for r in roots)
+          print(f"MutationDatabaseTest: {tests} tests, {skipped} skipped")
+          if tests == 0 or skipped > 0:
+              sys.exit("::error::MutationDatabaseTest did not run; is FOUNDGINE_TEST_JDBC set and PostgreSQL reachable?")
+          PY
+
+      - name: Stop PostgreSQL
+        if: always()
+        env:
+          POSTGRES_HOST_PORT: "55442"
+        run: docker compose -p foundgine-java-federation -f docker-compose.postgres.yml down --volumes --remove-orphans || true

@@ -22,8 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GH = "https://github.com/Foundgine/Foundgine/blob/main/"
 VERSION = "3.4.11"
-CHECKED = "27 November 2026"
-CHECKED_VERSION = "3.4.2"  # source version the claims were last read against
+CHECKED = "28 December 2026"
+CHECKED_VERSION = "3.4.11"  # source version of the last partial review
 
 CS = "src/csharp/"
 JV = "src/java/"
@@ -48,11 +48,11 @@ CLAIMS = [
         ],
         "tests": [
             (CS + "tests/Foundgine.Security.Tests/Penetration", "deterministic penetration suite"),
-            (CS + "security/pentest/ATTACK-MATRIX.md", "attack matrix SEC-01 to SEC-36"),
+            (CS + "security/pentest/ATTACK-MATRIX.md", "attack matrix SEC-01 to SEC-69"),
             (CS + "tests/Foundgine.GraphQL.HotChocolate.Tests", "GraphQL adapter tests"),
             (CS + "tests/Foundgine.MCP.Tests", "MCP adapter tests"),
         ],
-        "scope": "The checks apply to every request that reaches Foundgine. Code in your application that talks to your database directly, without calling Foundgine, is not covered. A workflow step is checked when it calls Foundgine, and you decide what the rest of the step does. Two live-environment items (network exposure and known-CVE scans, SEC-23 and SEC-24) are manual and need your own deployment.",
+        "scope": "The checks apply to every request that reaches Foundgine. Code in your application that talks to your database directly, without calling Foundgine, is not covered. A workflow step is checked when it calls Foundgine, and you decide what the rest of the step does. Two live-environment items (network exposure and known-CVE scans, SEC-23 and SEC-24) are manual and need your own deployment. Mutation approval is not required unless the host sets RequireMutationApproval (C#) or requireMutationApproval(true) (Java).",
     },
     {
         "id": "ai-not-allowed",
@@ -136,9 +136,8 @@ CLAIMS = [
         ],
         "tests": [
             (CS + "benchmarks/Customer360.Agent/scenarios.yaml", "the 14 questions and expected answers"),
-            (CS + "benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md", "reported run summary, 17 December 2026"),
         ],
-        "scope": "Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test.",
+        "scope": "Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test. The cost report for the run is not in the repository, so the reported figures cannot be checked from the source.",
     },
     {
         "id": "measure-it",
@@ -168,9 +167,11 @@ CLAIMS = [
     },
 ]
 
-CAVEAT = ("How this was checked: by reading the code paths listed here in the "
-          f"{CHECKED_VERSION} source on {CHECKED}. The listed tests are part of the repository. "
-          "Run them in your own pipeline for your build before relying on a claim in production.")
+CAVEAT = (f"Partial review of the {CHECKED_VERSION} source, including unreleased changes, on {CHECKED}. "
+          "No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked "
+          "files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. "
+          "Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. "
+          "Run the listed tests against your exact build before relying on a claim in production.")
 
 
 def check_paths() -> list[str]:
@@ -184,7 +185,7 @@ def check_paths() -> list[str]:
 
 
 def md() -> str:
-    out = [f"# Claims audit\n\nWhat the Foundgine website says, where it is enforced and how it is tested. Version {VERSION}, checked {CHECKED}.\n\n> {CAVEAT}\n"]
+    out = [f"# Claims audit\n\nWhat the Foundgine website says, where it is enforced and how it is tested. Version {VERSION}.\n\n> {CAVEAT}\n"]
     for c in CLAIMS:
         out.append(f"## {c['claim']}\n\n{c['meaning']}\n")
         out.append("**Enforced in**\n")

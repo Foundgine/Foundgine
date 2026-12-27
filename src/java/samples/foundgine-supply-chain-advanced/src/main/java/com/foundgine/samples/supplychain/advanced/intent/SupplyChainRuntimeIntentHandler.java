@@ -79,7 +79,7 @@ public final class SupplyChainRuntimeIntentHandler
             case DRY_RUN -> CompletableFuture.<Object>completedFuture(
                     mutations.dryRun(request.mutation(), request.correlationId()));
             case APPROVE -> CompletableFuture.<Object>completedFuture(
-                    mutations.approve(request.mutation(), caller.tenantId() + ":" + caller.role().name(),
+                    mutations.approve(request.mutation(), caller.subject(),
                             request.correlationId()));
             case EXECUTE -> mutations.executeAsync(request.mutation(), executionContext, cancellationToken)
                     .thenApply(result -> (Object) result);

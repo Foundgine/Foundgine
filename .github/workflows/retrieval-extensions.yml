@@ -1,0 +1,81 @@
+# pg_search and Apache AGE retrieval tests. They are opt-in and skip in the other workflows.
+name: Retrieval extensions
+
+on:
+  schedule:
+    - cron: "40 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # TODO: pin both images by digest.
+          - name: pg_search
+            image: paradedb/paradedb:0.27.0-pg17
+            flag: FOUNDGINE_POSTGRES_PGSEARCH
+            tests: SupplyChainSearchRetrievalTests
+          - name: apache-age
+            image: apache/age:release_PG17_1.7.0
+            flag: FOUNDGINE_POSTGRES_AGE
+            tests: SupplyChainGraphSimilarityRetrievalTests
+    services:
+      postgres:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_USER: foundgine
+          POSTGRES_PASSWORD: foundgine
+          POSTGRES_DB: foundgine_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U foundgine -d foundgine_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      FOUNDGINE_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=foundgine_e2e;Username=foundgine;Password=foundgine
+      TEST_PROJECT: src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Enable the extension tests
+        run: echo "${{ matrix.flag }}=1" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: dotnet test "$TEST_PROJECT" --configuration Release --filter "FullyQualifiedName~${{ matrix.tests }}" --logger "trx;LogFileName=results.trx" --results-directory artifacts/test-results --blame-hang-timeout 5m
+
+      - name: Fail if any test was skipped or none ran
+        run: |
+          python3 - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse("artifacts/test-results/results.trx").getroot()
+          c = root.find(".//{*}Counters").attrib
+          total, passed = int(c["total"]), int(c["passed"])
+          print(f"total={total} passed={passed}")
+          if total == 0 or passed != total:
+              sys.exit("::error::Retrieval tests were skipped, failed or not found.")
+          PY
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: retrieval-${{ matrix.name }}-results
+          path: artifacts/test-results/**
+          retention-days: 14

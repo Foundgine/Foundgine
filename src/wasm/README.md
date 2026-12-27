@@ -17,6 +17,10 @@ npm run build                                # cargo build --release --target wa
 npm test                                     # Node >= 20: runs the harness in test/
 ```
 
+## Runnable sample
+
+See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable Node.js-hosted WebAssembly example with capability discovery and server-authorized semantic reads.
+
 ## MCP client
 
 ```js

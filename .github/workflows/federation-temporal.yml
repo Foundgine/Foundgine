@@ -23,6 +23,7 @@ on:
       - "src/java/foundgine-temporal-worker/**"
       - ".github/workflows/federation-temporal.yml"
   workflow_dispatch:
+  workflow_call: {}
 
 permissions:
   contents: read
@@ -60,7 +61,7 @@ jobs:
       - name: Federation unit tests (Java)
         run: >
           mvn -B -q -f src/java/pom.xml -pl ../federation/java -am test
-          -Dtest='com.foundgine.federation.*Test' -Dsurefire.failIfNoSpecifiedTests=false
+          -Dtest='com.foundgine.federation.**.*Test' -Dsurefire.failIfNoSpecifiedTests=false
       - name: Java Temporal host and federation conformance tests
         run: >
           mvn -B -q -f src/java/pom.xml

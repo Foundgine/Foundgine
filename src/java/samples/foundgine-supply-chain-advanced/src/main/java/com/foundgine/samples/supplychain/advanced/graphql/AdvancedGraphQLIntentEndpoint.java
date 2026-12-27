@@ -48,6 +48,7 @@ public final class AdvancedGraphQLIntentEndpoint {
         return IntentCaller.resolve(
                 request.header(IntentCaller.TENANT_HEADER),
                 request.header(IntentCaller.ROLE_HEADER),
+                request.header(IntentCaller.USER_HEADER),
                 intents.knownTenants());
     }
 }

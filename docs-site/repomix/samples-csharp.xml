@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>273 files, 1047469 characters</stats>
+<stats>275 files, 1065399 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -225,6 +225,7 @@ src/
             CancelOrderService.cs
             PlaceOrderService.cs
             SupplyChainMutationDispatcher.cs
+            SupplyChainMutationGate.cs
             SupplyChainMutationModels.cs
           Semantics/
             Configuration/
@@ -270,6 +271,7 @@ src/
               SupplyChainRetrievalCapabilityTests.cs
               SupplyChainSearchRetrievalTests.cs
             AdversarialInvariantTests.cs
+            ApprovalGateTests.cs
             AuthorizationPolicyTests.cs
             CanonicalIntentEndpointTests.cs
             CapabilityBoundaryTests.cs
@@ -6442,9 +6444,9 @@ The parity gate is backed by the C# and Java YAML configuration tests, fluent-co
 
 ## Mutation boundary
 
-The C# semantic API exposes `foundgine_mutation` over MCP and `foundgineMutation` over GraphQL. Both adapters call the same application-owned `SupplyChainMutationDispatcher`; neither adapter implements its own authorization or execution path. The dispatcher resolves the authenticated host principal, enforces tenant and role boundaries, validates the command shape, and delegates to typed `PlaceOrderService` / `CancelOrderService` operations.
+The C# semantic API exposes `foundgine_mutation` over MCP and `foundgineMutation` over GraphQL. Both adapters call the same application-owned `SupplyChainMutationDispatcher`; neither adapter implements its own authorization or execution path. The dispatcher resolves the authenticated host principal, enforces tenant and role boundaries, validates the command shape, and runs writes through `FoundgineMutationEngine` with approval required, which calls the typed `PlaceOrderService` / `CancelOrderService` operations.
 
-Supported lifecycle modes are `dry_run`, `approve`, `execute`, and `execute_approved`. Approval handles are opaque, short-lived, single-use, and bound to subject, tenant, role, tool, and the planned request fingerprint. Receipts and audit entries carry correlation IDs. The sample's mutation store and approval store are in-memory teaching fixtures; production applications must provide durable transactional persistence, durable replay protection, and an audit sink appropriate to their deployment.
+Supported lifecycle modes are `dry_run`, `approve` and `execute_approved`; `execute` is refused, and the approver cannot execute. Approval handles are opaque, short-lived, single-use, and bound to the approver, tenant, role, tool, and the planned request fingerprint. Receipts and audit entries carry correlation IDs. The sample's mutation store and approval store are in-memory teaching fixtures; production applications must provide durable transactional persistence, durable replay protection, and an audit sink appropriate to their deployment.
 
 ## Verification
 
@@ -6976,7 +6978,7 @@ public sealed class FoundgineMutationMcpTools(
 {
     public const int MaxMutationBytes = 65_536;
     [McpServerTool(Name = "foundgine_mutation")]
-    [Description("Run a Supply Chain mutation using mode dry_run, execute or execute_approved. Approval is not available over MCP. Caller identity is supplied by the authenticated host, never by tool arguments.")]
+    [Description("Run a Supply Chain mutation using mode dry_run or execute_approved. execute is refused, and approval is not available over MCP: a person approves, and someone else executes. Caller identity is supplied by the authenticated host, never by tool arguments.")]
     public async Task<CallToolResult> Mutation(JsonElement mutation, string? correlationId = null,
         CancellationToken cancellationToken = default)
     {
@@ -7391,7 +7393,7 @@ The reusable protocol implementations live outside the sample:
 
 All three adapters depend on `IFoundgineIntentHandler`. They do not know the Supply Chain domain, the caller's tenant/role model, or how semantic authorization is implemented. GraphQL and MCP obtain their principal through the host-owned IFoundgineIntentPrincipalProvider; non-HTTP hosts can supply a different implementation. REST passes HttpContext.User directly. The handler receives the host-authenticated `ClaimsPrincipal`; identity is never accepted as part of the intent.
 
-The sample's `SupplyChainIntentDemoIdentityMiddleware` is enabled only in Development and translates the `X-Foundgine-Tenant` and `X-Foundgine-Role` demonstration headers into claims. Production hosts must use their normal authentication middleware instead.
+The sample's `SupplyChainIntentDemoIdentityMiddleware` is enabled only in Development and translates the `X-Foundgine-Tenant`, `X-Foundgine-Role` and `X-Foundgine-User` demonstration headers into claims. Production hosts must use their normal authentication middleware instead.
 
 ## MCP authorization lab
 
@@ -7405,7 +7407,11 @@ The same host also exposes a typed Supply Chain mutation boundary:
 - MCP: `foundgine_mutation` (`POST /mcp`)
 - GraphQL: `foundgineMutation(mutation:, correlationId:)` (`POST /graphql`)
 
-Both adapters delegate to `SupplyChainMutationDispatcher`. The host registers that dispatcher once so approval handles, idempotency state, and audit records are shared across transports. The dispatcher accepts `place_order` and `cancel_order` with `dry_run`, `approve`, `execute`, and `execute_approved` lifecycle modes. Caller identity and tenant are derived from the authenticated principal, never from mutation JSON. See [`../../CROSS-LANGUAGE-SCOPE.md`](../../CROSS-LANGUAGE-SCOPE.md) for lifecycle guarantees and the in-memory sample-store limitation.
+Both adapters delegate to `SupplyChainMutationDispatcher`. The host registers that dispatcher once so approval handles, idempotency state, and audit records are shared across transports. The dispatcher accepts `place_order` and `cancel_order` with `dry_run`, `approve` and `execute_approved` lifecycle modes.
+
+Every write needs two people. `execute` (also the default when `mode` is omitted) is refused. One user approves over GraphQL, and a different user with the same tenant and role sends `execute_approved` over GraphQL or MCP. `FoundgineMutationEngine` runs with approval required, so the engine refuses direct and self-approved execution. The mutation runs as the approver, and the receipt names them in `approvedBy`. A refused self-execution uses up the approval. These sample hosts expose no HTTP mutation route.
+
+The `X-Foundgine-User` header is for the demo only: any client can set any name. Caller identity and tenant are derived from the authenticated principal, never from mutation JSON. See [`../../CROSS-LANGUAGE-SCOPE.md`](../../CROSS-LANGUAGE-SCOPE.md) for lifecycle guarantees and the in-memory sample-store limitation.
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Application/README.md">
@@ -8814,6 +8820,8 @@ public sealed record IntentCaller(string TenantId, SupplyChainRole Role)
 {
     public const string TenantHeader = "X-Foundgine-Tenant";
     public const string RoleHeader = "X-Foundgine-Role";
+    /// <summary>DEMO ONLY: names the person, so two-person approval can tell the approver from the executor.</summary>
+    public const string UserHeader = "X-Foundgine-User";
     public const string TenantClaim = "foundgine:tenant";
     public const string DefaultTenant = "tenant-a";
     public const SupplyChainRole DefaultRole = SupplyChainRole.Customer;
@@ -8889,6 +8897,7 @@ public sealed record IntentCaller(string TenantId, SupplyChainRole Role)
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Intent/SupplyChainIntentDemoIdentityMiddleware.cs">
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 
 namespace Foundgine.SupplyChain.Advanced.Intent;
@@ -8899,6 +8908,8 @@ namespace Foundgine.SupplyChain.Advanced.Intent;
 /// </summary>
 public sealed class SupplyChainIntentDemoIdentityMiddleware(RequestDelegate next)
 {
+    private static readonly Regex UserPattern = new(@"^[a-z0-9][a-z0-9._@-]{0,63}\z", RegexOptions.CultureInvariant);
+
     public async Task InvokeAsync(HttpContext context)
     {
         if (context.User.Identity?.IsAuthenticated != true)
@@ -8906,6 +8917,11 @@ public sealed class SupplyChainIntentDemoIdentityMiddleware(RequestDelegate next
             var claims = new List<Claim>();
             var tenant = context.Request.Headers[IntentCaller.TenantHeader].FirstOrDefault();
             var role = context.Request.Headers[IntentCaller.RoleHeader].FirstOrDefault();
+            // Lower-cased so that "Alice" and "alice" cannot pass as two people. A malformed name is ignored,
+            // which leaves the caller unnamed and therefore unable to write.
+            var user = context.Request.Headers[IntentCaller.UserHeader].FirstOrDefault()?.Trim().ToLowerInvariant();
+            if (user is not null && UserPattern.IsMatch(user))
+                claims.Add(new Claim("sub", user));
             if (!string.IsNullOrWhiteSpace(tenant))
                 claims.Add(new Claim(IntentCaller.TenantClaim, tenant));
             if (!string.IsNullOrWhiteSpace(role))
@@ -9821,6 +9837,7 @@ public sealed class PlaceOrderService(SupplyChainMutationStore store)
 </file>
 
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/SupplyChainMutationDispatcher.cs">
+using Foundgine.Runtime;
 using Foundgine.Runtime.Execution;
 using System.Collections.Concurrent;
 using System.Security.Claims;
@@ -9832,7 +9849,10 @@ using Foundgine.SupplyChain.Advanced.Intent;
 
 namespace Foundgine.SupplyChain.Advanced.Mutation;
 
-/// <summary>One authenticated application boundary for direct, dry-run, approve and execute-approved mutations.</summary>
+/// <summary>
+/// One authenticated boundary for dry-run, approve and execute-approved mutations. A change needs two people:
+/// the mutation engine refuses direct execution and execution by the approver.
+/// </summary>
 public sealed class SupplyChainMutationDispatcher
 {
     public const int MaxMutationBytes = 65_536;
@@ -9842,6 +9862,10 @@ public sealed class SupplyChainMutationDispatcher
     private readonly ConcurrentQueue<MutationAuditEntry> _audit = new();
     private readonly PlaceOrderService _place;
     private readonly CancelOrderService _cancel;
+    private readonly SupplyChainMutationGate _gate;
+
+    /// <summary>What the handle store keeps, so execution presents the engine's own approval.</summary>
+    private sealed record Approved(string ApprovalId, DateTimeOffset ApprovedAt, string Command);
 
     public SupplyChainMutationDispatcher(SupplyChainMutationStore? store = null, MutationApprovalHandleStore? approvals = null)
     {
@@ -9849,6 +9873,7 @@ public sealed class SupplyChainMutationDispatcher
         _approvals = approvals ?? new MutationApprovalHandleStore();
         _place = new(_store);
         _cancel = new(_store);
+        _gate = new(_place, _cancel);
     }
 
     public IReadOnlyList<MutationAuditEntry> Audit => _audit.ToArray();
@@ -9858,7 +9883,6 @@ public sealed class SupplyChainMutationDispatcher
     {
         ArgumentNullException.ThrowIfNull(principal);
         cancellationToken.ThrowIfCancellationRequested();
-        await Task.CompletedTask;
         var trace = Guid.NewGuid().ToString("N");
         string subject = "unknown", tenant = "unknown", role = "unknown", tool = "unknown";
         try
@@ -9890,13 +9914,17 @@ public sealed class SupplyChainMutationDispatcher
                 if (root.EnumerateObject().Any(x => x.Name is not ("mode" or "approvalId")))
                     throw new ArgumentException("execute_approved accepts only mode and approvalId.");
                 var handle = RequiredString(root, "approvalId");
-                var approval = _approvals.Take(handle, subject, tenant, role);
-                tool = approval.Tool;
-                var currentFingerprint = Preview(approval.Tool, approval.Payload, subject, tenant);
-                if (!StringComparer.Ordinal.Equals(currentFingerprint, approval.Fingerprint))
-                    throw new InvalidOperationException("Approved mutation plan no longer matches the current request.");
-                var receipt = Execute(approval.Tool, approval.Payload, subject, tenant, trace);
-                Record("mutation.executed", subject, tenant, trace, $"{tool}; approved={approval.Fingerprint}");
+                var taken = _approvals.TakeAsSecondPerson(handle, subject, tenant, role);
+                tool = taken.Tool;
+                var stored = JsonSerializer.Deserialize<Approved>(taken.Payload, JsonOptions)!;
+                // The change belongs to the approver; the engine checks that the caller is someone else.
+                var request = _gate.Request(tool, stored.Command, taken.ApprovedBy, subject, tenant);
+                var approval = new MutationPlanApproval(request, stored.ApprovalId, taken.Fingerprint,
+                    taken.ApprovedBy, stored.ApprovedAt);
+                var receipt = await _gate.ExecuteApprovedAsync(approval, trace, cancellationToken)
+                    .ConfigureAwait(false) with { ApprovedBy = taken.ApprovedBy };
+                Record("mutation.executed", subject, tenant, trace,
+                    $"{tool}; approved={taken.Fingerprint}; approvedBy={taken.ApprovedBy}");
                 return new("executed", Receipt: receipt);
             }
 
@@ -9904,22 +9932,33 @@ public sealed class SupplyChainMutationDispatcher
             if (tool is not ("place_order" or "cancel_order")) throw new ArgumentException("Unknown mutation tool.");
             var payload = CanonicalPayload(root, tool);
             ValidateShape(tool, payload);
-            var fingerprint = Preview(tool, payload, subject, tenant);
-            switch (mode)
+            var mutation = _gate.Request(tool, payload, subject, subject, tenant);
+            if (mode == "execute")
             {
-                case "dry_run":
-                    Record("mutation.dry_run", subject, tenant, trace, $"{tool}; plan={fingerprint}");
-                    return new("dry_run", PlanFingerprint: fingerprint);
-                case "approve":
-                    var handle = _approvals.Issue(subject, tenant, role, tool, payload, fingerprint);
-                    Record("mutation.approved", subject, tenant, trace, $"{tool}; plan={fingerprint}");
-                    return new("approved", ApprovalHandle: handle, PlanFingerprint: fingerprint);
-                case "execute":
-                    var receipt = Execute(tool, payload, subject, tenant, trace);
-                    Record("mutation.executed", subject, tenant, trace, tool);
-                    return new("executed", PlanFingerprint: fingerprint, Receipt: receipt);
-                default: throw new ArgumentException("Mode must be dry_run, approve, execute or execute_approved.");
+                await _gate.ExecuteDirectAsync(mutation, cancellationToken).ConfigureAwait(false);
+                throw new InvalidOperationException("The mutation engine must refuse direct execution.");
             }
+            if (mode is not ("dry_run" or "approve"))
+                throw new ArgumentException("Mode must be dry_run, approve, execute or execute_approved.");
+
+            Validate(tool, payload, subject, tenant);
+            if (mode == "dry_run")
+            {
+                var plan = _gate.Plan(mutation);
+                Record("mutation.dry_run", subject, tenant, trace, $"{tool}; plan={plan}");
+                return new("dry_run", PlanFingerprint: plan);
+            }
+            var issued = _gate.Approve(mutation, subject);
+            var approvalHandle = _approvals.Issue(subject, tenant, role, tool,
+                JsonSerializer.Serialize(new Approved(issued.ApprovalId, issued.ApprovedAt, payload), JsonOptions),
+                issued.PlanFingerprint);
+            Record("mutation.approved", subject, tenant, trace, $"{tool}; plan={issued.PlanFingerprint}");
+            return new("approved", ApprovalHandle: approvalHandle, PlanFingerprint: issued.PlanFingerprint);
+        }
+        catch (MutationSelfApprovalException ex)
+        {
+            Record("mutation.denied", subject, tenant, trace, ex.Message);
+            return new("denied", ErrorCode: "self_approval", ErrorMessage: ex.Message);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
         {
@@ -9933,19 +9972,16 @@ public sealed class SupplyChainMutationDispatcher
         }
     }
 
-    private string Preview(string tool, string payload, string subject, string tenant) => tool switch
+    /// <summary>Business checks (ownership, tenant, stock) before a plan is shown or approved.</summary>
+    private void Validate(string tool, string payload, string subject, string tenant)
     {
-        "place_order" => _place.Preview(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!),
-        "cancel_order" => _cancel.Preview(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!),
-        _ => throw new ArgumentException("Unknown mutation tool.")
-    };
-
-    private MutationReceipt Execute(string tool, string payload, string subject, string tenant, string trace) => tool switch
-    {
-        "place_order" => _place.Place(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!, trace),
-        "cancel_order" => _cancel.Cancel(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!, trace),
-        _ => throw new ArgumentException("Unknown mutation tool.")
-    };
+        _ = tool switch
+        {
+            "place_order" => _place.Preview(subject, tenant, JsonSerializer.Deserialize<PlaceOrderCommand>(payload, JsonOptions)!),
+            "cancel_order" => _cancel.Preview(subject, tenant, JsonSerializer.Deserialize<CancelOrderCommand>(payload, JsonOptions)!),
+            _ => throw new ArgumentException("Unknown mutation tool.")
+        };
+    }
 
     private static string CanonicalPayload(JsonElement root, string tool)
     {
@@ -10023,6 +10059,154 @@ public sealed class SupplyChainMutationDispatcher
 }
 </file>
 
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/SupplyChainMutationGate.cs">
+using System.Security.Cryptography;
+using System.Text.Json;
+using Foundgine.Core.Abstractions;
+using Foundgine.Core.Execution;
+using Foundgine.Core.Execution.Mutation;
+using Foundgine.Core.Semantic;
+using Foundgine.Core.Semantic.Mutation;
+using Foundgine.Core.Semantic.Query;
+using Foundgine.Core.Semantic.Security.Execution;
+using Foundgine.Core.Semantic.Security.Warrants;
+using Foundgine.Runtime;
+using Foundgine.Runtime.Authorization;
+using Foundgine.Runtime.Capabilities;
+using Foundgine.Runtime.Security.Warrants;
+using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
+
+namespace Foundgine.SupplyChain.Advanced.Mutation;
+
+/// <summary>
+/// Puts the sample's order commands behind <see cref="FoundgineMutationEngine"/> with
+/// <see cref="FoundgineMutationEngine.RequireApproval"/> on. The engine refuses direct execution and execution by
+/// the approver; the typed order services still do the writes.
+/// </summary>
+public sealed class SupplyChainMutationGate
+{
+    private const string Issuer = "supplychain-sample";
+    private const string Audience = "supplychain-mutations";
+    private const string KeyId = "sample-host-key";
+
+    private static readonly EntityId Order = new(1);
+    private static readonly FieldId Id = new(1);
+    private static readonly FieldId Tool = new(2);
+    private static readonly FieldId Command = new(3);
+    private static readonly FieldId Actor = new(4);
+    private static readonly FieldId Tenant = new(5);
+    private static readonly FieldId Receipt = new(6);
+
+    // A per-process demo key. A real host takes warrants from its identity system and keeps keys outside the process.
+    private readonly RSA _key = RSA.Create(2048);
+    private readonly IReadOnlyList<CapabilityGrant> _grants;
+    private readonly FoundgineMutationEngine _engine;
+
+    public SupplyChainMutationGate(PlaceOrderService place, CancelOrderService cancel)
+    {
+        var model = new SemanticModelBuilder().Entity(Order, "Order", o => o
+            .Identity(Id, "Id")
+            .Field(Tool, "Tool", typeof(string))
+            .Field(Command, "Command", typeof(string))
+            .Field(Actor, "Actor", typeof(string))
+            .Field(Tenant, "Tenant", typeof(string))).Build();
+        // The dispatcher checks role and the order services check tenant and ownership.
+        var policy = new AllowAllSemanticAuthorizationPolicy();
+        _grants = SemanticCapabilityContractDiscovery.Describe(model, policy).Capabilities
+            .Select(c => new CapabilityGrant(c.Id, c.Operation)).ToArray();
+        var columns = new Dictionary<FieldId, ColumnId?>
+        {
+            [Id] = new ColumnId(1), [Tool] = new ColumnId(2), [Command] = new ColumnId(3),
+            [Actor] = new ColumnId(4), [Tenant] = new ColumnId(5)
+        };
+        var schema = new Schema(new MutationEntitySchema(Order, "Order",
+            columns.Values.Select(x => x!.Value).ToHashSet(), columns, columns[Id]));
+        _engine = new FoundgineMutationEngine(schema, policy, new Provider(place, cancel), model,
+            new Keys(_key), Issuer, new MemorySecurityWarrantReplayStore(), null,
+            new MemorySecurityWarrantRevocationStore())
+        { RequireApproval = true };
+    }
+
+    /// <summary>
+    /// Builds the request the engine authorizes. <paramref name="actor"/> is the person the order change belongs to
+    /// (the approver) and is set by the host, never read from the payload. <paramref name="caller"/> is who is
+    /// calling now.
+    /// </summary>
+    public SemanticMutationRequest Request(string tool, string payload, string actor, string caller, string tenant)
+    {
+        SemanticMutationField[] fields =
+        [
+            new(Tool, tool), new(Command, payload), new(Actor, actor), new(Tenant, tenant)
+        ];
+        // The operation kind is the same for both tools; the tool name is part of the approved plan.
+        var operation = SemanticMutationBuilder.Create(Order, fields);
+        var now = DateTimeOffset.UtcNow;
+        var warrant = SecurityWarrantSigner.Sign(new SecurityWarrant(Guid.NewGuid().ToString("N"), Issuer, caller,
+            Audience, _grants, SecurityWarrantConstraints.Unrestricted, now.AddSeconds(-5), now.AddMinutes(1),
+            Guid.NewGuid().ToString("N"), KeyId, null, []), _key);
+        return new(new SemanticMutationOperationGraph([operation]),
+            new SecurityExecutionContext(warrant, caller, Audience, tenant, null));
+    }
+
+    public string Plan(SemanticMutationRequest request) => _engine.DryRun(request).PlanFingerprint;
+
+    public MutationPlanApproval Approve(SemanticMutationRequest request, string approvedBy) =>
+        _engine.Approve(request, approvedBy);
+
+    /// <summary>Always refused, because approval is required.</summary>
+    public Task<MutationExecutionResult> ExecuteDirectAsync(SemanticMutationRequest request,
+        CancellationToken cancellationToken) => _engine.ExecuteAsync(request, null, cancellationToken);
+
+    public async Task<MutationReceipt> ExecuteApprovedAsync(MutationPlanApproval approval, string correlationId,
+        CancellationToken cancellationToken)
+    {
+        var context = new ExecutionContext(new Dictionary<string, object?>
+        {
+            [ExecutionContextKeys.CorrelationId] = correlationId
+        });
+        var result = await _engine.ExecuteApprovedAsync(approval, context, cancellationToken).ConfigureAwait(false);
+        return (MutationReceipt)result.Result.Results[0].ReturnedValues![Receipt]!;
+    }
+
+    private sealed class Keys(RSA key) : ISecurityWarrantKeyResolver
+    {
+        public RSA Resolve(string keyId) => keyId == KeyId ? key : throw new UnauthorizedAccessException("Unknown key.");
+    }
+
+    private sealed class Schema(MutationEntitySchema order) : IMutationSchema
+    {
+        public MutationEntitySchema GetEntity(EntityId id) => id == Order ? order : throw new KeyNotFoundException();
+        public MutationRelationshipSchema GetRelationship(RelationshipId id) => throw new KeyNotFoundException();
+    }
+
+    /// <summary>In-memory provider. It reads the command from the plan the engine approved, not from the caller.</summary>
+    private sealed class Provider(PlaceOrderService place, CancelOrderService cancel)
+        : IMutationBatchExecutionProvider, IMutationSecurityConformanceEvaluator
+    {
+        private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+        public MutationBatchResult ExecuteBatch(ExecutionMutationIR ir, ExecutionContext context)
+        {
+            var values = ir.Operations.Single().Fields.ToDictionary(f => f.Column.Value, f => (string)f.Value!);
+            var (tool, payload, actor, tenant) = (values[2], values[3], values[4], values[5]);
+            var trace = (string)context.EffectiveValues[ExecutionContextKeys.CorrelationId]!;
+            var receipt = tool switch
+            {
+                "place_order" => place.Place(actor, tenant,
+                    JsonSerializer.Deserialize<PlaceOrderCommand>(payload, Json)!, trace),
+                "cancel_order" => cancel.Cancel(actor, tenant,
+                    JsonSerializer.Deserialize<CancelOrderCommand>(payload, Json)!, trace),
+                _ => throw new ArgumentException("Unknown mutation tool.")
+            };
+            return new([new MutationResult(1, new Dictionary<FieldId, object?> { [Receipt] = receipt })]);
+        }
+
+        public MutationSecurityConformanceResult Evaluate(ExecutionMutationIR ir) =>
+            new(GetType().FullName!, ir.RequiredSecurityInvariants, []);
+    }
+}
+</file>
+
 <file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Mutation/SupplyChainMutationModels.cs">
 namespace Foundgine.SupplyChain.Advanced.Mutation;
 
@@ -10031,7 +10215,7 @@ public sealed record PlaceOrderCommand(int CustomerId, IReadOnlyList<OrderLineCo
 public sealed record OrderLineCommand(int ProductId, int Quantity);
 public sealed record CancelOrderCommand(int OrderId, string IdempotencyKey);
 public sealed record MutationReceipt(string Operation, int OrderId, bool Replay, decimal Total,
-    string CorrelationId, string PlanFingerprint, DateTimeOffset CompletedAt);
+    string CorrelationId, string PlanFingerprint, DateTimeOffset CompletedAt, string? ApprovedBy = null);
 public sealed record MutationAuditEntry(DateTimeOffset At, string Event, string Subject, string Tenant,
     string CorrelationId, string Detail);
 public sealed record MutationDispatchResult(string Status, string? ApprovalHandle = null,
@@ -11017,6 +11201,157 @@ public sealed class AdversarialInvariantTests
         var exception = Record.Exception(() => SupplyChainScenarios.AssertAdversarialInvariants(data, auth));
         Assert.IsType<InvalidOperationException>(exception);
         Assert.Contains("expired certification", exception!.Message, StringComparison.OrdinalIgnoreCase);
+    }
+}
+</file>
+
+<file path="src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/ApprovalGateTests.cs">
+using System.Security.Claims;
+using System.Text.Json;
+using Foundgine.Runtime;
+using Foundgine.SupplyChain.Advanced.Authorization;
+using Foundgine.SupplyChain.Advanced.Intent;
+using Foundgine.SupplyChain.Advanced.Mutation;
+using Microsoft.AspNetCore.Http;
+using Xunit;
+
+namespace Foundgine.SupplyChain.Advanced.Tests;
+
+/// <summary>
+/// Direct execution and self-approval are refused over GraphQL and MCP; two people can write.
+/// The sample has no HTTP mutation route. HTTP supplies the demo identity tested here.
+/// </summary>
+public sealed class ApprovalGateTests
+{
+    private const string Order =
+        "\"tool\":\"place_order\",\"customerId\":1,\"lines\":[{\"productId\":4,\"quantity\":1}],\"idempotencyKey\":\"gate-1\"";
+
+    private sealed class PrincipalProvider(ClaimsPrincipal principal) : IFoundgineIntentPrincipalProvider
+    {
+        public ClaimsPrincipal? GetCurrentPrincipal() => principal;
+    }
+
+    private static ClaimsPrincipal Caller(string subject) => new(new ClaimsIdentity([
+        new Claim("sub", subject), new Claim(IntentCaller.TenantClaim, "tenant-a"),
+        new Claim(ClaimTypes.Role, nameof(SupplyChainRole.Customer))
+    ], "gate-test"));
+
+    private static string Request(string mode) => $$"""{"mode":"{{mode}}",{{Order}}}""";
+
+    private static string ExecuteApproved(string handle) =>
+        $$"""{"mode":"execute_approved","approvalId":"{{handle}}"}""";
+
+    private static async Task<string> Approve(SupplyChainMutationDispatcher dispatcher, string subject)
+    {
+        var approved = await dispatcher.DispatchJsonAsync(Request("approve"), Caller(subject), "gate-approve");
+        Assert.Equal("approved", approved.Status);
+        return approved.ApprovalHandle!;
+    }
+
+    private static async Task<(bool IsError, string Text)> Mcp(
+        SupplyChainMutationDispatcher dispatcher, string subject, string json)
+    {
+        var tools = new FoundgineMutationMcpTools(dispatcher, new PrincipalProvider(Caller(subject)));
+        using var payload = JsonDocument.Parse(json);
+        var result = await tools.Mutation(payload.RootElement, "gate-mcp");
+        var text = ((ModelContextProtocol.Protocol.TextContentBlock)result.Content[0]).Text;
+        return (result.IsError == true, text);
+    }
+
+    private static async Task<JsonElement> GraphQl(
+        SupplyChainMutationDispatcher dispatcher, string subject, string json)
+    {
+        using var payload = JsonDocument.Parse(json);
+        return await new FoundgineMutationGraphQLResolver().FoundgineMutation(
+            dispatcher, new PrincipalProvider(Caller(subject)), payload.RootElement, "gate-graphql");
+    }
+
+    [Fact]
+    public async Task Direct_execution_is_refused_with_or_without_an_explicit_mode()
+    {
+        var dispatcher = new SupplyChainMutationDispatcher();
+        foreach (var json in new[] { Request("execute"), $"{{{Order}}}" })
+        {
+            var result = await dispatcher.DispatchJsonAsync(json, Caller("alice"), "gate-direct");
+            Assert.Equal("denied", result.Status);
+            Assert.Contains("requires approval", result.ErrorMessage);
+        }
+
+        var mcp = await Mcp(dispatcher, "alice", Request("execute"));
+        Assert.True(mcp.IsError);
+        Assert.Contains("requires approval", mcp.Text);
+        var graphql = await Assert.ThrowsAsync<HotChocolate.GraphQLException>(
+            () => GraphQl(dispatcher, "alice", Request("execute")));
+        Assert.Contains("requires approval", graphql.Errors[0].Message);
+        Assert.DoesNotContain(dispatcher.Audit, x => x.Event == "mutation.executed");
+    }
+
+    [Fact]
+    public async Task The_approver_cannot_execute_and_the_attempt_uses_up_the_approval()
+    {
+        var dispatcher = new SupplyChainMutationDispatcher();
+        var handle = await Approve(dispatcher, "alice");
+
+        var self = await dispatcher.DispatchJsonAsync(ExecuteApproved(handle), Caller("ALICE"), "gate-self");
+        Assert.Equal("self_approval", self.ErrorCode);
+        var second = await dispatcher.DispatchJsonAsync(ExecuteApproved(handle), Caller("bob"), "gate-after");
+        Assert.Equal("rejected", second.Status);
+
+        var mcp = await Mcp(dispatcher, "alice", ExecuteApproved(await Approve(dispatcher, "alice")));
+        Assert.True(mcp.IsError);
+        Assert.StartsWith("self_approval", mcp.Text);
+        var own = await Approve(dispatcher, "alice");
+        var graphql = await Assert.ThrowsAsync<HotChocolate.GraphQLException>(
+            () => GraphQl(dispatcher, "alice", ExecuteApproved(own)));
+        Assert.Equal("self_approval", graphql.Errors[0].Code);
+        Assert.DoesNotContain(dispatcher.Audit, x => x.Event == "mutation.executed");
+    }
+
+    [Fact]
+    public async Task A_second_person_executes_over_mcp_and_graphql()
+    {
+        var dispatcher = new SupplyChainMutationDispatcher();
+
+        var mcp = await Mcp(dispatcher, "bob", ExecuteApproved(await Approve(dispatcher, "alice")));
+        Assert.False(mcp.IsError);
+        Assert.Contains("\"approvedBy\":\"alice\"", mcp.Text);
+
+        var graphql = await GraphQl(dispatcher, "bob", ExecuteApproved(await Approve(dispatcher, "alice")));
+        Assert.Equal("executed", graphql.GetProperty("status").GetString());
+        Assert.Equal("alice", graphql.GetProperty("receipt").GetProperty("approvedBy").GetString());
+    }
+
+    [Fact]
+    public async Task The_engine_itself_refuses_direct_and_self_approved_execution()
+    {
+        var store = new SupplyChainMutationStore();
+        var gate = new SupplyChainMutationGate(new PlaceOrderService(store), new CancelOrderService(store));
+        const string command = """{"customerId":1,"lines":[{"productId":4,"quantity":1}],"idempotencyKey":"engine-1"}""";
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => gate.ExecuteDirectAsync(
+            gate.Request("place_order", command, "alice", "bob", "tenant-a"), default));
+
+        // No handle store in the way: these two calls rest on the engine's own self-approval check.
+        var own = gate.Approve(gate.Request("place_order", command, "alice", "alice", "tenant-a"), "alice");
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => gate.ExecuteApprovedAsync(own, "engine-self", default));
+
+        var approval = gate.Approve(gate.Request("place_order", command, "alice", "alice", "tenant-a"), "alice");
+        var asBob = approval with { Request = gate.Request("place_order", command, "alice", "bob", "tenant-a") };
+        var receipt = await gate.ExecuteApprovedAsync(asBob, "engine-second", default);
+        Assert.False(receipt.Replay);
+    }
+
+    [Theory]
+    [InlineData("Alice", "alice")]
+    [InlineData("two words", null)]
+    [InlineData(null, null)]
+    public async Task The_demo_user_header_names_the_subject(string? header, string? expected)
+    {
+        var context = new DefaultHttpContext();
+        if (header is not null) context.Request.Headers[IntentCaller.UserHeader] = header;
+        await new SupplyChainIntentDemoIdentityMiddleware(_ => Task.CompletedTask).InvokeAsync(context);
+        Assert.Equal(expected, context.User.FindFirst("sub")?.Value);
     }
 }
 </file>
@@ -14634,17 +14969,18 @@ public sealed class MutationLifecycleTests
         Assert.False(string.IsNullOrWhiteSpace(approved.ApprovalHandle));
 
         var crossTenant = await dispatcher.DispatchJsonAsync(
-            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller("tenant-b", subject: "alice"), "trace-denied");
+            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller("tenant-b", subject: "bob"), "trace-denied");
         Assert.Equal("denied", crossTenant.Status);
 
         var executed = await dispatcher.DispatchJsonAsync(
-            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller(), "trace-execute");
+            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller(subject: "bob"), "trace-execute");
         Assert.Equal("executed", executed.Status);
         Assert.Equal("trace-execute", executed.Receipt!.CorrelationId);
         Assert.Equal(68.00m, executed.Receipt.Total);
+        Assert.Equal("alice", executed.Receipt.ApprovedBy);
 
         var replay = await dispatcher.DispatchJsonAsync(
-            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller(), "trace-replay");
+            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", Caller(subject: "bob"), "trace-replay");
         Assert.Equal("rejected", replay.Status);
         Assert.Contains(dispatcher.Audit, x => x.CorrelationId == "trace-denied" && x.Event == "mutation.denied");
     }
@@ -14654,21 +14990,21 @@ public sealed class MutationLifecycleTests
     {
         var dispatcher = new SupplyChainMutationDispatcher();
         const string place = """{"tool":"place_order","customerId":1,"lines":[{"productId":4,"quantity":2}],"idempotencyKey":"place-002"}""";
-        var created = await dispatcher.DispatchJsonAsync(place, Caller(), "place-trace");
+        var created = await ApproveAndExecute(dispatcher, place, Caller(), Caller(subject: "bob"), "place-trace");
         Assert.Equal("executed", created.Status);
         Assert.Equal(68.00m, created.Receipt!.Total);
 
-        var same = await dispatcher.DispatchJsonAsync(place, Caller(), "place-replay-trace");
+        var same = await ApproveAndExecute(dispatcher, place, Caller(), Caller(subject: "bob"), "place-replay-trace");
         Assert.True(same.Receipt!.Replay);
         Assert.Equal(created.Receipt.OrderId, same.Receipt.OrderId);
 
         var cancel = $$"""{"tool":"cancel_order","orderId":{{created.Receipt.OrderId}},"idempotencyKey":"cancel-002"}""";
-        var cancelled = await dispatcher.DispatchJsonAsync(cancel, Caller(), "cancel-trace");
+        var cancelled = await ApproveAndExecute(dispatcher, cancel, Caller(), Caller(subject: "bob"), "cancel-trace");
         Assert.Equal("executed", cancelled.Status);
-        var replay = await dispatcher.DispatchJsonAsync(cancel, Caller(), "cancel-replay");
+        var replay = await ApproveAndExecute(dispatcher, cancel, Caller(), Caller(subject: "bob"), "cancel-replay");
         Assert.True(replay.Receipt!.Replay);
 
-        var crossTenant = await dispatcher.DispatchJsonAsync(cancel, Caller("tenant-b", subject: "charlie"), "cross-tenant");
+        var crossTenant = await dispatcher.DispatchJsonAsync(AddMode(cancel, "approve"), Caller("tenant-b", subject: "charlie"), "cross-tenant");
         Assert.Equal("denied", crossTenant.Status);
     }
 
@@ -14695,11 +15031,12 @@ public sealed class MutationLifecycleTests
         var dispatcher = new SupplyChainMutationDispatcher();
         var charlie = Caller("tenant-b", subject: "charlie");
         const string place = """{"tool":"place_order","customerId":3,"lines":[{"productId":4,"quantity":1}],"idempotencyKey":"charlie-place"}""";
-        var created = await dispatcher.DispatchJsonAsync(place, charlie, "charlie-place-trace");
+        var dave = Caller("tenant-b", subject: "dave");
+        var created = await ApproveAndExecute(dispatcher, place, charlie, dave, "charlie-place-trace");
         Assert.Equal("executed", created.Status);
 
         var cancel = $$"""{"tool":"cancel_order","orderId":{{created.Receipt!.OrderId}},"idempotencyKey":"charlie-cancel"}""";
-        var cancelled = await dispatcher.DispatchJsonAsync(cancel, charlie, "charlie-cancel-trace");
+        var cancelled = await ApproveAndExecute(dispatcher, cancel, charlie, dave, "charlie-cancel-trace");
         Assert.Equal("executed", cancelled.Status);
         Assert.Equal("charlie-cancel-trace", cancelled.Receipt!.CorrelationId);
     }
@@ -14719,6 +15056,15 @@ public sealed class MutationLifecycleTests
             Caller(), "nested-property");
         Assert.Equal("rejected", nested.Status);
         Assert.Equal("invalid_mutation", nested.ErrorCode);
+    }
+
+    private static async Task<MutationDispatchResult> ApproveAndExecute(SupplyChainMutationDispatcher dispatcher,
+        string request, ClaimsPrincipal approver, ClaimsPrincipal executor, string trace)
+    {
+        var approved = await dispatcher.DispatchJsonAsync(AddMode(request, "approve"), approver, trace);
+        Assert.Equal("approved", approved.Status);
+        return await dispatcher.DispatchJsonAsync(
+            $$"""{"mode":"execute_approved","approvalId":"{{approved.ApprovalHandle}}"}""", executor, trace);
     }
 
     private static string AddMode(string json, string mode)

@@ -1,0 +1,7 @@
+{
+  "name": "foundgine-typescript-secure-agent-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@foundgine/typescript": "3.4.11" }
+}

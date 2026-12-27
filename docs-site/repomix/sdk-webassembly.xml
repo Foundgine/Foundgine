@@ -22,12 +22,17 @@ The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). Packed for AI ana
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>28 files, 174851 characters</stats>
+<stats>31 files, 177391 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   wasm/
+    examples/
+      secure-agent/
+        README.md
+        package.json
+        secure-agent.mjs
     js/
       client.js
       errors.js
@@ -116,6 +121,10 @@ cargo install wasm-bindgen-cli --version 0.2.92 --locked   # must match the wasm
 npm run build                                # cargo build --release --target wasm32 + wasm-bindgen -> pkg/
 npm test                                     # Node >= 20: runs the harness in test/
 ```
+
+## Runnable sample
+
+See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable Node.js-hosted WebAssembly example with capability discovery and server-authorized semantic reads.
 
 ## MCP client
 
@@ -224,6 +233,85 @@ const { handle } = await requester.gateway.requestApproval(operations);
 const result = await approver.gateway.executeApproved(handle);
 const data = await requester.graphql.execute("query { __typename }");
 ```
+</file>
+
+<file path="src/wasm/examples/secure-agent/README.md">
+# Secure agent sample (WebAssembly)
+
+A Node.js host example using the Rust/WebAssembly SDK. The WebAssembly module provides
+the transport client; the Foundgine .NET/Java host remains responsible for semantic
+resolution and authorization.
+
+## Build and run
+
+Build the SDK first from `src/wasm/` using the instructions in its README (Rust target,
+`wasm-bindgen-cli` 0.2.92, then `npm run build`). Then from this directory:
+
+```sh
+npm install
+npm install @foundgine/wasm
+FOUNDGINE_BASE_URL=https://your-foundgine-host.example \
+FOUNDGINE_TOKEN='your-user-token' \
+FOUNDGINE_ROOT_ENTITY=Customer FOUNDGINE_SELECT_FIELD=Name \
+node secure-agent.mjs
+```
+
+The entity and field are illustrative; use names exposed by your host. This sample is
+read-only and does not treat capability discovery as an authorization decision.
+</file>
+
+<file path="src/wasm/examples/secure-agent/package.json">
+{
+  "name": "foundgine-wasm-secure-agent-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@foundgine/wasm": "3.4.11" }
+}
+</file>
+
+<file path="src/wasm/examples/secure-agent/secure-agent.mjs">
+import { FoundgineClient, init } from "@foundgine/wasm";
+
+const { FOUNDGINE_BASE_URL: baseUrl, FOUNDGINE_TOKEN: token } = process.env;
+if (!baseUrl || !token) {
+  console.error("Set FOUNDGINE_BASE_URL and FOUNDGINE_TOKEN.");
+  process.exit(2);
+}
+
+// Load the compiled .wasm before constructing the client.
+await init();
+const client = new FoundgineClient({
+  baseUrl,
+  token: async () => process.env.FOUNDGINE_TOKEN,
+});
+
+try {
+  const tools = await client.listCapabilities();
+  const names = new Set(tools.map((tool) => tool.name));
+  console.log("Available tools:", [...names].sort().join(", "));
+
+  const toolName = "foundgine_query_semantic";
+  if (!names.has(toolName)) {
+    console.error(`The host does not expose ${toolName}; no request was made.`);
+    process.exitCode = 3;
+  } else {
+    const intent = {
+      rootEntity: process.env.FOUNDGINE_ROOT_ENTITY ?? "Customer",
+      selections: [{ field: process.env.FOUNDGINE_SELECT_FIELD ?? "Name" }],
+      limit: 10,
+    };
+    const result = await client.execute(toolName, { intentJson: JSON.stringify(intent) });
+    if (result.isError) {
+      console.error("The host rejected the tool call:", result.content);
+      process.exitCode = 4;
+    } else {
+      console.log(JSON.stringify(result.structuredContent ?? result.content, null, 2));
+    }
+  }
+} finally {
+  await client.close();
+}
 </file>
 
 <file path="src/wasm/js/client.js">

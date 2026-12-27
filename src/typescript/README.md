@@ -10,6 +10,10 @@ A thin TypeScript client for Foundgine MCP and Temporal workflow HTTP transports
 npm install @foundgine/typescript
 ```
 
+## Runnable sample
+
+See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable, read-only agent example with capability discovery and server-authorized semantic reads.
+
 ## MCP client
 
 ```ts

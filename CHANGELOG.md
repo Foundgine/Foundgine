@@ -2,7 +2,33 @@
 
 ## Unreleased
 
+### Breaking
+- Java advanced supply chain sample: approval now gates writes over HTTP, GraphQL and MCP. `mode: execute` is refused. `approve` and `execute_approved` need a named user (`X-Foundgine-User`, demo only), and the approver cannot execute. To migrate, approve as one user, then send `execute_approved` as another with the same tenant and role. The named approver is the recorded actor, so a customer can approve an order for their own account. The sample now signs a short-lived warrant for the executor, so the mutation engine checks self-approval itself instead of having that check switched off.
+- C# advanced supply chain sample: approval now gates writes over GraphQL and MCP. `execute`, including an omitted `mode`, is refused, and the approver cannot execute. To migrate, approve as one user, then send `execute_approved` as another with the same tenant and role. The mutation runs as the approver, so customers can still write their own orders. The sample now runs writes through `FoundgineMutationEngine` with approval required, so the engine itself refuses direct and self-approved execution.
+
+### CI
+- A new `Retrieval extensions` workflow runs the C# `pg_search` and Apache AGE retrieval tests weekly or by hand, and fails if any selected test is skipped. It has not run yet.
+- Publishing to NuGet now requires the federation database tests, the federation sync workflow and the federation Temporal end-to-end test to pass on the release tag. Maven Central runs the same database tests from the shared workflow.
+
+### Added
+- C#: `MutationApprovalHandleStore.TakeAsSecondPerson`, which takes an approval for someone other than its approver.
+
+### Fixed
+- C# and Java: an exception from an MCP audit sink is no longer discarded silently. The audited operation still succeeds. C# counts each failure on `foundgine.mcp.audit.sink_failures` (meter `Foundgine.Runtime`) and traces the first and every hundredth; Java logs the same sample through `System.Logger` (`com.foundgine.mcp.audit`).
+- CI: `MutationDatabaseTest` (Customer360 federation) never ran, because no workflow set `FOUNDGINE_TEST_JDBC`. A new `java-federation-postgres` job runs it, and publishing to Maven Central requires it.
+- CI: the federation test filter now names subpackages (`com.foundgine.federation.**.*Test`).
+
+### Changed
+- Website: the home page headline and opening paragraph now describe the same output as the README. The home page title, description, structured data and social preview image now match it.
+- Claims audit and the verified claims page: partial review of the 3.4.11 source with no tests run. They now note that the Customer 360 cost report is not in the repository and that mutation approval is off by default.
+- `tools/build-verified-page.py` matches the published audit again.
+- The versioning rule in `docs/VERSIONING.md` is in force for releases after 3.4.11.
+- `foundgine-aot-generator` no longer carries its own copy of `FoundgineAotProcessor`; the processor comes from its `foundgine-providers` dependency. The module keeps the parity test.
+- README: the opening paragraph says what YAML generates today.
+
 ## 3.4.11 — December 27, 2026
+
+This release contains breaking changes on purpose: they improve the API and end support for a design that was flawed. Each one is listed below with how to migrate where a change is needed.
 
 ### Version alignment
 - All .NET, Java, TypeScript, Python and WebAssembly package versions, MCP client manifests, adapter registry entries, generated outputs and release-facing install examples are aligned to 3.4.11.

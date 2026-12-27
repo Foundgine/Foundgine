@@ -1,5 +1,7 @@
 # Foundgine AOT Generator
 
+The processor itself, `FoundgineAotProcessor`, lives in `foundgine-providers`. This module depends on it and holds its tests, so there is one copy to maintain.
+
 `foundgine-aot-generator` is the Java compile-time metadata generator for Foundgine.
 
 It mirrors the intent of the .NET AOT generator: application domain declarations are inspected during compilation and converted into deterministic Java source. Runtime reflection is not required for the generated metadata path.

@@ -23,9 +23,9 @@
 
 # Foundgine
  
-**An enterprise platform: describe your business in YAML, get governed backend APIs and stitched workflows.**
+**An enterprise platform: describe your business in YAML, and run it through one governed boundary in .NET and Java.**
  
-Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
+Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into the **semantic model** each service's backend API runs on and, when an answer needs data from several services, a **workflow that stitches the parts together**. You still write the entity classes and host the API; generating those from YAML alone is planned work. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
  
 Underneath, Foundgine separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them, so you can adopt it incrementally: fluent configuration in C# and Java remains first-class, and the semantic/AI features are optional.
  
@@ -99,7 +99,7 @@ workflows:
     - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }
 ```
 
-**Where this stands today.** Compiling YAML into the semantic model, generated database schemas and migrations, event-capture configuration, composite projections and the stitched Temporal workflow are implemented in the Customer 360 sample, in Java and C#. Generating complete EF Core or JPA entity classes and a ready-to-run API host from YAML alone is planned work (see the [implementation plan](IMPLEMENTATION-PLAN-declarative-model-platform.md)). YAML complements fluent C# and Java configuration; it does not replace it, and it never carries credentials or grants permissions. See [YAML-first configuration](docs/architecture/yaml-configuration-v1.md) and [the platform extension](docs/architecture/yaml-configuration-platform.md).
+**Where this stands today.** Compiling YAML into the semantic model, generated database schemas and migrations, event-capture configuration, composite projections and the stitched Temporal workflow are implemented in the Customer 360 sample, in Java and C#. Generating complete EF Core or JPA entity classes and a ready-to-run API host from YAML alone is planned work. YAML complements fluent C# and Java configuration; it does not replace it, and it never carries credentials or grants permissions. See [YAML-first configuration](docs/architecture/yaml-configuration-v1.md) and [the platform extension](docs/architecture/yaml-configuration-platform.md).
 
 ## Main sample: Customer 360 federation
 

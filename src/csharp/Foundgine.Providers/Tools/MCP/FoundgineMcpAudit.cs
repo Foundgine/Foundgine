@@ -1,3 +1,7 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Foundgine.Runtime.Diagnostics;
+
 namespace Foundgine.Providers.Tools.MCP;
 
 public enum FoundgineMcpAuditEventType
@@ -21,7 +25,8 @@ public sealed record FoundgineMcpAuditEvent(
 
 /// <summary>
 /// Receives <see cref="FoundgineMcpAuditEvent"/>s. Called synchronously after the audited operation has already taken
-/// effect, so keep it fast (hand off to a queue or logger). An exception thrown by a sink is swallowed: a broken audit
+/// effect, so keep it fast (hand off to a queue or logger). An exception thrown by a sink does not propagate: it is counted on
+/// <c>foundgine.mcp.audit.sink_failures</c> and traced. A broken audit
 /// pipeline must never turn a revocation or a session check into a failure or undo it. Hosts that need guaranteed delivery
 /// should make the sink itself durable and alert on its own failures.
 /// </summary>
@@ -32,10 +37,31 @@ public interface IFoundgineMcpAuditSink
 
 internal static class FoundgineMcpAudit
 {
+    private static readonly Counter<long> SinkFailures =
+        FoundgineRuntimeDiagnostics.Meter.CreateCounter<long>("foundgine.mcp.audit.sink_failures", "{failure}",
+            "MCP audit events that a sink failed to record.");
+
+    private static long _failures;
+
     internal static void Emit(IFoundgineMcpAuditSink? sink, FoundgineMcpAuditEvent auditEvent)
     {
         if (sink is null) return;
         try { sink.Record(auditEvent); }
-        catch (Exception) { /* audit must not affect the operation */ }
+        catch (Exception failure) { Report(auditEvent.Type, failure); } // audit must not affect the operation
+    }
+
+    // Some audited events are caller-triggered, so the trace line is sampled; the counter sees every failure.
+    private static void Report(FoundgineMcpAuditEventType type, Exception failure)
+    {
+        SinkFailures.Add(1, new KeyValuePair<string, object?>("event", type.ToString()));
+        var count = Interlocked.Increment(ref _failures);
+        if (count != 1 && count % 100 != 0) return;
+        try
+        {
+            // The exception type only: a sink's message may carry connection strings or event content.
+            Trace.TraceError(
+                $"Foundgine MCP audit sink failed ({failure.GetType().Name}) on {type}; {count} failure(s) so far.");
+        }
+        catch (Exception) { /* a broken trace listener must not affect the operation either */ }
     }
 }

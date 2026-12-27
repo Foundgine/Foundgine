@@ -33,6 +33,21 @@ public sealed class McpApprovalTokenPolicyTests
         policy.ValidateAndConsume(claims, "bob");
     }
 
+    [Fact]
+    public void SelfApprovalIsAllowedOnlyWhenTheHostExplicitlyOptsIn()
+    {
+        const long now = 1_000_000;
+        var claims = new FoundgineMcpApprovalTokenClaims("k", "a2", "fp", "alice", now - 1_000, "{}");
+
+        var secureDefault = new FoundgineMcpApprovalTokenPolicy(
+            new InMemoryReplayStore(), unixMillisecondsClock: () => now);
+        Assert.Throws<UnauthorizedAccessException>(() => secureDefault.ValidateAndConsume(claims, "alice"));
+
+        var explicitOptIn = new FoundgineMcpApprovalTokenPolicy(
+            new InMemoryReplayStore(), unixMillisecondsClock: () => now, allowSelfApproval: true);
+        explicitOptIn.ValidateAndConsume(claims, "alice");
+    }
+
     private sealed class InMemoryReplayStore : IFoundgineMcpApprovalTokenReplayStore
     {
         private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
