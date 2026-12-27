@@ -21,6 +21,8 @@ The package is published on PyPI as [`foundgine`](https://pypi.org/project/found
 
 See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable, read-only agent example with capability discovery and server-authorized semantic reads.
 
+See [`examples/open-intent`](examples/open-intent/README.md) for an end-to-end natural-language, approved-mutation and long-running workflow example.
+
 ## MCP client
 
 ```python

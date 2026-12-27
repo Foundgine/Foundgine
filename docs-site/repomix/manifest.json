@@ -41,9 +41,9 @@
       "sourcePaths": [
         "src/python"
       ],
-      "files": 29,
-      "characters": 139787,
-      "approxTokens": 34946,
+      "files": 33,
+      "characters": 149622,
+      "approxTokens": 37405,
       "site": "https://foundgine.io/repomix/sdk-python.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
     },
@@ -54,9 +54,9 @@
       "sourcePaths": [
         "src/typescript"
       ],
-      "files": 18,
-      "characters": 74418,
-      "approxTokens": 18604,
+      "files": 21,
+      "characters": 83653,
+      "approxTokens": 20913,
       "site": "https://foundgine.io/repomix/sdk-typescript.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-typescript.xml"
     },
@@ -67,9 +67,9 @@
       "sourcePaths": [
         "src/wasm"
       ],
-      "files": 31,
-      "characters": 177391,
-      "approxTokens": 44347,
+      "files": 34,
+      "characters": 186119,
+      "approxTokens": 46529,
       "site": "https://foundgine.io/repomix/sdk-webassembly.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-webassembly.xml"
     }

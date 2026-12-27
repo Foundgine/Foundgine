@@ -22,13 +22,17 @@ The @foundgine/wasm client SDK (Rust core, JS wrapper, tests). Packed for AI ana
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>31 files, 177391 characters</stats>
+<stats>34 files, 186119 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   wasm/
     examples/
+      open-intent/
+        README.md
+        open-intent.mjs
+        package.json
       secure-agent/
         README.md
         package.json
@@ -125,6 +129,8 @@ npm test                                     # Node >= 20: runs the harness in t
 ## Runnable sample
 
 See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable Node.js-hosted WebAssembly example with capability discovery and server-authorized semantic reads.
+
+See [`examples/open-intent`](examples/open-intent/README.md) for an end-to-end natural-language, approved-mutation and long-running workflow example.
 
 ## MCP client
 
@@ -233,6 +239,156 @@ const { handle } = await requester.gateway.requestApproval(operations);
 const result = await approver.gateway.executeApproved(handle);
 const data = await requester.graphql.execute("query { __typename }");
 ```
+</file>
+
+<file path="src/wasm/examples/open-intent/README.md">
+# Complete open-intent, mutation and workflow sample
+
+This sample demonstrates the same lifecycle using the WebAssembly SDK: natural-language open intent, an approved mutation, and a long-running Temporal workflow. It uses existing SDK surfaces; it does not implement authorization or orchestration in the client.
+
+## Configure
+
+Required:
+
+- `FOUNDGINE_BASE_URL`: Foundgine host URL.
+- `FOUNDGINE_TOKEN`: short-lived token for the initiating caller.
+
+Open intent:
+
+- `FOUNDGINE_OPEN_INTENT`: natural-language request (default: `show customer orders`).
+
+Optional mutation demonstration:
+
+- `FOUNDGINE_MUTATION_OPERATIONS`: JSON array of operations matching the host's configured gateway contract. No generic domain operation shape is invented here.
+- `FOUNDGINE_REQUEST_APPROVAL=true`: create an approval request after dry-run.
+- `FOUNDGINE_APPROVER_TOKEN`: token for a distinct, authorised approver. The SDK will not execute the approval using the requester's identity.
+
+Optional workflow demonstration:
+
+- `FOUNDGINE_WORKFLOW_PROCESS` and `FOUNDGINE_WORKFLOW_BUSINESS_KEY`: registered process and durable business key. Reuse the same pair to reconnect to an existing workflow after client restart.
+- `FOUNDGINE_WORKFLOW_PAYLOAD`: optional JSON workflow payload (default `{}`).
+- `FOUNDGINE_WORKFLOW_TIMEOUT_MS`: wait timeout (default 300000 ms (5 minutes)).
+- `FOUNDGINE_WORKFLOW_POLL_MS`: polling interval (default 1500 ms).
+- `FOUNDGINE_WORKFLOW_CANCEL=true`: explicitly request server-side cancellation (distinct from timing out the client wait).
+- `FOUNDGINE_WORKFLOW_DECISION_STEP`, `FOUNDGINE_WORKFLOW_APPROVED=true|false`, `FOUNDGINE_WORKFLOW_DECISION_REASON`, and `FOUNDGINE_WORKFLOW_APPROVER_TOKEN`: optionally submit a human decision for a declared approval step using a separately authenticated approver.
+
+## Run
+
+```sh
+npm install
+FOUNDGINE_BASE_URL=https://your-host.example FOUNDGINE_TOKEN="$FOUNDGINE_TOKEN" node open-intent.mjs
+```
+
+## Lifecycle and security notes
+
+1. `foundgine_query` receives natural language. The host performs lexical grounding, semantic resolution, planning and authorization. Tool discovery is advisory, never an authorization grant.
+2. Mutation operations are dry-run first. `requestApproval` creates a one-time approval receipt; `executeApproved` is called only by a separate approver identity in this example. The host remains authoritative for approval policy, warrant validation, replay protection and execution authorization. A receipt handle is sensitive and should not be logged in production.
+3. Workflow start is idempotently addressed by process + business key. Status polling uses the SDK workflow client. A workflow approval decision is a separate workflow signal/decision, not the mutation approval receipt. The server stamps the decision subject from its trusted security context; there is no caller-identity field in `decide`.
+4. Timeout or client cancellation stops waiting; it does not imply that the server-side workflow was cancelled. To cancel the workflow itself, call `client.workflows.cancel(process, businessKey)` using an authorised caller. Reconnect with the same process and business key rather than starting a replacement workflow.
+5. Use separate least-privilege tokens for requester and approver. Never place tokens in prompts, operation payloads or source control.
+
+The host must expose `foundgine_query`, the gateway mutation routes, and the workflow process routes for the corresponding optional sections. Operation JSON and workflow process names are host/domain configuration, not SDK constants.
+</file>
+
+<file path="src/wasm/examples/open-intent/open-intent.mjs">
+import { FoundgineClient, init } from "@foundgine/wasm";
+
+const env = process.env;
+const { FOUNDGINE_BASE_URL: baseUrl, FOUNDGINE_TOKEN: token } = env;
+if (!baseUrl || !token) {
+  console.error("Set FOUNDGINE_BASE_URL and FOUNDGINE_TOKEN.");
+  process.exit(2);
+}
+const parseJson = (name, fallback) => env[name] ? JSON.parse(env[name]) : fallback;
+await init();
+const createClient = (credential) => new FoundgineClient({ baseUrl, token: async () => credential });
+const requester = createClient(token);
+
+try {
+  // 1. Open intent through MCP. Discovery does not grant permission to execute a capability.
+  const tools = await requester.listCapabilities();
+  const names = new Set(tools.map((tool) => tool.name));
+  console.log("Discovered capabilities:", [...names].sort().join(", "));
+  if (!names.has("foundgine_query")) throw new Error("Host does not expose foundgine_query");
+  const query = await requester.execute("foundgine_query", {
+    intentJson: env.FOUNDGINE_OPEN_INTENT ?? "show customer orders",
+  });
+  if (query.isError) throw new Error(`Open intent rejected: ${JSON.stringify(query.content)}`);
+  console.log("Open-intent result:", JSON.stringify(query.structuredContent ?? query.content, null, 2));
+
+  // 2. Mutation lifecycle uses a real operation supplied by the host application.
+  if (env.FOUNDGINE_MUTATION_OPERATIONS) {
+    const operations = parseJson("FOUNDGINE_MUTATION_OPERATIONS", []);
+    if (!Array.isArray(operations) || operations.length === 0) throw new Error("FOUNDGINE_MUTATION_OPERATIONS must be a non-empty JSON array");
+    const dryRun = await requester.gateway.dryRun(operations);
+    console.log("Mutation dry-run:", JSON.stringify(dryRun, null, 2));
+    if (env.FOUNDGINE_REQUEST_APPROVAL === "true") {
+      const receipt = await requester.gateway.requestApproval(operations);
+      console.log("Approval requested:", JSON.stringify(receipt, null, 2));
+      if (!env.FOUNDGINE_APPROVER_TOKEN) {
+        console.log("Execution not attempted: provide a separately authenticated FOUNDGINE_APPROVER_TOKEN.");
+      } else {
+        const approver = createClient(env.FOUNDGINE_APPROVER_TOKEN);
+        try {
+          const executed = await approver.gateway.executeApproved(receipt.handle);
+          console.log("Approved mutation result:", JSON.stringify(executed, null, 2));
+        } finally { await approver.close(); }
+      }
+    }
+  } else {
+    console.log("Mutation lifecycle skipped; set FOUNDGINE_MUTATION_OPERATIONS to a host-valid operation array.");
+  }
+
+  // 3. Start or reconnect to a workflow by its durable business key, then poll until terminal.
+  const process = env.FOUNDGINE_WORKFLOW_PROCESS;
+  const businessKey = env.FOUNDGINE_WORKFLOW_BUSINESS_KEY;
+  if (process && businessKey) {
+    const description = await requester.workflows.describe(process);
+    console.log("Workflow steps:", description.steps.map((s) => ({ name: s.name, requiresApproval: s.requiresApproval })));
+    const started = await requester.workflows.start(process, businessKey, parseJson("FOUNDGINE_WORKFLOW_PAYLOAD", {}));
+    console.log("Workflow:", started.workflowId, "already existed:", started.alreadyExisted);
+
+    const decisionStep = env.FOUNDGINE_WORKFLOW_DECISION_STEP;
+    if (decisionStep && env.FOUNDGINE_WORKFLOW_APPROVED !== undefined && env.FOUNDGINE_WORKFLOW_APPROVER_TOKEN) {
+      if (!description.steps.some((s) => s.name === decisionStep && s.requiresApproval)) throw new Error(`${decisionStep} is not an approval step in this process`);
+      const approver = createClient(env.FOUNDGINE_WORKFLOW_APPROVER_TOKEN);
+      try {
+        await approver.workflows.decide(process, businessKey, decisionStep, env.FOUNDGINE_WORKFLOW_APPROVED === "true", env.FOUNDGINE_WORKFLOW_DECISION_REASON);
+      } finally { await approver.close(); }
+    }
+
+    if (env.FOUNDGINE_WORKFLOW_CANCEL === "true") {
+      await requester.workflows.cancel(process, businessKey);
+      console.log("Server-side workflow cancellation requested.");
+    }
+    const timeoutMs = Number(env.FOUNDGINE_WORKFLOW_TIMEOUT_MS ?? 300000);
+    const watch = requester.workflows.watch(process, businessKey, {
+      intervalMs: Number(env.FOUNDGINE_WORKFLOW_POLL_MS ?? 1500), timeoutMs,
+      onUpdate: (status) => console.log("Workflow status:", status.temporalStatus),
+    });
+    try {
+      const finalStatus = await watch.done;
+      console.log("Workflow finished:", finalStatus.temporalStatus, JSON.stringify(finalStatus.raw, null, 2));
+    } catch (error) {
+      console.error("Workflow wait ended; resume later with the same process and business key. A client timeout does not cancel the server workflow.");
+      throw error;
+    }
+  } else {
+    console.log("Workflow lifecycle skipped; set FOUNDGINE_WORKFLOW_PROCESS and FOUNDGINE_WORKFLOW_BUSINESS_KEY.");
+  }
+} finally {
+  await requester.close();
+}
+</file>
+
+<file path="src/wasm/examples/open-intent/package.json">
+{
+  "name": "foundgine-wasm-open-intent-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@foundgine/wasm": "3.4.11" }
+}
 </file>
 
 <file path="src/wasm/examples/secure-agent/README.md">

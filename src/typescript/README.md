@@ -14,6 +14,8 @@ npm install @foundgine/typescript
 
 See [`examples/secure-agent`](examples/secure-agent/README.md) for a runnable, read-only agent example with capability discovery and server-authorized semantic reads.
 
+See [`examples/open-intent`](examples/open-intent/README.md) for an end-to-end natural-language, approved-mutation and long-running workflow example.
+
 ## MCP client
 
 ```ts

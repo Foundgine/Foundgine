@@ -1,0 +1,7 @@
+{
+  "name": "foundgine-wasm-open-intent-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@foundgine/wasm": "3.4.11" }
+}
