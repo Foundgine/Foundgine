@@ -46,6 +46,7 @@ public final class AdvancedMcpFacade {
     private final Authorization.Context authorizationTemplate;
     private final IAuditLog auditLog = new HashChainedAuditLog(new InMemoryAuditLog());
     private final MutationApprovalHandleStore<MutationPlanApproval> approvals = new MutationApprovalHandleStore<>();
+    private final MutationWarrantAuthority warrants = new MutationWarrantAuthority();
 
     public AdvancedMcpFacade(SupplyChainData data, Authorization.Context auth) {
         this(data, auth, 1);
@@ -59,16 +60,23 @@ public final class AdvancedMcpFacade {
         this.intentService = new SupplyChainIntentService(data, auditLog, modelVersion);
         this.intentHandler = new SupplyChainRuntimeIntentHandler(
                 intentService,
-                caller -> new AdvancedMutationPipeline(
-                        this.data,
-                        new Authorization.Context(
-                                caller.tenantId(),
-                                this.authorizationTemplate.allowedWarehouses(),
-                                Authorization.Role.valueOf(caller.role().name()),
-                                this.authorizationTemplate.readOnly()),
-                        this.auditLog));
+                this::pipelineFor);
         this.queryTools = new FoundgineMcpTools(this::query);
         this.mutationTools = new FoundgineMcpMutationTools(this::mutate);
+    }
+
+    /** The caller's engine: approval required, and the executor identified by a signed warrant. */
+    private AdvancedMutationPipeline pipelineFor(IntentCaller caller) {
+        return new AdvancedMutationPipeline(
+                data,
+                new Authorization.Context(
+                        caller.tenantId(),
+                        authorizationTemplate.allowedWarehouses(),
+                        Authorization.Role.valueOf(caller.role().name()),
+                        authorizationTemplate.readOnly()),
+                auditLog,
+                warrants)
+                .requireApproval(true);
     }
 
     /**
@@ -114,6 +122,10 @@ public final class AdvancedMcpFacade {
             if ("execute_approved".equals(mode)) {
                 rejectUnknownProperties(request, java.util.Set.of("mode", "approvalId"));
                 String handle = requiredText(request, "approvalId");
+                if (!caller.named()) {
+                    return refused(caller, correlationId, handle, "approval_requires_user",
+                            "Executing an approved mutation needs a named user.");
+                }
                 MutationPlanApproval approval;
                 try {
                     approval = approvals.take(handle, caller.tenantId(), caller.role().name());
@@ -128,11 +140,18 @@ public final class AdvancedMcpFacade {
                             com.foundgine.runtime.FoundgineIntentOutcome.INVALID_INTENT,
                             "approval_invalid", invalid.getMessage()));
                 }
-                // Demo only: the sample authenticates a tenant and role, not a person, and the approval handle is
-                // bound to that same pair, so the approver is also the executor. A real host should pass each
-                // user's security context and keep the engine's default, which refuses self-approval.
+                // The handle is already consumed, so a self-execution attempt also voids the approval.
+                if (approval.approvedBy().equals(caller.subject())) {
+                    return refused(caller, correlationId, handle, "self_approval",
+                            "A mutation cannot be executed by the person who approved it.");
+                }
+                // The engine checks again, against the executor named in the signed warrant.
+                var presented = new MutationPlanApproval(
+                        pipelineFor(caller).asCaller(approval.request(), caller.subject(), caller.tenantId()),
+                        approval.approvalId(), approval.planFingerprint(), approval.approvedBy(),
+                        approval.approvedAt());
                 return intentHandler.handleMutationAsync(
-                        FoundgineMutationIntentRequest.executeApproved(approval.withSelfApproval(true))
+                        FoundgineMutationIntentRequest.executeApproved(presented)
                                 .withCorrelationId(correlationId), caller)
                         .thenApply(this::transportResult);
             }
@@ -142,7 +161,8 @@ public final class AdvancedMcpFacade {
             String tool = requiredText(request, "tool");
             String actor = trustedActor && request.hasNonNull("actor")
                     ? requiredText(request, "actor")
-                    : caller.tenantId() + ":" + caller.role().name();
+                    // A named user is the actor, so a customer can write their own orders.
+                    : caller.named() ? caller.userId() : caller.tenantId() + ":" + caller.role().name();
             AdvancedMutationPipeline callerPipeline = new AdvancedMutationPipeline(
                     data,
                     new Authorization.Context(
@@ -156,6 +176,11 @@ public final class AdvancedMcpFacade {
                         actor, requiredInt(request, "orderId"), requiredText(request, "idempotencyKey"));
                 default -> throw new IllegalArgumentException("Unknown Advanced MCP mutation tool: " + tool);
             };
+
+            if ("approve".equals(mode) && !caller.named()) {
+                return refused(caller, correlationId, tool, "approval_requires_user",
+                        "Approving a mutation needs a named user.");
+            }
 
             FoundgineMutationIntentRequest command = switch (mode) {
                 case "execute" -> FoundgineMutationIntentRequest.execute(mutation).withCorrelationId(correlationId);
@@ -203,12 +228,19 @@ public final class AdvancedMcpFacade {
         return result;
     }
 
+    private CompletionStage<FoundgineIntentResult> refused(
+            IntentCaller caller, String correlationId, String subject, String code, String message) {
+        recordBoundaryDenied(caller, correlationId, subject, code.replace('_', '-'));
+        return CompletableFuture.completedFuture(FoundgineIntentResult.failure(
+                com.foundgine.runtime.FoundgineIntentOutcome.FORBIDDEN, code, message));
+    }
+
     private void recordBoundaryDenied(IntentCaller caller, String correlationId, String subject, String reason) {
         String trace = correlationId != null && correlationId.matches("[A-Za-z0-9._:-]{1,128}")
                 ? correlationId : UUID.randomUUID().toString();
         auditLog.record(AuditEvent.createCorrelated(
                 AuditEvent.AuditCategory.MUTATION_DENIED, "semantic_mutation_boundary",
-                caller == null ? null : caller.tenantId() + ":" + caller.role().name(),
+                caller == null ? null : caller.subject(),
                 caller == null ? null : caller.tenantId(),
                 ExecutionEvidenceFactory.hash(String.valueOf(subject)),
                 "Mutation boundary denied request: " + reason, trace));
@@ -279,7 +311,9 @@ public final class AdvancedMcpFacade {
         if (requestsApproval(json)) return approvalRefused();
         IntentCaller configuredCaller = new IntentCaller(
                 authorizationTemplate.tenantId(),
-                SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()));
+                SupplyChainAuthorization.Role.valueOf(authorizationTemplate.role().name()),
+                // The agent has its own name: it can execute what a person approved, and cannot approve.
+                "mcp-agent");
         return dispatchMutation(json, configuredCaller, null, true).thenApply(result -> {
             if (!result.succeeded()) {
                 throw new java.util.concurrent.CompletionException(

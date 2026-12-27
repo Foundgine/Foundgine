@@ -10,6 +10,8 @@ import com.foundgine.core.semantic.SemanticModel;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import com.foundgine.core.semantic.mutation.*;
 import com.foundgine.core.semantic.security.SecurityInvariantIds;
+import com.foundgine.core.semantic.security.warrants.CapabilityGrant;
+import com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery;
 import com.foundgine.runtime.*;
 import com.foundgine.runtime.controlplane.auditlog.IAuditLog;
 import com.foundgine.runtime.controlplane.auditlog.InMemoryAuditLog;
@@ -32,6 +34,8 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
     private final SupplyChainData data;
     private final Authorization.Context auth;
     private final FoundgineMutationEngine engine;
+    private final MutationWarrantAuthority warrants;
+    private final List<CapabilityGrant> grants;
 
     public AdvancedMutationPipeline(SupplyChainData data, Authorization.Context auth) {
         this(data, auth, new DomainMutationProvider(data, auth));
@@ -53,25 +57,56 @@ public final class AdvancedMutationPipeline implements IFoundgineMutations {
             Authorization.Context auth,
             IMutationBatchExecutionProvider provider,
             IAuditLog auditLog) {
+        this(data, auth, provider, auditLog, null);
+    }
+
+    /** With a warrant authority, the engine verifies who executes and refuses the approver. */
+    public AdvancedMutationPipeline(
+            SupplyChainData data, Authorization.Context auth, IAuditLog auditLog, MutationWarrantAuthority warrants) {
+        this(data, auth, new DomainMutationProvider(data, auth), auditLog, Objects.requireNonNull(warrants));
+    }
+
+    private AdvancedMutationPipeline(
+            SupplyChainData data,
+            Authorization.Context auth,
+            IMutationBatchExecutionProvider provider,
+            IAuditLog auditLog,
+            MutationWarrantAuthority warrants) {
         this.data = Objects.requireNonNull(data);
         this.auth = Objects.requireNonNull(auth);
         var model = mutationModel();
         var schema = schema(model);
         var policy =
                 SupplyChainAuthorization.create(auth, Map.of());
+        this.warrants = warrants;
+        this.grants = SemanticCapabilityContractDiscovery.describe(model, policy).capabilities().stream()
+                .map(c -> new CapabilityGrant(c.id(), c.operation(), List.of()))
+                .toList();
         this.engine =
                 new FoundgineMutationEngine(
                         schema,
                         policy,
                         Objects.requireNonNull(provider),
                         model,
+                        warrants == null ? null : warrants.resolver(),
+                        warrants == null ? null : MutationWarrantAuthority.ISSUER,
+                        warrants == null ? null : warrants.replays,
                         null,
-                        null,
-                        null,
-                        null,
-                        null,
+                        warrants == null ? null : warrants.revocations,
                         null,
                         Objects.requireNonNull(auditLog, "auditLog"));
+    }
+
+    /** The same mutation, stating who is calling now. */
+    public SemanticMutationRequest asCaller(SemanticMutationRequest request, String subject, String tenant) {
+        if (warrants == null) throw new IllegalStateException("No warrant authority is configured.");
+        return new SemanticMutationRequest(request.graph(), warrants.contextFor(subject, tenant, grants));
+    }
+
+    /** Refuses direct execution: every mutation must be approved and then executed as approved. */
+    public AdvancedMutationPipeline requireApproval(boolean value) {
+        engine.requireApproval(value);
+        return this;
     }
 
     public SemanticMutationRequest createPlaceOrderRequest(

@@ -168,10 +168,20 @@ class AdvancedMutationTest {
         var facade =
                 new com.foundgine.samples.supplychain.advanced.mutation.AdvancedMcpFacade(
                         data, auth);
+        // A person approves through the application; the MCP agent then executes that approval.
+        var approver = new com.foundgine.samples.supplychain.advanced.intent.IntentCaller(
+                "tenant-a",
+                com.foundgine.samples.supplychain.advanced.authorization.SupplyChainAuthorization.Role.CUSTOMER,
+                "alice");
+        var approved = facade.dispatchMutation(
+                        "{\"tool\":\"place_order\",\"mode\":\"approve\",\"customerId\":1,\"productId\":4,\"quantity\":2,\"idempotencyKey\":\"mcp-place-1\"}",
+                        approver)
+                .toCompletableFuture()
+                .join();
+        String approvalId = (String) ((java.util.Map<?, ?>) approved.data()).get("approvalId");
         var response =
                 facade.mutationTools()
-                        .foundgineMutation(
-                                "{\"tool\":\"place_order\",\"actor\":\"alice\",\"customerId\":1,\"productId\":4,\"quantity\":2,\"idempotencyKey\":\"mcp-place-1\"}")
+                        .foundgineMutation("{\"mode\":\"execute_approved\",\"approvalId\":\"" + approvalId + "\"}")
                         .toCompletableFuture()
                         .join();
         var json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(response);

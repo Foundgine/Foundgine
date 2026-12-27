@@ -127,8 +127,17 @@ derived from the host-supplied caller, not from JSON. `approve` returns an opaqu
 `approvalId`; `execute_approved` accepts only that handle. The demo keeps approvals in a bounded,
 ten-minute in-memory store bound to tenant and role. Production applications should replace that
 store with durable, distributed approval storage and audit/revocation controls. The MCP tool refuses
-`approve`; a person approves over HTTP. Note that `execute` needs no approval in this sample, so the
-approval lifecycle demonstrates the API and does not gate writes.
+`approve`; a person approves over HTTP or GraphQL.
+
+Approval gates every write made through HTTP, GraphQL and MCP. `execute` is refused
+(`requireApproval(true)`), `approve` and `execute_approved` need a named user
+(`X-Foundgine-User`), and the user who approved cannot execute. A refused self-execution also uses
+up the approval. Approver and executor must share the tenant and role. The sample host makes the
+two-person check itself, because its callers carry no signed security context for the engine to
+compare.
+
+The headers are for the demo only: any client can set any name, so a real host must take the user
+from an authenticated principal.
 
 ```bash
 mvn -q -pl samples/foundgine-supply-chain-advanced -am exec:java \
@@ -146,12 +155,12 @@ curl -s localhost:4783/intent -H 'X-Foundgine-Role: analyst' -H 'X-Foundgine-Ten
 # 3. Mutation lifecycle: dry-run / approve / execute-approved (approval IDs are one-time)
 curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
   -d '{"tool":"place_order","mode":"dry_run","customerId":1,"productId":4,"quantity":1,"idempotencyKey":"demo-place-001"}'
-curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
+curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' -H 'X-Foundgine-User: alice' \
   -d '{"tool":"place_order","mode":"approve","customerId":1,"productId":4,"quantity":1,"idempotencyKey":"demo-place-001"}'
 # Copy the returned approvalId into the next request; it is bound to the tenant/role and expires in ten minutes.
 # Successful execution returns a provider-neutral receipt with plan/authorization/result fingerprints,
 # affected operation nodes, effects, provider identity and approval metadata.
-curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' \
+curl -s localhost:4783/intent/mutation -H 'X-Foundgine-Role: supply_chain_manager' -H 'X-Foundgine-User: bob' \
   -d '{"mode":"execute_approved","approvalId":"<approvalId-from-previous-response>"}'
 
 # 4. A relationship name resolves to the declared path (Product > PurchaseOrderLine > PurchaseOrder > Shipment)

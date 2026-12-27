@@ -320,8 +320,7 @@ class CanonicalIntentEndpointTest {
             // HTTP mutation: the authenticated caller, not the JSON body, selects tenant/role policy.
             String mutationJson = "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-intent-place-1\"}";
             var httpMutation = post(client, base + "/intent/mutation", "supply_chain_manager", mutationJson);
-            assertEquals(200, httpMutation.statusCode(), httpMutation.body());
-            assertTrue(JSON.readTree(httpMutation.body()).has("planFingerprint"));
+            assertEquals(403, httpMutation.statusCode(), httpMutation.body());
 
             // The full propose -> dry-run -> approve -> execute-approved lifecycle uses the same handler.
             String approvalMutation = "{\"tool\":\"place_order\",\"mode\":\"dry_run\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-approval-place-1\"}";
@@ -335,16 +334,21 @@ class CanonicalIntentEndpointTest {
             assertEquals(400, spoofedMutationResponse.statusCode());
 
             String approveMutation = "{\"tool\":\"place_order\",\"mode\":\"approve\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"http-approval-place-1\"}";
-            var approved = post(client, base + "/intent/mutation", "supply_chain_manager", approveMutation);
+            var approved = client.send(HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
+                    .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
+                    .header(IntentCaller.USER_HEADER, "alice")
+                    .POST(HttpRequest.BodyPublishers.ofString(approveMutation)).build(),
+                    HttpResponse.BodyHandlers.ofString());
             assertEquals(200, approved.statusCode(), approved.body());
             String approvalId = JSON.readTree(approved.body()).path("approvalId").asText();
             assertFalse(approvalId.isBlank());
-            assertEquals("tenant-a:SUPPLY_CHAIN_MANAGER", JSON.readTree(approved.body()).path("approvedBy").asText());
+            assertEquals("tenant-a:alice", JSON.readTree(approved.body()).path("approvedBy").asText());
 
             String executeApproved = "{\"mode\":\"execute_approved\",\"approvalId\":" + JSON.writeValueAsString(approvalId) + "}";
             var wrongTenantApproval = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.TENANT_HEADER, "tenant-b")
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .header("X-Correlation-ID", "approval-wrong-tenant-010")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var wrongTenantResult = client.send(wrongTenantApproval, HttpResponse.BodyHandlers.ofString());
@@ -353,6 +357,7 @@ class CanonicalIntentEndpointTest {
             var executedApprovalRequest = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
                     .header("X-Correlation-ID", "mutation-trace-009")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var executedApproval = client.send(executedApprovalRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, executedApproval.statusCode(), executedApproval.body());
@@ -360,13 +365,14 @@ class CanonicalIntentEndpointTest {
             assertTrue(executedJson.has("resultFingerprint"));
             assertTrue(executedJson.hasNonNull("receipt"));
             assertEquals(approvalId, executedJson.path("receipt").path("approvalId").asText());
-            assertEquals("tenant-a:SUPPLY_CHAIN_MANAGER", executedJson.path("receipt").path("approvedBy").asText());
+            assertEquals("tenant-a:alice", executedJson.path("receipt").path("approvedBy").asText());
             assertEquals("mutation-trace-009", executedJson.path("receipt").path("correlationId").asText());
             assertFalse(executedJson.path("receipt").path("authorizationFingerprint").asText().isBlank());
             assertFalse(executedJson.path("receipt").path("provider").asText().isBlank());
             var approvalReplayRequest = HttpRequest.newBuilder(URI.create(base + "/intent/mutation"))
                     .header(IntentCaller.ROLE_HEADER, "supply_chain_manager")
                     .header("X-Correlation-ID", "approval-replay-011")
+                    .header(IntentCaller.USER_HEADER, "bob")
                     .POST(HttpRequest.BodyPublishers.ofString(executeApproved)).build();
             var approvalReplay = client.send(approvalReplayRequest, HttpResponse.BodyHandlers.ofString());
             assertEquals(400, approvalReplay.statusCode());
@@ -386,9 +392,7 @@ class CanonicalIntentEndpointTest {
                     .POST(HttpRequest.BodyPublishers.ofString(mcpMutationBody)).build();
             var mcpMutation = client.send(mcpMutationRequest, HttpResponse.BodyHandlers.ofString());
             var mcpMutationPayload = JSON.readTree(mcpMutation.body());
-            assertFalse(mcpMutationPayload.at("/result/isError").asBoolean());
-            JsonNode mcpMutationData = JSON.readTree(mcpMutationPayload.at("/result/content/0/text").asText());
-            assertEquals("mcp-mutation-trace-003", mcpMutationData.at("/receipt/correlationId").asText());
+            assertTrue(mcpMutationPayload.at("/result/isError").asBoolean(), mcpMutation.body());
 
             // GraphQL: the library's foundgineIntent and foundgineMutation over the same handler.
             String graphqlBody = JSON.writeValueAsString(Map.of(
@@ -411,8 +415,7 @@ class CanonicalIntentEndpointTest {
                             "{\"tool\":\"place_order\",\"customerId\":1,\"productId\":4,\"quantity\":1,\"idempotencyKey\":\"graphql-intent-place-1\"}"))));
             var graphqlMutation = post(client, base + "/graphql", "supply_chain_manager", graphqlMutationBody);
             var graphqlMutationJson = JSON.readTree(graphqlMutation.body());
-            assertFalse(graphqlMutationJson.has("errors"), graphqlMutation.body());
-            assertTrue(graphqlMutationJson.at("/data/foundgineMutation").has("planFingerprint"), graphqlMutation.body());
+            assertTrue(graphqlMutationJson.has("errors"), graphqlMutation.body());
 
             var graphqlDenied = post(client, base + "/graphql", "customer", graphqlBody);
             assertEquals("forbidden", JSON.readTree(graphqlDenied.body()).at("/errors/0/extensions/code").asText());

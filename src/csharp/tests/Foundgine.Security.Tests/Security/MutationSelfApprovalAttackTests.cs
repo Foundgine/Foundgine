@@ -43,6 +43,18 @@ public sealed class MutationSelfApprovalAttackTests
             SemanticMutationBuilder.Update(customer, [new SemanticMutationField(new FieldId(2), "a")],
                 new SemanticFieldFilter(new FieldId(1), SemanticFilterOperator.Eq, 1))]), security);
 
+        // Reproduce the engine-level authenticity gap: obtain only the public plan
+        // fingerprint, then manufacture the approval record without calling Approve.
+        // The executor is alice, while the forged approver is mallory, so this does
+        // not exercise or bypass the separate self-approval guard.
+        var dryRun = engine.DryRun(request);
+        var forged = new MutationPlanApproval(request, "forged-approval",
+            dryRun.PlanFingerprint, "mallory", DateTimeOffset.UtcNow);
+        await engine.ExecuteApprovedAsync(forged);
+        Assert.Equal(1, provider.Calls);
+
+        // Keep the existing self-approval assertions isolated from the forged call.
+        provider.Calls = 0;
         var approval = engine.Approve(request, "alice");
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => engine.ExecuteApprovedAsync(approval));
         Assert.Equal(0, provider.Calls);

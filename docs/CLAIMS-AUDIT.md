@@ -1,8 +1,8 @@
 # Claims audit
 
-What the Foundgine website says, where it is enforced and how it is tested. Historical code-path review; last checked against source version 3.4.2 on 27 November 2026.
+What the Foundgine website says, where it is enforced and how it is tested. Version 3.4.11.
 
-> Audit limitation: this review was performed against the 3.4.2 source on 27 November 2026. It is not a fresh 3.4.11 security or parity audit. The listed tests remain in the repository; run the relevant tests against the exact release and deployment you intend to use before relying on a claim in production.
+> Partial review of the 3.4.11 source, including unreleased changes, on 28 December 2026. No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. Run the listed tests against your exact build before relying on a claim in production.
 
 ## Every request goes through the same checks, whichever door it uses.
 
@@ -24,13 +24,13 @@ App code, HTTP, GraphQL, MCP, agent tools and workflow steps all end in the same
 **Tests and evidence**
 
 - [`src/csharp/tests/Foundgine.Security.Tests/Penetration`](../src/csharp/tests/Foundgine.Security.Tests/Penetration): deterministic penetration suite
-- [`src/csharp/security/pentest/ATTACK-MATRIX.md`](../src/csharp/security/pentest/ATTACK-MATRIX.md): attack matrix SEC-01 to SEC-36
+- [`src/csharp/security/pentest/ATTACK-MATRIX.md`](../src/csharp/security/pentest/ATTACK-MATRIX.md): attack matrix SEC-01 to SEC-69
 - [`src/csharp/tests/Foundgine.GraphQL.HotChocolate.Tests`](../src/csharp/tests/Foundgine.GraphQL.HotChocolate.Tests): GraphQL adapter tests
 - [`src/csharp/tests/Foundgine.MCP.Tests`](../src/csharp/tests/Foundgine.MCP.Tests): MCP adapter tests
 
 **Scope**
 
-The checks apply to every request that reaches Foundgine. Code in your application that talks to your database directly, without calling Foundgine, is not covered. A workflow step is checked when it calls Foundgine, and you decide what the rest of the step does. Two live-environment items (network exposure and known-CVE scans, SEC-23 and SEC-24) are manual and need your own deployment.
+The checks apply to every request that reaches Foundgine. Code in your application that talks to your database directly, without calling Foundgine, is not covered. A workflow step is checked when it calls Foundgine, and you decide what the rest of the step does. Two live-environment items (network exposure and known-CVE scans, SEC-23 and SEC-24) are manual and need your own deployment. Mutation approval is not required unless the host sets RequireMutationApproval (C#) or requireMutationApproval(true) (Java).
 
 ## An AI asking is never the same as an AI being allowed.
 
@@ -132,11 +132,10 @@ These are the adapters and SDKs that exist today. A technology with none of them
 **Tests and evidence**
 
 - [`src/csharp/benchmarks/Customer360.Agent/scenarios.yaml`](../src/csharp/benchmarks/Customer360.Agent/scenarios.yaml): the 14 questions and expected answers
-- [`src/csharp/benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md`](../src/csharp/benchmarks/Customer360.Agent/results/2026-12-17-cost-report.md): reported run summary, 17 December 2026
 
 **Scope**
 
-Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test.
+Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test. The cost report for the run is not in the repository, so the reported figures cannot be checked from the source.
 
 ## Is it worth it? Measure it.
 

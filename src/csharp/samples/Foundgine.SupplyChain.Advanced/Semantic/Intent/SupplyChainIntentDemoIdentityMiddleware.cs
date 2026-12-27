@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 
 namespace Foundgine.SupplyChain.Advanced.Intent;
@@ -9,6 +10,8 @@ namespace Foundgine.SupplyChain.Advanced.Intent;
 /// </summary>
 public sealed class SupplyChainIntentDemoIdentityMiddleware(RequestDelegate next)
 {
+    private static readonly Regex UserPattern = new(@"^[a-z0-9][a-z0-9._@-]{0,63}\z", RegexOptions.CultureInvariant);
+
     public async Task InvokeAsync(HttpContext context)
     {
         if (context.User.Identity?.IsAuthenticated != true)
@@ -16,6 +19,11 @@ public sealed class SupplyChainIntentDemoIdentityMiddleware(RequestDelegate next
             var claims = new List<Claim>();
             var tenant = context.Request.Headers[IntentCaller.TenantHeader].FirstOrDefault();
             var role = context.Request.Headers[IntentCaller.RoleHeader].FirstOrDefault();
+            // Lower-cased so that "Alice" and "alice" cannot pass as two people. A malformed name is ignored,
+            // which leaves the caller unnamed and therefore unable to write.
+            var user = context.Request.Headers[IntentCaller.UserHeader].FirstOrDefault()?.Trim().ToLowerInvariant();
+            if (user is not null && UserPattern.IsMatch(user))
+                claims.Add(new Claim("sub", user));
             if (!string.IsNullOrWhiteSpace(tenant))
                 claims.Add(new Claim(IntentCaller.TenantClaim, tenant));
             if (!string.IsNullOrWhiteSpace(role))

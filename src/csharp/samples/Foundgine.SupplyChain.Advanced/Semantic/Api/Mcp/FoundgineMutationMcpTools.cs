@@ -15,7 +15,7 @@ public sealed class FoundgineMutationMcpTools(
 {
     public const int MaxMutationBytes = 65_536;
     [McpServerTool(Name = "foundgine_mutation")]
-    [Description("Run a Supply Chain mutation using mode dry_run, execute or execute_approved. Approval is not available over MCP. Caller identity is supplied by the authenticated host, never by tool arguments.")]
+    [Description("Run a Supply Chain mutation using mode dry_run or execute_approved. execute is refused, and approval is not available over MCP: a person approves, and someone else executes. Caller identity is supplied by the authenticated host, never by tool arguments.")]
     public async Task<CallToolResult> Mutation(JsonElement mutation, string? correlationId = null,
         CancellationToken cancellationToken = default)
     {

@@ -24,6 +24,8 @@ public sealed record IntentCaller(string TenantId, SupplyChainRole Role)
 {
     public const string TenantHeader = "X-Foundgine-Tenant";
     public const string RoleHeader = "X-Foundgine-Role";
+    /// <summary>DEMO ONLY: names the person, so two-person approval can tell the approver from the executor.</summary>
+    public const string UserHeader = "X-Foundgine-User";
     public const string TenantClaim = "foundgine:tenant";
     public const string DefaultTenant = "tenant-a";
     public const SupplyChainRole DefaultRole = SupplyChainRole.Customer;

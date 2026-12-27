@@ -14,9 +14,9 @@
         "src/csharp/samples",
         "src/csharp/Foundgine.Providers/Samples"
       ],
-      "files": 273,
-      "characters": 1047469,
-      "approxTokens": 261867,
+      "files": 275,
+      "characters": 1065399,
+      "approxTokens": 266349,
       "site": "https://foundgine.io/repomix/samples-csharp.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
     },
@@ -28,9 +28,9 @@
         "src/java/samples",
         "src/java/foundgine-providers/samples"
       ],
-      "files": 192,
-      "characters": 938977,
-      "approxTokens": 234744,
+      "files": 194,
+      "characters": 959208,
+      "approxTokens": 239802,
       "site": "https://foundgine.io/repomix/samples-java.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
     },
@@ -41,9 +41,9 @@
       "sourcePaths": [
         "src/python"
       ],
-      "files": 27,
-      "characters": 136719,
-      "approxTokens": 34179,
+      "files": 31,
+      "characters": 149362,
+      "approxTokens": 37340,
       "site": "https://foundgine.io/repomix/sdk-python.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
     },
@@ -54,9 +54,9 @@
       "sourcePaths": [
         "src/typescript"
       ],
-      "files": 15,
-      "characters": 72099,
-      "approxTokens": 18024,
+      "files": 21,
+      "characters": 83653,
+      "approxTokens": 20913,
       "site": "https://foundgine.io/repomix/sdk-typescript.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-typescript.xml"
     },
@@ -67,9 +67,9 @@
       "sourcePaths": [
         "src/wasm"
       ],
-      "files": 28,
-      "characters": 174851,
-      "approxTokens": 43712,
+      "files": 34,
+      "characters": 186119,
+      "approxTokens": 46529,
       "site": "https://foundgine.io/repomix/sdk-webassembly.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-webassembly.xml"
     }

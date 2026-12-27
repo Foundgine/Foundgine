@@ -34,7 +34,7 @@ All three source manifests are aligned to 3.4.11. This source version does not e
 
 ## Quick start
 
-The server exposes these MCP tools (see `Foundgine.Providers/Tools/MCP`): `foundgine_capabilities`, `foundgine_query` (open intent, natural language or JSON), `foundgine_query_semantic` (already-structured JSON read intent, no lexical grounding), `foundgine_mutation_dry_run`, `foundgine_mutation_approve` and `foundgine_mutation_execute_approved`. Query tools take a single `intentJson` string argument whose JSON holds `rootEntity`, `selections` (objects such as `{ "field": "Name" }`) and optional `filter`/`order`/`limit`/`offset`/`after`. Always read `foundgine_capabilities` first to learn the entities and fields available to the caller.
+The server exposes these MCP tools (see `Foundgine.Providers/Tools/MCP`): `foundgine_capabilities`, `foundgine_query` (open intent, natural language or JSON), `foundgine_query_semantic` (already-structured JSON read intent, no lexical grounding), `foundgine_mutation_dry_run`, `foundgine_mutation_approve` and `foundgine_mutation_execute_approved`. Query tools take a single `intentJson` string argument whose JSON holds `rootEntity`, `selections` (objects such as `{ "field": "Name" }`) and optional `filter`/`order`/`limit`/`offset`/`after`. For natural-language requests, call `foundgine_query` with the original request as `intentJson`; the host must have lexical grounding configured. For already-structured requests, use `foundgine_query_semantic` with a JSON read intent. Capability discovery is advisory and does not grant authorization. Runnable open-intent examples are in each SDK under `examples/open-intent/`.
 
 **TypeScript**
 
