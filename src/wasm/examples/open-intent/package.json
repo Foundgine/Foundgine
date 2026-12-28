@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
-  "dependencies": { "@foundgine/wasm": "3.4.11" }
+  "dependencies": { "@foundgine/wasm": "3.5.0" }
 }

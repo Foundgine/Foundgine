@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are made against the latest released version (currently 3.4.x) in each language. Upgrade to the latest
+Security fixes are made against the latest released version (currently 3.5.x) in each language. Upgrade to the latest
 release before reporting, and say which version you tested.
 
 ## Reporting a vulnerability

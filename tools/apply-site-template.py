@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "docs-site"
-VERSION = "3.4.11"
+VERSION = "3.5.0"
 TAGLINE = "Connect your business. Keep control."
 SUBTAG = "Build business capabilities faster. Connect systems. Govern every operation—including AI."
 
@@ -55,11 +55,11 @@ TITLES = {
     "spec-form/index.html": "App generator — Foundgine",
     "walkthrough/index.html": "Natural Language to Authorized Database Query | Foundgine",
     "what-is-foundgine.html": "What Is Foundgine? A Semantic Layer for .NET and Java",
-    "index.html": "Foundgine | Describe your business in YAML",
+    "index.html": "Foundgine | Let AI or any caller ask. Your data rules stay in control.",
     "404.html": "Page not found — Foundgine",
     "verified/index.html": "Verified claims: what Foundgine promises and where it is enforced — Foundgine",
 }
-HOME_DESC = "Describe your business in YAML. Foundgine compiles it into the semantic model each .NET or Java service API runs on, plus workflows that join services. You still write the entity classes and host the API."
+HOME_DESC = "Foundgine lets your apps and AI assistants use your business systems through one front door that checks every request. You decide who can do what."
 FALLBACK_DESC = "Foundgine helps teams build connected, governed business systems across applications, APIs, workflows and AI agents."
 
 # ---------------------------------------------------------------- shared parts

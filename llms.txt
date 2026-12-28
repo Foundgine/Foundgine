@@ -1,6 +1,6 @@
 # Foundgine
  
-> Open-source enterprise platform for governed backend APIs and stitched workflows, declared in YAML, for .NET and Java.
+> Your business already has APIs, databases and services. Foundgine gives applications and AI agents one governed way to discover and execute the business capabilities those systems expose, without giving the caller control over identity, permissions or execution. Open source, for .NET and Java.
  
 Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
  

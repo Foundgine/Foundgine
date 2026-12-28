@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GH = "https://github.com/Foundgine/Foundgine/blob/main/"
-VERSION = "3.4.11"
+VERSION = "3.5.0"
 CHECKED = "28 December 2026"
 CHECKED_VERSION = "3.4.11"  # source version of the last partial review
 
@@ -167,7 +167,7 @@ CLAIMS = [
     },
 ]
 
-CAVEAT = (f"Partial review of the {CHECKED_VERSION} source, including unreleased changes, on {CHECKED}. "
+CAVEAT = (f"Partial review of the {CHECKED_VERSION} source, including the changes later released as 3.5.0, on {CHECKED}. "
           "No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked "
           "files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. "
           "Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. "

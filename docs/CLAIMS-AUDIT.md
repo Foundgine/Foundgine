@@ -1,8 +1,8 @@
 # Claims audit
 
-What the Foundgine website says, where it is enforced and how it is tested. Version 3.4.11.
+What the Foundgine website says, where it is enforced and how it is tested. Version 3.5.0.
 
-> Partial review of the 3.4.11 source, including unreleased changes, on 28 December 2026. No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. Run the listed tests against your exact build before relying on a claim in production.
+> Partial review of the 3.4.11 source, including the changes later released as 3.5.0, on 28 December 2026. No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. Run the listed tests against your exact build before relying on a claim in production.
 
 ## Every request goes through the same checks, whichever door it uses.
 
@@ -150,9 +150,9 @@ The site promises no percentage of savings. It gives you a way to measure work d
 
 Benchmark pages report what was measured in those runs. They are not a forecast for your system.
 
-## Foundgine 3.4.11, .NET 10 and Java 27.
+## Foundgine 3.5.0, .NET 10 and Java 27.
 
-Version 3.4.11 is set in the .NET build, the Java build, and the TypeScript, Python and WebAssembly packages. .NET projects target net10.0 and the Java build compiles for release 27.
+Version 3.5.0 is set in the .NET build, the Java build, and the TypeScript, Python and WebAssembly packages. .NET projects target net10.0 and the Java build compiles for release 27.
 
 **Enforced in**
 
@@ -161,7 +161,7 @@ Version 3.4.11 is set in the .NET build, the Java build, and the TypeScript, Pyt
 - [`src/typescript/package.json`](../src/typescript/package.json): version
 - [`src/python/pyproject.toml`](../src/python/pyproject.toml): version
 - [`src/wasm/package.json`](../src/wasm/package.json): version
-- [`CHANGELOG.md`](../CHANGELOG.md): 3.4.11 entry
+- [`CHANGELOG.md`](../CHANGELOG.md): 3.5.0 entry
 
 **Scope**
 
