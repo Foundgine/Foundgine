@@ -1,7 +1,7 @@
 {
   "title": "Customer360 mutation benchmark",
   "run_date": "2026-12-28",
-  "run_id": "20261228T085719Z",
+  "run_id": "20261228T165044Z",
   "repeats": 1,
   "warmup_rounds": 10000,
   "scope": {
@@ -22,60 +22,108 @@
       "language": "C#",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 32.735,
-      "median_ms": 0.023,
-      "p95_ms": 0.198,
-      "total_ms": 0.5
+      "first_call_ms": 26.689,
+      "median_ms": 0.025,
+      "p95_ms": 0.057,
+      "total_ms": 0.35,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 2.9e-07,
+        "wh_per_1000_cases": 2.23e-05
+      }
     },
     {
       "approach": "foundgine-named",
       "language": "Java",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 25.806,
+      "first_call_ms": 21.86,
       "median_ms": 0.011,
-      "p95_ms": 0.02,
-      "total_ms": 0.15
+      "p95_ms": 0.019,
+      "total_ms": 0.14,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 1.18e-07,
+        "wh_per_1000_cases": 9.06e-06
+      }
     },
     {
       "approach": "foundgine-open",
       "language": "C#",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 4.306,
-      "median_ms": 0.032,
-      "p95_ms": 0.072,
-      "total_ms": 0.45
+      "first_call_ms": 5.861,
+      "median_ms": 0.031,
+      "p95_ms": 0.053,
+      "total_ms": 0.41,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 3.37e-07,
+        "wh_per_1000_cases": 2.59e-05
+      }
     },
     {
       "approach": "foundgine-open",
       "language": "Java",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 3.116,
-      "median_ms": 0.014,
-      "p95_ms": 0.026,
-      "total_ms": 0.18
+      "first_call_ms": 2.415,
+      "median_ms": 0.013,
+      "p95_ms": 0.025,
+      "total_ms": 0.18,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 1.48e-07,
+        "wh_per_1000_cases": 1.14e-05
+      }
     },
     {
       "approach": "web-api",
       "language": "C#",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 11.016,
+      "first_call_ms": 11.997,
       "median_ms": 0.007,
-      "p95_ms": 0.014,
-      "total_ms": 0.09
+      "p95_ms": 0.013,
+      "total_ms": 0.09,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 7.1e-08,
+        "wh_per_1000_cases": 5.46e-06
+      }
     },
     {
       "approach": "web-api",
       "language": "Java",
       "correct": 13,
       "total": 13,
-      "first_call_ms": 1.095,
+      "first_call_ms": 1.022,
       "median_ms": 0.004,
       "p95_ms": 0.007,
-      "total_ms": 0.06
+      "total_ms": 0.06,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.8e-05,
+        "total_usd": 3.8e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 4.68e-08,
+        "wh_per_1000_cases": 3.6e-06
+      }
     }
   ],
   "natural_language_intent": [
@@ -84,20 +132,36 @@
       "language": "C#",
       "correct": 10,
       "total": 12,
-      "first_call_ms": 2.328,
-      "median_ms": 0.005,
-      "p95_ms": 0.059,
-      "total_seconds": 0.0
+      "first_call_ms": 2.141,
+      "median_ms": 0.004,
+      "p95_ms": 0.039,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.5e-05,
+        "total_usd": 3.5e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 1.4e-07,
+        "wh_per_1000_cases": 1.17e-05
+      },
+      "total_ms": 0.17
     },
     {
       "approach": "foundgine-phrases",
       "language": "Java",
       "correct": 10,
       "total": 12,
-      "first_call_ms": 2.659,
+      "first_call_ms": 1.782,
       "median_ms": 0.002,
       "p95_ms": 0.021,
-      "total_seconds": 0.09
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 3.5e-05,
+        "total_usd": 3.5e-05,
+        "usd_per_1000_cases": 0.00293,
+        "energy_wh": 6.98e-08,
+        "wh_per_1000_cases": 5.82e-06
+      },
+      "total_ms": 0.09
     },
     {
       "approach": "ai-foundgine-open",
@@ -105,13 +169,21 @@
       "correct": 10,
       "total": 12,
       "first_call_ms": null,
-      "median_ms": 2019.786,
-      "p95_ms": 5938.346,
-      "total_seconds": 30.47,
+      "median_ms": 2580.812,
+      "p95_ms": 5413.391,
+      "total_seconds": 29.5,
       "model_calls": 24,
       "input_tokens": 15981,
       "output_tokens": 3655,
-      "inference_usd": 0.009478
+      "inference_usd": 0.009478,
+      "google_cloud_estimate": {
+        "inference_usd": 0.009478,
+        "cloud_run_usd": 0.000765,
+        "total_usd": 0.0102,
+        "usd_per_1000_cases": 0.854,
+        "energy_wh": 5.784,
+        "wh_per_1000_cases": 482
+      }
     },
     {
       "approach": "ai-web-api",
@@ -119,13 +191,21 @@
       "correct": 11,
       "total": 12,
       "first_call_ms": null,
-      "median_ms": 1639.574,
-      "p95_ms": 2958.317,
-      "total_seconds": 21.57,
+      "median_ms": 2173.076,
+      "p95_ms": 5042.667,
+      "total_seconds": 31.33,
       "model_calls": 24,
       "input_tokens": 12528,
       "output_tokens": 2077,
-      "inference_usd": 0.006248
+      "inference_usd": 0.006248,
+      "google_cloud_estimate": {
+        "inference_usd": 0.006248,
+        "cloud_run_usd": 0.000813,
+        "total_usd": 0.00706,
+        "usd_per_1000_cases": 0.588,
+        "energy_wh": 5.786,
+        "wh_per_1000_cases": 482
+      }
     },
     {
       "approach": "maf-agent",
@@ -133,13 +213,21 @@
       "correct": 8,
       "total": 12,
       "first_call_ms": null,
-      "median_ms": 4847.499,
-      "p95_ms": 9189.375,
-      "total_seconds": 55.76,
+      "median_ms": 6879.364,
+      "p95_ms": 12389.543,
+      "total_seconds": 80.56,
       "model_calls": 73,
       "input_tokens": 67565,
       "output_tokens": 2994,
-      "inference_usd": 0.021382
+      "inference_usd": 0.021382,
+      "google_cloud_estimate": {
+        "inference_usd": 0.021382,
+        "cloud_run_usd": 0.00205,
+        "total_usd": 0.0234,
+        "usd_per_1000_cases": 1.95,
+        "energy_wh": 17.566,
+        "wh_per_1000_cases": 1470
+      }
     },
     {
       "approach": "maf-workflow",
@@ -147,13 +235,21 @@
       "correct": 7,
       "total": 12,
       "first_call_ms": null,
-      "median_ms": 9464.807,
-      "p95_ms": 16054.249,
-      "total_seconds": 110.12,
+      "median_ms": 10895.129,
+      "p95_ms": 25286.765,
+      "total_seconds": 130.52,
       "model_calls": 114,
       "input_tokens": 73525,
       "output_tokens": 5666,
-      "inference_usd": 0.02688
+      "inference_usd": 0.02688,
+      "google_cloud_estimate": {
+        "inference_usd": 0.02688,
+        "cloud_run_usd": 0.00331,
+        "total_usd": 0.0302,
+        "usd_per_1000_cases": 2.52,
+        "energy_wh": 27.507,
+        "wh_per_1000_cases": 2290
+      }
     }
   ],
   "notes": [
@@ -395,5 +491,6 @@
       "web_api_csharp": 1,
       "web_api_java": 1
     }
-  ]
+  ],
+  "google_cloud_estimate_basis": "Estimate, not a bill or a meter reading. Method in src/csharp/benchmarks/Customer360.Agent/CLOUD-COST-ENERGY.md."
 }

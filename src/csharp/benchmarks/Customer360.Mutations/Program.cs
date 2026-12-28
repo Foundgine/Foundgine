@@ -107,7 +107,7 @@ var report = new StringBuilder($"# Customer360 mutation test ({repeats} repeat(s
 foreach (var track in new[] { "execution", "intent" })
 {
     report.AppendLine($"\n## {(track == "execution" ? "Execution: a typed request" : "Intent: a plain-English message")}\n");
-    report.AppendLine("| Approach | Correct | Store not as expected | First call ms | Median ms | p95 ms | Total s | Model calls | Input tok | Output tok | Inference $ |");
+    report.AppendLine("| Approach | Correct | Store not as expected | First call ms | Median ms | p95 ms | Total ms | Model calls | Input tok | Output tok | Inference $ |");
     report.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     foreach (var g in results.Where(r => r.Track == track).GroupBy(r => r.Arm))
     {
@@ -118,8 +118,13 @@ foreach (var track in new[] { "execution", "intent" })
             : price is { } p && g.All(r => r.Usage.Reported) ? (((input - cached) * p.Input + cached * p.Cached + outputTokens * p.Output) / 1_000_000m).ToString("0.000000", CultureInfo.InvariantCulture)
             : "not measured";
         report.AppendLine(string.Create(CultureInfo.InvariantCulture,
-            $"| {g.Key} | {g.Count(r => r.StateOk && r.ReplyOk)} of {g.Count()} | {g.Count(r => !r.StateOk)} | {g.First().FirstCallMs?.ToString("0.000", CultureInfo.InvariantCulture) ?? "not warmed up"} | {Percentile(times, 0.5):0.000} | {Percentile(times, 0.95):0.000} | {times.Sum() / 1000:0.00} | {calls} | {input} | {outputTokens} | {cost} |"));
+            $"| {g.Key} | {g.Count(r => r.StateOk && r.ReplyOk)} of {g.Count()} | {g.Count(r => !r.StateOk)} | {g.First().FirstCallMs?.ToString("0.000", CultureInfo.InvariantCulture) ?? "not warmed up"} | {Percentile(times, 0.5):0.000} | {Percentile(times, 0.95):0.000} | {times.Sum():0.00} | {calls} | {input} | {outputTokens} | {cost} |"));
     }
+    report.AppendLine("\n" + Foundgine.Benchmarks.Customer360.Costing.CloudEstimate.Table(results.Where(r => r.Track == track).Select(r =>
+        new Foundgine.Benchmarks.Customer360.Costing.CloudEstimate.Run(r.Arm, r.Milliseconds, r.Usage.ModelCalls,
+            !r.Arm.StartsWith("ai-") && !r.Arm.StartsWith("maf-") ? 0
+            : price is { } q && r.Usage.Reported ? (double)(((r.Usage.Input - r.Usage.Cached) * q.Input + r.Usage.Cached * q.Cached + r.Usage.Output * q.Output) / 1_000_000m) : null,
+            r.StateOk && r.ReplyOk))));
     report.AppendLine("\n| Case | " + string.Join(" | ", results.Where(r => r.Track == track).Select(r => r.Arm).Distinct()) + " |");
     report.AppendLine("| --- |" + string.Concat(results.Where(r => r.Track == track).Select(r => r.Arm).Distinct().Select(_ => " --- |")));
     foreach (var byCase in results.Where(r => r.Track == track).GroupBy(r => r.Case))

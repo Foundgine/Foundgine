@@ -35,7 +35,15 @@
       "infra_usd_estimate": 4e-06,
       "usd_per_1000_ops": 0.0003,
       "usd_per_op": 0.0,
-      "usd_per_correct_op": 0.0
+      "usd_per_correct_op": 0.0,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 4.1e-05,
+        "total_usd": 4.1e-05,
+        "usd_per_1000_cases": 0.002925,
+        "energy_wh": 5.73e-05,
+        "wh_per_1000_cases": 0.0041
+      }
     },
     {
       "id": "foundgine-java",
@@ -60,7 +68,15 @@
       "infra_usd_estimate": 9e-06,
       "usd_per_1000_ops": 0.0006,
       "usd_per_op": 1e-06,
-      "usd_per_correct_op": 1e-06
+      "usd_per_correct_op": 1e-06,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 4.1e-05,
+        "total_usd": 4.1e-05,
+        "usd_per_1000_cases": 0.002925,
+        "energy_wh": 0.000131,
+        "wh_per_1000_cases": 0.00936
+      }
     },
     {
       "id": "maf-agent",
@@ -85,7 +101,15 @@
       "infra_usd_estimate": 0.001825,
       "usd_per_1000_ops": 1.4722,
       "usd_per_op": 0.001472,
-      "usd_per_correct_op": 0.001585
+      "usd_per_correct_op": 0.001585,
+      "google_cloud_estimate": {
+        "inference_usd": 0.018787,
+        "cloud_run_usd": 0.000834,
+        "total_usd": 0.019621,
+        "usd_per_1000_cases": 1.402,
+        "energy_wh": 7.23,
+        "wh_per_1000_cases": 516.0
+      }
     },
     {
       "id": "maf-workflow",
@@ -110,7 +134,15 @@
       "infra_usd_estimate": 0.010775,
       "usd_per_1000_ops": 8.8002,
       "usd_per_op": 0.0088,
-      "usd_per_correct_op": 0.0154
+      "usd_per_correct_op": 0.0154,
+      "google_cloud_estimate": {
+        "inference_usd": 0.112428,
+        "cloud_run_usd": 0.004899,
+        "total_usd": 0.117327,
+        "usd_per_1000_cases": 8.381,
+        "energy_wh": 48.6,
+        "wh_per_1000_cases": 3470.0
+      }
     },
     {
       "id": "web-api-deterministic",
@@ -135,7 +167,15 @@
       "infra_usd_estimate": 1e-06,
       "usd_per_1000_ops": 0.0,
       "usd_per_op": 0.0,
-      "usd_per_correct_op": 0.0
+      "usd_per_correct_op": 0.0,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 4.1e-05,
+        "total_usd": 4.1e-05,
+        "usd_per_1000_cases": 0.002925,
+        "energy_wh": 8.19e-06,
+        "wh_per_1000_cases": 0.000585
+      }
     },
     {
       "id": "web-api-deterministic-java",
@@ -160,7 +200,15 @@
       "infra_usd_estimate": 2e-06,
       "usd_per_1000_ops": 0.0002,
       "usd_per_op": 0.0,
-      "usd_per_correct_op": 0.0
+      "usd_per_correct_op": 0.0,
+      "google_cloud_estimate": {
+        "inference_usd": 0.0,
+        "cloud_run_usd": 4.1e-05,
+        "total_usd": 4.1e-05,
+        "usd_per_1000_cases": 0.002925,
+        "energy_wh": 3.28e-05,
+        "wh_per_1000_cases": 0.00234
+      }
     }
   ],
   "scenario_medians_ms": [
@@ -297,5 +345,6 @@
     "MAF arms were not warmed up.",
     "Infrastructure figures are estimates based on an assumed $0.20/hour host at concurrency 1.",
     "C# and Java Foundgine results matched status, verdict and customer identities for every scenario."
-  ]
+  ],
+  "google_cloud_estimate_basis": "Estimate, not a bill or a meter reading. Method in src/csharp/benchmarks/Customer360.Agent/CLOUD-COST-ENERGY.md."
 }

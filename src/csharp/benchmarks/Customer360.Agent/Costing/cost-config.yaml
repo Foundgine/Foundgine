@@ -7,30 +7,30 @@ models:
     priceDate: 2026-12-17
 
 # Infrastructure cost = elapsed seconds x usdPerComputeSecond + tool calls x usdPerToolCall.
-# ASSUMPTION, not a measurement: a $0.20/hour host running one request at a time = 0.20 / 3600 = 0.0000556 $/s.
+# ASSUMPTION, not a measurement: Cloud Run Tier 1, 1 vCPU + 0.5 GiB: 0.000024 + 0.5 x 0.0000025 = 0.00002525 $/s.
 # Replace with your own hosting bill divided by the concurrency you actually ran.
 infrastructure:
   - arm: foundgine
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
   - arm: web-api-deterministic
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
   - arm: maf-agent
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder; see model-wait caveat)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
   - arm: maf-workflow
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder; see model-wait caveat)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
   - arm: foundgine-java
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
   - arm: web-api-deterministic-java
-    usdPerComputeSecond: 0.0000556
+    usdPerComputeSecond: 0.00002525
     usdPerToolCall: 0.0
-    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+    basis: Cloud Run us-central1 list price, 1 vCPU + 0.5 GiB, concurrency 1 (checked 2026-12-29; not a bill)
