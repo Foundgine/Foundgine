@@ -362,11 +362,25 @@ public class MutationBench {
             report.append(distinct.isEmpty() ? "\nEvery case had the same reply status and verdict in C# and Java.\n"
                 : "\nC# and Java differ:\n- " + String.join("\n- ", distinct) + "\n");
         }
+        // Same rates as Costing/CloudEstimate.cs; none of these approaches calls a model.
+        report.append("\n### Cost and energy on Google Cloud (estimate)\n\n| Approach | Language | $ per 1,000 cases | Wh per 1,000 cases |\n| --- | --- | --- | --- |\n");
+        for (var arm : arms) {
+            var cs = csharp.stream().filter(r -> arm.id().equals(r.get("Arm"))).map(r -> ((Number) r.get("Milliseconds")).doubleValue()).toList();
+            if (!cs.isEmpty()) estimate(report, arm.id(), "C#", cs);
+            estimate(report, arm.id(), "Java", results.stream().filter(r -> r.arm().equals(arm.id())).map(Result::ms).toList());
+        }
+        report.append("\nOne Cloud Run request per case, 1 vCPU and 0.5 GiB, us-central1 list prices. Time measured on this machine; energy estimated.\n");
         report.append("\nIn-memory store, no network, database or Temporal: processing time only, not service latency.\n");
         Files.createDirectories(Path.of(args[2]));
         Files.writeString(Path.of(args[2], "csharp-java.md"), report);
         System.out.println(report);
         if (!differences.isEmpty()) System.exit(1);
+    }
+
+    static void estimate(StringBuilder out, String arm, String language, List<Double> ms) {
+        var usd = ms.stream().mapToDouble(t -> Math.max(1, Math.ceil(t / 100)) * 0.1 * (0.000024 + 0.5 * 0.0000025) + 0.40 / 1e6).sum();
+        var wh = ms.stream().mapToDouble(t -> t).sum() / 1000 * ((0.71 + 0.5 * (4.26 - 0.71) + 0.5 * 0.392) * 1.1) / 3600;
+        out.append(String.format(Locale.ROOT, "| %s | %s | %.3g | %.3g |%n", arm, language, usd / ms.size() * 1000, wh / ms.size() * 1000));
     }
 
     static void line(StringBuilder out, String arm, String language, long ok, double first, List<Double> times) { line(out, arm, language, ok, first, times, times.size()); }

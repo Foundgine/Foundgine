@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="$(Generated)/csharp/shared/Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
     <Compile Include="$(Generated)/csharp/services/customer-health-api/MutationPlan.cs;$(Generated)/csharp/services/customer-health-api/MutationPlanner.cs;$(Generated)/csharp/services/customer-health-api/MutationSaga.cs" LinkBase="Foundgine" />
+    <Compile Include="../Customer360.Agent/Costing/CloudEstimate.cs" LinkBase="Shared" />
     <Content Include="$(Generated)/sync/sync-plan.v1.json;$(Generated)/sync/mutation-plan.v1.json" Link="plan/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="cases.json;../Customer360.Agent/Costing/cost-config.yaml" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>

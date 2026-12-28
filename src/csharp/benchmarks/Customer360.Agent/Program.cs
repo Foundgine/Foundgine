@@ -159,6 +159,9 @@ if (args.Contains("--cost-report", StringComparer.Ordinal))
     }
     var rows = Foundgine.Benchmarks.Customer360.Costing.CostReport.Summarize(all, config);
     Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.ToMarkdown(rows, config));
+    Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CloudEstimate.Table(all.Select(r =>
+        new Foundgine.Benchmarks.Customer360.Costing.CloudEstimate.Run(r.Arm, r.ElapsedMilliseconds, r.Usage!.ModelCalls,
+            (double)Foundgine.Benchmarks.Customer360.Costing.CostCalculator.Price(r, config).InferenceUsd, r.Correct))));
     Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.CorrectByCategory(all));
     Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.TimeByArm(all));
     Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.TimeByScenario(all));

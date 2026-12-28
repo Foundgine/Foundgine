@@ -140,7 +140,7 @@ public static class CostReport
     public static string TimeByArm(IEnumerable<ScenarioResult> results)
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("| Arm | First call ms | Median ms | p95 ms | Total s |");
+        sb.AppendLine("| Arm | First call ms | Median ms | p95 ms | Total ms |");
         sb.AppendLine("| --- | --- | --- | --- | --- |");
         foreach (var arm in results.GroupBy(x => x.Arm).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
@@ -149,7 +149,7 @@ public static class CostReport
             var firsts = arm.Where(x => x.FirstCallMilliseconds is not null).Select(x => x.FirstCallMilliseconds!.Value).Distinct().Order().ToArray();
             var first = firsts.Length == 0 ? "not warmed up" : firsts[(firsts.Length - 1) / 2].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             sb.AppendLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"| {arm.Key} | {first} | {At(0.5):0.0} | {At(0.95):0.0} | {times.Sum() / 1000:0.00} |"));
+                $"| {arm.Key} | {first} | {At(0.5):0.0} | {At(0.95):0.0} | {times.Sum():0.00} |"));
         }
         return sb.ToString();
     }
