@@ -11,6 +11,7 @@ so the new page also gets the shared footer and "same rules" band.
 Every claim lists the code that enforces it and the tests that exercise it. When code
 moves, update the paths here; `--check` fails if a listed path no longer exists.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,21 +36,64 @@ CLAIMS = [
         "claim": "Every request goes through the same checks, whichever door it uses.",
         "meaning": "App code, HTTP, GraphQL, MCP, agent tools and workflow steps all end in the same engine, which limits the request, verifies the caller's warrant, authorizes it, plans it, re-checks authorization immediately before dispatch and only then calls the data provider. Mutations use the same policy through the mutation engine.",
         "code": [
-            (CS + "Foundgine.Runtime/Execution/FoundgineEngine.cs", "ExecuteAsync: resource limits, warrant, authorization, planning, revalidation, provider"),
-            (CS + "Foundgine.Runtime/Execution/FoundgineMutationEngine.cs", "AuthorizeAndPlan before ExecutePlanAsync"),
-            (CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs", "MCP reads call IFoundgine.ExecuteAsync"),
-            (CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpMutationTools.cs", "MCP writes call IFoundgineMutations"),
-            (CS + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs", "GraphQL reads call IFoundgineExecutor"),
-            (CS + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineHotChocolateMutationExecutor.cs", "GraphQL writes call IFoundgineMutations"),
-            (CS + "Foundgine.Providers/Tools/Http/FoundgineIntentEndpoints.cs", "HTTP intent endpoints, 401 when unauthenticated"),
-            (CS + "Foundgine.Providers.AgentFramework/Tools/FoundgineAgentTools.cs", "agent tools use IFoundgine and IFoundgineMutations"),
-            (CS + "Foundgine.Extensions.Temporal/Activities/FoundgineOperationActivities.cs", "workflow steps get a single-use warrant per Foundgine call"),
-            (JV + "foundgine-runtime/src/main/java/com/foundgine/runtime/FoundgineEngine.java", "Java engine with the same pipeline"),
+            (
+                CS + "Foundgine.Runtime/Execution/FoundgineEngine.cs",
+                "ExecuteAsync: resource limits, warrant, authorization, planning, revalidation, provider",
+            ),
+            (
+                CS + "Foundgine.Runtime/Execution/FoundgineMutationEngine.cs",
+                "AuthorizeAndPlan before ExecutePlanAsync",
+            ),
+            (
+                CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs",
+                "MCP reads call IFoundgine.ExecuteAsync",
+            ),
+            (
+                CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpMutationTools.cs",
+                "MCP writes call IFoundgineMutations",
+            ),
+            (
+                CS
+                + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs",
+                "GraphQL reads call IFoundgineExecutor",
+            ),
+            (
+                CS
+                + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineHotChocolateMutationExecutor.cs",
+                "GraphQL writes call IFoundgineMutations",
+            ),
+            (
+                CS + "Foundgine.Providers/Tools/Http/FoundgineIntentEndpoints.cs",
+                "HTTP intent endpoints, 401 when unauthenticated",
+            ),
+            (
+                CS + "Foundgine.Providers.AgentFramework/Tools/FoundgineAgentTools.cs",
+                "agent tools use IFoundgine and IFoundgineMutations",
+            ),
+            (
+                CS
+                + "Foundgine.Extensions.Temporal/Activities/FoundgineOperationActivities.cs",
+                "workflow steps get a single-use warrant per Foundgine call",
+            ),
+            (
+                JV
+                + "foundgine-runtime/src/main/java/com/foundgine/runtime/FoundgineEngine.java",
+                "Java engine with the same pipeline",
+            ),
         ],
         "tests": [
-            (CS + "tests/Foundgine.Security.Tests/Penetration", "deterministic penetration suite"),
-            (CS + "security/pentest/ATTACK-MATRIX.md", "attack matrix SEC-01 to SEC-69"),
-            (CS + "tests/Foundgine.GraphQL.HotChocolate.Tests", "GraphQL adapter tests"),
+            (
+                CS + "tests/Foundgine.Security.Tests/Penetration",
+                "deterministic penetration suite",
+            ),
+            (
+                CS + "security/pentest/ATTACK-MATRIX.md",
+                "attack matrix SEC-01 to SEC-69",
+            ),
+            (
+                CS + "tests/Foundgine.GraphQL.HotChocolate.Tests",
+                "GraphQL adapter tests",
+            ),
             (CS + "tests/Foundgine.MCP.Tests", "MCP adapter tests"),
         ],
         "scope": "The checks apply to every request that reaches Foundgine. Code in your application that talks to your database directly, without calling Foundgine, is not covered. A workflow step is checked when it calls Foundgine, and you decide what the rest of the step does. Two live-environment items (network exposure and known-CVE scans, SEC-23 and SEC-24) are manual and need your own deployment. Mutation approval is not required unless the host sets RequireMutationApproval (C#) or requireMutationApproval(true) (Java).",
@@ -59,15 +103,39 @@ CLAIMS = [
         "claim": "An AI asking is never the same as an AI being allowed.",
         "meaning": "The caller's identity, tenant, audience and warrant come from your host application, not from the AI. If the host supplies none, the request fails. The MCP tools tell the model never to supply identity, and the adapter replaces any security data in the intent with the host's.",
         "code": [
-            (CS + "Foundgine.Runtime/Security/SecurityExecutionContextProviderExtensions.cs", "throws when the host supplies no security context"),
-            (CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs", "intent is rebuilt with the host's Security"),
-            (CS + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs", "host context replaces whatever the request carried"),
-            (CS + "Foundgine.Runtime/Hosting/IFoundgineIntentPrincipalProvider.cs", "your application owns the principal"),
-            (CS + "Foundgine.Providers/Tools/Http/HttpFoundgineIntentPrincipalProvider.cs", "HTTP principal comes from your sign-in"),
+            (
+                CS
+                + "Foundgine.Runtime/Security/SecurityExecutionContextProviderExtensions.cs",
+                "throws when the host supplies no security context",
+            ),
+            (
+                CS + "Foundgine.Providers/Tools/MCP/FoundgineMcpTools.cs",
+                "intent is rebuilt with the host's Security",
+            ),
+            (
+                CS
+                + "Foundgine.Extensions.GraphQL/HotChocolate/Execution/FoundgineGraphQLQueryExecutor.cs",
+                "host context replaces whatever the request carried",
+            ),
+            (
+                CS + "Foundgine.Runtime/Hosting/IFoundgineIntentPrincipalProvider.cs",
+                "your application owns the principal",
+            ),
+            (
+                CS
+                + "Foundgine.Providers/Tools/Http/HttpFoundgineIntentPrincipalProvider.cs",
+                "HTTP principal comes from your sign-in",
+            ),
         ],
         "tests": [
-            (CS + "tests/Foundgine.Security.Tests/AdversarialAgentBoundaryTests.cs", "adversarial agent boundary"),
-            (CS + "security/pentest/ATTACK-MATRIX.md", "SEC-01 capability escalation, SEC-17 MCP authority injection"),
+            (
+                CS + "tests/Foundgine.Security.Tests/AdversarialAgentBoundaryTests.cs",
+                "adversarial agent boundary",
+            ),
+            (
+                CS + "security/pentest/ATTACK-MATRIX.md",
+                "SEC-01 capability escalation, SEC-17 MCP authority injection",
+            ),
         ],
         "scope": "Foundgine decides with the identity your application provides. If your application provides the wrong identity, Foundgine cannot know.",
     },
@@ -76,16 +144,38 @@ CLAIMS = [
         "claim": "One definition, the same result everywhere.",
         "meaning": "Every adapter turns its input into the same semantic request, which is checked against the one semantic model. The .NET and Java implementations are held to the same shared test vectors.",
         "code": [
-            (CS + "Foundgine.Runtime/Api/IFoundgine.cs", "one executor interface for every adapter"),
-            (CS + "Foundgine.Core/Semantic/Query/SemanticValueValidator.cs", "value validation"),
-            (CS + "Foundgine.Core/Semantic/Query/SemanticFilterValidator.cs", "filter validation"),
-            (CS + "Foundgine.Core/Semantic/Query/SemanticQueryOptionsValidator.cs", "paging and ordering validation"),
+            (
+                CS + "Foundgine.Runtime/Api/IFoundgine.cs",
+                "one executor interface for every adapter",
+            ),
+            (
+                CS + "Foundgine.Core/Semantic/Query/SemanticValueValidator.cs",
+                "value validation",
+            ),
+            (
+                CS + "Foundgine.Core/Semantic/Query/SemanticFilterValidator.cs",
+                "filter validation",
+            ),
+            (
+                CS + "Foundgine.Core/Semantic/Query/SemanticQueryOptionsValidator.cs",
+                "paging and ordering validation",
+            ),
         ],
         "tests": [
             ("src/conformance/semantic-query-vectors.json", "shared vectors"),
-            (CS + "tests/Foundgine.Semantics.Tests/SemanticQueryConformanceTests.cs", ".NET runs the vectors"),
-            (JV + "foundgine-core/src/test/java/com/foundgine/core/semantic/ir/SemanticQueryConformanceTest.java", "Java runs the same vectors"),
-            ("src/conformance/tenant-first-gate-scenarios.json", "shared tenant-first gate scenarios"),
+            (
+                CS + "tests/Foundgine.Semantics.Tests/SemanticQueryConformanceTests.cs",
+                ".NET runs the vectors",
+            ),
+            (
+                JV
+                + "foundgine-core/src/test/java/com/foundgine/core/semantic/ir/SemanticQueryConformanceTest.java",
+                "Java runs the same vectors",
+            ),
+            (
+                "src/conformance/tenant-first-gate-scenarios.json",
+                "shared tenant-first gate scenarios",
+            ),
         ],
         "scope": "Holds for the .NET 10 and Java implementations in this repository. The TypeScript, Python and WebAssembly SDKs are thin clients and contain no rules of their own.",
     },
@@ -94,10 +184,23 @@ CLAIMS = [
         "claim": "Keep what you already have.",
         "meaning": "Foundgine reaches a database or tool only through a provider at the last step. EF Core and JPA have providers, and your application keeps supplying who the caller is.",
         "code": [
-            (CS + "Foundgine.Core/Execution/IExecutionProvider.cs", "the provider boundary"),
-            (CS + "Foundgine.Providers.EntityFrameworkCore/EfCoreProvider.cs", "EF Core provider"),
-            (JV + "foundgine-providers/src/main/java/com/foundgine/providers/storage/orm/jpa/JpaOrmProvider.java", "JPA provider"),
-            (CS + "Foundgine.Providers/Storage/Sql/SqlExecutionProvider.cs", "plain SQL provider"),
+            (
+                CS + "Foundgine.Core/Execution/IExecutionProvider.cs",
+                "the provider boundary",
+            ),
+            (
+                CS + "Foundgine.Providers.EntityFrameworkCore/EfCoreProvider.cs",
+                "EF Core provider",
+            ),
+            (
+                JV
+                + "foundgine-providers/src/main/java/com/foundgine/providers/storage/orm/jpa/JpaOrmProvider.java",
+                "JPA provider",
+            ),
+            (
+                CS + "Foundgine.Providers/Storage/Sql/SqlExecutionProvider.cs",
+                "plain SQL provider",
+            ),
             (CS + "Foundgine.Extensions.Keycloak", "Keycloak sign-in integration"),
             (CS + "Foundgine.Extensions.Temporal", "Temporal workflow integration"),
         ],
@@ -116,13 +219,31 @@ CLAIMS = [
             ("src/typescript/README.md", "TypeScript client: MCP and workflow HTTP"),
             ("src/python/README.md", "Python client: MCP and workflow HTTP"),
             ("src/wasm/README.md", "WebAssembly client core"),
-            (JV + "foundgine-extensions/src/main/java/com/foundgine/extensions/graphql/FoundgineGraphQLQueryExecutor.java", "Java GraphQL adapter, host security required"),
-            (JV + "foundgine-providers/src/main/java/com/foundgine/providers/tools/mcp/FoundgineMcpTools.java", "Java MCP tools, host security required"),
+            (
+                JV
+                + "foundgine-extensions/src/main/java/com/foundgine/extensions/graphql/FoundgineGraphQLQueryExecutor.java",
+                "Java GraphQL adapter, host security required",
+            ),
+            (
+                JV
+                + "foundgine-providers/src/main/java/com/foundgine/providers/tools/mcp/FoundgineMcpTools.java",
+                "Java MCP tools, host security required",
+            ),
         ],
         "tests": [
-            ("src/conformance/mcp-session-scenarios.json", "shared MCP session scenarios"),
-            (CS + "tests/Foundgine.MCP.Tests/McpSessionConformanceTests.cs", ".NET runs them"),
-            (JV + "foundgine-providers/src/test/java/com/foundgine/providers/tools/mcp/McpSessionConformanceTest.java", "Java runs them"),
+            (
+                "src/conformance/mcp-session-scenarios.json",
+                "shared MCP session scenarios",
+            ),
+            (
+                CS + "tests/Foundgine.MCP.Tests/McpSessionConformanceTests.cs",
+                ".NET runs them",
+            ),
+            (
+                JV
+                + "foundgine-providers/src/test/java/com/foundgine/providers/tools/mcp/McpSessionConformanceTest.java",
+                "Java runs them",
+            ),
         ],
         "scope": "These are the adapters and SDKs that exist today. A technology with none of them needs a small adapter, which is the same pattern the existing ones follow.",
     },
@@ -131,11 +252,20 @@ CLAIMS = [
         "claim": "Customer 360 test: 70 of 70 requests correct, without an AI model.",
         "meaning": "14 business questions across CRM, Finance, Commerce and Support, run 5 times. Foundgine 70 of 70, hand-written web API 55, one AI agent 55, a team of AI agents 49. Estimated cost per 1,000 requests: $0.0335, $0.0327, $0.7264 and $1.6125. Full questions, method and diagrams: https://foundgine.io/agent-benchmark/customer360/",
         "code": [
-            (CS + "benchmarks/Customer360.Agent/Arms", "the four approaches and the scoring rule"),
-            (CS + "benchmarks/Customer360.Agent/run-customer360-benchmark.sh", "runs the comparison"),
+            (
+                CS + "benchmarks/Customer360.Agent/Arms",
+                "the four approaches and the scoring rule",
+            ),
+            (
+                CS + "benchmarks/Customer360.Agent/run-customer360-benchmark.sh",
+                "runs the comparison",
+            ),
         ],
         "tests": [
-            (CS + "benchmarks/Customer360.Agent/scenarios.yaml", "the 14 questions and expected answers"),
+            (
+                CS + "benchmarks/Customer360.Agent/scenarios.yaml",
+                "the 14 questions and expected answers",
+            ),
         ],
         "scope": "Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test. The cost report for the run is not in the repository, so the reported figures cannot be checked from the source.",
     },
@@ -145,7 +275,10 @@ CLAIMS = [
         "meaning": "The site promises no percentage of savings. It gives you a way to measure work done more than once, effort to change, security testing and running cost on one small project.",
         "code": [
             ("docs/wiki/why-foundgine.md", "business and architecture case"),
-            ("docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md", "commercial strategy and measurement model"),
+            (
+                "docs/PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md",
+                "commercial strategy and measurement model",
+            ),
         ],
         "tests": [],
         "scope": "Benchmark pages report what was measured in those runs. They are not a forecast for your system.",
@@ -167,11 +300,13 @@ CLAIMS = [
     },
 ]
 
-CAVEAT = (f"Partial review of the {CHECKED_VERSION} source, including the changes later released as 3.5.0, on {CHECKED}. "
-          "No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked "
-          "files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. "
-          "Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. "
-          "Run the listed tests against your exact build before relying on a claim in production.")
+CAVEAT = (
+    f"Partial review of the {CHECKED_VERSION} source, including the changes later released as 3.5.0, on {CHECKED}. "
+    "No tests or benchmarks were run, and this is not a security or parity audit. Checked: that the linked "
+    "files exist, the version numbers, and where the MCP and GraphQL read paths set the host's security context. "
+    "Other descriptions of how code behaves carry over from the 3.4.2 review of 27 November 2026. "
+    "Run the listed tests against your exact build before relying on a claim in production."
+)
 
 
 def check_paths() -> list[str]:
@@ -185,7 +320,9 @@ def check_paths() -> list[str]:
 
 
 def md() -> str:
-    out = [f"# Claims audit\n\nWhat the Foundgine website says, where it is enforced and how it is tested. Version {VERSION}.\n\n> {CAVEAT}\n"]
+    out = [
+        f"# Claims audit\n\nWhat the Foundgine website says, where it is enforced and how it is tested. Version {VERSION}.\n\n> {CAVEAT}\n"
+    ]
     for c in CLAIMS:
         out.append(f"## {c['claim']}\n\n{c['meaning']}\n")
         out.append("**Enforced in**\n")
@@ -206,16 +343,22 @@ def li(items):
 
 def page() -> str:
     index = (ROOT / "docs-site/index.html").read_text(encoding="utf-8")
-    header = re.search(r'<header class="site-header">.*?</header>', index, re.S).group(0)
+    header = re.search(r'<header class="site-header">.*?</header>', index, re.S).group(
+        0
+    )
     header = header.replace(' aria-current="page"', "")
     sections = []
     for c in CLAIMS:
-        tests = f"<h3>Tests and evidence</h3><ul>{li(c['tests'])}</ul>" if c["tests"] else ""
+        tests = (
+            f"<h3>Tests and evidence</h3><ul>{li(c['tests'])}</ul>"
+            if c["tests"]
+            else ""
+        )
         sections.append(
             f'<section><h2 id="{c["id"]}">{html.escape(c["claim"])}</h2>'
-            f'<p>{html.escape(c["meaning"])}</p>'
-            f'<h3>Enforced in</h3><ul>{li(c["code"])}</ul>{tests}'
-            f'<h3>Scope</h3><p>{html.escape(c["scope"])}</p></section>'
+            f"<p>{html.escape(c['meaning'])}</p>"
+            f"<h3>Enforced in</h3><ul>{li(c['code'])}</ul>{tests}"
+            f"<h3>Scope</h3><p>{html.escape(c['scope'])}</p></section>"
         )
     desc = "Each claim on the Foundgine website, the code that enforces it, the tests that exercise it and where it stops applying."
     return f"""<!doctype html>

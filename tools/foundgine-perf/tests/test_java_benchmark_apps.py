@@ -2,6 +2,7 @@
 
 These tests intentionally do not claim compilation or live PostgreSQL coverage.
 """
+
 import pathlib
 import unittest
 
@@ -28,18 +29,32 @@ class JavaBenchmarkApps(unittest.TestCase):
         self.assertIn("spring-boot-starter-data-jpa", pom)
 
     def test_foundgine_arm_uses_real_foundgine_jpa_reader_and_gateway(self):
-        source = (FG / "src/main/java/com/foundgine/benchmark/SupplyChainGraphQl.java").read_text()
+        source = (
+            FG / "src/main/java/com/foundgine/benchmark/SupplyChainGraphQl.java"
+        ).read_text()
         self.assertIn("db.orm().reader(em)", source)
         self.assertIn("db.entities(", source)
         self.assertIn("gateway.update(id", source)
-        self.assertIn("SUPPLYCHAIN_JDBC_URL", (ROOT / "tools/foundgine-perf/compose/supplychain.yml").read_text())
+        self.assertIn(
+            "SUPPLYCHAIN_JDBC_URL",
+            (ROOT / "tools/foundgine-perf/compose/supplychain.yml").read_text(),
+        )
 
     def test_both_arms_expose_scenario_operations_and_jwt_auth(self):
         for project in (BASE, FG):
-            schema = (project / "src/main/resources/graphql/schema.graphqls").read_text()
-            auth = (project / "src/main/java/com/foundgine/benchmark/Caller.java").read_text()
+            schema = (
+                project / "src/main/resources/graphql/schema.graphqls"
+            ).read_text()
+            auth = (
+                project / "src/main/java/com/foundgine/benchmark/Caller.java"
+            ).read_text()
             config = (project / "src/main/resources/application.yml").read_text()
-            for operation in ("product(first", "supplier(first", "warehouse(first", "updateWarehouse("):
+            for operation in (
+                "product(first",
+                "supplier(first",
+                "warehouse(first",
+                "updateWarehouse(",
+            ):
                 self.assertIn(operation, schema)
             self.assertIn('"tenant_id"', auth)
             self.assertIn('"realm_access"', auth)
@@ -47,10 +62,20 @@ class JavaBenchmarkApps(unittest.TestCase):
             self.assertIn("audiences:", config)
 
     def test_foundgine_migration_is_not_duplicated_in_app_classpath(self):
-        self.assertFalse((FG / "src/main/resources/db/migration/V20261114161434__InitialCreate.sql").exists())
+        self.assertFalse(
+            (
+                FG
+                / "src/main/resources/db/migration/V20261114161434__InitialCreate.sql"
+            ).exists()
+        )
         provenance = (FG / "MIGRATION-PROVENANCE.md").read_text()
         self.assertIn("foundgine-sample-supply-chain", provenance)
-        self.assertTrue((ROOT / "src/java/samples/foundgine-supply-chain/src/main/resources/db/migration/V20261114161434__InitialCreate.sql").is_file())
+        self.assertTrue(
+            (
+                ROOT
+                / "src/java/samples/foundgine-supply-chain/src/main/resources/db/migration/V20261114161434__InitialCreate.sql"
+            ).is_file()
+        )
 
     def test_spring_boot_4_flyway_autoconfiguration_is_on_the_classpath(self):
         # Spring Boot 4 moved Flyway auto-configuration out of flyway-core; without the starter no
@@ -69,17 +94,31 @@ class JavaBenchmarkApps(unittest.TestCase):
 
     def test_graphql_java_matches_spring_graphql_2(self):
         for project in (BASE, FG):
-            self.assertIn("<graphql-java.version>25.0</graphql-java.version>", (project / "pom.xml").read_text())
+            self.assertIn(
+                "<graphql-java.version>25.0</graphql-java.version>",
+                (project / "pom.xml").read_text(),
+            )
 
     def test_foundgine_anchor_table_is_created_after_flyway(self):
-        config = (FG / "src/main/java/com/foundgine/benchmark/BenchmarkRevocationConfiguration.java").read_text()
-        self.assertRegex(config, r'@DependsOn\("supplyChainGraphQl"\)\s+ISecurityWarrantRevocationEpochAnchor')
+        config = (
+            FG
+            / "src/main/java/com/foundgine/benchmark/BenchmarkRevocationConfiguration.java"
+        ).read_text()
+        self.assertRegex(
+            config,
+            r'@DependsOn\("supplyChainGraphQl"\)\s+ISecurityWarrantRevocationEpochAnchor',
+        )
         compose = (ROOT / "tools/foundgine-perf/compose/supplychain.yml").read_text()
         self.assertIn('SUPPLYCHAIN_SEED_DEMO: "false"', compose)
 
     def test_anchored_revocation_store_is_the_primary_interface_bean(self):
-        config = (FG / "src/main/java/com/foundgine/benchmark/BenchmarkRevocationConfiguration.java").read_text()
-        self.assertRegex(config, r"@Primary\s+ISecurityWarrantRevocationStore warrantRevocationStore")
+        config = (
+            FG
+            / "src/main/java/com/foundgine/benchmark/BenchmarkRevocationConfiguration.java"
+        ).read_text()
+        self.assertRegex(
+            config, r"@Primary\s+ISecurityWarrantRevocationStore warrantRevocationStore"
+        )
 
 
 if __name__ == "__main__":

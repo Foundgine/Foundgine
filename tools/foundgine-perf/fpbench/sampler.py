@@ -9,9 +9,19 @@ Resource spec (per target):
   {"kind":"cgroup","path":"/sys/fs/cgroup/xyz"}    cgroup v2 cpu.stat + memory.current
   {"kind":"docker","containers":["name"]}          `docker stats --no-stream`, parsed in bytes
 """
+
 import asyncio, os, re, subprocess, time
 
-_UNITS = {"b": 1, "kb": 1e3, "mb": 1e6, "gb": 1e9, "kib": 1024, "mib": 1024**2, "gib": 1024**3}
+_UNITS = {
+    "b": 1,
+    "kb": 1e3,
+    "mb": 1e6,
+    "gb": 1e9,
+    "kib": 1024,
+    "mib": 1024**2,
+    "gib": 1024**3,
+}
+
 
 def parse_bytes(text):
     m = re.match(r"\s*([\d.]+)\s*([A-Za-z]+)", text)
@@ -19,10 +29,12 @@ def parse_bytes(text):
         raise ValueError(f"cannot parse size {text!r}")
     return float(m.group(1)) * _UNITS[m.group(2).lower()]
 
+
 def _pid_cpu_ticks(pid):
     with open(f"/proc/{pid}/stat") as fh:
         f = fh.read().rsplit(")", 1)[1].split()
     return int(f[11]) + int(f[12])  # utime + stime
+
 
 def _pid_rss(pid):
     with open(f"/proc/{pid}/status") as fh:
@@ -31,11 +43,21 @@ def _pid_rss(pid):
                 return int(line.split()[1]) * 1024
     return 0
 
+
 def _downsample(xs, n):
     """Mean over equal strides so a 24 h series stays small; keeps the first and last behaviour visible."""
-    if len(xs) <= n: return [round(x, 3) for x in xs]
+    if len(xs) <= n:
+        return [round(x, 3) for x in xs]
     k = len(xs) / n
-    return [round(sum(xs[int(i * k):int((i + 1) * k)]) / max(1, len(xs[int(i * k):int((i + 1) * k)])), 3) for i in range(n)]
+    return [
+        round(
+            sum(xs[int(i * k) : int((i + 1) * k)])
+            / max(1, len(xs[int(i * k) : int((i + 1) * k)])),
+            3,
+        )
+        for i in range(n)
+    ]
+
 
 class Sampler:
     def __init__(self, spec, interval=1.0):
@@ -57,8 +79,19 @@ class Sampler:
                 mem = int(fh.read())
             return usec / 1e6, mem
         if k == "docker":
-            out = subprocess.run(["docker", "stats", "--no-stream", "--format", "{{.CPUPerc}};{{.MemUsage}}",
-                                  *self.spec["containers"]], capture_output=True, text=True, timeout=15)
+            out = subprocess.run(
+                [
+                    "docker",
+                    "stats",
+                    "--no-stream",
+                    "--format",
+                    "{{.CPUPerc}};{{.MemUsage}}",
+                    *self.spec["containers"],
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
             if out.returncode or not out.stdout.strip():
                 raise RuntimeError(out.stderr.strip() or "empty docker stats output")
             cpu = mem = 0.0
@@ -75,13 +108,13 @@ class Sampler:
             try:
                 cpu, mem = await asyncio.to_thread(self._read)
                 now = time.perf_counter()
-                if isinstance(cpu, tuple):               # docker already gives a rate
+                if isinstance(cpu, tuple):  # docker already gives a rate
                     self.cpu.append(cpu[1])
                 elif prev_cpu is not None:
-                    self.cpu.append((cpu - prev_cpu) / (now - prev_t))   # cores used
+                    self.cpu.append((cpu - prev_cpu) / (now - prev_t))  # cores used
                 prev_cpu, prev_t = (cpu if not isinstance(cpu, tuple) else None), now
                 self.mem.append(mem)
-            except Exception as e:                       # never swallow silently
+            except Exception as e:  # never swallow silently
                 self.errors.append(repr(e))
             await asyncio.sleep(self.interval)
 
@@ -92,17 +125,30 @@ class Sampler:
     async def stop(self):
         if self._task:
             self._task.cancel()
-            try: await self._task
-            except asyncio.CancelledError: pass
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
 
     def summary(self):
         if not self.spec:
             return {"declared": False}
         valid = len(self.cpu) > 0 and len(self.mem) > 0
-        s = {"declared": True, "valid": valid, "samples": len(self.mem), "errors": self.errors[:3]}
+        s = {
+            "declared": True,
+            "valid": valid,
+            "samples": len(self.mem),
+            "errors": self.errors[:3],
+        }
         if valid:
-            s.update(cpu_cores_mean=sum(self.cpu) / len(self.cpu), cpu_cores_max=max(self.cpu),
-                     rss_mb_mean=sum(self.mem) / len(self.mem) / 1e6, rss_mb_max=max(self.mem) / 1e6)
+            s.update(
+                cpu_cores_mean=sum(self.cpu) / len(self.cpu),
+                cpu_cores_max=max(self.cpu),
+                rss_mb_mean=sum(self.mem) / len(self.mem) / 1e6,
+                rss_mb_max=max(self.mem) / 1e6,
+            )
             s["interval_s"] = self.interval
-            s["rss_mb_series"] = _downsample([m / 1e6 for m in self.mem], 720)   # for soak / leak analysis
+            s["rss_mb_series"] = _downsample(
+                [m / 1e6 for m in self.mem], 720
+            )  # for soak / leak analysis
         return s

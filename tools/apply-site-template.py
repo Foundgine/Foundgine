@@ -16,6 +16,7 @@ What it manages on every page:
   * the site footer
 The home page's hero and sections are edited directly in docs-site/index.html.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -114,9 +115,11 @@ FOOTER = f"""<!-- fx:footer -->
     </footer>
     <!-- /fx:footer -->"""
 
+
 # ---------------------------------------------------------------- helpers
 def esc_attr(text: str) -> str:
     return text.replace("&", "&amp;").replace('"', "&quot;")
+
 
 def set_title(html: str, rel: str) -> str:
     m = re.search(r"<title>(.*?)</title>", html, re.S)
@@ -133,16 +136,25 @@ def set_title(html: str, rel: str) -> str:
             html = html.replace(old_json, new)
     return html
 
+
 def set_description(html: str, rel: str) -> str:
     if rel == "index.html":
-        pat = re.compile(r'(content=")[^"]*("\s+(?:name="description"|property="og:description"|name="twitter:description"))', re.S)
+        pat = re.compile(
+            r'(content=")[^"]*("\s+(?:name="description"|property="og:description"|name="twitter:description"))',
+            re.S,
+        )
         html = pat.sub(lambda m: m.group(1) + esc_attr(HOME_DESC) + m.group(2), html)
-        html = re.sub(r'("description":\s*")Foundgine gives \.NET[^"]*(")', lambda m: m.group(1) + HOME_DESC + m.group(2), html)
+        html = re.sub(
+            r'("description":\s*")Foundgine gives \.NET[^"]*(")',
+            lambda m: m.group(1) + HOME_DESC + m.group(2),
+            html,
+        )
         return html
     if 'name="description"' not in html:
         tag = f'<meta content="{esc_attr(FALLBACK_DESC)}" name="description" />\n    '
         html = html.replace("</title>", "</title>\n    " + tag.rstrip(), 1)
     return html
+
 
 ICONS = (
     '<link href="/assets/favicon.svg" rel="icon" type="image/svg+xml" />\n'
@@ -151,16 +163,23 @@ ICONS = (
     '    <link href="/apple-touch-icon.png" rel="apple-touch-icon" />'
 )
 
+
 def set_icons(html: str) -> str:
     html = re.sub(r'\s*<link[^>]*rel="(?:icon|apple-touch-icon)"[^>]*/?>', "", html)
     return html.replace("</head>", "    " + ICONS + "\n  </head>", 1)
 
+
 def set_theme_color(html: str) -> str:
     if 'name="theme-color"' in html:
         return html
-    return html.replace("</title>", '</title>\n    <meta content="#061b2e" name="theme-color" />', 1)
+    return html.replace(
+        "</title>", '</title>\n    <meta content="#061b2e" name="theme-color" />', 1
+    )
 
-def swap_block(html: str, marker: str, block: str, fallback_regex: str | None, anchor: str | None) -> str:
+
+def swap_block(
+    html: str, marker: str, block: str, fallback_regex: str | None, anchor: str | None
+) -> str:
     """Replace <!-- marker -->...<!-- /marker --> or, on first run, the legacy block."""
     pat = re.compile(rf"<!-- {marker} -->.*?<!-- /{marker} -->", re.S)
     if pat.search(html):
@@ -171,6 +190,7 @@ def swap_block(html: str, marker: str, block: str, fallback_regex: str | None, a
         return html.replace(anchor, block + "\n    " + anchor, 1)
     raise SystemExit(f"cannot place {marker}")
 
+
 def apply_page(path: Path) -> str:
     rel = path.relative_to(SITE).as_posix()
     html = path.read_text(encoding="utf-8")
@@ -180,20 +200,33 @@ def apply_page(path: Path) -> str:
     html = set_icons(html)
     link = '<a href="/verified/">Verified claims</a>'
     if link not in html.split("</header>")[0]:
-        html = html.replace('<a href="/performance/">Performance reports</a>', link + '\n              <a href="/performance/">Performance reports</a>', 1)
+        html = html.replace(
+            '<a href="/performance/">Performance reports</a>',
+            link + '\n              <a href="/performance/">Performance reports</a>',
+            1,
+        )
 
     if 'class="nav-direct"' not in html:
-        html = html.replace('<nav class="site-nav" id="site-nav" aria-label="Primary navigation">', '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">\n          <a class="nav-direct" href="/">Product</a>\n          <a class="nav-direct" href="/#business-solutions">Solutions</a>\n          <a class="nav-direct" href="/samples/">Examples</a>', 1)
+        html = html.replace(
+            '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">',
+            '<nav class="site-nav" id="site-nav" aria-label="Primary navigation">\n          <a class="nav-direct" href="/">Product</a>\n          <a class="nav-direct" href="/#business-solutions">Solutions</a>\n          <a class="nav-direct" href="/samples/">Examples</a>',
+            1,
+        )
 
     # Footer first, so the band can be placed in front of it.
     legacy_footer = r'<footer class="site-footer">.*?</footer>'
-    html = swap_block(html, "fx:footer", FOOTER, legacy_footer, '<script src="/assets/site-nav.js"')
+    html = swap_block(
+        html, "fx:footer", FOOTER, legacy_footer, '<script src="/assets/site-nav.js"'
+    )
 
     band_pat = re.compile(r"\s*<!-- fx:rules -->.*?<!-- /fx:rules -->", re.S)
     html = band_pat.sub("", html)
     if rel != "index.html":
-        html = html.replace("<!-- fx:footer -->", RULES_BAND + "\n    <!-- fx:footer -->", 1)
+        html = html.replace(
+            "<!-- fx:footer -->", RULES_BAND + "\n    <!-- fx:footer -->", 1
+        )
     return html
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -215,6 +248,7 @@ def main() -> int:
         return 0
     print(f"updated {len(stale)} pages")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,5 +1,6 @@
 """Wires the plan to databases and a transport: one connection per service database, the relay per publishing service and
 the projection consumer per composing service. Used by the CLI (__main__) and the tests."""
+
 from __future__ import annotations
 
 import json
@@ -15,20 +16,34 @@ from .transport import KafkaTransport, MemoryTransport
 
 
 class Federation:
-    def __init__(self, plan: SyncPlan, transport=None, definitions: Path = DEFAULT_DEFINITIONS, connections: dict | None = None):
+    def __init__(
+        self,
+        plan: SyncPlan,
+        transport=None,
+        definitions: Path = DEFAULT_DEFINITIONS,
+        connections: dict | None = None,
+    ):
         self.plan, self.definitions = plan, Path(definitions)
-        self.transport = transport if transport is not None else KafkaTransport(plan.bootstrap_servers())
+        self.transport = (
+            transport
+            if transport is not None
+            else KafkaTransport(plan.bootstrap_servers())
+        )
         self._connections = dict(connections or {})
 
     @classmethod
     def memory(cls, plan: SyncPlan | None = None, **kwargs) -> "Federation":
         plan = plan or SyncPlan.load()
-        return cls(plan, MemoryTransport(plan.data["transport"]["partitions"]), **kwargs)
+        return cls(
+            plan, MemoryTransport(plan.data["transport"]["partitions"]), **kwargs
+        )
 
     def conn(self, service_id: str):
         if service_id not in self._connections:
-            self._connections[service_id] = psycopg.connect(self.plan.connection_info(self.plan.service(service_id)),
-                                                            autocommit=True)
+            self._connections[service_id] = psycopg.connect(
+                self.plan.connection_info(self.plan.service(service_id)),
+                autocommit=True,
+            )
         return self._connections[service_id]
 
     def close(self) -> None:
@@ -54,34 +69,64 @@ class Federation:
     # ------------------------------------------------------------------------------------------------------ steps
 
     def migrate(self, services: list[str] | None = None) -> dict[str, list[str]]:
-        return {s: migrate(self.conn(s), self.plan, s) for s in services or self.service_ids}
+        return {
+            s: migrate(self.conn(s), self.plan, s) for s in services or self.service_ids
+        }
 
     def ensure_topics(self) -> int:
         topics = self.topics()
         self.transport.ensure_topics(topics)
         return len(topics)
 
-    def seed(self, services: list[str] | None = None, tenants: list[str] | None = None) -> dict[str, int]:
-        return {s: seed(self.plan, s, self.conn(s), instance_id(s), self.definitions, tenants)
-                for s in services or self.publishers}
+    def seed(
+        self, services: list[str] | None = None, tenants: list[str] | None = None
+    ) -> dict[str, int]:
+        return {
+            s: seed(
+                self.plan, s, self.conn(s), instance_id(s), self.definitions, tenants
+            )
+            for s in services or self.publishers
+        }
 
     def relay(self, services: list[str] | None = None) -> dict[str, int]:
-        return {s: OutboxRelay(self.plan, s, self.conn(s), self.transport).drain() for s in services or self.publishers}
+        return {
+            s: OutboxRelay(self.plan, s, self.conn(s), self.transport).drain()
+            for s in services or self.publishers
+        }
 
     def consumer(self, service_id: str | None = None) -> ProjectionConsumer:
         service_id = service_id or self.composers[0]
-        return ProjectionConsumer(self.plan, service_id, self.conn(service_id), self.transport, instance_id(service_id))
+        return ProjectionConsumer(
+            self.plan,
+            service_id,
+            self.conn(service_id),
+            self.transport,
+            instance_id(service_id),
+        )
 
-    def consume(self, service_id: str | None = None, idle_polls: int = 1, poll_timeout: float = 0.0, consumer=None) -> dict:
+    def consume(
+        self,
+        service_id: str | None = None,
+        idle_polls: int = 1,
+        poll_timeout: float = 0.0,
+        consumer=None,
+    ) -> dict:
         projection = self.consumer(service_id)
-        handled = projection.run(consumer, idle_polls=idle_polls, poll_timeout=poll_timeout)
+        handled = projection.run(
+            consumer, idle_polls=idle_polls, poll_timeout=poll_timeout
+        )
         return {"handled": handled, **projection.stats}
 
     def show(self, service_id: str | None = None) -> list[dict]:
         service = self.plan.service(service_id or self.composers[0])
         table = self.plan.table(service["composition"]["model"])
         rows = dump(self.conn(service["id"]), table["schema"], table["table"])
-        return sorted(rows, key=lambda r: tuple(str(r[c]) for c in [self.plan.tenant_column, *table["keyColumns"]]))
+        return sorted(
+            rows,
+            key=lambda r: tuple(
+                str(r[c]) for c in [self.plan.tenant_column, *table["keyColumns"]]
+            ),
+        )
 
 
 def to_line(row: dict) -> str:

@@ -17,7 +17,9 @@ class ClassifierTests(unittest.TestCase):
             log.write_text(log_text, encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(log), str(report), *flags],
-                text=True, capture_output=True, check=False,
+                text=True,
+                capture_output=True,
+                check=False,
             )
             payload = json.loads(report.read_text(encoding="utf-8"))
             return result, payload
@@ -68,7 +70,9 @@ class ClassifierTests(unittest.TestCase):
         _, moved = self.run_classifier(
             "src/csharp/Foundgine.Core/Runtime.cs(99,27): warning IL2026: Calls a method requiring unreferenced code"
         )
-        self.assertEqual(first["warnings"][0]["fingerprint"], moved["warnings"][0]["fingerprint"])
+        self.assertEqual(
+            first["warnings"][0]["fingerprint"], moved["warnings"][0]["fingerprint"]
+        )
 
     def test_generated_source_is_attributed_by_foundgine_project(self):
         _, report = self.run_classifier(
@@ -100,7 +104,9 @@ class ClassifierTests(unittest.TestCase):
         _, moved = self.run_classifier(
             "D:/runner/work/repo/src/csharp/Foundgine.Core/obj/Release/generated/Mapper.g.cs(99,27): warning IL2026: Calls method [Foundgine.Core.csproj]"
         )
-        self.assertEqual(first["warnings"][0]["fingerprint"], moved["warnings"][0]["fingerprint"])
+        self.assertEqual(
+            first["warnings"][0]["fingerprint"], moved["warnings"][0]["fingerprint"]
+        )
 
 
 if __name__ == "__main__":

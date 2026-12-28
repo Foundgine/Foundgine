@@ -1,4 +1,5 @@
 """Structured diagnostics (spec 4.4). Codes are stable; messages are for people."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -12,7 +13,12 @@ class Diagnostic:
     message: str
 
     def as_dict(self) -> dict:
-        return {"severity": self.severity, "code": self.code, "location": self.location, "message": self.message}
+        return {
+            "severity": self.severity,
+            "code": self.code,
+            "location": self.location,
+            "message": self.message,
+        }
 
     def __str__(self) -> str:
         return f"{self.severity.upper()} {self.code} [{self.location}] {self.message}"

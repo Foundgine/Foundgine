@@ -1,4 +1,5 @@
 """The generated sync plan, value conversion and the event envelope."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -12,11 +13,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[4]
 # The definition set the runtime serves (codegen/input/<name>).
 DEFINITION_SET = os.environ.get("FOUNDGINE_DEFINITION_SET") or "Customer360"
-DEFAULT_PLAN = REPO / "codegen" / "output" / DEFINITION_SET / "sync" / "sync-plan.v1.json"
-DEFAULT_DEFINITIONS = REPO / "codegen" / "input" / DEFINITION_SET
+DEFAULT_PLAN = (
+    REPO / "codegen" / "output" / DEFINITION_SET / "sync" / "sync-plan.v1.json"
+)
+DEFAULT_DEFINITIONS = REPO / "codegen" / "input" / DEFINITION_SET / "definitions"
 
 
-ENVELOPE_VERSION = 2          # 2: `tenant` is a required envelope field (codegen/output/<set>/sync/sync-plan.v1.json envelope.schemaVersion)
+ENVELOPE_VERSION = 2  # 2: `tenant` is a required envelope field (codegen/output/<set>/sync/sync-plan.v1.json envelope.schemaVersion)
 DEFAULT_TENANT = "dev-tenant"  # the tenant of domains/<d>/data.yaml; data.<tenant>.yaml adds another tenant's rows
 MAX_TENANT_LENGTH = 128
 
@@ -28,9 +31,16 @@ class PlanError(Exception):
 def check_tenant(value) -> str:
     """A tenant id is a non-empty printable string without surrounding whitespace, at most 128 characters. It is data the
     owner service vouches for (like every other field of its events); it is never taken from an unauthenticated source."""
-    if (not isinstance(value, str) or not value or len(value) > MAX_TENANT_LENGTH or not value.isprintable()
-            or value != value.strip()):
-        raise ValueError(f"invalid tenant {value!r}: expected 1-{MAX_TENANT_LENGTH} printable characters, no surrounding space")
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > MAX_TENANT_LENGTH
+        or not value.isprintable()
+        or value != value.strip()
+    ):
+        raise ValueError(
+            f"invalid tenant {value!r}: expected 1-{MAX_TENANT_LENGTH} printable characters, no surrounding space"
+        )
     return value
 
 
@@ -47,7 +57,7 @@ def tenant_data_files(domain_dir: Path) -> dict[str, Path]:
     if default.is_file():
         files[DEFAULT_TENANT] = default
     for path in sorted(domain_dir.glob("data.*.yaml")):
-        tenant = path.name[len("data."):-len(".yaml")]
+        tenant = path.name[len("data.") : -len(".yaml")]
         if not tenant or tenant in files:
             raise PlanError(f"duplicate or empty tenant data file {path.name}")
         files[check_tenant(tenant)] = path
@@ -57,14 +67,22 @@ def tenant_data_files(domain_dir: Path) -> dict[str, Path]:
 class SyncPlan:
     def __init__(self, data: dict, path: Path | None = None):
         if data.get("schemaVersion") != 1:
-            raise PlanError(f"unsupported sync plan schemaVersion {data.get('schemaVersion')!r}")
+            raise PlanError(
+                f"unsupported sync plan schemaVersion {data.get('schemaVersion')!r}"
+            )
         envelope_version = data.get("envelope", {}).get("schemaVersion")
-        if envelope_version != ENVELOPE_VERSION or not data.get("tenancy", {}).get("column"):
-            raise PlanError(f"sync plan envelope schemaVersion {envelope_version!r} is not the tenant-aware version "
-                            f"{ENVELOPE_VERSION}: regenerate it with src/federation/tools/sync_codegen.py")
+        if envelope_version != ENVELOPE_VERSION or not data.get("tenancy", {}).get(
+            "column"
+        ):
+            raise PlanError(
+                f"sync plan envelope schemaVersion {envelope_version!r} is not the tenant-aware version "
+                f"{ENVELOPE_VERSION}: regenerate it with src/federation/tools/sync_codegen.py"
+            )
         self.data, self.path = data, path
         self.services = {s["id"]: s for s in data["services"]}
-        self.tables = {t["model"]: (s, t) for s in data["services"] for t in s["tables"]}
+        self.tables = {
+            t["model"]: (s, t) for s in data["services"] for t in s["tables"]
+        }
 
     @classmethod
     def load(cls, path: Path | str = DEFAULT_PLAN) -> "SyncPlan":
@@ -105,15 +123,19 @@ class SyncPlan:
         env = service["database"]["environment"]
         value = os.environ.get(env)
         if not value:
-            raise PlanError(f"set {env} to the connection string of {service['database']['secretRef']} "
-                            f"(service {service['id']})")
+            raise PlanError(
+                f"set {env} to the connection string of {service['database']['secretRef']} "
+                f"(service {service['id']})"
+            )
         return value
 
     def bootstrap_servers(self) -> str:
         env = self.data["transport"]["environment"]
         value = os.environ.get(env)
         if not value:
-            raise PlanError(f"set {env} to the Kafka bootstrap servers ({self.data['transport']['bootstrapServersRef']})")
+            raise PlanError(
+                f"set {env} to the Kafka bootstrap servers ({self.data['transport']['bootstrapServersRef']})"
+            )
         return value
 
     def dead_letter_topic(self, topic: str) -> str:
@@ -121,10 +143,14 @@ class SyncPlan:
 
 
 def instance_id(service_id: str) -> str:
-    return os.environ.get("FOUNDGINE_INSTANCE_ID") or f"{service_id}-{socket.gethostname()}-{os.getpid()}"
+    return (
+        os.environ.get("FOUNDGINE_INSTANCE_ID")
+        or f"{service_id}-{socket.gethostname()}-{os.getpid()}"
+    )
 
 
 # ------------------------------------------------------------------------------------------------------ values
+
 
 def to_db(column: dict, value):
     """A YAML/JSON value -> the Python value psycopg binds for the column's model type."""
@@ -134,9 +160,15 @@ def to_db(column: dict, value):
     if kind == "decimal":
         return Decimal(str(value))
     if kind == "date":
-        return value if isinstance(value, dt.date) else dt.date.fromisoformat(str(value))
+        return (
+            value if isinstance(value, dt.date) else dt.date.fromisoformat(str(value))
+        )
     if kind == "datetime":
-        return value if isinstance(value, dt.datetime) else dt.datetime.fromisoformat(str(value))
+        return (
+            value
+            if isinstance(value, dt.datetime)
+            else dt.datetime.fromisoformat(str(value))
+        )
     if kind in ("int32", "int64"):
         return int(value)
     if kind in ("bool", "boolean"):
@@ -161,8 +193,19 @@ def aggregate_id(table: dict, data: dict) -> str:
     return "|".join(str(data[k]) for k in table["key"])
 
 
-def envelope(model: str, event: str, service: dict, instance: str, aggregate: str, version: int, data: dict,
-             correlation_id: str | None = None, causation_id: str | None = None, *, tenant: str) -> dict:
+def envelope(
+    model: str,
+    event: str,
+    service: dict,
+    instance: str,
+    aggregate: str,
+    version: int,
+    data: dict,
+    correlation_id: str | None = None,
+    causation_id: str | None = None,
+    *,
+    tenant: str,
+) -> dict:
     name, _, model_version = model.partition("@")
     event_id = str(uuid.uuid4())
     return {
@@ -175,7 +218,9 @@ def envelope(model: str, event: str, service: dict, instance: str, aggregate: st
         "aggregate": {"id": aggregate, "version": version},
         "correlationId": correlation_id or event_id,
         "causationId": causation_id,
-        "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "timestamp": dt.datetime.now(dt.timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z"),
         "data": data,
     }
 

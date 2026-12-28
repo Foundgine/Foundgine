@@ -53,7 +53,7 @@ foundgine-codegen generate --path shop2                                  # creat
 from foundgine_codegen import generate_solution, read_setup
 
 solution = generate_solution(read_setup("Shop-foundgine-yaml.zip"))
-print(solution.app, solution.languages, len(solution.files))   # files: {path: bytes}
+print(solution.app, solution.languages, len(solution.files))  # files: {path: bytes}
 solution.write("shop")
 ```
 

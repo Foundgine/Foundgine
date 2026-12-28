@@ -16,6 +16,7 @@
 Connection strings come from FOUNDGINE_SECRET_<ASSET> (sync-plan.v1.json `database.environment`), Kafka from
 FOUNDGINE_SECRET_KAFKA_BOOTSTRAP. --memory replaces Kafka with the in-process transport (only useful within one process).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,19 +30,27 @@ from .runtime import Federation, to_line
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="foundgine_federation_sync", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        prog="foundgine_federation_sync", description=__doc__.splitlines()[0]
+    )
     parser.add_argument("--plan", default=str(DEFAULT_PLAN))
     parser.add_argument("--definitions", default=str(DEFAULT_DEFINITIONS))
-    parser.add_argument("--memory", action="store_true", help="in-process transport instead of Kafka")
+    parser.add_argument(
+        "--memory", action="store_true", help="in-process transport instead of Kafka"
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("migrate", "seed", "relay", "consume", "snapshot"):
         sub = commands.add_parser(name)
         sub.add_argument("--service", action="append")
         if name in ("relay", "consume"):
-            sub.add_argument("--loop", action="store_true", help="run until interrupted")
+            sub.add_argument(
+                "--loop", action="store_true", help="run until interrupted"
+            )
         if name in ("seed", "snapshot"):
-            sub.add_argument("--tenant", action="append", help="limit to this tenant (repeatable)")
+            sub.add_argument(
+                "--tenant", action="append", help="limit to this tenant (repeatable)"
+            )
         if name == "snapshot":
             sub.add_argument("--model")
     commands.add_parser("topics")
@@ -50,12 +59,18 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("show")
     commands.add_parser("demo")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO if args.verbose else logging.WARNING,
+        format="%(levelname)s %(name)s: %(message)s",
+    )
 
     try:
         plan = SyncPlan.load(args.plan)
-        federation = Federation.memory(plan, definitions=args.definitions) if args.memory else Federation(
-            plan, definitions=args.definitions)
+        federation = (
+            Federation.memory(plan, definitions=args.definitions)
+            if args.memory
+            else Federation(plan, definitions=args.definitions)
+        )
     except PlanError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -84,8 +99,11 @@ def run(federation: Federation, args) -> int:
     elif command == "snapshot":
         from .store import OwnerStore
         from .plan import instance_id
+
         for service in args.service or federation.publishers:
-            store = OwnerStore(federation.plan, service, federation.conn(service), instance_id(service))
+            store = OwnerStore(
+                federation.plan, service, federation.conn(service), instance_id(service)
+            )
             if args.tenant:
                 counts = {t: store.snapshot(args.model, tenant=t) for t in args.tenant}
             else:
@@ -101,7 +119,9 @@ def run(federation: Federation, args) -> int:
         service = (args.service or [None])[0]
         if args.loop:
             projection = federation.consumer(service)
-            consumer = federation.transport.consumer(projection.group, projection.topics)
+            consumer = federation.transport.consumer(
+                projection.group, projection.topics
+            )
             try:
                 while True:
                     projection.run(consumer, idle_polls=1, poll_timeout=1.0)
@@ -112,14 +132,18 @@ def run(federation: Federation, args) -> int:
                 consumer.close()
             report("consumed", projection.stats)
         else:
-            report("consumed", federation.consume(service, idle_polls=5, poll_timeout=1.0))
+            report(
+                "consumed", federation.consume(service, idle_polls=5, poll_timeout=1.0)
+            )
     elif command == "check-completeness":
         report("incomplete", federation.consumer().check_completeness())
     elif command == "rebuild":
         projection = federation.consumer()
         if args.replay:
             projection.reset()
-            consumer = federation.transport.consumer(f"{projection.group}-replay-{int(time.time())}", projection.topics)
+            consumer = federation.transport.consumer(
+                f"{projection.group}-replay-{int(time.time())}", projection.topics
+            )
             try:
                 handled = projection.run(consumer, idle_polls=5, poll_timeout=1.0)
             finally:
@@ -135,8 +159,13 @@ def run(federation: Federation, args) -> int:
         report("seeded", federation.seed())
         report("relayed", federation.relay())
         poll = 0.0 if args.memory else 1.0
-        report("consumed", federation.consume(idle_polls=1 if args.memory else 10, poll_timeout=poll))
-        report("relayed", federation.relay(federation.composers))  # the composite's own CustomerHealth events
+        report(
+            "consumed",
+            federation.consume(idle_polls=1 if args.memory else 10, poll_timeout=poll),
+        )
+        report(
+            "relayed", federation.relay(federation.composers)
+        )  # the composite's own CustomerHealth events
         for row in federation.show():
             print(to_line(row))
     return 0

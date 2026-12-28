@@ -1,5 +1,7 @@
 """Statistics: nearest-rank percentiles, bootstrap CIs across sessions, Little's Law."""
+
 import math, random, statistics
+
 
 def percentile(sorted_vals, p):
     """Nearest-rank percentile on an already sorted list (p in 0..100)."""
@@ -8,13 +10,22 @@ def percentile(sorted_vals, p):
     k = max(1, math.ceil(p / 100.0 * len(sorted_vals)))
     return sorted_vals[k - 1]
 
+
 def summarize_latencies(lat_ms):
     s = sorted(lat_ms)
     if not s:
         return {"n": 0}
-    return {"n": len(s), "mean": sum(s) / len(s), "p50": percentile(s, 50),
-            "p90": percentile(s, 90), "p95": percentile(s, 95),
-            "p99": percentile(s, 99), "p999": percentile(s, 99.9), "max": s[-1]}
+    return {
+        "n": len(s),
+        "mean": sum(s) / len(s),
+        "p50": percentile(s, 50),
+        "p90": percentile(s, 90),
+        "p95": percentile(s, 95),
+        "p99": percentile(s, 99),
+        "p999": percentile(s, 99.9),
+        "max": s[-1],
+    }
+
 
 def bootstrap_ratio_ci(a, b, stat=statistics.median, n=5000, seed=42, alpha=0.05):
     """Ratio stat(a)/stat(b) with a percentile bootstrap CI.
@@ -33,8 +44,15 @@ def bootstrap_ratio_ci(a, b, stat=statistics.median, n=5000, seed=42, alpha=0.05
     ratios.sort()
     lo = ratios[int(alpha / 2 * len(ratios))]
     hi = ratios[min(len(ratios) - 1, int((1 - alpha / 2) * len(ratios)))]
-    return {"ratio": point, "lo": lo, "hi": hi, "sessions_a": len(a), "sessions_b": len(b),
-            "excludes_1": lo > 1 or hi < 1}
+    return {
+        "ratio": point,
+        "lo": lo,
+        "hi": hi,
+        "sessions_a": len(a),
+        "sessions_b": len(b),
+        "excludes_1": lo > 1 or hi < 1,
+    }
+
 
 def littles_law_check(concurrency, throughput_rps, mean_latency_ms, tol=0.15):
     """L = lambda * W. Only meaningful for closed loop."""
@@ -43,6 +61,7 @@ def littles_law_check(concurrency, throughput_rps, mean_latency_ms, tol=0.15):
     implied = concurrency / throughput_rps * 1000.0
     err = abs(implied - mean_latency_ms) / implied
     return {"implied_mean_ms": implied, "rel_error": err, "ok": err <= tol}
+
 
 def cv(vals):
     if len(vals) < 2:

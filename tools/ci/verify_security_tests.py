@@ -19,6 +19,7 @@ Usage:
   verify_security_tests.py --language java   --reports DIR [DIR ...]
   verify_security_tests.py --language dotnet --list
 """
+
 from __future__ import annotations
 
 import argparse
@@ -73,8 +74,10 @@ def discover(language: str):
         if not marker.search(text):
             continue
         classes = {c for c in CLASS.findall(text) if not c.endswith("Attribute")}
-        if SECURITY.search(path.stem) or SECURITY.search(project_dir(path, language)) or any(
-            SECURITY.search(c) for c in classes
+        if (
+            SECURITY.search(path.stem)
+            or SECURITY.search(project_dir(path, language))
+            or any(SECURITY.search(c) for c in classes)
         ):
             found[str(path.relative_to(ROOT))] = classes
     return found
@@ -103,12 +106,19 @@ def read_trx(path: pathlib.Path):
         if local(el.tag) == "UnitTest":
             for m in el.iter():
                 if local(m.tag) == "TestMethod":
-                    names[el.get("id")] = (m.get("className") or "", m.get("name") or "")
+                    names[el.get("id")] = (
+                        m.get("className") or "",
+                        m.get("name") or "",
+                    )
     for el in root.iter():
         if local(el.tag) == "UnitTestResult":
             cls, name = names.get(el.get("testId"), ("", el.get("testName") or ""))
             outcome = (el.get("outcome") or "").lower()
-            yield cls, name, "executed" if outcome in {"passed", "failed"} else "skipped"
+            yield (
+                cls,
+                name,
+                "executed" if outcome in {"passed", "failed"} else "skipped",
+            )
 
 
 def read_junit(path: pathlib.Path):
@@ -125,7 +135,9 @@ def read_junit(path: pathlib.Path):
 def results(language: str, dirs):
     for d in dirs:
         base = pathlib.Path(d)
-        pattern, reader = ("*.trx", read_trx) if language == "dotnet" else ("TEST-*.xml", read_junit)
+        pattern, reader = (
+            ("*.trx", read_trx) if language == "dotnet" else ("TEST-*.xml", read_junit)
+        )
         for f in sorted(base.rglob(pattern)):
             try:
                 yield from reader(f)
@@ -138,20 +150,33 @@ def print_report_diagnostics(language, dirs, discovered, missing):
     """For each unrun file, show which reports ran its neighbours, so the job that dropped it can be identified."""
     per_report: dict[str, set[str]] = {}
     rows: dict[str, list[tuple[str, str, str]]] = {}
-    pattern, reader = ("*.trx", read_trx) if language == "dotnet" else ("TEST-*.xml", read_junit)
+    pattern, reader = (
+        ("*.trx", read_trx) if language == "dotnet" else ("TEST-*.xml", read_junit)
+    )
     for d in dirs:
         for f in sorted(pathlib.Path(d).rglob(pattern)):
             rows[str(f)] = list(reader(f))
             per_report[str(f)] = {cls.rsplit(".", 1)[-1] for cls, _, _ in rows[str(f)]}
     for path in sorted(missing):
         folder = pathlib.PurePath(path).parent
-        neighbours = set().union(*(c for f, c in discovered.items() if pathlib.PurePath(f).parent == folder and f != path), set())
-        print(f"diagnostics for {path} (classes: {', '.join(sorted(discovered[path]))})")
+        neighbours = set().union(
+            *(
+                c
+                for f, c in discovered.items()
+                if pathlib.PurePath(f).parent == folder and f != path
+            ),
+            set(),
+        )
+        print(
+            f"diagnostics for {path} (classes: {', '.join(sorted(discovered[path]))})"
+        )
         hits = {r: c & neighbours for r, c in per_report.items() if c & neighbours}
         if not hits:
             print("  no report contains any test class from the same folder")
         for report, classes in sorted(hits.items()):
-            print(f"  {report}: ran {len(classes)} neighbouring class(es): {', '.join(sorted(classes))}")
+            print(
+                f"  {report}: ran {len(classes)} neighbouring class(es): {', '.join(sorted(classes))}"
+            )
         # Separates "never discovered" from "reported under a name the coverage rule does not match".
         for wanted in sorted(discovered[path]):
             mentions = [
@@ -161,7 +186,9 @@ def print_report_diagnostics(language, dirs, discovered, missing):
                 if wanted in cls or wanted in name
             ]
             if not mentions:
-                print(f"  {wanted}: not mentioned by any result in any report (not discovered, or never reported)")
+                print(
+                    f"  {wanted}: not mentioned by any result in any report (not discovered, or never reported)"
+                )
             for report, cls, name, state in mentions[:10]:
                 print(f"  {wanted}: {report}: class='{cls}' test='{name}' {state}")
 
@@ -180,7 +207,9 @@ def main() -> int:
         print(f"{len(discovered)} security test files", file=sys.stderr)
         return 0
     if not discovered:
-        print("::error::No security test files were discovered; the discovery rules are broken.")
+        print(
+            "::error::No security test files were discovered; the discovery rules are broken."
+        )
         return 1
 
     security_classes = set().union(*discovered.values())
@@ -213,7 +242,11 @@ def main() -> int:
             print(f"::error::Security test was SKIPPED: {s}")
             errors += 1
 
-    missing = [f for f, classes in discovered.items() if not classes & executed and not exempt(f)]
+    missing = [
+        f
+        for f, classes in discovered.items()
+        if not classes & executed and not exempt(f)
+    ]
     if missing:
         print_report_diagnostics(args.language, args.reports, discovered, missing)
 

@@ -1,4 +1,5 @@
 """CLI behaviour, YAML v1 model import and executor edge cases."""
+
 import contextlib
 import io
 import tempfile
@@ -19,6 +20,7 @@ from foundgine_platform.grounding_runtime import GroundingContext, execute
 TESTS_DIR = Path(__file__).resolve().parent
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
+
 
 def run_cli(*args):
     out, err = io.StringIO(), io.StringIO()
@@ -47,9 +49,7 @@ class Cli(unittest.TestCase):
             self.assertEqual(
                 code,
                 0,
-                f"CLI compilation failed.\n"
-                f"STDOUT:\n{out}\n"
-                f"STDERR:\n{err}",
+                f"CLI compilation failed.\nSTDOUT:\n{out}\nSTDERR:\n{err}",
             )
 
             self.assertRegex(
@@ -63,9 +63,7 @@ class Cli(unittest.TestCase):
             self.assertEqual(
                 code,
                 0,
-                f"CLI artifact check failed.\n"
-                f"STDOUT:\n{out}\n"
-                f"STDERR:\n{err}",
+                f"CLI artifact check failed.\nSTDOUT:\n{out}\nSTDERR:\n{err}",
             )
 
             # Tampering with a generated artifact must be detected.
@@ -151,8 +149,7 @@ class V1Import(unittest.TestCase):
             self.assertIn(key, models)
 
         email = next(
-            p for p in models["Customer@v1"].spec["properties"]
-            if p["name"] == "Email"
+            p for p in models["Customer@v1"].spec["properties"] if p["name"] == "Email"
         )
 
         self.assertTrue(email["nullable"] and not email["required"])
@@ -275,9 +272,7 @@ class ExecutorEdges(unittest.TestCase):
         )
 
     def test_provider_relevance_across_sources_needs_normalization(self):
-        plan = PLAN[:2] + [
-            dict(PLAN[1], source="b")
-        ] + PLAN[2:]
+        plan = PLAN[:2] + [dict(PLAN[1], source="b")] + PLAN[2:]
 
         with self.assertRaises(ValueError):
             execute(
@@ -292,9 +287,7 @@ class ExecutorEdges(unittest.TestCase):
 
     def test_zscore_normalization_is_finite_for_constant_scores(self):
         plan = [
-            dict(s, scoreNormalization="z_score")
-            if s["step"] == "normalize"
-            else s
+            dict(s, scoreNormalization="z_score") if s["step"] == "normalize" else s
             for s in PLAN
         ]
 

@@ -21,6 +21,7 @@ temporary empty git directory. Output is deterministic: no timestamps.
 
 Standard library only; Python 3.8+.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -100,13 +101,19 @@ FIND = [
     ("C# starter sample", "src/csharp/samples/Foundgine.SupplyChain"),
     ("Java starter sample", "src/java/samples/foundgine-supply-chain"),
     ("Java advanced sample", "src/java/samples/foundgine-supply-chain-advanced"),
-    ("Foundgine vs Hot Chocolate + EF Core (.NET)", "src/csharp/samples/Foundgine.Comparison/README.md"),
+    (
+        "Foundgine vs Hot Chocolate + EF Core (.NET)",
+        "src/csharp/samples/Foundgine.Comparison/README.md",
+    ),
     ("Foundgine vs Spring (Java)", "src/java/samples/foundgine-comparison/README.md"),
     ("Client SDK overview", "docs/wiki/client-sdks.md"),
     ("Cross-language conformance fixtures", "src/conformance/README.md"),
     ("Declarative platform compiler", "src/platform/README.md"),
     ("Federated intent orchestration (C# + Java)", "src/federation/README.md"),
-    ("Generate, check or clean the federation's generated code", "codegen/GENERATOR-GUIDE.md"),
+    (
+        "Generate, check or clean the federation's generated code",
+        "codegen/GENERATOR-GUIDE.md",
+    ),
     ("Benchmarks harness", "tools/foundgine-perf/README.md"),
     ("Changelog", "CHANGELOG.md"),
     ("Contributor guidance", "CONTRIBUTING.md"),
@@ -131,7 +138,8 @@ def list_files() -> list[str]:
     """Tracked + untracked-but-not-ignored files, repo-relative, POSIX separators."""
     inside = subprocess.run(
         ["git", "rev-parse", "--is-inside-work-tree"],
-        cwd=ROOT, capture_output=True,
+        cwd=ROOT,
+        capture_output=True,
     )
     if inside.returncode == 0 and (ROOT / ".git").exists():
         out = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -139,12 +147,17 @@ def list_files() -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
             git("init", "--bare", "-q", tmp)
             out = git(
-                f"--git-dir={tmp}", f"--work-tree={ROOT}",
-                "ls-files", "-z", "--others", "--exclude-standard",
+                f"--git-dir={tmp}",
+                f"--work-tree={ROOT}",
+                "ls-files",
+                "-z",
+                "--others",
+                "--exclude-standard",
             )
     names = {n for n in out.split("\0") if n}
     return sorted(
-        n for n in names
+        n
+        for n in names
         if (ROOT / n).is_file() and n not in SELF_OUTPUTS and not n.startswith(".git/")
     )
 
@@ -159,10 +172,25 @@ def read_version() -> str:
 
 
 LANG_BY_EXT = {
-    ".cs": "C#", ".csproj": "MSBuild", ".java": "Java", ".py": "Python", ".ts": "TypeScript",
-    ".js": "JavaScript", ".rs": "Rust", ".md": "Markdown", ".json": "JSON", ".yml": "YAML",
-    ".yaml": "YAML", ".sql": "SQL", ".html": "HTML", ".svg": "SVG", ".sh": "Shell",
-    ".ps1": "PowerShell", ".xml": "XML", ".csv": "CSV", ".puml": "PlantUML",
+    ".cs": "C#",
+    ".csproj": "MSBuild",
+    ".java": "Java",
+    ".py": "Python",
+    ".ts": "TypeScript",
+    ".js": "JavaScript",
+    ".rs": "Rust",
+    ".md": "Markdown",
+    ".json": "JSON",
+    ".yml": "YAML",
+    ".yaml": "YAML",
+    ".sql": "SQL",
+    ".html": "HTML",
+    ".svg": "SVG",
+    ".sh": "Shell",
+    ".ps1": "PowerShell",
+    ".xml": "XML",
+    ".csv": "CSV",
+    ".puml": "PlantUML",
 }
 
 
@@ -208,22 +236,34 @@ def build(files: list[str]) -> tuple[dict, str]:
             "fileCount": len(files),
             "totalBytes": sum(sizes.values()),
             "largeFileThresholdBytes": LARGE_BYTES,
-            "filesByType": dict(sorted(by_lang.items(), key=lambda kv: (-kv[1], kv[0]))),
+            "filesByType": dict(
+                sorted(by_lang.items(), key=lambda kv: (-kv[1], kv[0]))
+            ),
         },
         "note": "Paths are repo-relative. Files at or above largeFileThresholdBytes are flagged large=true; skip them unless you need raw benchmark data. This file excludes itself and REPO-MAP.md.",
         "files": [
-            ({"path": f, "bytes": sizes[f], "large": True} if sizes[f] >= LARGE_BYTES
-             else {"path": f, "bytes": sizes[f]})
+            (
+                {"path": f, "bytes": sizes[f], "large": True}
+                if sizes[f] >= LARGE_BYTES
+                else {"path": f, "bytes": sizes[f]}
+            )
             for f in files
         ],
     }
     json_text = json.dumps(index, indent=1, ensure_ascii=False)
     # One file per line keeps diffs reviewable and the file greppable.
-    json_text = re.sub(r'\{\n\s+"path": ([^\n]+),\n\s+"bytes": (\d+)(?:,\n\s+"large": true)?\n\s+\}',
-                       lambda m: '{"path": %s, "bytes": %s%s}' % (
-                           m.group(1), m.group(2),
-                           ', "large": true' if '"large"' in m.group(0) else ''),
-                       json_text)
+    json_text = re.sub(
+        r'\{\n\s+"path": ([^\n]+),\n\s+"bytes": (\d+)(?:,\n\s+"large": true)?\n\s+\}',
+        lambda m: (
+            '{"path": %s, "bytes": %s%s}'
+            % (
+                m.group(1),
+                m.group(2),
+                ', "large": true' if '"large"' in m.group(0) else "",
+            )
+        ),
+        json_text,
+    )
 
     return index, json_text
 
@@ -231,7 +271,11 @@ def build(files: list[str]) -> tuple[dict, str]:
 def fmt_size(n: int) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n/1:.1f} {unit}".replace(".0 ", " ")
+            return (
+                f"{n:.0f} {unit}"
+                if unit == "B"
+                else f"{n / 1:.1f} {unit}".replace(".0 ", " ")
+            )
         n /= 1024
     return f"{n:.1f} GB"
 
@@ -256,23 +300,30 @@ def build_map(files: list[str], index: dict) -> str:
         if not (ROOT / p).exists():
             warnings.append(p)
     if warnings:
-        print("warning: REPO-MAP references paths that do not exist: " + ", ".join(warnings),
-              file=sys.stderr)
+        print(
+            "warning: REPO-MAP references paths that do not exist: "
+            + ", ".join(warnings),
+            file=sys.stderr,
+        )
 
     a = index["access"]
     L: list[str] = []
     L.append("# Foundgine repository map")
     L.append("")
-    L.append(f"> Generated by `tools/generate-repo-index.py` — do not edit by hand. "
-             f"Version {index['version']}, {index['stats']['fileCount']} files, "
-             f"{fmt_size(index['stats']['totalBytes'])}. Full file list with sizes: "
-             f"[`repo-index.json`](repo-index.json).")
+    L.append(
+        f"> Generated by `tools/generate-repo-index.py` — do not edit by hand. "
+        f"Version {index['version']}, {index['stats']['fileCount']} files, "
+        f"{fmt_size(index['stats']['totalBytes'])}. Full file list with sizes: "
+        f"[`repo-index.json`](repo-index.json)."
+    )
     L.append("")
-    L.append("Foundgine is a configurable semantic and execution boundary for application "
-             "capabilities, implemented for .NET 10 (`src/csharp`) and Java 27 (`src/java`), "
-             "with thin TypeScript, Python and WebAssembly client SDKs. See "
-             "[`llms.txt`](llms.txt) for the positioning and [`AGENTS.md`](AGENTS.md) for "
-             "working rules.")
+    L.append(
+        "Foundgine is a configurable semantic and execution boundary for application "
+        "capabilities, implemented for .NET 10 (`src/csharp`) and Java 27 (`src/java`), "
+        "with thin TypeScript, Python and WebAssembly client SDKs. See "
+        "[`llms.txt`](llms.txt) for the positioning and [`AGENTS.md`](AGENTS.md) for "
+        "working rules."
+    )
     L.append("")
     L.append("## Get the whole repository")
     L.append("")
@@ -282,8 +333,12 @@ def build_map(files: list[str], index: dict) -> str:
     L.append(f"- Any file, raw: `{a['rawTemplate']}`")
     L.append(f"- Any file, rendered: `{a['blobTemplate']}`")
     L.append(f"- Complete file list (GitHub API): {a['apiTreeRecursive']}")
-    L.append("- Machine-readable index in this repo: [`repo-index.json`](repo-index.json)")
-    L.append("- Access guide (MCP servers, indexes, crawlers): [`docs/AI-ACCESS.md`](docs/AI-ACCESS.md)")
+    L.append(
+        "- Machine-readable index in this repo: [`repo-index.json`](repo-index.json)"
+    )
+    L.append(
+        "- Access guide (MCP servers, indexes, crawlers): [`docs/AI-ACCESS.md`](docs/AI-ACCESS.md)"
+    )
     L.append("")
     L.append("## Where is…")
     L.append("")
@@ -300,7 +355,9 @@ def build_map(files: list[str], index: dict) -> str:
     top_dirs = sorted({f.split("/")[0] for f in files if "/" in f})
     top_files = sorted(f for f in files if "/" not in f)
     for d in top_dirs:
-        L.append(f"| [`{d}/`]({d}/) | {dir_count[d]} | {fmt_size(dir_bytes[d])} | {DESCRIPTIONS.get(d, '')} |")
+        L.append(
+            f"| [`{d}/`]({d}/) | {dir_count[d]} | {fmt_size(dir_bytes[d])} | {DESCRIPTIONS.get(d, '')} |"
+        )
     for f in top_files:
         L.append(f"| [`{f}`]({f}) | 1 | {fmt_size(sizes[f])} | |")
     L.append("")
@@ -321,35 +378,51 @@ def build_map(files: list[str], index: dict) -> str:
     if large:
         L.append(f"## Large files (≥ {fmt_size(LARGE_BYTES)}) — usually safe to skip")
         L.append("")
-        L.append("Raw benchmark data. Summaries and conclusions are in the `docs-site/agent-benchmark/` "
-                 "and `docs-site/performance/` pages.")
+        L.append(
+            "Raw benchmark data. Summaries and conclusions are in the `docs-site/agent-benchmark/` "
+            "and `docs-site/performance/` pages."
+        )
         L.append("")
         L.append("| Path | Size |")
         L.append("|---|---:|")
         for f, s in sorted(large, key=lambda kv: -kv[1])[:40]:
             L.append(f"| `{f}` | {fmt_size(s)} |")
         if len(large) > 40:
-            L.append(f"| … {len(large) - 40} more (see `repo-index.json`, `large: true`) | |")
+            L.append(
+                f"| … {len(large) - 40} more (see `repo-index.json`, `large: true`) | |"
+            )
         L.append("")
     return "\n".join(L) + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true", help="exit 1 if generated files are stale")
+    ap.add_argument(
+        "--check", action="store_true", help="exit 1 if generated files are stale"
+    )
     args = ap.parse_args()
 
     files = list_files()
     index, json_text = build(files)
     map_text = build_map(files, index)
-    targets = {ROOT / "repo-index.json": json_text + "\n", ROOT / "REPO-MAP.md": map_text}
+    targets = {
+        ROOT / "repo-index.json": json_text + "\n",
+        ROOT / "REPO-MAP.md": map_text,
+    }
 
-    stale = [p.name for p, t in targets.items()
-             if not p.exists() or p.read_text(encoding="utf-8") != t]
+    stale = [
+        p.name
+        for p, t in targets.items()
+        if not p.exists() or p.read_text(encoding="utf-8") != t
+    ]
     if args.check:
         if stale:
-            print("stale: " + ", ".join(stale) + " — run: python tools/generate-repo-index.py",
-                  file=sys.stderr)
+            print(
+                "stale: "
+                + ", ".join(stale)
+                + " — run: python tools/generate-repo-index.py",
+                file=sys.stderr,
+            )
             return 1
         print("repo index is up to date")
         return 0

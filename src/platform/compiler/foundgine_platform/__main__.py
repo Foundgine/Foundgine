@@ -1,4 +1,5 @@
 """CLI: python -m foundgine_platform compile INPUT... [--v1 FILE...] --out DIR [--check]"""
+
 from __future__ import annotations
 
 import argparse
@@ -11,14 +12,15 @@ from .compiler import compile_platform
 def _check_artifacts(out: Path, rendered: dict[str, bytes]) -> int:
     """Return zero when output exactly matches freshly compiled artifacts."""
     if not out.is_dir():
-        print(f"stale artifacts: output directory does not exist: {out}", file=sys.stderr)
+        print(
+            f"stale artifacts: output directory does not exist: {out}", file=sys.stderr
+        )
         return 1
 
     stale = [
         relative
         for relative, data in rendered.items()
-        if not (out / relative).is_file()
-        or (out / relative).read_bytes() != data
+        if not (out / relative).is_file() or (out / relative).read_bytes() != data
     ]
 
     expected = set(rendered)
@@ -31,8 +33,7 @@ def _check_artifacts(out: Path, rendered: dict[str, bytes]) -> int:
     if stale or extra:
         differences = sorted(set(stale + extra))
         print(
-            f"stale artifacts: {differences}; "
-            "run src/platform/run.sh --regenerate",
+            f"stale artifacts: {differences}; run src/platform/run.sh --regenerate",
             file=sys.stderr,
         )
         return 1
@@ -143,9 +144,7 @@ def main(argv=None) -> int:
 
     fingerprint = result.artifacts["manifest.v1.json"]["fingerprint"]
 
-    print(
-        f"ok: {len(rendered)} artifacts, fingerprint {fingerprint}"
-    )
+    print(f"ok: {len(rendered)} artifacts, fingerprint {fingerprint}")
 
     return 0
 

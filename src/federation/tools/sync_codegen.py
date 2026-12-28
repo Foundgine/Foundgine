@@ -16,6 +16,7 @@ usage: sync_codegen.py [--definitions DIR] [--out DIR] [--check]
   --out     default: codegen/output/sync, next to codegen/generate.py (not inside src/)
   --check   fail (exit 1) if the output tree differs from a fresh generation.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,7 +47,9 @@ class GenerationError(Exception):
 
 
 def canonical(data) -> bytes:
-    return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+    return (
+        json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    ).encode("utf-8")
 
 
 def sha256(data: bytes) -> str:
@@ -59,21 +62,32 @@ def ident(model: dict) -> str:
 
 def secret_env(ref: str) -> str:
     """secrets/crm-postgres -> FOUNDGINE_SECRET_CRM_POSTGRES (the host resolves secrets; YAML never holds values)."""
-    return "FOUNDGINE_SECRET_" + re.sub(r"[^A-Za-z0-9]+", "_", ref.removeprefix("secrets/")).upper()
+    return (
+        "FOUNDGINE_SECRET_"
+        + re.sub(r"[^A-Za-z0-9]+", "_", ref.removeprefix("secrets/")).upper()
+    )
 
 
 def duration_ms(value: str) -> int:
     match = re.fullmatch(r"([0-9]+)(ms|s|m|h)", value)
     if not match:
         raise GenerationError(f"invalid duration '{value}'")
-    return int(match.group(1)) * {"ms": 1, "s": 1000, "m": 60_000, "h": 3_600_000}[match.group(2)]
+    return (
+        int(match.group(1))
+        * {"ms": 1, "s": 1000, "m": 60_000, "h": 3_600_000}[match.group(2)]
+    )
 
 
 SQL_IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 
 # Tenancy is a rule of the sync plane, not a model property: every row, event and projection record belongs to exactly one
 # tenant, and the tenant is the first column of every key, so the same business key can exist in two tenants.
-TENANCY = {"column": "tenant_id", "envelopeField": "tenant", "maxLength": 128, "defaultTenant": "dev-tenant"}
+TENANCY = {
+    "column": "tenant_id",
+    "envelopeField": "tenant",
+    "maxLength": 128,
+    "defaultTenant": "dev-tenant",
+}
 ENVELOPE_SCHEMA_VERSION = 2  # 2: `tenant` became a required envelope field
 # Kafka message key: "<tenant>:<aggregate id>". One aggregate's events stay ordered on one partition, and the tenant is part
 # of the key so that tenants sharing an id do not share a hot key. Stored in the outbox so the poller and Debezium agree.
@@ -83,7 +97,9 @@ TENANT_COLUMN_SQL = f"{TENANCY['column']} varchar({TENANCY['maxLength']}) NOT NU
 
 def sql_name(name: str, where: str) -> str:
     if not SQL_IDENTIFIER.match(name):
-        raise GenerationError(f"{where}: '{name}' is not a lower-case PostgreSQL identifier")
+        raise GenerationError(
+            f"{where}: '{name}' is not a lower-case PostgreSQL identifier"
+        )
     return name
 
 
@@ -95,20 +111,35 @@ def sql_type(prop: dict, facets: dict, where: str) -> str:
         if "precision" in facets:
             return f"numeric({facets['precision']},{facets.get('scale', 0)})"
         return "numeric"
-    mapped = {"int32": "integer", "int64": "bigint", "bool": "boolean", "boolean": "boolean", "date": "date",
-              "datetime": "timestamptz", "uuid": "uuid", "double": "double precision"}.get(kind)
+    mapped = {
+        "int32": "integer",
+        "int64": "bigint",
+        "bool": "boolean",
+        "boolean": "boolean",
+        "date": "date",
+        "datetime": "timestamptz",
+        "uuid": "uuid",
+        "double": "double precision",
+    }.get(kind)
     if mapped is None:
-        raise GenerationError(f"{where}: property type '{kind}' has no PostgreSQL mapping")
+        raise GenerationError(
+            f"{where}: property type '{kind}' has no PostgreSQL mapping"
+        )
     return mapped
 
 
 # ---------------------------------------------------------------------------------------------------------------- plan
 
-def build_plan(definitions: pathlib.Path, platform_mappings: dict, platform_fingerprint: str) -> dict:
+
+def build_plan(
+    definitions: pathlib.Path, platform_mappings: dict, platform_fingerprint: str
+) -> dict:
     document = platform_check.load(definitions)
     errors = platform_check.check(document)
     if errors:
-        raise GenerationError("federation definitions are invalid:\n  " + "\n  ".join(errors))
+        raise GenerationError(
+            "federation definitions are invalid:\n  " + "\n  ".join(errors)
+        )
     federation = load_with_includes(definitions / "integration" / "enterprise.yaml")
     if not federation.get("sync"):
         raise GenerationError("integration/enterprise.yaml declares no `sync` file")
@@ -116,15 +147,25 @@ def build_plan(definitions: pathlib.Path, platform_mappings: dict, platform_fing
     models = {ident(m): m for m in document["models"]}
     assets = {a["id"]: a for a in document["assets"]}
     integrations = {i["model"]: i for i in document["integrations"]}
-    capture = {c["service"]: c["outboxTable"] for c in document["capture"]["capture"]["services"]}
+    capture = {
+        c["service"]: c["outboxTable"]
+        for c in document["capture"]["capture"]["services"]
+    }
     sync = document["sync"]["sync"]
-    owner_topic = {s["id"]: s["events"]["topic"] for s in document["services"] if "events" in s}
+    owner_topic = {
+        s["id"]: s["events"]["topic"] for s in document["services"] if "events" in s
+    }
     projections = {p["model"]: p for p in sync.get("projections", [])}
     domain_of_service = {}
     for model in document["models"]:
         for domain in federation["domains"]:
             if (definitions / domain["path"] / "model.yaml").is_file():
-                names = {m["name"] for m in load_with_includes(definitions / domain["path"] / "model.yaml")["models"]}
+                names = {
+                    m["name"]
+                    for m in load_with_includes(
+                        definitions / domain["path"] / "model.yaml"
+                    )["models"]
+                }
                 if model["name"] in names:
                     domain_of_service[model["ownership"]["service"]] = domain["name"]
 
@@ -132,31 +173,61 @@ def build_plan(definitions: pathlib.Path, platform_mappings: dict, platform_fing
         model, integration = models[model_id], integrations[model_id]
         db, where = integration["db"], f"integration '{integration['id']}'"
         props = {p["name"]: p for p in model["properties"]}
-        mapped = {m["sourceProperty"]: m["target"]["name"] for m in platform_mappings[integration["id"]]["mappings"]}
+        mapped = {
+            m["sourceProperty"]: m["target"]["name"]
+            for m in platform_mappings[integration["id"]]["mappings"]
+        }
         columns = []
         for prop in model["properties"]:
             facets = db.get("columns", {}).get(prop["name"], {})
             column = facets.get("name", mapped[prop["name"]])
             if column != mapped[prop["name"]]:
-                raise GenerationError(f"{where}: column '{column}' for {prop['name']} differs from the platform compiler's "
-                                      f"property mapping '{mapped[prop['name']]}'")
+                raise GenerationError(
+                    f"{where}: column '{column}' for {prop['name']} differs from the platform compiler's "
+                    f"property mapping '{mapped[prop['name']]}'"
+                )
             if column == TENANCY["column"]:
-                raise GenerationError(f"{where}: column '{column}' for {prop['name']} collides with the reserved tenant column")
-            columns.append({"property": prop["name"], "column": sql_name(column, where), "type": prop["type"],
-                            "sqlType": sql_type(prop, facets, f"{where} {prop['name']}"),
-                            "required": bool(facets.get("required", prop["name"] in db["key"]))})
+                raise GenerationError(
+                    f"{where}: column '{column}' for {prop['name']} collides with the reserved tenant column"
+                )
+            columns.append(
+                {
+                    "property": prop["name"],
+                    "column": sql_name(column, where),
+                    "type": prop["type"],
+                    "sqlType": sql_type(prop, facets, f"{where} {prop['name']}"),
+                    "required": bool(facets.get("required", prop["name"] in db["key"])),
+                }
+            )
         by_property = {c["property"]: c["column"] for c in columns}
         return {
-            "model": model_id, "name": model["name"], "version": model["version"], "type": model["type"],
-            "schema": sql_name(db.get("schema", "public"), where), "table": sql_name(db["table"], where),
-            "integration": integration["id"], "key": list(db["key"]),
+            "model": model_id,
+            "name": model["name"],
+            "version": model["version"],
+            "type": model["type"],
+            "schema": sql_name(db.get("schema", "public"), where),
+            "table": sql_name(db["table"], where),
+            "integration": integration["id"],
+            "key": list(db["key"]),
             "keyColumns": [by_property[k] for k in db["key"]],
             "columns": columns,
-            "indexes": [{"name": sql_name(ix["name"], where), "columns": [by_property[p] for p in ix["properties"]],
-                         "unique": bool(ix.get("unique", False))} for ix in db.get("indexes", [])],
-            "foreignKeys": [{"name": sql_name(fk["name"], where), "columns": [by_property[p] for p in fk["properties"]],
-                             "references": fk["references"], "onDelete": fk.get("onDelete", "restrict")}
-                            for fk in db.get("foreignKeys", [])],
+            "indexes": [
+                {
+                    "name": sql_name(ix["name"], where),
+                    "columns": [by_property[p] for p in ix["properties"]],
+                    "unique": bool(ix.get("unique", False)),
+                }
+                for ix in db.get("indexes", [])
+            ],
+            "foreignKeys": [
+                {
+                    "name": sql_name(fk["name"], where),
+                    "columns": [by_property[p] for p in fk["properties"]],
+                    "references": fk["references"],
+                    "onDelete": fk.get("onDelete", "restrict"),
+                }
+                for fk in db.get("foreignKeys", [])
+            ],
         }
 
     services = []
@@ -165,100 +236,206 @@ def build_plan(definitions: pathlib.Path, platform_mappings: dict, platform_fing
         tables = [table_plan(m) for m in service["owns"]]
         schemas = sorted({t["schema"] for t in tables})
         if len(schemas) != 1:
-            raise GenerationError(f"service '{sid}' spreads its tables over schemas {schemas}; one schema per service database")
+            raise GenerationError(
+                f"service '{sid}' spreads its tables over schemas {schemas}; one schema per service database"
+            )
         schema = schemas[0]
         by_model = {t["model"]: t for t in tables}
         for t in tables:
             for fk in t["foreignKeys"]:
                 target = by_model.get(fk["references"])
                 if target is None:
-                    raise GenerationError(f"{t['integration']}: foreign key '{fk['name']}' references '{fk['references']}', "
-                                          f"which service '{sid}' does not own (no cross-database foreign keys)")
-                fk["targetTable"], fk["targetColumns"] = target["table"], target["keyColumns"]
+                    raise GenerationError(
+                        f"{t['integration']}: foreign key '{fk['name']}' references '{fk['references']}', "
+                        f"which service '{sid}' does not own (no cross-database foreign keys)"
+                    )
+                fk["targetTable"], fk["targetColumns"] = (
+                    target["table"],
+                    target["keyColumns"],
+                )
         asset = assets[service["persistence"]["asset"]]
         entry = {
             "id": sid,
             "domain": domain_of_service.get(sid),
-            "database": {"asset": asset["id"], "kind": asset["kind"], "secretRef": asset["connectionStringRef"],
-                         "environment": secret_env(asset["connectionStringRef"]), "dbContext": service["persistence"]["dbContext"]},
+            "database": {
+                "asset": asset["id"],
+                "kind": asset["kind"],
+                "secretRef": asset["connectionStringRef"],
+                "environment": secret_env(asset["connectionStringRef"]),
+                "dbContext": service["persistence"]["dbContext"],
+            },
             "schema": schema,
             "tables": tables,
-            "outbox": {"table": sql_name(capture[sid], sid)} if "events" in service else None,
-            "events": {"topic": service["events"]["topic"], "publishing": service["events"]["publishing"]} if "events" in service else None,
+            "outbox": {"table": sql_name(capture[sid], sid)}
+            if "events" in service
+            else None,
+            "events": {
+                "topic": service["events"]["topic"],
+                "publishing": service["events"]["publishing"],
+            }
+            if "events" in service
+            else None,
             "runtimeTopic": service.get("runtimeTopic"),
-            "inbox": {"table": sql_name(service["persistence"]["inbox"]["table"], sid)} if "inbox" in service["persistence"] else None,
-            "subscriptions": [{"model": s["model"], "from": s["from"], "topic": owner_topic[s["from"]],
-                               "consumerGroup": s["consumerGroup"]} for s in service.get("subscriptions", [])],
+            "inbox": {"table": sql_name(service["persistence"]["inbox"]["table"], sid)}
+            if "inbox" in service["persistence"]
+            else None,
+            "subscriptions": [
+                {
+                    "model": s["model"],
+                    "from": s["from"],
+                    "topic": owner_topic[s["from"]],
+                    "consumerGroup": s["consumerGroup"],
+                }
+                for s in service.get("subscriptions", [])
+            ],
             "composition": None,
         }
         composition = service.get("composition")
         if composition is not None:
-            entry["composition"] = composition_plan(sid, composition, by_model[composition["model"]], models,
-                                                    projections.get(composition["model"], {}))
+            entry["composition"] = composition_plan(
+                sid,
+                composition,
+                by_model[composition["model"]],
+                models,
+                projections.get(composition["model"], {}),
+            )
         services.append(entry)
 
     for entry in services:
         if mutation_plan.writes(definitions, federation, entry):
-            entry["mutationLedger"] = {"steps": "mutation_steps", "versions": "aggregate_versions"}
+            entry["mutationLedger"] = {
+                "steps": "mutation_steps",
+                "versions": "aggregate_versions",
+            }
 
     transport = sync["transport"]
     plan = {
         "schemaVersion": 1,
         "federation": document["domain"]["name"],
         "platformFingerprint": platform_fingerprint,
-        "transport": {"engine": transport["engine"], "bootstrapServersRef": transport["bootstrapServersRef"],
-                      "environment": secret_env(transport["bootstrapServersRef"]), "partitions": transport["partitions"],
-                      "replicationFactor": transport["replicationFactor"], "partitionKey": transport["partitionKey"]},
-        "relay": {"mode": sync["relay"]["mode"], "batchSize": sync["relay"].get("batchSize", 100),
-                  "intervalMs": duration_ms(sync["relay"].get("interval", "500ms"))},
-        "consumers": {"maxAttempts": sync["consumers"]["maxAttempts"], "deadLetterSuffix": sync["consumers"]["deadLetterSuffix"]},
+        "transport": {
+            "engine": transport["engine"],
+            "bootstrapServersRef": transport["bootstrapServersRef"],
+            "environment": secret_env(transport["bootstrapServersRef"]),
+            "partitions": transport["partitions"],
+            "replicationFactor": transport["replicationFactor"],
+            "partitionKey": transport["partitionKey"],
+        },
+        "relay": {
+            "mode": sync["relay"]["mode"],
+            "batchSize": sync["relay"].get("batchSize", 100),
+            "intervalMs": duration_ms(sync["relay"].get("interval", "500ms")),
+        },
+        "consumers": {
+            "maxAttempts": sync["consumers"]["maxAttempts"],
+            "deadLetterSuffix": sync["consumers"]["deadLetterSuffix"],
+        },
         "tenancy": dict(TENANCY),
-        "envelope": {"schemaVersion": ENVELOPE_SCHEMA_VERSION, "eventTypes": ["upserted", "deleted", "snapshot"],
-                     "fields": ["id", "type", "schemaVersion", "tenant", "model", "origin", "aggregate", "correlationId",
-                                "causationId", "timestamp", "data"]},
+        "envelope": {
+            "schemaVersion": ENVELOPE_SCHEMA_VERSION,
+            "eventTypes": ["upserted", "deleted", "snapshot"],
+            "fields": [
+                "id",
+                "type",
+                "schemaVersion",
+                "tenant",
+                "model",
+                "origin",
+                "aggregate",
+                "correlationId",
+                "causationId",
+                "timestamp",
+                "data",
+            ],
+        },
         "services": services,
     }
     plan["fingerprint"] = sha256(canonical(plan))
     return plan
 
 
-def composition_plan(sid: str, composition: dict, table: dict, models: dict, projection: dict) -> dict:
+def composition_plan(
+    sid: str, composition: dict, table: dict, models: dict, projection: dict
+) -> dict:
     target = models[composition["model"]]
     key_props = table["key"]
     if len(key_props) != 1:
-        raise GenerationError(f"composite '{composition['model']}' needs a single-property key (the join identity)")
-    parts = [{"model": p["model"], "joinProperty": p["joinProperty"], "required": p.get("required", True)}
-             for p in composition.get("parts", [])]
-    aggregates = [{"property": a["property"], "count": a["count"], "joinProperty": a["joinProperty"],
-                   "where": {"property": a["where"]["property"], "in": list(a["where"]["in"])} if a.get("where") else None}
-                  for a in projection.get("aggregates", [])]
+        raise GenerationError(
+            f"composite '{composition['model']}' needs a single-property key (the join identity)"
+        )
+    parts = [
+        {
+            "model": p["model"],
+            "joinProperty": p["joinProperty"],
+            "required": p.get("required", True),
+        }
+        for p in composition.get("parts", [])
+    ]
+    aggregates = [
+        {
+            "property": a["property"],
+            "count": a["count"],
+            "joinProperty": a["joinProperty"],
+            "where": {"property": a["where"]["property"], "in": list(a["where"]["in"])}
+            if a.get("where")
+            else None,
+        }
+        for a in projection.get("aggregates", [])
+    ]
     aggregate_props = {a["property"] for a in aggregates}
     copies = []
     for prop in target["properties"]:
         name = prop["name"]
         if name in key_props or name in aggregate_props:
             continue
-        source = next((p["model"] for p in parts if name in {q["name"] for q in models[p["model"]]["properties"]}), None)
+        source = next(
+            (
+                p["model"]
+                for p in parts
+                if name in {q["name"] for q in models[p["model"]]["properties"]}
+            ),
+            None,
+        )
         if source is None:
-            raise GenerationError(f"composite property '{composition['model']}.{name}' is neither the key, a part property "
-                                  f"nor an aggregate (integration/sync.yaml)")
+            raise GenerationError(
+                f"composite property '{composition['model']}.{name}' is neither the key, a part property "
+                f"nor an aggregate (integration/sync.yaml)"
+            )
         copies.append({"property": name, "from": source})
-    completeness = composition.get("completeness", {"timeout": "10m", "onTimeout": "mark-incomplete"})
+    completeness = composition.get(
+        "completeness", {"timeout": "10m", "onTimeout": "mark-incomplete"}
+    )
     reconciliation = composition.get("reconciliation", {"enabled": False})
     return {
-        "model": composition["model"], "key": key_props[0], "parts": parts, "copies": copies, "aggregates": aggregates,
+        "model": composition["model"],
+        "key": key_props[0],
+        "parts": parts,
+        "copies": copies,
+        "aggregates": aggregates,
         "sourcesTable": sql_name(table["table"] + "_sources", sid),
         "pendingTable": sql_name(table["table"] + "_pending", sid),
         "deletionPropagation": bool(composition.get("deletionPropagation", False)),
-        "completeness": {"timeoutMs": duration_ms(completeness["timeout"]), "onTimeout": completeness["onTimeout"]},
-        "reconciliation": {"enabled": bool(reconciliation.get("enabled")),
-                           "intervalMs": duration_ms(reconciliation["interval"]) if reconciliation.get("enabled") else None},
+        "completeness": {
+            "timeoutMs": duration_ms(completeness["timeout"]),
+            "onTimeout": completeness["onTimeout"],
+        },
+        "reconciliation": {
+            "enabled": bool(reconciliation.get("enabled")),
+            "intervalMs": duration_ms(reconciliation["interval"])
+            if reconciliation.get("enabled")
+            else None,
+        },
     }
 
 
 # ----------------------------------------------------------------------------------------------------------- emitters
 
-ON_DELETE = {"restrict": "RESTRICT", "cascade": "CASCADE", "setNull": "SET NULL", "noAction": "NO ACTION"}
+ON_DELETE = {
+    "restrict": "RESTRICT",
+    "cascade": "CASCADE",
+    "setNull": "SET NULL",
+    "noAction": "NO ACTION",
+}
 
 
 # Migrators checksum the whole script, comments included, so a header that databases have already applied must not change.
@@ -267,83 +444,119 @@ APPLIED_HEADER_SOURCE = {"Customer360": "codegen/input/Customer360"}
 
 def migration_sql(service: dict) -> str:
     s = service["schema"]
-    out = [HEADER, f"-- Service {service['id']} ({service['database']['dbContext']}), database asset {service['database']['asset']}.\n",
-           f"CREATE SCHEMA IF NOT EXISTS {s};\n"]
+    out = [
+        HEADER,
+        f"-- Service {service['id']} ({service['database']['dbContext']}), database asset {service['database']['asset']}.\n",
+        f"CREATE SCHEMA IF NOT EXISTS {s};\n",
+    ]
     for t in service["tables"]:
         lines = [f"    {TENANT_COLUMN_SQL}"]
-        lines += [f"    {c['column']} {c['sqlType']}{' NOT NULL' if c['required'] else ''}" for c in t["columns"]]
+        lines += [
+            f"    {c['column']} {c['sqlType']}{' NOT NULL' if c['required'] else ''}"
+            for c in t["columns"]
+        ]
         lines.append("    row_version bigint NOT NULL DEFAULT 1")
         lines.append("    updated_at timestamptz NOT NULL DEFAULT now()")
         if t["type"] == "composite":
-            lines.append("    sync_status varchar(16) NOT NULL DEFAULT 'complete' CHECK (sync_status IN ('complete', 'incomplete'))")
-        lines.append(f"    CONSTRAINT pk_{t['table']} PRIMARY KEY ({', '.join([TENANCY['column']] + t['keyColumns'])})")
-        out.append(f"\n-- {t['model']} ({t['type']}) via integration {t['integration']}\n")
+            lines.append(
+                "    sync_status varchar(16) NOT NULL DEFAULT 'complete' CHECK (sync_status IN ('complete', 'incomplete'))"
+            )
+        lines.append(
+            f"    CONSTRAINT pk_{t['table']} PRIMARY KEY ({', '.join([TENANCY['column']] + t['keyColumns'])})"
+        )
+        out.append(
+            f"\n-- {t['model']} ({t['type']}) via integration {t['integration']}\n"
+        )
         out.append(f"CREATE TABLE {s}.{t['table']} (\n" + ",\n".join(lines) + "\n);\n")
     for t in service["tables"]:
         for ix in t["indexes"]:
             unique = "UNIQUE " if ix["unique"] else ""
-            out.append(f"CREATE {unique}INDEX {ix['name']} ON {s}.{t['table']} ({', '.join([TENANCY['column']] + ix['columns'])});\n")
+            out.append(
+                f"CREATE {unique}INDEX {ix['name']} ON {s}.{t['table']} ({', '.join([TENANCY['column']] + ix['columns'])});\n"
+            )
         for fk in t["foreignKeys"]:
             tenant = TENANCY["column"]
-            out.append(f"ALTER TABLE {s}.{t['table']} ADD CONSTRAINT {fk['name']} FOREIGN KEY ({', '.join([tenant] + fk['columns'])}) "
-                       f"REFERENCES {s}.{fk['targetTable']} ({', '.join([tenant] + fk['targetColumns'])}) ON DELETE {ON_DELETE[fk['onDelete']]};\n")
+            out.append(
+                f"ALTER TABLE {s}.{t['table']} ADD CONSTRAINT {fk['name']} FOREIGN KEY ({', '.join([tenant] + fk['columns'])}) "
+                f"REFERENCES {s}.{fk['targetTable']} ({', '.join([tenant] + fk['targetColumns'])}) ON DELETE {ON_DELETE[fk['onDelete']]};\n"
+            )
     if service["outbox"]:
         o = service["outbox"]["table"]
-        out.append(f"\n-- Transactional outbox: written in the same transaction as the entity change; relayed to "
-                   f"{service['events']['topic']} by Debezium (capture.yaml) or the outbox poller (sync.yaml).\n")
-        out.append(f"CREATE TABLE {s}.{o} (\n"
-                   "    id uuid NOT NULL PRIMARY KEY,\n"
-                   f"    {TENANT_COLUMN_SQL},\n"
-                   "    aggregate_type varchar(128) NOT NULL,\n"
-                   "    aggregate_id varchar(256) NOT NULL,\n"
-                   "    event_key varchar(400) NOT NULL,\n"
-                   "    event_type varchar(64) NOT NULL,\n"
-                   "    topic varchar(249) NOT NULL,\n"
-                   "    payload jsonb NOT NULL,\n"
-                   "    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),\n"
-                   "    sequence bigserial NOT NULL,\n"
-                   "    published_at timestamptz NULL\n"
-                   ");\n")
-        out.append(f"CREATE INDEX ix_{o}_unpublished ON {s}.{o} (sequence) WHERE published_at IS NULL;\n")
+        out.append(
+            f"\n-- Transactional outbox: written in the same transaction as the entity change; relayed to "
+            f"{service['events']['topic']} by Debezium (capture.yaml) or the outbox poller (sync.yaml).\n"
+        )
+        out.append(
+            f"CREATE TABLE {s}.{o} (\n"
+            "    id uuid NOT NULL PRIMARY KEY,\n"
+            f"    {TENANT_COLUMN_SQL},\n"
+            "    aggregate_type varchar(128) NOT NULL,\n"
+            "    aggregate_id varchar(256) NOT NULL,\n"
+            "    event_key varchar(400) NOT NULL,\n"
+            "    event_type varchar(64) NOT NULL,\n"
+            "    topic varchar(249) NOT NULL,\n"
+            "    payload jsonb NOT NULL,\n"
+            "    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),\n"
+            "    sequence bigserial NOT NULL,\n"
+            "    published_at timestamptz NULL\n"
+            ");\n"
+        )
+        out.append(
+            f"CREATE INDEX ix_{o}_unpublished ON {s}.{o} (sequence) WHERE published_at IS NULL;\n"
+        )
     if service["inbox"]:
         i = service["inbox"]["table"]
-        out.append("\n-- Inbox: one row per received event id; written in the same transaction as the projection change (idempotency).\n")
-        out.append(f"CREATE TABLE {s}.{i} (\n"
-                   "    event_id uuid NOT NULL PRIMARY KEY,\n"
-                   f"    {TENANT_COLUMN_SQL},\n"
-                   "    model varchar(128) NOT NULL,\n"
-                   "    aggregate_id varchar(256) NOT NULL,\n"
-                   "    aggregate_version bigint NOT NULL,\n"
-                   "    origin_service varchar(128) NOT NULL,\n"
-                   "    origin_instance varchar(128) NOT NULL,\n"
-                   "    topic varchar(249) NOT NULL,\n"
-                   "    kafka_partition integer NOT NULL,\n"
-                   "    kafka_offset bigint NOT NULL,\n"
-                   "    outcome varchar(16) NOT NULL,\n"
-                   "    received_at timestamptz NOT NULL DEFAULT now()\n"
-                   ");\n")
+        out.append(
+            "\n-- Inbox: one row per received event id; written in the same transaction as the projection change (idempotency).\n"
+        )
+        out.append(
+            f"CREATE TABLE {s}.{i} (\n"
+            "    event_id uuid NOT NULL PRIMARY KEY,\n"
+            f"    {TENANT_COLUMN_SQL},\n"
+            "    model varchar(128) NOT NULL,\n"
+            "    aggregate_id varchar(256) NOT NULL,\n"
+            "    aggregate_version bigint NOT NULL,\n"
+            "    origin_service varchar(128) NOT NULL,\n"
+            "    origin_instance varchar(128) NOT NULL,\n"
+            "    topic varchar(249) NOT NULL,\n"
+            "    kafka_partition integer NOT NULL,\n"
+            "    kafka_offset bigint NOT NULL,\n"
+            "    outcome varchar(16) NOT NULL,\n"
+            "    received_at timestamptz NOT NULL DEFAULT now()\n"
+            ");\n"
+        )
     c = service["composition"]
     if c:
-        out.append("\n-- Latest state of every subscribed source row (parts and aggregate sources), versioned per aggregate.\n")
-        out.append(f"CREATE TABLE {s}.{c['sourcesTable']} (\n"
-                   f"    {TENANT_COLUMN_SQL},\n"
-                   "    model varchar(128) NOT NULL,\n"
-                   "    aggregate_id varchar(256) NOT NULL,\n"
-                   "    aggregate_version bigint NOT NULL,\n"
-                   "    join_value varchar(256) NULL,\n"
-                   "    data jsonb NOT NULL,\n"
-                   "    deleted boolean NOT NULL DEFAULT false,\n"
-                   "    updated_at timestamptz NOT NULL DEFAULT now(),\n"
-                   f"    CONSTRAINT pk_{c['sourcesTable']} PRIMARY KEY ({TENANCY['column']}, model, aggregate_id)\n"
-                   ");\n")
-        out.append(f"CREATE INDEX ix_{c['sourcesTable']}_join ON {s}.{c['sourcesTable']} ({TENANCY['column']}, model, join_value) WHERE NOT deleted;\n")
-        out.append("\n-- Composites waiting for their required parts (completeness timeout).\n")
-        out.append(f"CREATE TABLE {s}.{c['pendingTable']} (\n"
-                   f"    {TENANT_COLUMN_SQL},\n"
-                   "    join_value varchar(256) NOT NULL,\n"
-                   "    first_seen_at timestamptz NOT NULL DEFAULT now(),\n"
-                   f"    CONSTRAINT pk_{c['pendingTable']} PRIMARY KEY ({TENANCY['column']}, join_value)\n"
-                   ");\n")
+        out.append(
+            "\n-- Latest state of every subscribed source row (parts and aggregate sources), versioned per aggregate.\n"
+        )
+        out.append(
+            f"CREATE TABLE {s}.{c['sourcesTable']} (\n"
+            f"    {TENANT_COLUMN_SQL},\n"
+            "    model varchar(128) NOT NULL,\n"
+            "    aggregate_id varchar(256) NOT NULL,\n"
+            "    aggregate_version bigint NOT NULL,\n"
+            "    join_value varchar(256) NULL,\n"
+            "    data jsonb NOT NULL,\n"
+            "    deleted boolean NOT NULL DEFAULT false,\n"
+            "    updated_at timestamptz NOT NULL DEFAULT now(),\n"
+            f"    CONSTRAINT pk_{c['sourcesTable']} PRIMARY KEY ({TENANCY['column']}, model, aggregate_id)\n"
+            ");\n"
+        )
+        out.append(
+            f"CREATE INDEX ix_{c['sourcesTable']}_join ON {s}.{c['sourcesTable']} ({TENANCY['column']}, model, join_value) WHERE NOT deleted;\n"
+        )
+        out.append(
+            "\n-- Composites waiting for their required parts (completeness timeout).\n"
+        )
+        out.append(
+            f"CREATE TABLE {s}.{c['pendingTable']} (\n"
+            f"    {TENANT_COLUMN_SQL},\n"
+            "    join_value varchar(256) NOT NULL,\n"
+            "    first_seen_at timestamptz NOT NULL DEFAULT now(),\n"
+            f"    CONSTRAINT pk_{c['pendingTable']} PRIMARY KEY ({TENANCY['column']}, join_value)\n"
+            ");\n"
+        )
     return "".join(out)
 
 
@@ -351,22 +564,65 @@ def topics_plan(plan: dict) -> dict:
     t = plan["transport"]
     topics, consumers = [], []
     for service in plan["services"]:
-        for name, purpose in ((service["events"] and service["events"]["topic"], "events"), (service["runtimeTopic"], "runtime")):
+        for name, purpose in (
+            (service["events"] and service["events"]["topic"], "events"),
+            (service["runtimeTopic"], "runtime"),
+        ):
             if name:
-                topics.append({"name": name, "owner": service["id"], "purpose": purpose, "partitions": t["partitions"],
-                               "replicationFactor": t["replicationFactor"],
-                               "config": {"cleanup.policy": "delete", "retention.ms": "604800000"}})
+                topics.append(
+                    {
+                        "name": name,
+                        "owner": service["id"],
+                        "purpose": purpose,
+                        "partitions": t["partitions"],
+                        "replicationFactor": t["replicationFactor"],
+                        "config": {
+                            "cleanup.policy": "delete",
+                            "retention.ms": "604800000",
+                        },
+                    }
+                )
         groups = sorted({s["consumerGroup"] for s in service["subscriptions"]})
         for group in groups:
-            subscribed = sorted({s["topic"] for s in service["subscriptions"] if s["consumerGroup"] == group})
-            consumers.append({"group": group, "service": service["id"], "topics": subscribed,
-                              "models": sorted(s["model"] for s in service["subscriptions"] if s["consumerGroup"] == group)})
+            subscribed = sorted(
+                {
+                    s["topic"]
+                    for s in service["subscriptions"]
+                    if s["consumerGroup"] == group
+                }
+            )
+            consumers.append(
+                {
+                    "group": group,
+                    "service": service["id"],
+                    "topics": subscribed,
+                    "models": sorted(
+                        s["model"]
+                        for s in service["subscriptions"]
+                        if s["consumerGroup"] == group
+                    ),
+                }
+            )
             for topic in subscribed:
-                topics.append({"name": topic + plan["consumers"]["deadLetterSuffix"], "owner": service["id"], "purpose": "dead-letter",
-                               "partitions": 1, "replicationFactor": t["replicationFactor"],
-                               "config": {"cleanup.policy": "delete", "retention.ms": "1209600000"}})
-    return {"fingerprint": plan["fingerprint"], "bootstrapServersRef": t["bootstrapServersRef"],
-            "topics": sorted(topics, key=lambda x: x["name"]), "consumerGroups": consumers}
+                topics.append(
+                    {
+                        "name": topic + plan["consumers"]["deadLetterSuffix"],
+                        "owner": service["id"],
+                        "purpose": "dead-letter",
+                        "partitions": 1,
+                        "replicationFactor": t["replicationFactor"],
+                        "config": {
+                            "cleanup.policy": "delete",
+                            "retention.ms": "1209600000",
+                        },
+                    }
+                )
+    return {
+        "fingerprint": plan["fingerprint"],
+        "bootstrapServersRef": t["bootstrapServersRef"],
+        "topics": sorted(topics, key=lambda x: x["name"]),
+        "consumerGroups": consumers,
+    }
 
 
 def debezium_connector(plan: dict, service: dict) -> dict:
@@ -383,8 +639,12 @@ def debezium_connector(plan: dict, service: dict) -> dict:
             "database.password": "${env:" + env + "_PASSWORD}",
             "database.dbname": "${env:" + env + "_DATABASE}",
             "topic.prefix": f"foundgine.cdc.{service['id']}",
-            "slot.name": re.sub(r"[^a-z0-9_]", "_", f"foundgine_{service['id']}_outbox"),
-            "publication.name": re.sub(r"[^a-z0-9_]", "_", f"foundgine_{service['id']}_outbox"),
+            "slot.name": re.sub(
+                r"[^a-z0-9_]", "_", f"foundgine_{service['id']}_outbox"
+            ),
+            "publication.name": re.sub(
+                r"[^a-z0-9_]", "_", f"foundgine_{service['id']}_outbox"
+            ),
             "table.include.list": f"{service['schema']}.{service['outbox']['table']}",
             "tombstones.on.delete": "false",
             "transforms": "outbox",
@@ -407,9 +667,14 @@ def render(definitions: pathlib.Path) -> dict[str, bytes]:
     set_name = definition_sets.name_of(definitions)
     result = compile_platform([], v1_bound_configs=[definitions / "federation.yaml"])
     if not result.ok:
-        raise GenerationError("platform compiler failed:\n  " + "\n  ".join(str(d) for d in result.diagnostics.errors))
+        raise GenerationError(
+            "platform compiler failed:\n  "
+            + "\n  ".join(str(d) for d in result.diagnostics.errors)
+        )
     platform_files = result.render()
-    mappings = json.loads(platform_files["mappings/property-mappings.v1.json"])["entries"]
+    mappings = json.loads(platform_files["mappings/property-mappings.v1.json"])[
+        "entries"
+    ]
     platform_fingerprint = result.artifacts["manifest.v1.json"]["fingerprint"]
     plan = build_plan(definitions, mappings, platform_fingerprint)
     # The platform artifacts are only an in-memory input (property mappings, fingerprint); they are not written out.
@@ -421,17 +686,33 @@ def render(definitions: pathlib.Path) -> dict[str, bytes]:
         files["mutation-plan.v1.json"] = canonical(mutations)
     for service in plan["services"]:
         if "mutationLedger" in service:
-            files[f"db/{service['id']}/V2__mutation_ledger.sql"] = mutation_plan.ledger_sql(service, TENANT_COLUMN_SQL).encode("utf-8")
-        files[f"db/{service['id']}/V1__{service['schema']}_schema.sql"] = migration_sql(service).replace("@SET@", APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}")).encode("utf-8")
+            files[f"db/{service['id']}/V2__mutation_ledger.sql"] = (
+                mutation_plan.ledger_sql(service, TENANT_COLUMN_SQL).encode("utf-8")
+            )
+        files[f"db/{service['id']}/V1__{service['schema']}_schema.sql"] = (
+            migration_sql(service)
+            .replace(
+                "@SET@",
+                APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}"),
+            )
+            .encode("utf-8")
+        )
         if service["outbox"]:
-            files[f"debezium/{service['id']}-outbox.json"] = canonical(debezium_connector(plan, service))
+            files[f"debezium/{service['id']}-outbox.json"] = canonical(
+                debezium_connector(plan, service)
+            )
     return files
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--definitions", type=pathlib.Path, default=DEFAULT_DEFINITIONS)
-    ap.add_argument("--out", type=pathlib.Path, default=None, help="default: codegen/output/<set>/sync")
+    ap.add_argument(
+        "--out",
+        type=pathlib.Path,
+        default=None,
+        help="default: codegen/output/<set>/sync",
+    )
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
     name = definition_sets.name_of(args.definitions.resolve())
@@ -445,7 +726,10 @@ def main(argv=None) -> int:
     stale = write_outputs(outputs, check=args.check, root=out, prune=True)
     if args.check:
         if stale:
-            print(f"stale generated files: {stale}; run: python codegen/generate.py", file=sys.stderr)
+            print(
+                f"stale generated files: {stale}; run: python codegen/generate.py",
+                file=sys.stderr,
+            )
             return 1
         print(f"ok: {len(files)} generated files are current")
         return 0

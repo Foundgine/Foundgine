@@ -6,16 +6,28 @@ precedes any call that resolves names against the semantic model
 (SemanticRequestResolver / ReadIntentCompiler). Behavior must be proven by
 running the engine suites.
 """
+
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 CS = ROOT / "csharp/Foundgine.Runtime/Execution/FoundgineEngine.cs"
-JV = ROOT / "java/foundgine-runtime/src/main/java/com/foundgine/runtime/FoundgineEngine.java"
+JV = (
+    ROOT
+    / "java/foundgine-runtime/src/main/java/com/foundgine/runtime/FoundgineEngine.java"
+)
 
 SPECS = {
-    "csharp": (CS, r"AuthenticateBeforeDiscovery\(", r"new (?:Foundgine\.Core\.Semantic\.Intent\.)?(SemanticRequestResolver|ReadIntentCompiler)\("),
-    "java": (JV, r"authenticateBeforeDiscovery\(", r"new (SemanticRequestResolver|ReadIntentCompiler)\("),
+    "csharp": (
+        CS,
+        r"AuthenticateBeforeDiscovery\(",
+        r"new (?:Foundgine\.Core\.Semantic\.Intent\.)?(SemanticRequestResolver|ReadIntentCompiler)\(",
+    ),
+    "java": (
+        JV,
+        r"authenticateBeforeDiscovery\(",
+        r"new (SemanticRequestResolver|ReadIntentCompiler)\(",
+    ),
 }
 
 
@@ -35,7 +47,9 @@ def test_every_resolution_site_is_preceded_by_gate():
             prior = [g for g in gates if g < sink]
             assert prior, f"{name}: resolution at offset {sink} has no preceding gate"
             # the nearest gate must be within the same method body (<400 chars)
-            assert sink - max(prior) < 400, f"{name}: nearest gate is not adjacent to resolution at {sink}"
+            assert sink - max(prior) < 400, (
+                f"{name}: nearest gate is not adjacent to resolution at {sink}"
+            )
         counts[name] = len(sinks)
     assert counts["csharp"] == counts["java"], counts
 
@@ -57,11 +71,18 @@ def _snake(name):
 
 def test_behavioral_scenarios_exist_in_both_runtimes():
     cs = (ROOT / "csharp/tests/Foundgine.E2E.Tests/TenantFirstGateTests.cs").read_text()
-    jv = (ROOT / "java/foundgine-runtime/src/test/java/com/foundgine/runtime/TenantFirstGateParityTest.java").read_text()
-    cs_names = {n.lower() for n in _names(cs, r"public (?:async Task|void) (\w+)\(") if n != "Dispose"}
+    jv = (
+        ROOT
+        / "java/foundgine-runtime/src/test/java/com/foundgine/runtime/TenantFirstGateParityTest.java"
+    ).read_text()
+    cs_names = {
+        n.lower()
+        for n in _names(cs, r"public (?:async Task|void) (\w+)\(")
+        if n != "Dispose"
+    }
     jv_names = {_snake(n) for n in _names(jv, r"void (\w+)\(\) throws Exception")}
     assert cs_names, "no C# scenarios found"
-    assert cs_names == jv_names, (sorted(cs_names ^ jv_names))
+    assert cs_names == jv_names, sorted(cs_names ^ jv_names)
 
 
 def _norm(name):
@@ -71,16 +92,30 @@ def _norm(name):
 def test_shared_scenario_file_matches_both_runtimes():
     import json
 
-    spec = json.loads((ROOT / "conformance/tenant-first-gate-scenarios.json").read_text())
+    spec = json.loads(
+        (ROOT / "conformance/tenant-first-gate-scenarios.json").read_text()
+    )
     ids = [s["id"] for s in spec["scenarios"]]
     assert len(ids) == len(set(ids)), "duplicate scenario ids"
     for s in spec["scenarios"]:
         assert s["expect"] in spec["expectations"], s["id"]
-        assert s["path"] in {"dry-run", "read-intent", "approved-execution", "dry-run-then-execute"}, s["id"]
+        assert s["path"] in {
+            "dry-run",
+            "read-intent",
+            "approved-execution",
+            "dry-run-then-execute",
+        }, s["id"]
 
     cs = (ROOT / "csharp/tests/Foundgine.E2E.Tests/TenantFirstGateTests.cs").read_text()
-    jv = (ROOT / "java/foundgine-runtime/src/test/java/com/foundgine/runtime/TenantFirstGateParityTest.java").read_text()
-    cs_names = {_norm(n) for n in _names(cs, r"public (?:async Task|void) (\w+)\(") if n != "Dispose"}
+    jv = (
+        ROOT
+        / "java/foundgine-runtime/src/test/java/com/foundgine/runtime/TenantFirstGateParityTest.java"
+    ).read_text()
+    cs_names = {
+        _norm(n)
+        for n in _names(cs, r"public (?:async Task|void) (\w+)\(")
+        if n != "Dispose"
+    }
     jv_names = {_norm(n) for n in _names(jv, r"void (\w+)\(\) throws Exception")}
     spec_names = {_norm(i) for i in ids}
     assert spec_names == cs_names, sorted(spec_names ^ cs_names)

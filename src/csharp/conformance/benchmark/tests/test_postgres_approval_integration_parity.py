@@ -2,10 +2,22 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
-CS = ROOT / "src/csharp/tests/Foundgine.EventStore.Tests/PostgresGatewayApprovalStoreIntegrationTests.cs"
-JAVA = ROOT / "src/java/foundgine-providers/src/test/java/com/foundgine/providers/gateway/approvals/PostgresFoundgineGatewayApprovalStoreIntegrationTest.java"
-CS_STORE = ROOT / "src/csharp/Foundgine.Providers/Gateway/Approvals/PostgresFoundgineGatewayApprovalStore.cs"
-JAVA_STORE = ROOT / "src/java/foundgine-providers/src/main/java/com/foundgine/providers/gateway/approvals/PostgresFoundgineGatewayApprovalStore.java"
+CS = (
+    ROOT
+    / "src/csharp/tests/Foundgine.EventStore.Tests/PostgresGatewayApprovalStoreIntegrationTests.cs"
+)
+JAVA = (
+    ROOT
+    / "src/java/foundgine-providers/src/test/java/com/foundgine/providers/gateway/approvals/PostgresFoundgineGatewayApprovalStoreIntegrationTest.java"
+)
+CS_STORE = (
+    ROOT
+    / "src/csharp/Foundgine.Providers/Gateway/Approvals/PostgresFoundgineGatewayApprovalStore.cs"
+)
+JAVA_STORE = (
+    ROOT
+    / "src/java/foundgine-providers/src/main/java/com/foundgine/providers/gateway/approvals/PostgresFoundgineGatewayApprovalStore.java"
+)
 
 
 def norm(name: str) -> str:
@@ -17,7 +29,10 @@ def java_scenarios():
 
 
 def cs_scenarios():
-    return {norm(m) for m in re.findall(r"\[Fact\]\s+public async Task (\w+)\(", CS.read_text())}
+    return {
+        norm(m)
+        for m in re.findall(r"\[Fact\]\s+public async Task (\w+)\(", CS.read_text())
+    }
 
 
 def test_suites_exist_and_are_non_trivial():
@@ -30,8 +45,18 @@ def test_every_java_scenario_has_a_dotnet_counterpart():
 
 
 def test_required_scenario_families_are_covered_in_both_runtimes():
-    required = ["rollsbackapproval", "concurrenttake", "isolation", "expiry", "revocation",
-                "decodefailure", "restart", "reservedpartition", "purgeexpired", "malformedlookup"]
+    required = [
+        "rollsbackapproval",
+        "concurrenttake",
+        "isolation",
+        "expiry",
+        "revocation",
+        "decodefailure",
+        "restart",
+        "reservedpartition",
+        "purgeexpired",
+        "malformedlookup",
+    ]
     for names in (java_scenarios(), cs_scenarios()):
         for needle in required:
             assert any(needle in n for n in names), needle
@@ -45,7 +70,9 @@ def test_java_suite_uses_existing_opt_in_convention_and_isolated_schema():
 
 def test_dotnet_suite_uses_testcontainers_postgres():
     text = CS.read_text()
-    assert "Testcontainers.PostgreSql" in text and "EventStoreMigrator.ApplyAsync" in text
+    assert (
+        "Testcontainers.PostgreSql" in text and "EventStoreMigrator.ApplyAsync" in text
+    )
 
 
 def test_hardening_rules_exist_in_both_stores():
