@@ -1,5 +1,5 @@
 site_name: Foundgine
-site_description: "Open-source enterprise platform for .NET and Java: YAML-declared business models compiled into governed backend APIs and stitched workflows, on a shared semantic and execution boundary."
+site_description: "Your business already has APIs, databases and services. Foundgine gives applications and AI agents one governed way to discover and execute the business capabilities those systems expose, without giving the caller control over identity, permissions or execution."
 repo_url: https://github.com/Foundgine/Foundgine
 repo_name: Foundgine/Foundgine
 

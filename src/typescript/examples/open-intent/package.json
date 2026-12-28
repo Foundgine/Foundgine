@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
-  "dependencies": { "@foundgine/typescript": "3.4.11" }
+  "dependencies": { "@foundgine/typescript": "3.5.0" }
 }

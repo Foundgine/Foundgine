@@ -23,9 +23,99 @@
 
 # Foundgine
  
-**An enterprise platform: describe your business in YAML, and run it through one governed boundary in .NET and Java.**
+## Let AI or any caller ask your business. Your data rules stay in control.
+
+**Your business already has APIs, databases and services. Foundgine gives applications and AI agents one governed way to discover and execute the business capabilities those systems expose, without giving the caller control over identity, permissions or execution.**
+
+Open source, for .NET and Java.
+
+An AI agent that can call your systems is useful. An AI agent that can decide who it is, or what it is allowed to do, is a risk. With Foundgine the agent says what it wants, and your application keeps the decision.
+
+| | What you get |
+|---|---|
+| **Discover** | Callers ask what is available to them. Seeing a capability does not grant permission to run it. |
+| **Execute** | Each request is matched to what you described, authorized, planned and only then run against your data. Ambiguous requests are not guessed. |
+| **Stay in control** | Identity and permissions come from your application, never from the prompt or the request. |
+| **Define once** | Apps, APIs, GraphQL, MCP, agent tools and workflows share the same meaning and rules. |
+| **Require a second person** | For changes that matter, you can require approval before anything is written. This is off by default. |
+
+You keep your databases, ORM and services. You describe the capabilities you want to expose and connect them to Foundgine; it does not scan your systems and expose them by itself, and requests that bypass it are not checked by it.
+
+## Start here
+
+| You work in | Begin with |
+|---|---|
+| .NET | [.NET starter](https://github.com/Foundgine/Foundgine/blob/main/src/csharp/samples/Foundgine.SupplyChain/README.md) |
+| Java | [Java starter](https://github.com/Foundgine/Foundgine/blob/main/src/java/samples/foundgine-supply-chain/README.md) |
+| Python | [Python sample](https://github.com/Foundgine/Foundgine/blob/main/src/python/examples/secure-agent/README.md) |
+| TypeScript | [TypeScript sample](https://github.com/Foundgine/Foundgine/blob/main/src/typescript/examples/secure-agent/README.md) |
+| WebAssembly | [WebAssembly sample](https://github.com/Foundgine/Foundgine/blob/main/src/wasm/examples/secure-agent/README.md) |
+| YAML and code generation | [code generator guide](https://github.com/Foundgine/Foundgine/blob/main/codegen/README.md) |
+
+The Python, TypeScript and WebAssembly packages are clients: they need a running .NET or Java server.
+
+## Capabilities
+
+### Describe your business
+
+| Capability | Available in |
+|---|---|
+| Models, fields, relationships and everyday names, in fluent code or YAML | .NET, Java |
+| Semantic model versioning, and versioned runtimes that drain before retiring | .NET, Java |
+| Code and contract generation from YAML (`foundgine-codegen`); you still write entity classes and host the API | Python tool for .NET, Java |
+| Project setup command line (`init`, `generate`) | .NET |
+| Build-time source generators and annotation processing (AOT-friendly) | .NET, Java |
+
+### Understand a request
+
+| Capability | Available in |
+|---|---|
+| Discover what the current caller may ask for | .NET, Java |
+| Match words to what you described, and ask for clarification instead of guessing | .NET, Java |
+| Optional search-backed matching with Elasticsearch/OpenSearch or PostgreSQL pgvector | .NET, Java |
+| PostgreSQL `pg_search` and Apache AGE retrieval (experimental) | .NET, Java |
+
+### Control access
+
+| Capability | Available in |
+|---|---|
+| Identity supplied by your application; field, row and tenant rules checked on each request | .NET, Java |
+| Signed, short-lived, single-use warrants with revocation | .NET, Java |
+| Human approval for changes, including a second person (off unless you require it) | .NET, Java |
+| Limits on request size and complexity | .NET, Java |
+| Keycloak sign-in integration | .NET, Java |
+
+### Read and change data
+
+| Capability | Available in |
+|---|---|
+| Reads with filtering, sorting, paging, related records and totals (support varies by provider) | .NET, Java |
+| Changes with dry run, approved execution, safe retries (idempotency) and recovery | .NET, Java |
+| Data providers: SQL, in-memory, and EF Core (.NET) or JPA (Java) | .NET, Java |
+| Opt-in cache for authorized results, in process or in Redis/Valkey/Garnet | .NET, Java |
+
+### Connect callers
+
+| Capability | Available in |
+|---|---|
+| HTTP, GraphQL and MCP endpoints | .NET, Java |
+| AI agent integrations: Microsoft Agent Framework | .NET |
+| AI agent and framework integrations: LangChain4j and Spring Boot | Java |
+| Client SDKs that call a Foundgine server | Python, TypeScript, WebAssembly |
+
+### Run across systems
+
+| Capability | Available in |
+|---|---|
+| Long-running workflows on Temporal, with approval steps | .NET, Java |
+| One answer assembled from several services (federation) | .NET, Java |
+| Event store and outbox for reliable delivery | .NET, Java |
+| Change data capture over Kafka with Debezium | .NET |
+| Records of decisions and audit events you can check | .NET, Java |
+
+## How you describe it
  
-Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into the **semantic model** each service's backend API runs on and, when an answer needs data from several services, a **workflow that stitches the parts together**. You still write the entity classes and host the API; generating those from YAML alone is planned work. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
+Foundgine is open source, for .NET and Java. You write down, in a simple text format called YAML, what your business works with (such as customers and invoices), where that information is kept and who is allowed to do what. Foundgine uses that to check each request and, when an answer needs more than one system, to bring the parts together. A developer still writes some code to connect and run it.
  
 Underneath, Foundgine separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them, so you can adopt it incrementally: fluent configuration in C# and Java remains first-class, and the semantic/AI features are optional.
  
