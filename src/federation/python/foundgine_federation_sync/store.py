@@ -1,4 +1,5 @@
 """Owner-side persistence: the entity change and its outbox event commit in one database transaction."""
+
 from __future__ import annotations
 
 import hashlib
@@ -8,7 +9,17 @@ from pathlib import Path
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from .plan import SyncPlan, aggregate_id, check_tenant, envelope, message_key, tenant_data_files, to_db, to_json
+from .plan import (
+    PlanError,
+    SyncPlan,
+    aggregate_id,
+    check_tenant,
+    envelope,
+    message_key,
+    tenant_data_files,
+    to_db,
+    to_json,
+)
 
 
 def _q(schema: str, table: str) -> sql.Composed:
@@ -18,11 +29,24 @@ def _q(schema: str, table: str) -> sql.Composed:
 def write_outbox(conn, plan: SyncPlan, service: dict, event: dict) -> None:
     """Appends one envelope to the service's outbox in the caller's transaction (the tenant column mirrors the envelope's)."""
     conn.execute(
-        sql.SQL("INSERT INTO {} (id, {}, aggregate_type, aggregate_id, event_key, event_type, topic, payload) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)")
-        .format(_q(service["schema"], service["outbox"]["table"]), sql.Identifier(plan.tenant_column)),
-        (event["id"], event["tenant"], f"{event['model']['name']}@{event['model']['version']}", event["aggregate"]["id"],
-         message_key(event["tenant"], event["aggregate"]["id"]), event["type"], service["events"]["topic"], Jsonb(event)))
+        sql.SQL(
+            "INSERT INTO {} (id, {}, aggregate_type, aggregate_id, event_key, event_type, topic, payload) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
+        ).format(
+            _q(service["schema"], service["outbox"]["table"]),
+            sql.Identifier(plan.tenant_column),
+        ),
+        (
+            event["id"],
+            event["tenant"],
+            f"{event['model']['name']}@{event['model']['version']}",
+            event["aggregate"]["id"],
+            message_key(event["tenant"], event["aggregate"]["id"]),
+            event["type"],
+            service["events"]["topic"],
+            Jsonb(event),
+        ),
+    )
 
 
 class OwnerStore:
@@ -33,7 +57,12 @@ class OwnerStore:
     """
 
     def __init__(self, plan: SyncPlan, service_id: str, conn, instance: str):
-        self.plan, self.service, self.conn, self.instance = plan, plan.service(service_id), conn, instance
+        self.plan, self.service, self.conn, self.instance = (
+            plan,
+            plan.service(service_id),
+            conn,
+            instance,
+        )
 
     def _row(self, table: dict, data: dict) -> dict:
         missing = [k for k in table["key"] if data.get(k) in (None, "")]
@@ -42,25 +71,36 @@ class OwnerStore:
         unknown = sorted(set(data) - {c["property"] for c in table["columns"]})
         if unknown:
             raise ValueError(f"{table['model']}: unknown properties {unknown}")
-        return {c["property"]: to_db(c, data.get(c["property"])) for c in table["columns"]}
+        return {
+            c["property"]: to_db(c, data.get(c["property"])) for c in table["columns"]
+        }
 
     def _json(self, table: dict, row: dict) -> dict:
-        return {c["property"]: to_json(c, row.get(c["property"])) for c in table["columns"]}
+        return {
+            c["property"]: to_json(c, row.get(c["property"])) for c in table["columns"]
+        }
 
     def _key_filter(self, table: dict) -> sql.Composed:
         """WHERE clause of one row: the tenant first, then the business key."""
-        return sql.SQL(" AND ").join(sql.SQL("{} = %s").format(sql.Identifier(k))
-                                     for k in [self.plan.tenant_column, *table["keyColumns"]])
+        return sql.SQL(" AND ").join(
+            sql.SQL("{} = %s").format(sql.Identifier(k))
+            for k in [self.plan.tenant_column, *table["keyColumns"]]
+        )
 
     def _select(self, table: dict, tenant: str, key_values: list, lock: bool):
-        columns = sql.SQL(", ").join(sql.Identifier(c["column"]) for c in table["columns"])
+        columns = sql.SQL(", ").join(
+            sql.Identifier(c["column"]) for c in table["columns"]
+        )
         query = sql.SQL("SELECT {}, row_version FROM {} WHERE {}").format(
-            columns, _q(table["schema"], table["table"]), self._key_filter(table))
+            columns, _q(table["schema"], table["table"]), self._key_filter(table)
+        )
         if lock:
             query += sql.SQL(" FOR UPDATE")
         return self.conn.execute(query, [tenant, *key_values]).fetchone()
 
-    def upsert(self, model: str, data: dict, correlation_id: str | None = None, *, tenant: str) -> dict | None:
+    def upsert(
+        self, model: str, data: dict, correlation_id: str | None = None, *, tenant: str
+    ) -> dict | None:
         """Insert or update one row of `tenant` and append its `upserted` event; returns the event (None when nothing changed)."""
         tenant = check_tenant(tenant)
         model = self.plan.model_id(self.service, model)
@@ -71,69 +111,157 @@ class OwnerStore:
             current = self._select(table, tenant, key_values, lock=True)
             target = _q(table["schema"], table["table"])
             if current is None:
-                cols = [self.plan.tenant_column] + [c["column"] for c in table["columns"]]
-                self.conn.execute(sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
-                    target, sql.SQL(", ").join(map(sql.Identifier, cols)), sql.SQL(", ").join(sql.Placeholder() * len(cols))),
-                    [tenant] + [row[c["property"]] for c in table["columns"]])
+                cols = [self.plan.tenant_column] + [
+                    c["column"] for c in table["columns"]
+                ]
+                self.conn.execute(
+                    sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
+                        target,
+                        sql.SQL(", ").join(map(sql.Identifier, cols)),
+                        sql.SQL(", ").join(sql.Placeholder() * len(cols)),
+                    ),
+                    [tenant] + [row[c["property"]] for c in table["columns"]],
+                )
                 version = 1
             else:
-                existing = {c["property"]: current[i] for i, c in enumerate(table["columns"])}
+                existing = {
+                    c["property"]: current[i] for i, c in enumerate(table["columns"])
+                }
                 if self._json(table, existing) == self._json(table, row):
                     return None
-                assignments = sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(c["column"]))
-                                                 for c in table["columns"] if c["property"] not in table["key"])
-                version = self.conn.execute(sql.SQL(
-                    "UPDATE {} SET {}, row_version = row_version + 1, updated_at = now() WHERE {} RETURNING row_version")
-                    .format(target, assignments, self._key_filter(table)),
-                    [row[c["property"]] for c in table["columns"] if c["property"] not in table["key"]]
-                    + [tenant, *key_values]).fetchone()[0]
-            event = envelope(model, "upserted", self.service, self.instance, aggregate_id(table, row), version,
-                             self._json(table, row), correlation_id, tenant=tenant)
+                assignments = sql.SQL(", ").join(
+                    sql.SQL("{} = %s").format(sql.Identifier(c["column"]))
+                    for c in table["columns"]
+                    if c["property"] not in table["key"]
+                )
+                version = self.conn.execute(
+                    sql.SQL(
+                        "UPDATE {} SET {}, row_version = row_version + 1, updated_at = now() WHERE {} RETURNING row_version"
+                    ).format(target, assignments, self._key_filter(table)),
+                    [
+                        row[c["property"]]
+                        for c in table["columns"]
+                        if c["property"] not in table["key"]
+                    ]
+                    + [tenant, *key_values],
+                ).fetchone()[0]
+            event = envelope(
+                model,
+                "upserted",
+                self.service,
+                self.instance,
+                aggregate_id(table, row),
+                version,
+                self._json(table, row),
+                correlation_id,
+                tenant=tenant,
+            )
             write_outbox(self.conn, self.plan, self.service, event)
         return event
 
-    def delete(self, model: str, key: dict | str, correlation_id: str | None = None, *, tenant: str) -> dict | None:
+    def delete(
+        self,
+        model: str,
+        key: dict | str,
+        correlation_id: str | None = None,
+        *,
+        tenant: str,
+    ) -> dict | None:
         tenant = check_tenant(tenant)
         model = self.plan.model_id(self.service, model)
         table = self.plan.table(model)
         if not isinstance(key, dict):
             key = {table["key"][0]: key}
-        key_values = [to_db(next(c for c in table["columns"] if c["property"] == k), key[k]) for k in table["key"]]
+        key_values = [
+            to_db(next(c for c in table["columns"] if c["property"] == k), key[k])
+            for k in table["key"]
+        ]
         with self.conn.transaction():
             current = self._select(table, tenant, key_values, lock=True)
             if current is None:
                 return None
-            existing = {c["property"]: current[i] for i, c in enumerate(table["columns"])}
-            self.conn.execute(sql.SQL("DELETE FROM {} WHERE {}").format(_q(table["schema"], table["table"]), self._key_filter(table)),
-                              [tenant, *key_values])
+            existing = {
+                c["property"]: current[i] for i, c in enumerate(table["columns"])
+            }
+            self.conn.execute(
+                sql.SQL("DELETE FROM {} WHERE {}").format(
+                    _q(table["schema"], table["table"]), self._key_filter(table)
+                ),
+                [tenant, *key_values],
+            )
             # The delete event carries the last state (join values) and a version above the last write.
-            event = envelope(model, "deleted", self.service, self.instance, aggregate_id(table, existing),
-                             current[-1] + 1, self._json(table, existing), correlation_id, tenant=tenant)
+            event = envelope(
+                model,
+                "deleted",
+                self.service,
+                self.instance,
+                aggregate_id(table, existing),
+                current[-1] + 1,
+                self._json(table, existing),
+                correlation_id,
+                tenant=tenant,
+            )
             write_outbox(self.conn, self.plan, self.service, event)
         return event
 
-    def snapshot(self, model: str | None = None, correlation_id: str | None = None, tenant: str | None = None) -> int:
+    def snapshot(
+        self,
+        model: str | None = None,
+        correlation_id: str | None = None,
+        tenant: str | None = None,
+    ) -> int:
         """Initial load / reconciliation: one `snapshot` event per current row, at the row's current version.
         Every tenant's rows are snapshotted (each event carries its own tenant) unless `tenant` narrows it to one."""
         if tenant is not None:
             tenant = check_tenant(tenant)
-        tables = [self.plan.table(self.plan.model_id(self.service, model))] if model else self.service["tables"]
+        tables = (
+            [self.plan.table(self.plan.model_id(self.service, model))]
+            if model
+            else self.service["tables"]
+        )
         count = 0
         with self.conn.transaction():
             for table in tables:
-                columns = sql.SQL(", ").join(sql.Identifier(c["column"]) for c in table["columns"])
-                order = sql.SQL(", ").join(map(sql.Identifier, [self.plan.tenant_column, *table["keyColumns"]]))
+                columns = sql.SQL(", ").join(
+                    sql.Identifier(c["column"]) for c in table["columns"]
+                )
+                order = sql.SQL(", ").join(
+                    map(sql.Identifier, [self.plan.tenant_column, *table["keyColumns"]])
+                )
                 query = sql.SQL("SELECT {}, {}, row_version FROM {}").format(
-                    sql.Identifier(self.plan.tenant_column), columns, _q(table["schema"], table["table"]))
+                    sql.Identifier(self.plan.tenant_column),
+                    columns,
+                    _q(table["schema"], table["table"]),
+                )
                 params: list = []
                 if tenant is not None:
-                    query += sql.SQL(" WHERE {} = %s").format(sql.Identifier(self.plan.tenant_column))
+                    query += sql.SQL(" WHERE {} = %s").format(
+                        sql.Identifier(self.plan.tenant_column)
+                    )
                     params.append(tenant)
-                for record in self.conn.execute(query + sql.SQL(" ORDER BY {}").format(order), params).fetchall():
-                    row = {c["property"]: record[i + 1] for i, c in enumerate(table["columns"])}
-                    write_outbox(self.conn, self.plan, self.service, envelope(
-                        table["model"], "snapshot", self.service, self.instance, aggregate_id(table, row), record[-1],
-                        self._json(table, row), correlation_id, tenant=record[0]))
+                for record in self.conn.execute(
+                    query + sql.SQL(" ORDER BY {}").format(order), params
+                ).fetchall():
+                    row = {
+                        c["property"]: record[i + 1]
+                        for i, c in enumerate(table["columns"])
+                    }
+                    write_outbox(
+                        self.conn,
+                        self.plan,
+                        self.service,
+                        envelope(
+                            table["model"],
+                            "snapshot",
+                            self.service,
+                            self.instance,
+                            aggregate_id(table, row),
+                            record[-1],
+                            self._json(table, row),
+                            correlation_id,
+                            tenant=record[0],
+                        ),
+                    )
                     count += 1
         return count
 
@@ -149,39 +277,68 @@ def migrate(conn, plan: SyncPlan, service_id: str) -> list[str]:
     directory = plan.path.parent / "db" / service_id
     applied = []
     with conn.transaction():
-        conn.execute(f"CREATE TABLE IF NOT EXISTS public.{HISTORY} (script varchar(255) PRIMARY KEY, checksum char(64) NOT NULL, "
-                     "plan_fingerprint char(64) NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())")
+        conn.execute(
+            f"CREATE TABLE IF NOT EXISTS public.{HISTORY} (script varchar(255) PRIMARY KEY, checksum char(64) NOT NULL, "
+            "plan_fingerprint char(64) NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())"
+        )
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (HISTORY,))
-        for script in sorted(directory.glob("V*.sql"), key=lambda p: int(p.name[1:].split("__")[0])):
+        for script in sorted(
+            directory.glob("V*.sql"), key=lambda p: int(p.name[1:].split("__")[0])
+        ):
             text = script.read_text(encoding="utf-8")
             checksum = hashlib.sha256(text.encode()).hexdigest()
-            row = conn.execute(f"SELECT checksum FROM public.{HISTORY} WHERE script = %s", (script.name,)).fetchone()
+            row = conn.execute(
+                f"SELECT checksum FROM public.{HISTORY} WHERE script = %s",
+                (script.name,),
+            ).fetchone()
             if row:
                 if row[0] != checksum:
-                    raise RuntimeError(f"{service['id']}: applied migration {script.name} was changed (checksum mismatch); "
-                                       "add a new V<n> migration instead")
+                    raise RuntimeError(
+                        f"{service['id']}: applied migration {script.name} was changed (checksum mismatch); "
+                        "add a new V<n> migration instead"
+                    )
                 continue
             conn.execute(text)
-            conn.execute(f"INSERT INTO public.{HISTORY} (script, checksum, plan_fingerprint) VALUES (%s, %s, %s)",
-                         (script.name, checksum, plan.fingerprint))
+            conn.execute(
+                f"INSERT INTO public.{HISTORY} (script, checksum, plan_fingerprint) VALUES (%s, %s, %s)",
+                (script.name, checksum, plan.fingerprint),
+            )
             applied.append(script.name)
     return applied
 
 
-def seed(plan: SyncPlan, service_id: str, conn, instance: str, definitions: Path, tenants: list[str] | None = None) -> int:
+def seed(
+    plan: SyncPlan,
+    service_id: str,
+    conn,
+    instance: str,
+    definitions: Path,
+    tenants: list[str] | None = None,
+) -> int:
     """Writes the domain's demo rows through the owner write path, so each produces an event. domains/<domain>/data.yaml is
     tenant dev-tenant and data.<tenant>.yaml another tenant (the files the in-memory domain providers serve); `tenants`
     narrows the seed to some of them."""
     import yaml
+
     service = plan.service(service_id)
     if not service.get("domain"):
         return 0
     store, written = OwnerStore(plan, service_id, conn, instance), 0
-    for tenant, data_file in tenant_data_files(definitions / "domains" / service["domain"]).items():
+    domain_dir = definitions / "domains" / service["domain"]
+    data_files = tenant_data_files(domain_dir)
+    if (
+        not data_files
+    ):  # a wrong definitions path must not look like an empty, successful seed
+        raise PlanError(f"service {service_id}: no data*.yaml in {domain_dir}")
+    for tenant, data_file in data_files.items():
         if tenants is not None and tenant not in tenants:
             continue
-        rows = (yaml.safe_load(data_file.read_text(encoding="utf-8")) or {}).get("data", {})
-        for table in service["tables"]:  # plan order: referenced tables first within a service
+        rows = (yaml.safe_load(data_file.read_text(encoding="utf-8")) or {}).get(
+            "data", {}
+        )
+        for table in service[
+            "tables"
+        ]:  # plan order: referenced tables first within a service
             for row in rows.get(table["name"], []):
                 if store.upsert(table["model"], row, tenant=tenant) is not None:
                     written += 1

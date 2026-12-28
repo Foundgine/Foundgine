@@ -6,15 +6,31 @@ issuance is NOT inside the measured request path. What IS measured, equally for 
 JWT signature/expiry/issuer/audience validation plus its authorization rules (the CRM/ERP model: realm_access.roles + tenant_id).
 
 Stdlib only. Blocking HTTP runs in an executor so it never stalls the load loop."""
+
 import asyncio, json, time, urllib.parse, urllib.request
 
 
 class TokenCache:
-    def __init__(self, keycloak_url, realm, client_id, password, client_secret=None, margin_s=20.0, timeout_s=15.0):
-        self.url = f"{keycloak_url.rstrip('/')}/realms/{realm}/protocol/openid-connect/token"
-        self.client_id, self.password, self.client_secret = client_id, password, client_secret
+    def __init__(
+        self,
+        keycloak_url,
+        realm,
+        client_id,
+        password,
+        client_secret=None,
+        margin_s=20.0,
+        timeout_s=15.0,
+    ):
+        self.url = (
+            f"{keycloak_url.rstrip('/')}/realms/{realm}/protocol/openid-connect/token"
+        )
+        self.client_id, self.password, self.client_secret = (
+            client_id,
+            password,
+            client_secret,
+        )
         self.margin_s, self.timeout_s = margin_s, timeout_s
-        self._tok = {}            # user -> (token, monotonic expiry)
+        self._tok = {}  # user -> (token, monotonic expiry)
         self.fetches = 0
         self.failures = 0
 
@@ -23,11 +39,22 @@ class TokenCache:
         """cfg = the `auth` block of a run config; None/absent means auth is off."""
         if not cfg:
             return None
-        return cls(cfg["keycloak_url"], cfg.get("realm", "supplychain"), cfg.get("client_id", "supplychain-bench"),
-                   cfg.get("password", "dev-password"), cfg.get("client_secret"), cfg.get("refresh_margin_s", 20.0))
+        return cls(
+            cfg["keycloak_url"],
+            cfg.get("realm", "supplychain"),
+            cfg.get("client_id", "supplychain-bench"),
+            cfg.get("password", "dev-password"),
+            cfg.get("client_secret"),
+            cfg.get("refresh_margin_s", 20.0),
+        )
 
     def _fetch(self, user):
-        form = {"grant_type": "password", "client_id": self.client_id, "username": user, "password": self.password}
+        form = {
+            "grant_type": "password",
+            "client_id": self.client_id,
+            "username": user,
+            "password": self.password,
+        }
         if self.client_secret:
             form["client_secret"] = self.client_secret
         req = urllib.request.Request(self.url, urllib.parse.urlencode(form).encode())
@@ -44,7 +71,9 @@ class TokenCache:
         try:
             return self._tok[user][0]
         except KeyError:
-            raise KeyError(f"no token for identity {user!r}; was it prefetched?") from None
+            raise KeyError(
+                f"no token for identity {user!r}; was it prefetched?"
+            ) from None
 
     def remaining(self, user):
         return self._tok[user][1] - time.monotonic()
@@ -56,9 +85,11 @@ class TokenCache:
             for user in list(self._tok):
                 if self.remaining(user) < self.margin_s:
                     try:
-                        self._tok[user] = await loop.run_in_executor(None, self._fetch, user)
+                        self._tok[user] = await loop.run_in_executor(
+                            None, self._fetch, user
+                        )
                     except Exception:
-                        self.failures += 1   # keep the old token; an expired one shows up as 401s and invalidates the cell
+                        self.failures += 1  # keep the old token; an expired one shows up as 401s and invalidates the cell
             try:
                 await asyncio.wait_for(stop.wait(), interval)
             except asyncio.TimeoutError:

@@ -3,6 +3,7 @@
 Every scenario becomes one literal test case, followed by the two authorization checks of the conformance runners
 (independent domain authorization, authorization preflight). Needs no test framework.
 """
+
 from __future__ import annotations
 
 import json
@@ -25,10 +26,13 @@ def load() -> dict | None:
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     for s in doc["scenarios"]:
         # an unknown key would be an expectation the generated test silently ignores
-        unknown = (set(s) - {"id", "intent", "caller", "workflow", "unavailable", "expect"}) | (
-            set(s["expect"]) - {"status", "domains", "identities", "options"})
+        unknown = (
+            set(s) - {"id", "intent", "caller", "workflow", "unavailable", "expect"}
+        ) | (set(s["expect"]) - {"status", "domains", "identities", "options"})
         if unknown:
-            raise common.GenerationError(f"scenarios.yaml: scenario '{s['id']}' has unknown keys: {', '.join(sorted(unknown))}")
+            raise common.GenerationError(
+                f"scenarios.yaml: scenario '{s['id']}' has unknown keys: {', '.join(sorted(unknown))}"
+            )
     return doc
 
 
@@ -40,17 +44,31 @@ def _case(s: dict, array, null: str) -> str:
             return null
         return array(sorted(expect[key]) if order else expect[key])
 
-    return ", ".join([_q(s["id"]), _q(s["caller"]), _q(s["workflow"]) if s.get("workflow") else null, _q(s["intent"]),
-                      array(s.get("unavailable") or []), _q(expect["status"]),
-                      values("domains", True), values("identities", False), values("options", True)])
+    return ", ".join(
+        [
+            _q(s["id"]),
+            _q(s["caller"]),
+            _q(s["workflow"]) if s.get("workflow") else null,
+            _q(s["intent"]),
+            array(s.get("unavailable") or []),
+            _q(expect["status"]),
+            values("domains", True),
+            values("identities", False),
+            values("options", True),
+        ]
+    )
 
 
 def java(doc: dict, name: str) -> str:
     def array(v: list) -> str:
         return f"List.of({', '.join(map(_q, v))})"
 
-    calls = "\n".join(f"        scenario({_case(s, array, 'null')});" for s in doc["scenarios"])
-    return HEAD + f"""package com.foundgine.federation;
+    calls = "\n".join(
+        f"        scenario({_case(s, array, 'null')});" for s in doc["scenarios"]
+    )
+    return (
+        HEAD
+        + f"""package com.foundgine.federation;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -98,11 +116,11 @@ public final class ScenarioTests {{
         try {{
             var outcome = GeneratedFederationCatalog.createOrchestrator(federation, unavailable).ask(
                     workflow == null ? GeneratedFederationCatalog.DEFAULT_TARGET : workflow, intent,
-                    federation.callerByName(caller).token(), {_q(doc['asOf'])});
+                    federation.callerByName(caller).token(), {_q(doc["asOf"])});
             expect(problems, "status", status, outcome.status());
             expect(problems, "domains", domains, outcome.domains().stream().sorted().toList());
             if (identities != null)
-                expect(problems, "identities", identities, outcome.rows().stream().map(r -> (String) r.get({_q(doc['identityField'])})).toList());
+                expect(problems, "identities", identities, outcome.rows().stream().map(r -> (String) r.get({_q(doc["identityField"])})).toList());
             if (options != null) {{
                 var offered = new TreeSet<String>();
                 if (outcome.plan() != null) outcome.plan().clarifications()
@@ -116,13 +134,13 @@ public final class ScenarioTests {{
     }}
 
     private static void boundaryChecks() {{
-        var token = federation.callerByName({_q(doc['boundary']['caller'])}).token();
+        var token = federation.callerByName({_q(doc["boundary"]["caller"])}).token();
         var allClaims = federation.callers().stream().flatMap(c -> c.claims().stream()).collect(Collectors.toUnmodifiableSet());
         var endpoints = federation.domains().stream().map(d -> DomainEndpoint.inProcess(new MemoryDomain(d),
-                d.name().equals({_q(doc['boundary']['domain'])}) ? t -> Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();
+                d.name().equals({_q(doc["boundary"]["domain"])}) ? t -> Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();
         var problems = new ArrayList<String>();
         expect(problems, "status", "DENIED", GeneratedFederationCatalog.createOrchestrator(federation, endpoints, t -> allClaims)
-                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, {_q(doc['boundary']['intent'])}, token, {_q(doc['asOf'])}).status());
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, {_q(doc["boundary"]["intent"])}, token, {_q(doc["asOf"])}).status());
         report("independent-domain-authorization", problems);
 
         var executions = new AtomicInteger();
@@ -138,7 +156,7 @@ public final class ScenarioTests {{
             }};
         }}).toList();
         var outcome = new Orchestrator(federation, counting, t -> Set.of())
-                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, {_q(doc['boundary']['intent'])}, token, {_q(doc['asOf'])});
+                .ask(GeneratedFederationCatalog.WORKFLOW_NAME, {_q(doc["boundary"]["intent"])}, token, {_q(doc["asOf"])});
         problems = new ArrayList<>();
         expect(problems, "status", "DENIED", outcome.status());
         expect(problems, "planned", true, outcome.plan() != null && outcome.plan().planned());
@@ -147,14 +165,21 @@ public final class ScenarioTests {{
     }}
 }}
 """
+    )
 
 
 def csharp(doc: dict, name: str) -> str:
     def array(v: list) -> str:
-        return f"new string[] {{ {', '.join(map(_q, v))} }}" if v else "Array.Empty<string>()"
+        return (
+            f"new string[] {{ {', '.join(map(_q, v))} }}"
+            if v
+            else "Array.Empty<string>()"
+        )
 
     calls = "\n".join(f"Scenario({_case(s, array, 'null')});" for s in doc["scenarios"])
-    return HEAD + f"""#nullable enable
+    return (
+        HEAD
+        + f"""#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -190,11 +215,11 @@ void Scenario(string id, string caller, string? workflow, string intent, string[
     try
     {{
         var outcome = GeneratedFederationCatalog.CreateOrchestrator(federation, unavailable).Ask(
-            workflow ?? GeneratedFederationCatalog.DefaultTarget, intent, federation.CallerByName(caller)!.Token, {_q(doc['asOf'])});
+            workflow ?? GeneratedFederationCatalog.DefaultTarget, intent, federation.CallerByName(caller)!.Token, {_q(doc["asOf"])});
         Expect(problems, "status", status, outcome.Status);
         Expect(problems, "domains", Join(domains), Join(outcome.Domains.OrderBy(d => d, StringComparer.Ordinal))!);
         if (identities is not null)
-            Expect(problems, "identities", Join(identities), Join(outcome.Rows.Select(r => (string?)r.Get({_q(doc['identityField'])})))!);
+            Expect(problems, "identities", Join(identities), Join(outcome.Rows.Select(r => (string?)r.Get({_q(doc["identityField"])})))!);
         if (options is not null)
         {{
             var offered = new SortedSet<string>(StringComparer.Ordinal);
@@ -213,20 +238,20 @@ void Scenario(string id, string caller, string? workflow, string intent, string[
 
 void BoundaryChecks()
 {{
-    var token = federation.CallerByName({_q(doc['boundary']['caller'])})!.Token;
+    var token = federation.CallerByName({_q(doc["boundary"]["caller"])})!.Token;
     var allClaims = new HashSet<string>(federation.Callers.SelectMany(c => c.Claims), StringComparer.Ordinal);
     var noClaims = new StaticClaimsResolver(new HashSet<string>(StringComparer.Ordinal));
     var endpoints = federation.Domains.Select(d => DomainEndpoints.InProcess(new MemoryDomain(d),
-        d.Name == {_q(doc['boundary']['domain'])} ? noClaims : DomainEndpoints.ForDevelopmentCallers(federation))).ToArray();
+        d.Name == {_q(doc["boundary"]["domain"])} ? noClaims : DomainEndpoints.ForDevelopmentCallers(federation))).ToArray();
     var problems = new List<string>();
     Expect(problems, "status", "DENIED", GeneratedFederationCatalog.CreateOrchestrator(federation, endpoints, new StaticClaimsResolver(allClaims))
-        .Ask(GeneratedFederationCatalog.WorkflowName, {_q(doc['boundary']['intent'])}, token, {_q(doc['asOf'])}).Status);
+        .Ask(GeneratedFederationCatalog.WorkflowName, {_q(doc["boundary"]["intent"])}, token, {_q(doc["asOf"])}).Status);
     Report("independent-domain-authorization", problems);
 
     var counting = federation.Domains.Select(d => new CountingEndpoint(
         DomainEndpoints.InProcess(new MemoryDomain(d), DomainEndpoints.ForDevelopmentCallers(federation)))).ToList();
     var outcome = new Orchestrator(federation, counting, noClaims)
-        .Ask(GeneratedFederationCatalog.WorkflowName, {_q(doc['boundary']['intent'])}, token, {_q(doc['asOf'])});
+        .Ask(GeneratedFederationCatalog.WorkflowName, {_q(doc["boundary"]["intent"])}, token, {_q(doc["asOf"])});
     problems = new List<string>();
     Expect(problems, "status", "DENIED", outcome.Status);
     Expect(problems, "planned", "True", (outcome.Plan?.Planned ?? false).ToString());
@@ -251,6 +276,7 @@ sealed class CountingEndpoint(IDomainEndpoint inner) : IDomainEndpoint
     }}
 }}
 """
+    )
 
 
 CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">
@@ -271,7 +297,9 @@ def build_files(name: str, languages: list[str]) -> dict[str, str]:
     doc = load()
     if doc is None:
         return {}
-    files = {"tests/java/ScenarioTests.java": java(doc, name)}  # needs only catalogs/java, whatever the services use
+    files = {
+        "tests/java/ScenarioTests.java": java(doc, name)
+    }  # needs only catalogs/java, whatever the services use
     if "csharp" in languages:
         files["tests/csharp/ScenarioTests.cs"] = csharp(doc, name)
         files["tests/csharp/ScenarioTests.csproj"] = CSPROJ

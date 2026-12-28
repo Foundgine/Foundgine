@@ -7,6 +7,7 @@
 
 The website installs the published package from PyPI in Pyodide. Release wheels are not committed to the website.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -85,16 +86,34 @@ def stage(folder: pathlib.Path) -> None:
     (codegen / "__init__.py").write_text(INIT, encoding="utf-8", newline="\n")
     scaffold = codegen / "scaffold"
     scaffold.mkdir()
-    (scaffold / "__init__.py").write_text('"""Workspace scaffolding (tools/ of the repository)."""\n', encoding="utf-8", newline="\n")
+    (scaffold / "__init__.py").write_text(
+        '"""Workspace scaffolding (tools/ of the repository)."""\n',
+        encoding="utf-8",
+        newline="\n",
+    )
     for name in ("foundgine_init.py", "foundgine_generate.py"):
         copy(ROOT / "tools" / name, scaffold / name)
     tree(ROOT / "templates", scaffold / "templates")
-    tree(ROOT / "src" / "platform" / "compiler" / "foundgine_platform", platform, "*.py")
-    tree(ROOT / "src" / "platform" / "contracts" / "schemas", platform / "_data" / "contracts" / "schemas", "*.json")
+    tree(
+        ROOT / "src" / "platform" / "compiler" / "foundgine_platform", platform, "*.py"
+    )
+    tree(
+        ROOT / "src" / "platform" / "contracts" / "schemas",
+        platform / "_data" / "contracts" / "schemas",
+        "*.json",
+    )
     tree(ROOT / "src" / "platform" / "registries", platform / "_data" / "registries")
     copy(ROOT / "LICENSE", folder / "LICENSE")
-    for name, text in (("pyproject.toml", PYPROJECT), ("README.md", (ROOT / "codegen" / "package" / "README.md").read_text(encoding="utf-8"))):
-        (folder / name).write_text(text.replace("@VERSION@", FOUNDGINE_VERSION), encoding="utf-8", newline="\n")
+    for name, text in (
+        ("pyproject.toml", PYPROJECT),
+        (
+            "README.md",
+            (ROOT / "codegen" / "package" / "README.md").read_text(encoding="utf-8"),
+        ),
+    ):
+        (folder / name).write_text(
+            text.replace("@VERSION@", FOUNDGINE_VERSION), encoding="utf-8", newline="\n"
+        )
 
 
 def build(out: pathlib.Path, sdist: bool) -> pathlib.Path:
@@ -104,24 +123,62 @@ def build(out: pathlib.Path, sdist: bool) -> pathlib.Path:
         project = pathlib.Path(tmp) / "project"
         project.mkdir()
         stage(project)
-        commands = [[sys.executable, "-m", "pip", "wheel", "--quiet", "--no-deps", "--no-build-isolation", "-w", str(out), str(project)]]
+        commands = [
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--quiet",
+                "--no-deps",
+                "--no-build-isolation",
+                "-w",
+                str(out),
+                str(project),
+            ]
+        ]
         if sdist:
-            commands.append([sys.executable, "-c", "from setuptools.build_meta import build_sdist; build_sdist(" + repr(str(out)) + ")"])
+            commands.append(
+                [
+                    sys.executable,
+                    "-c",
+                    "from setuptools.build_meta import build_sdist; build_sdist("
+                    + repr(str(out))
+                    + ")",
+                ]
+            )
         for index, command in enumerate(commands):
-            subprocess.run(command, check=True, env=env, cwd=project if index == 1 else tmp)
+            subprocess.run(
+                command, check=True, env=env, cwd=project if index == 1 else tmp
+            )
     wheel = next(out.glob(f"foundgine_codegen-{FOUNDGINE_VERSION}-*.whl"))
     with zipfile.ZipFile(wheel) as archive:
-        metadata = next(archive.read(name).decode("utf-8") for name in archive.namelist()
-                        if name.endswith(".dist-info/METADATA"))
-        if f"Name: foundgine-codegen\n" not in metadata or f"Version: {FOUNDGINE_VERSION}\n" not in metadata:
-            raise RuntimeError("built wheel metadata does not match foundgine-codegen release version")
+        metadata = next(
+            archive.read(name).decode("utf-8")
+            for name in archive.namelist()
+            if name.endswith(".dist-info/METADATA")
+        )
+        if (
+            f"Name: foundgine-codegen\n" not in metadata
+            or f"Version: {FOUNDGINE_VERSION}\n" not in metadata
+        ):
+            raise RuntimeError(
+                "built wheel metadata does not match foundgine-codegen release version"
+            )
     if sdist:
         source = next(out.glob(f"foundgine_codegen-{FOUNDGINE_VERSION}.tar.gz"))
         with tarfile.open(source, "r:gz") as archive:
-            metadata_name = next(name for name in archive.getnames() if name.endswith("/PKG-INFO"))
+            metadata_name = next(
+                name for name in archive.getnames() if name.endswith("/PKG-INFO")
+            )
             metadata = archive.extractfile(metadata_name).read().decode("utf-8")
-            if f"Name: foundgine-codegen\n" not in metadata or f"Version: {FOUNDGINE_VERSION}\n" not in metadata:
-                raise RuntimeError("built source distribution metadata does not match foundgine-codegen release version")
+            if (
+                f"Name: foundgine-codegen\n" not in metadata
+                or f"Version: {FOUNDGINE_VERSION}\n" not in metadata
+            ):
+                raise RuntimeError(
+                    "built source distribution metadata does not match foundgine-codegen release version"
+                )
     return wheel
 
 
@@ -136,28 +193,42 @@ def contents(wheel: pathlib.Path) -> dict[str, bytes]:
             elif rest == "entry_points.txt":
                 out[rest] = z.read(name)
             elif rest == "METADATA":
-                out[rest] = b"\n".join(l for l in z.read(name).splitlines() if l.startswith((b"Version:", b"Requires-")))
+                out[rest] = b"\n".join(
+                    l
+                    for l in z.read(name).splitlines()
+                    if l.startswith((b"Version:", b"Requires-"))
+                )
     return out
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--sdist", action="store_true")
     a = ap.parse_args()
     manifest = SITE / "manifest.json"
     text = json.dumps({"version": FOUNDGINE_VERSION}, indent=2) + "\n"
     form = FORM.read_text(encoding="utf-8")
-    browser_loader = (ROOT / "docs-site" / "assets" / "spec-codegen.js").read_text(encoding="utf-8")
+    browser_loader = (ROOT / "docs-site" / "assets" / "spec-codegen.js").read_text(
+        encoding="utf-8"
+    )
     if a.check:
-        if not (manifest.is_file() and manifest.read_text(encoding="utf-8") == text
-                and "pip install foundgine-codegen" in form
-                and "foundgine-codegen==@VERSION@" in (ROOT / "codegen" / "package" / "README.md").read_text(encoding="utf-8")
-                and "micropip.install" in browser_loader
-                and not any(SITE.glob("*.whl"))):
+        if not (
+            manifest.is_file()
+            and manifest.read_text(encoding="utf-8") == text
+            and "pip install foundgine-codegen" in form
+            and "foundgine-codegen==@VERSION@"
+            in (ROOT / "codegen" / "package" / "README.md").read_text(encoding="utf-8")
+            and "micropip.install" in browser_loader
+            and not any(SITE.glob("*.whl"))
+        ):
             print("stale: run python tools/build-codegen-package.py", file=sys.stderr)
             return 1
-        print(f"ok: website installs foundgine-codegen=={FOUNDGINE_VERSION} from PyPI; no wheel is committed")
+        print(
+            f"ok: website installs foundgine-codegen=={FOUNDGINE_VERSION} from PyPI; no wheel is committed"
+        )
         return 0
     with tempfile.TemporaryDirectory() as tmp:
         build(pathlib.Path(tmp), a.sdist)
@@ -170,9 +241,15 @@ def main() -> int:
         for old in [*SITE.glob("foundgine_codegen-*")]:
             old.unlink()
         manifest.write_text(text, encoding="utf-8", newline="\n")
-        form = re.sub(r"foundgine_codegen-[0-9][A-Za-z0-9.]*-py3-none-any\.whl", f"foundgine-codegen=={FOUNDGINE_VERSION}", form)
+        form = re.sub(
+            r"foundgine_codegen-[0-9][A-Za-z0-9.]*-py3-none-any\.whl",
+            f"foundgine-codegen=={FOUNDGINE_VERSION}",
+            form,
+        )
         FORM.write_text(form, encoding="utf-8", newline="\n")
-        print(f"wrote {DIST.relative_to(ROOT).as_posix()}/; website references PyPI version {FOUNDGINE_VERSION}")
+        print(
+            f"wrote {DIST.relative_to(ROOT).as_posix()}/; website references PyPI version {FOUNDGINE_VERSION}"
+        )
     return 0
 
 

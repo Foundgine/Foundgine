@@ -14,6 +14,7 @@ integration/dev-callers.yaml; host ports are derived from the set's lowest domai
 (definition_sets.py already guarantees that their domain and owner-API ports are disjoint).
 Development only: the credentials are the local defaults of the compose file and the static dev tokens.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -57,30 +58,56 @@ def build_files(defs: pathlib.Path, out: pathlib.Path) -> dict[str, str]:
     topics = json.loads((out / "sync/kafka/topics.v1.json").read_text(encoding="utf-8"))
     enterprise = load(defs, "integration/enterprise.yaml")
     callers = load(defs, "integration/dev-callers.yaml").get("callers", [])
-    ports = sorted(int(str(d["endpoint"]).rsplit(":", 1)[-1]) for d in enterprise.get("domains", []) if d.get("endpoint"))
+    ports = sorted(
+        int(str(d["endpoint"]).rsplit(":", 1)[-1])
+        for d in enterprise.get("domains", [])
+        if d.get("endpoint")
+    )
     if not ports:
-        raise SystemExit(f"{name}: enterprise.yaml declares no domain endpoint; cannot derive local ports")
-    m = ports[0] % 1000  # 4801 -> 801, 4851 -> 851: unique per set because the domain ports are
+        raise SystemExit(
+            f"{name}: enterprise.yaml declares no domain endpoint; cannot derive local ports"
+        )
+    m = (
+        ports[0] % 1000
+    )  # 4801 -> 801, 4851 -> 851: unique per set because the domain ports are
     pg, kafka, temporal, ui = 54000 + m, 59000 + m, 7000 + m, 8000 + m
     project = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     services = plan["services"]
     langs = [l for l in ("java", "csharp") if (out / l).is_dir()]
-    operator = next((c["token"] for c in callers if c.get("name") == "operator"), "dev-operator-token")
+    operator = next(
+        (c["token"] for c in callers if c.get("name") == "operator"),
+        "dev-operator-token",
+    )
     secret = lambda s: s["database"]["environment"]  # noqa: E731
     owners = {}
     for sv in services:  # owner write API port: the one the generated README / Main declares = domain endpoint port + 10
-        dom = next((d for d in enterprise["domains"] if d.get("name") == sv["domain"]), None)
+        dom = next(
+            (d for d in enterprise["domains"] if d.get("name") == sv["domain"]), None
+        )
         if dom and dom.get("endpoint") and not sv.get("composition"):
-            owners[sv["id"]] = int(str(dom["endpoint"]).rsplit(":", 1)[-1]) + definition_sets.OWNER_PORT_OFFSET
+            owners[sv["id"]] = (
+                int(str(dom["endpoint"]).rsplit(":", 1)[-1])
+                + definition_sets.OWNER_PORT_OFFSET
+            )
     workers = [sv["id"] for sv in services if sv["id"] not in owners]
-    mutations_port = ports[0] + 18  # 4801 -> 4819, the port docs/FEDERATION.md uses; disjoint from the owner APIs (+10..+12)
-    mutation_hosts = workers if enterprise.get("mutations") else []  # the stitching service hosts POST /api/mutations
+    mutations_port = (
+        ports[0] + 18
+    )  # 4801 -> 4819, the port docs/FEDERATION.md uses; disjoint from the owner APIs (+10..+12)
+    mutation_hosts = (
+        workers if enterprise.get("mutations") else []
+    )  # the stitching service hosts POST /api/mutations
 
     f: dict[str, str] = {}
-    f["postgres-init.sql"] = (f"-- One local PostgreSQL server for the {len(services)} service databases of {name}. Each service owns its own database;\n"
-                              "-- schemas and tables come from the generated migrations (../sync/db/<service>/), applied by the services at start-up.\n"
-                              + "".join(f"CREATE DATABASE {db_name(sv['database']['asset'])};\n" for sv in services))
-    f["docker-compose.yml"] = f"""# Generated. Local infrastructure for {name} (development only).
+    f["postgres-init.sql"] = (
+        f"-- One local PostgreSQL server for the {len(services)} service databases of {name}. Each service owns its own database;\n"
+        "-- schemas and tables come from the generated migrations (../sync/db/<service>/), applied by the services at start-up.\n"
+        + "".join(
+            f"CREATE DATABASE {db_name(sv['database']['asset'])};\n" for sv in services
+        )
+    )
+    f[
+        "docker-compose.yml"
+    ] = f"""# Generated. Local infrastructure for {name} (development only).
 #   bash up.sh      starts everything          bash down.sh [--volumes]   stops it
 name: foundgine-{project}
 services:
@@ -125,35 +152,76 @@ services:
 volumes:
   postgres-data:
 """
-    exports = [("FOUNDGINE_DEFINITION_SET", name),
-               ("FOUNDGINE_SECRET_KAFKA_BOOTSTRAP", f"127.0.0.1:{kafka}"),
-               ("FOUNDGINE_OPERATOR_TOKEN", operator),
-               ("FOUNDGINE_TEMPORAL", f"localhost:{temporal}")]
-    exports += [(secret(sv), f"jdbc:postgresql://127.0.0.1:{pg}/{db_name(sv['database']['asset'])}?user={PG_USER}&password={PG_PASSWORD}") for sv in services]
+    exports = [
+        ("FOUNDGINE_DEFINITION_SET", name),
+        ("FOUNDGINE_SECRET_KAFKA_BOOTSTRAP", f"127.0.0.1:{kafka}"),
+        ("FOUNDGINE_OPERATOR_TOKEN", operator),
+        ("FOUNDGINE_TEMPORAL", f"localhost:{temporal}"),
+    ]
+    exports += [
+        (
+            secret(sv),
+            f"jdbc:postgresql://127.0.0.1:{pg}/{db_name(sv['database']['asset'])}?user={PG_USER}&password={PG_PASSWORD}",
+        )
+        for sv in services
+    ]
     exports += [(env_name(i), f"http://localhost:{p}") for i, p in owners.items()]
-    f["env.sh"] = ("# Generated. Source it:  . ./env.sh   (a variable you already set wins). Development credentials only.\n"
-                   + "".join(f': "${{{k}:={v}}}"\nexport {k}\n' for k, v in exports))
-    f["env.ps1"] = ("# Generated. Dot-source it:  . ./env.ps1   (a variable you already set wins). Development credentials only.\n"
-                    + "".join(f'if (-not $env:{k}) {{ $env:{k} = "{v}" }}\n' for k, v in exports))
+    f["env.sh"] = (
+        "# Generated. Source it:  . ./env.sh   (a variable you already set wins). Development credentials only.\n"
+        + "".join(f': "${{{k}:={v}}}"\nexport {k}\n' for k, v in exports)
+    )
+    f["env.ps1"] = (
+        "# Generated. Dot-source it:  . ./env.ps1   (a variable you already set wins). Development credentials only.\n"
+        + "".join(f'if (-not $env:{k}) {{ $env:{k} = "{v}" }}\n' for k, v in exports)
+    )
 
     sh_build, ps_build = [], []
     if "java" in langs:
-        sh_build.append('echo "== mvn install (restores the Maven packages)"; mvn -B -q -f "$HERE/../java/pom.xml" install -DskipTests')
-        ps_build.append('Write-Host "== mvn install (restores the Maven packages)"; mvn -B -q -f "$Here/../java/pom.xml" install -DskipTests; if ($LASTEXITCODE) { exit $LASTEXITCODE }')
+        sh_build.append(
+            'echo "== mvn install (restores the Maven packages)"; mvn -B -q -f "$HERE/../java/pom.xml" install -DskipTests'
+        )
+        ps_build.append(
+            'Write-Host "== mvn install (restores the Maven packages)"; mvn -B -q -f "$Here/../java/pom.xml" install -DskipTests; if ($LASTEXITCODE) { exit $LASTEXITCODE }'
+        )
     if "csharp" in langs:
-        sln = next((p.name for p in (out / "csharp").glob("*.slnx")), None) or next((p.name for p in (out / "csharp").glob("*.sln")), None)
-        sh_build.append(f'echo "== dotnet build (restores the NuGet packages)"; dotnet build "$HERE/../csharp/{sln}" -nologo -v q')
-        ps_build.append(f'Write-Host "== dotnet build (restores the NuGet packages)"; dotnet build "$Here/../csharp/{sln}" -nologo -v q; if ($LASTEXITCODE) {{ exit $LASTEXITCODE }}')
-    f["build.sh"] = "#!/bin/sh\n# Generated. Restores the packages and builds every generated language.\nset -eu\nHERE=$(cd \"$(dirname \"$0\")\" && pwd)\n" + "\n".join(sh_build) + "\n"
-    f["build.ps1"] = "# Generated. Restores the packages and builds every generated language.\n$ErrorActionPreference = 'Stop'\n$Here = $PSScriptRoot\n" + "\n".join(ps_build) + "\n"
+        sln = next((p.name for p in (out / "csharp").glob("*.slnx")), None) or next(
+            (p.name for p in (out / "csharp").glob("*.sln")), None
+        )
+        sh_build.append(
+            f'echo "== dotnet build (restores the NuGet packages)"; dotnet build "$HERE/../csharp/{sln}" -nologo -v q'
+        )
+        ps_build.append(
+            f'Write-Host "== dotnet build (restores the NuGet packages)"; dotnet build "$Here/../csharp/{sln}" -nologo -v q; if ($LASTEXITCODE) {{ exit $LASTEXITCODE }}'
+        )
+    f["build.sh"] = (
+        '#!/bin/sh\n# Generated. Restores the packages and builds every generated language.\nset -eu\nHERE=$(cd "$(dirname "$0")" && pwd)\n'
+        + "\n".join(sh_build)
+        + "\n"
+    )
+    f["build.ps1"] = (
+        "# Generated. Restores the packages and builds every generated language.\n$ErrorActionPreference = 'Stop'\n$Here = $PSScriptRoot\n"
+        + "\n".join(ps_build)
+        + "\n"
+    )
 
     def command(sid: str, lang: str, shell: str) -> str:
         worker = sid in workers
         root = "$HERE" if shell == "sh" else "."  # the PowerShell child starts in run/
         if lang == "java":
-            return f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java' + (' -Dexec.args="worker --temporal $FOUNDGINE_TEMPORAL"' if worker and shell == "sh" else ' "-Dexec.args=worker --temporal $env:FOUNDGINE_TEMPORAL"' if worker else "")
+            return (
+                f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java'
+                + (
+                    ' -Dexec.args="worker --temporal $FOUNDGINE_TEMPORAL"'
+                    if worker and shell == "sh"
+                    else ' "-Dexec.args=worker --temporal $env:FOUNDGINE_TEMPORAL"'
+                    if worker
+                    else ""
+                )
+            )
         temporal = "$FOUNDGINE_TEMPORAL" if shell == "sh" else "$env:FOUNDGINE_TEMPORAL"
-        return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}"' + (f" -- worker --temporal {temporal}" if worker else "")
+        return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}"' + (
+            f" -- worker --temporal {temporal}" if worker else ""
+        )
 
     def mutations_command(sid: str, lang: str, shell: str) -> str:
         """The federated-mutation endpoint and its Temporal worker, hosted by the stitching service (see docs/FEDERATION.md)."""
@@ -161,25 +229,62 @@ volumes:
         temporal = "$FOUNDGINE_TEMPORAL" if shell == "sh" else "$env:FOUNDGINE_TEMPORAL"
         if lang == "java":
             args = f"mutations --port {mutations_port} --temporal {temporal}"
-            return f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java ' + (f'-Dexec.args="{args}"' if shell == "sh" else f'"-Dexec.args={args}"')
+            return (
+                f'mvn -B -q -f "{root}/../java/pom.xml" -pl services/{sid} exec:java '
+                + (
+                    f'-Dexec.args="{args}"'
+                    if shell == "sh"
+                    else f'"-Dexec.args={args}"'
+                )
+            )
         return f'dotnet run --no-build --project "{root}/../csharp/services/{sid}" -- mutations --port {mutations_port} --temporal {temporal}'
 
-    lang_of = {sid: next((l for l in langs if (out / l / "services" / sid).is_dir()), None) for sid in [*owners, *workers]}
+    lang_of = {
+        sid: next((l for l in langs if (out / l / "services" / sid).is_dir()), None)
+        for sid in [*owners, *workers]
+    }
     topic_lines = "".join(
-        f'  create {t["name"]} {t["partitions"]} {t["replicationFactor"]}' + "".join(f' {k}={v}' for k, v in sorted(t.get("config", {}).items())) + "\n"
-        for t in topics["topics"])
+        f"  create {t['name']} {t['partitions']} {t['replicationFactor']}"
+        + "".join(f" {k}={v}" for k, v in sorted(t.get("config", {}).items()))
+        + "\n"
+        for t in topics["topics"]
+    )
     # owner write APIs first (the worker snapshots them over HTTP), the stitching worker once their ports are open
-    owners_sh = "".join(f'start {i} {command(i, lang_of[i], "sh")}\n' for i in owners if lang_of[i])
-    workers_sh = "".join(f'start {i} {command(i, lang_of[i], "sh")}\n' for i in workers if lang_of[i])
-    owners_ps = "".join(f'Start-Svc {i} {{ {command(i, lang_of[i], "ps")} }}\n' for i in owners if lang_of[i])
-    workers_ps = "".join(f'Start-Svc {i} {{ {command(i, lang_of[i], "ps")} }}\n' for i in workers if lang_of[i])
-    mutations_sh = "".join(f'start {i}-mutations {mutations_command(i, lang_of[i], "sh")}\n' for i in mutation_hosts if lang_of[i])
-    mutations_ps = "".join(f'Start-Svc {i}-mutations {{ {mutations_command(i, lang_of[i], "ps")} }}\n' for i in mutation_hosts if lang_of[i])
+    owners_sh = "".join(
+        f"start {i} {command(i, lang_of[i], 'sh')}\n" for i in owners if lang_of[i]
+    )
+    workers_sh = "".join(
+        f"start {i} {command(i, lang_of[i], 'sh')}\n" for i in workers if lang_of[i]
+    )
+    owners_ps = "".join(
+        f"Start-Svc {i} {{ {command(i, lang_of[i], 'ps')} }}\n"
+        for i in owners
+        if lang_of[i]
+    )
+    workers_ps = "".join(
+        f"Start-Svc {i} {{ {command(i, lang_of[i], 'ps')} }}\n"
+        for i in workers
+        if lang_of[i]
+    )
+    mutations_sh = "".join(
+        f"start {i}-mutations {mutations_command(i, lang_of[i], 'sh')}\n"
+        for i in mutation_hosts
+        if lang_of[i]
+    )
+    mutations_ps = "".join(
+        f"Start-Svc {i}-mutations {{ {mutations_command(i, lang_of[i], 'ps')} }}\n"
+        for i in mutation_hosts
+        if lang_of[i]
+    )
     mutations_wait_sh = f"wait_port {mutations_port}\n" if mutations_sh else ""
     mutations_wait_ps = f"Wait-Port {mutations_port}\n" if mutations_ps else ""
-    mutations_note = f"; mutations http://localhost:{mutations_port}/api/mutations" if mutations_sh else ""
-    wait_ps = "".join(f'Wait-Port {p}\n' for i, p in owners.items() if lang_of[i])
-    wait_sh = "".join(f'wait_port {p}\n' for i, p in owners.items() if lang_of[i])
+    mutations_note = (
+        f"; mutations http://localhost:{mutations_port}/api/mutations"
+        if mutations_sh
+        else ""
+    )
+    wait_ps = "".join(f"Wait-Port {p}\n" for i, p in owners.items() if lang_of[i])
+    wait_sh = "".join(f"wait_port {p}\n" for i, p in owners.items() if lang_of[i])
     f["up.sh"] = f"""#!/usr/bin/env bash
 # Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   bash up.sh [--no-build]     logs: run/logs/<service>.log     stop: bash down.sh
@@ -202,9 +307,10 @@ wait_port() {{ i=0; until (exec 3<>/dev/tcp/127.0.0.1/$1) 2>/dev/null; do i=$((i
 {workers_sh.rstrip()}
 {mutations_sh.rstrip()}
 {mutations_wait_sh.rstrip()}
-echo "up: owner APIs {', '.join(f'{i}:{p}' for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
+echo "up: owner APIs {", ".join(f"{i}:{p}" for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
 """
-    f["up.ps1"] = f"""# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
+    f["up.ps1"] = (
+        f"""# Generated. Starts {name} locally: infrastructure, topics, build, owner write APIs, then the stitching worker (and its mutation endpoint when mutations are declared).
 #   ./up.ps1 [-NoBuild]     logs: run/logs/<service>.log     stop: ./down.ps1
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
@@ -218,7 +324,14 @@ function New-Topic($name, $parts, $rf, [string[]]$cfg) {{
   foreach ($c in $cfg) {{ $args += @('--config', $c) }}
   docker @args | Out-Null
 }}
-""" + "".join(f'New-Topic "{t["name"]}" {t["partitions"]} {t["replicationFactor"]} @(' + ",".join(f'"{k}={v}"' for k, v in sorted(t.get("config", {}).items())) + ")\n" for t in topics["topics"]) + f"""if (-not $NoBuild) {{ & ./build.ps1 }}
+"""
+        + "".join(
+            f'New-Topic "{t["name"]}" {t["partitions"]} {t["replicationFactor"]} @('
+            + ",".join(f'"{k}={v}"' for k, v in sorted(t.get("config", {}).items()))
+            + ")\n"
+            for t in topics["topics"]
+        )
+        + f"""if (-not $NoBuild) {{ & ./build.ps1 }}
 New-Item -ItemType Directory -Force logs, pids | Out-Null
 function Start-Svc($id, [scriptblock]$cmd) {{
   Write-Host "== starting $id"
@@ -231,8 +344,9 @@ function Wait-Port($port) {{ foreach ($i in 1..60) {{ if (Test-NetConnection 127
 {workers_ps.rstrip()}
 {mutations_ps.rstrip()}
 {mutations_wait_ps.rstrip()}
-Write-Host "up: owner APIs {', '.join(f'{i}:{p}' for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
+Write-Host "up: owner APIs {", ".join(f"{i}:{p}" for i, p in owners.items())}{mutations_note}; Temporal UI http://localhost:{ui}"
 """
+    )
     f["down.sh"] = """#!/bin/sh
 # Generated. Stops the services started by up.sh and the infrastructure. --volumes also deletes the databases and topics.
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -240,18 +354,21 @@ cd "$HERE"
 for f in pids/*.pid; do [ -f "$f" ] || continue; kill "$(cat "$f")" 2>/dev/null || true; rm -f "$f"; done
 if [ "${1:-}" = "--volumes" ]; then docker compose down -v; else docker compose down; fi
 """
-    f["down.ps1"] = """# Generated. Stops the services started by up.ps1 and the infrastructure. -Volumes also deletes the databases and topics.
+    f[
+        "down.ps1"
+    ] = """# Generated. Stops the services started by up.ps1 and the infrastructure. -Volumes also deletes the databases and topics.
 param([switch]$Volumes)
 Set-Location $PSScriptRoot
 Get-ChildItem pids/*.pid -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id ([int](Get-Content $_)) -Force -ErrorAction SilentlyContinue; Remove-Item $_ }
 if ($Volumes) { docker compose down -v } else { docker compose down }
 """
     f[".gitignore"] = "logs/\npids/\n"
-    f["README.md"] = f"""# Run {name} locally
+    f["README.md"] = (
+        f"""# Run {name} locally
 
 Generated by `python codegen/generate.py`. Do not edit. Development only (local credentials, static dev tokens).
 
-Needs Docker{', JDK 21 + Maven (build.sh runs `mvn install`, which puts the generated modules into ~/.m2 so each service can start with `exec:java`)' if 'java' in langs else ''}{', .NET 10 SDK' if 'csharp' in langs else ''}.
+Needs Docker{", JDK 21 + Maven (build.sh runs `mvn install`, which puts the generated modules into ~/.m2 so each service can start with `exec:java`)" if "java" in langs else ""}{", .NET 10 SDK" if "csharp" in langs else ""}.
 
 ```sh
 bash up.sh      # PowerShell: ./up.ps1   - infrastructure, topics, build (restores the packages), owner APIs, stitching worker
@@ -262,35 +379,63 @@ bash build.sh    # only restore the packages and build
 
 | What | Where |
 |---|---|
-| PostgreSQL | `127.0.0.1:{pg}` (user/password `{PG_USER}`), databases: {', '.join(f'`{db_name(sv["database"]["asset"])}`' for sv in services)} |
+| PostgreSQL | `127.0.0.1:{pg}` (user/password `{PG_USER}`), databases: {", ".join(f"`{db_name(sv["database"]["asset"])}`" for sv in services)} |
 | Kafka (from the host) | `127.0.0.1:{kafka}` |
 | Temporal / UI | `localhost:{temporal}` / http://localhost:{ui} |
-""" + "".join(f"| `{i}` owner write API | http://localhost:{p} |\n" for i, p in owners.items()) + "".join(
-        f"| `{i}` stitching worker | Temporal task queue (no HTTP port) |\n" for i in workers) + "".join(
-        f"| `{i}` federated mutations | `POST http://localhost:{mutations_port}/api/mutations` (needs `FOUNDGINE_OPERATOR_TOKEN`, set by `env.sh`) |\n"
-        for i in mutation_hosts if lang_of[i]) + """
+"""
+        + "".join(
+            f"| `{i}` owner write API | http://localhost:{p} |\n"
+            for i, p in owners.items()
+        )
+        + "".join(
+            f"| `{i}` stitching worker | Temporal task queue (no HTTP port) |\n"
+            for i in workers
+        )
+        + "".join(
+            f"| `{i}` federated mutations | `POST http://localhost:{mutations_port}/api/mutations` (needs `FOUNDGINE_OPERATOR_TOKEN`, set by `env.sh`) |\n"
+            for i in mutation_hosts
+            if lang_of[i]
+        )
+        + """
 Each service applies its own migrations (`../sync/db/<service>/`) when it starts. Per-service logs: `logs/<service>.log`.
 Host ports derive from the set's lowest domain port, so two sets can run side by side.
 """
+    )
     return f
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--definitions", type=pathlib.Path, default=definition_sets.default_definitions())
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--definitions",
+        type=pathlib.Path,
+        default=definition_sets.default_definitions(),
+    )
     ap.add_argument("--out", type=pathlib.Path, help="default: codegen/output/<set>")
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     defs = a.definitions.resolve()
-    out = (a.out or definition_sets.ROOT / "codegen" / "output" / definition_sets.name_of(defs)).resolve()
+    out = (
+        a.out
+        or definition_sets.ROOT / "codegen" / "output" / definition_sets.name_of(defs)
+    ).resolve()
     files = build_files(defs, out)
     run = out / "run"
-    stale = write_outputs({run / k: line_endings(k, v) for k, v in files.items()}, check=a.check, root=run, prune=True)
+    stale = write_outputs(
+        {run / k: line_endings(k, v) for k, v in files.items()},
+        check=a.check,
+        root=run,
+        prune=True,
+    )
     if not a.check:
         for p in run.glob("*.sh"):
             p.chmod(0o755)
     if stale:
-        print("Generated run folder is stale: " + ", ".join(stale[:10]), file=sys.stderr)
+        print(
+            "Generated run folder is stale: " + ", ".join(stale[:10]), file=sys.stderr
+        )
         return 1
     print(f"run folder {'is current' if a.check else 'generated'}: {len(files)} files.")
     return 0

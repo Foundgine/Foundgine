@@ -16,7 +16,8 @@ Three independently defined domains, one identity contract and one derived-step 
 | Domain | Host language | Owns |
 |---|---|---|
 | crm | C# (.NET 10) | Customer, segment, churn risk |
-| finance | Java | BillingAccount, Invoice, balances |
+| finance | C# (.NET 10) | BillingAccount, Invoice, Payment, balances |
+| commerce | C# (.NET 10) | Order, Shipment, Return |
 | support | C# (.NET 10) | Requester, Ticket, severity |
 | customer-health | Composite service owner | CustomerHealth projection; not an intent-query domain endpoint |
 

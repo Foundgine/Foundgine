@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate the Advanced Supply Chain fluent authorization adapter from its YAML contract."""
+
 from pathlib import Path
 import argparse
 import yaml
@@ -7,9 +8,18 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced"
 SOURCE = ROOT / "codegen/input/supply-chain/definitions/advanced/authorization.yaml"
-OUTPUT = SAMPLE / "Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.g.cs"
-JAVA = ROOT / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainAuthorizationConfiguration.java"
-JAVA_CLAIMS = ROOT / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/authorization/claims/SupplyChainClaimConfiguration.java"
+OUTPUT = (
+    SAMPLE
+    / "Semantic/Semantics/Configuration/SupplyChainAuthorizationConfiguration.g.cs"
+)
+JAVA = (
+    ROOT
+    / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainAuthorizationConfiguration.java"
+)
+JAVA_CLAIMS = (
+    ROOT
+    / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/authorization/claims/SupplyChainClaimConfiguration.java"
+)
 
 
 ROLE_ENUM = SAMPLE / "Semantic/Authorization/SupplyChainRole.cs"
@@ -18,15 +28,20 @@ ROLE_ENUM = SAMPLE / "Semantic/Authorization/SupplyChainRole.cs"
 def role_enum_members() -> set[str]:
     """Members of the SupplyChainRole enum: YAML roles are emitted as nameof(SupplyChainRole.X)."""
     import re
+
     text = ROLE_ENUM.read_text(encoding="utf-8")
     body = re.search(r"enum\s+SupplyChainRole\s*\{(.*?)\}", text, re.S)
     if not body:
         raise SystemExit(f"Cannot find enum SupplyChainRole in {ROLE_ENUM}")
-    return {m.strip() for m in re.sub(r"//[^\n]*", "", body.group(1)).split(",") if m.strip()}
+    return {
+        m.strip()
+        for m in re.sub(r"//[^\n]*", "", body.group(1)).split(",")
+        if m.strip()
+    }
 
 
 def cs_string(value: str) -> str:
-    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def entity_rule(role_builder: str, entity: str, rule: dict) -> list[str]:
@@ -34,12 +49,18 @@ def entity_rule(role_builder: str, entity: str, rule: dict) -> list[str]:
     excluded = rule.get("excludeFields", [])
     if excluded:
         args = ", ".join(f"x => x.{field}" for field in excluded)
-        lines.append(f"            {role_builder}.Fields<{entity}>(f => f.Exclude({args}));")
+        lines.append(
+            f"            {role_builder}.Fields<{entity}>(f => f.Exclude({args}));"
+        )
     predicate = rule.get("rowFilter")
     if predicate:
         if predicate != "actor.TenantId == row.TenantId":
-            raise SystemExit(f"Unsupported rowFilter for {role_builder}.{entity}: {predicate}")
-        lines.append(f"            {role_builder}.Read<{entity}>((actor, row) => actor.TenantId == row.TenantId);")
+            raise SystemExit(
+                f"Unsupported rowFilter for {role_builder}.{entity}: {predicate}"
+            )
+        lines.append(
+            f"            {role_builder}.Read<{entity}>((actor, row) => actor.TenantId == row.TenantId);"
+        )
     else:
         lines.append(f"            {role_builder}.Read<{entity}>();")
     return lines
@@ -69,13 +90,19 @@ def generate(data: dict) -> str:
     for member, claim in actor.get("claims", {}).items():
         lines.append(f"            auth.Claim(x => x.{member}, {cs_string(claim)});")
     for claim, value in auth.get("readOnlyWhen", {}).items():
-        lines.append(f"            auth.ReadOnlyWhen({cs_string(claim)}, {cs_string(value)});")
+        lines.append(
+            f"            auth.ReadOnlyWhen({cs_string(claim)}, {cs_string(value)});"
+        )
     for scope in auth.get("claimScopes", []):
-        lines.append(f"            auth.ClaimScope<{scope['entity']}>({cs_string(scope['claim'])}, x => x.{scope['member']});")
+        lines.append(
+            f"            auth.ClaimScope<{scope['entity']}>({cs_string(scope['claim'])}, x => x.{scope['member']});"
+        )
     enum_members = role_enum_members()
     for role, grants in auth["roles"].items():
         if role not in enum_members:
-            raise SystemExit(f"authorization.yaml role '{role}' is not a member of SupplyChainRole ({sorted(enum_members)}).")
+            raise SystemExit(
+                f"authorization.yaml role '{role}' is not a member of SupplyChainRole ({sorted(enum_members)})."
+            )
         # nameof(Enum.Member) is a compile-time constant for the authorization generator and makes the generated
         # SupplyChainAuthorization.Create/CreateReadPolicy/Permissions take SupplyChainRole instead of string.
         rb = f"auth.Role(nameof(SupplyChainRole.{role}))"
@@ -87,13 +114,19 @@ def generate(data: dict) -> str:
                 lines.append(f"            {rb}.{operation.title()}<{entity}>();")
         for entity, relationships in grants.get("relationshipRead", {}).items():
             for relationship in relationships:
-                lines.append(f"            {rb}.RelationshipRead<{entity}>({cs_string(relationship)});")
+                lines.append(
+                    f"            {rb}.RelationshipRead<{entity}>({cs_string(relationship)});"
+                )
         for entity, relationships in grants.get("relationshipWrite", {}).items():
             for relationship in relationships:
-                lines.append(f"            {rb}.RelationshipWrite<{entity}>({cs_string(relationship)});")
+                lines.append(
+                    f"            {rb}.RelationshipWrite<{entity}>({cs_string(relationship)});"
+                )
         for entity, fields in grants.get("fieldWrite", {}).items():
             for field, field_type in fields.items():
-                lines.append(f"            {rb}.FieldWrite<{entity}, {field_type}>(x => x.{field});")
+                lines.append(
+                    f"            {rb}.FieldWrite<{entity}, {field_type}>(x => x.{field});"
+                )
         for entity, capabilities in grants.get("capabilities", {}).items():
             for name, definition in capabilities.items():
                 # The AOT authorization generator only accepts an expression-bodied lambda that is a plain call chain on
@@ -105,24 +138,32 @@ def generate(data: dict) -> str:
                     min_len = evidence.get("minLength", 1)
                     max_len = evidence.get("maxLength", 1024)
                     pattern_arg = "null" if pattern is None else cs_string(pattern)
-                    chain.append(f"                .RequiresEvidenceFormat({cs_string(claim)}, {pattern_arg}, {min_len}, {max_len})")
+                    chain.append(
+                        f"                .RequiresEvidenceFormat({cs_string(claim)}, {pattern_arg}, {min_len}, {max_len})"
+                    )
                 if chain:
-                    lines.append(f"            {rb}.Capability<{entity}>({cs_string(name)}, c => c")
+                    lines.append(
+                        f"            {rb}.Capability<{entity}>({cs_string(name)}, c => c"
+                    )
                     lines.extend(chain[:-1])
                     lines.append(chain[-1] + ");")
                 else:
-                    lines.append(f"            {rb}.Capability<{entity}>({cs_string(name)}, c => c);")
-    lines.extend([
-        "        });",
-        "        return model;",
-        "    }",
-        "",
-        "    private static ClaimSchema BuildClientClaims()",
-        "    {",
-        "        var authorization = SupplyChainAuthorization.Model;",
-        "        return new ClaimSchemaBuilder(\"SupplyChain\")",
-        "            .ReserveIdentity(authorization.Claims.Select(claim => claim.ClaimName).ToArray())",
-    ])
+                    lines.append(
+                        f"            {rb}.Capability<{entity}>({cs_string(name)}, c => c);"
+                    )
+    lines.extend(
+        [
+            "        });",
+            "        return model;",
+            "    }",
+            "",
+            "    private static ClaimSchema BuildClientClaims()",
+            "    {",
+            "        var authorization = SupplyChainAuthorization.Model;",
+            '        return new ClaimSchemaBuilder("SupplyChain")',
+            "            .ReserveIdentity(authorization.Claims.Select(claim => claim.ClaimName).ToArray())",
+        ]
+    )
     claim_validation = auth.get("claimValidation", {})
     reserved = claim_validation.get("reservedIdentity", [])
     if reserved:
@@ -136,44 +177,53 @@ def generate(data: dict) -> str:
     scope = validators.get("scope")
     if scope:
         allowed = " or ".join(cs_string(value) for value in scope.get("oneOf", []))
-        lines.extend([
-            "            .Validate(new DelegateClaimValidator<string>(",
-            "                GeneratedSupplyChainAuthorizationDeclaration.Claims.Scope,",
-            f"                value => value is {allowed}",
-            "                    ? (true, null, value)",
-            "                    : (false, \"Must be one of the declared scope values.\", null)))",
-        ])
+        lines.extend(
+            [
+                "            .Validate(new DelegateClaimValidator<string>(",
+                "                GeneratedSupplyChainAuthorizationDeclaration.Claims.Scope,",
+                f"                value => value is {allowed}",
+                "                    ? (true, null, value)",
+                '                    : (false, "Must be one of the declared scope values.", null)))',
+            ]
+        )
     max_rows = validators.get("max_rows")
     if max_rows:
         minimum, maximum = max_rows.get("minimum", 1), max_rows.get("maximum", 10000)
-        lines.extend([
-            "            .Validate(new DelegateClaimValidator<int>(",
-            "                \"max_rows\",",
-            f"                value => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var maxRows) && maxRows >= {minimum} && maxRows <= {maximum}",
-            f"                    ? (true, null, maxRows)",
-            f"                    : (false, \"Must be a positive integer no greater than {maximum}.\", 0)))",
-        ])
+        lines.extend(
+            [
+                "            .Validate(new DelegateClaimValidator<int>(",
+                '                "max_rows",',
+                f"                value => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var maxRows) && maxRows >= {minimum} && maxRows <= {maximum}",
+                f"                    ? (true, null, maxRows)",
+                f'                    : (false, "Must be a positive integer no greater than {maximum}.", 0)))',
+            ]
+        )
     not_after = validators.get("not_after")
     if not_after:
-        lines.extend([
-            "            .Validate(new DelegateClaimValidator<DateTimeOffset>(",
-            "                \"not_after\",",
-            "                value => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var notAfter)",
-            "                    ? (true, null, notAfter)",
-            "                    : (false, \"Must be a valid ISO-8601 timestamp.\", default)))",
-        ])
+        lines.extend(
+            [
+                "            .Validate(new DelegateClaimValidator<DateTimeOffset>(",
+                '                "not_after",',
+                "                value => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var notAfter)",
+                "                    ? (true, null, notAfter)",
+                '                    : (false, "Must be a valid ISO-8601 timestamp.", default)))',
+            ]
+        )
     expiry = claim_validation.get("evidenceExpiry", {})
     if expiry:
         lines.append(f"            .ValidateModelClaims(authorization)")
-        lines.append(f"            .BindEvidenceToExpiry({cs_string(expiry['claim'])}, TimeSpan.FromDays({expiry['maximumAgeDays']}), authorization.EvidenceClaims)")
-    lines.extend([
-        "            .Build();",
-        "    }",
-        "}",
-        "",
-    ])
+        lines.append(
+            f"            .BindEvidenceToExpiry({cs_string(expiry['claim'])}, TimeSpan.FromDays({expiry['maximumAgeDays']}), authorization.EvidenceClaims)"
+        )
+    lines.extend(
+        [
+            "            .Build();",
+            "    }",
+            "}",
+            "",
+        ]
+    )
     return "\n".join(lines)
-
 
 
 def java_member(value: str) -> str:
@@ -187,6 +237,7 @@ def java_type(value: str) -> str:
 def java_role_name(value: str) -> str:
     """Map YAML role identifiers to the Java runtime's canonical enum-style names."""
     import re
+
     return re.sub(r"(?<!^)(?=[A-Z])", "_", value).upper()
 
 
@@ -210,43 +261,63 @@ def generate_java_authorization(data: dict) -> str:
         "        var authorization = FoundgineAuthorization.authorization(model, AuthorizationActor.class)",
     ]
     for member, claim in actor.get("claims", {}).items():
-        lines.append(f'                .claim(AuthorizationActor::{java_member(member)}, {java_string(claim)})')
+        lines.append(
+            f"                .claim(AuthorizationActor::{java_member(member)}, {java_string(claim)})"
+        )
     for scope in auth.get("claimScopes", []):
         entity, member = scope["entity"], scope["member"]
-        lines.append(f'                .claimScope({entity}.class, {java_string(scope["claim"])}, {entity}::{java_member(member)}, 64)')
+        lines.append(
+            f"                .claimScope({entity}.class, {java_string(scope['claim'])}, {entity}::{java_member(member)}, 64)"
+        )
     for claim, value in auth.get("readOnlyWhen", {}).items():
-        lines.append(f'                .readOnlyWhen({java_string(claim)}, {java_string(value)})')
+        lines.append(
+            f"                .readOnlyWhen({java_string(claim)}, {java_string(value)})"
+        )
     lines[-1] += ";"
 
     for role, grants in auth["roles"].items():
         role_name = java_role_name(role)
-        lines.extend([
-            "        FoundgineAuthorization.authorization(model, AuthorizationActor.class)",
-            f'                .role({java_string(role_name)})',
-        ])
+        lines.extend(
+            [
+                "        FoundgineAuthorization.authorization(model, AuthorizationActor.class)",
+                f"                .role({java_string(role_name)})",
+            ]
+        )
         for entity, rule in grants.get("read", {}).items():
             rule = rule or {}
             for field in rule.get("excludeFields", []):
-                lines.append(f'                .fields({entity}.class, f -> f.exclude({entity}::{java_member(field)}))')
+                lines.append(
+                    f"                .fields({entity}.class, f -> f.exclude({entity}::{java_member(field)}))"
+                )
             predicate = rule.get("rowFilter")
             if predicate:
                 if predicate != "actor.TenantId == row.TenantId":
-                    raise SystemExit(f"Unsupported Java rowFilter for {role}.{entity}: {predicate}")
-                lines.append(f'                .readWhere({entity}.class, AuthorizationActor::tenantId, {entity}::tenantId)')
+                    raise SystemExit(
+                        f"Unsupported Java rowFilter for {role}.{entity}: {predicate}"
+                    )
+                lines.append(
+                    f"                .readWhere({entity}.class, AuthorizationActor::tenantId, {entity}::tenantId)"
+                )
             else:
-                lines.append(f'                .read({entity}.class)')
+                lines.append(f"                .read({entity}.class)")
         for operation in ("create", "update", "delete"):
             for entity in grants.get(operation, []):
-                lines.append(f'                .{operation}({entity}.class)')
+                lines.append(f"                .{operation}({entity}.class)")
         for entity, relationships in grants.get("relationshipRead", {}).items():
             for relationship in relationships:
-                lines.append(f'                .relationshipRead({entity}.class, {java_string(relationship)})')
+                lines.append(
+                    f"                .relationshipRead({entity}.class, {java_string(relationship)})"
+                )
         for entity, relationships in grants.get("relationshipWrite", {}).items():
             for relationship in relationships:
-                lines.append(f'                .relationshipWrite({entity}.class, {java_string(relationship)})')
+                lines.append(
+                    f"                .relationshipWrite({entity}.class, {java_string(relationship)})"
+                )
         for entity, fields in grants.get("fieldWrite", {}).items():
             for field in fields:
-                lines.append(f'                .fieldWrite({entity}.class, {entity}::{java_member(field)})')
+                lines.append(
+                    f"                .fieldWrite({entity}.class, {entity}::{java_member(field)})"
+                )
         for entity, capabilities in grants.get("capabilities", {}).items():
             for name, definition in capabilities.items():
                 evidence_calls = []
@@ -256,13 +327,16 @@ def generate_java_authorization(data: dict) -> str:
                     max_len = evidence.get("maxLength", 1024)
                     pattern_arg = "null" if pattern is None else java_string(pattern)
                     evidence_calls.append(
-                        f'.requiresEvidenceFormat({java_string(claim)}, {pattern_arg}, {min_len}, {max_len})')
+                        f".requiresEvidenceFormat({java_string(claim)}, {pattern_arg}, {min_len}, {max_len})"
+                    )
                 chain = "\n                        ".join(evidence_calls)
-                lines.append(f'                .capability({entity}.class, {java_string(name)}, c -> c')
+                lines.append(
+                    f"                .capability({entity}.class, {java_string(name)}, c -> c"
+                )
                 if chain:
-                    lines.append(f'                        {chain});')
+                    lines.append(f"                        {chain});")
                 else:
-                    lines.append('                        c);')
+                    lines.append("                        c);")
         if lines[-1].endswith(";"):
             lines[-1] = lines[-1][:-1]
         lines[-1] += ";"
@@ -271,7 +345,7 @@ def generate_java_authorization(data: dict) -> str:
 
 
 def java_string(value: str) -> str:
-    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def generate_java_claims(data: dict) -> str:
@@ -295,100 +369,130 @@ def generate_java_claims(data: dict) -> str:
         "    private SupplyChainClaimConfiguration() {}",
         "",
         "    public static ClientClaimsValidator.Schema build(FoundgineAuthorizationModel authorization) {",
-        "        Objects.requireNonNull(authorization, \"authorization\");",
+        '        Objects.requireNonNull(authorization, "authorization");',
         "        Map<String, ClientClaimsValidator.Validator> validators = new HashMap<>();",
     ]
     for scope in auth.get("claimScopes", []):
         claim = scope["claim"]
-        lines.extend([
-            f'        validators.put({java_string(claim)}, modelValidator(authorization, {java_string(claim)}));'
-        ])
+        lines.extend(
+            [
+                f"        validators.put({java_string(claim)}, modelValidator(authorization, {java_string(claim)}));"
+            ]
+        )
     for entity_grants in auth["roles"].values():
         for entity, capabilities in entity_grants.get("capabilities", {}).items():
             for definition in capabilities.values():
                 for claim in definition.get("evidence", {}):
-                    lines.append(f'        validators.put({java_string(claim)}, modelValidator(authorization, {java_string(claim)}));')
+                    lines.append(
+                        f"        validators.put({java_string(claim)}, modelValidator(authorization, {java_string(claim)}));"
+                    )
     scope = validators.get("scope")
     if scope:
         allowed = scope.get("oneOf", [])
-        expression = " || ".join(f"raw.equals({java_string(v)})" for v in allowed) or "false"
-        lines.extend([
-            '        validators.put("scope", validator("scope", raw ->',
-            f'                {expression}',
-            '                        ? new ClientClaimsValidator.Parsed(true, null, raw)',
-            '                        : new ClientClaimsValidator.Parsed(false, "Must be one of the declared scope values.", null)));',
-        ])
+        expression = (
+            " || ".join(f"raw.equals({java_string(v)})" for v in allowed) or "false"
+        )
+        lines.extend(
+            [
+                '        validators.put("scope", validator("scope", raw ->',
+                f"                {expression}",
+                "                        ? new ClientClaimsValidator.Parsed(true, null, raw)",
+                '                        : new ClientClaimsValidator.Parsed(false, "Must be one of the declared scope values.", null)));',
+            ]
+        )
     max_rows = validators.get("max_rows")
     if max_rows:
         minimum, maximum = max_rows.get("minimum", 1), max_rows.get("maximum", 10000)
-        lines.extend([
-            '        validators.put("max_rows", validator("max_rows", raw -> {',
-            '            try {',
-            '                if (!raw.matches("[0-9]+")) throw new NumberFormatException();',
-            '                int value = Integer.parseInt(raw);',
-            f'                return value >= {minimum} && value <= {maximum}',
-            '                        ? new ClientClaimsValidator.Parsed(true, null, value)',
-            f'                        : new ClientClaimsValidator.Parsed(false, "Must be an integer between {minimum} and {maximum}.", 0);',
-            '            } catch (NumberFormatException e) {',
-            f'                return new ClientClaimsValidator.Parsed(false, "Must be an integer between {minimum} and {maximum}.", 0);',
-            '            }',
-            '        }));',
-        ])
+        lines.extend(
+            [
+                '        validators.put("max_rows", validator("max_rows", raw -> {',
+                "            try {",
+                '                if (!raw.matches("[0-9]+")) throw new NumberFormatException();',
+                "                int value = Integer.parseInt(raw);",
+                f"                return value >= {minimum} && value <= {maximum}",
+                "                        ? new ClientClaimsValidator.Parsed(true, null, value)",
+                f'                        : new ClientClaimsValidator.Parsed(false, "Must be an integer between {minimum} and {maximum}.", 0);',
+                "            } catch (NumberFormatException e) {",
+                f'                return new ClientClaimsValidator.Parsed(false, "Must be an integer between {minimum} and {maximum}.", 0);',
+                "            }",
+                "        }));",
+            ]
+        )
     if validators.get("not_after", {}).get("type") == "iso8601":
-        lines.extend([
-            '        validators.put("not_after", validator("not_after", raw -> {',
-            '            try {',
-            '                return new ClientClaimsValidator.Parsed(true, null, OffsetDateTime.parse(raw));',
-            '            } catch (Exception e) {',
-            '                try {',
-            '                    return new ClientClaimsValidator.Parsed(true, null, Instant.parse(raw));',
-            '                } catch (Exception ignored) {',
-            '                    return new ClientClaimsValidator.Parsed(false, "Must be a valid ISO-8601 timestamp.", null);',
-            '                }',
-            '            }',
-            '        }));',
-        ])
+        lines.extend(
+            [
+                '        validators.put("not_after", validator("not_after", raw -> {',
+                "            try {",
+                "                return new ClientClaimsValidator.Parsed(true, null, OffsetDateTime.parse(raw));",
+                "            } catch (Exception e) {",
+                "                try {",
+                "                    return new ClientClaimsValidator.Parsed(true, null, Instant.parse(raw));",
+                "                } catch (Exception ignored) {",
+                '                    return new ClientClaimsValidator.Parsed(false, "Must be a valid ISO-8601 timestamp.", null);',
+                "                }",
+                "            }",
+                "        }));",
+            ]
+        )
     reserved = validation.get("reservedIdentity", [])
     hostile = validation.get("hostileClaims", [])
-    lines.append('        var reserved = new HashSet<>(Set.of(' + ", ".join(java_string(x) for x in reserved) + '));')
-    lines.append('        var hostile = Set.of(' + ", ".join(java_string(x) for x in hostile) + ');')
+    lines.append(
+        "        var reserved = new HashSet<>(Set.of("
+        + ", ".join(java_string(x) for x in reserved)
+        + "));"
+    )
+    lines.append(
+        "        var hostile = Set.of("
+        + ", ".join(java_string(x) for x in hostile)
+        + ");"
+    )
     expiry = validation.get("evidenceExpiry", {})
     expiry_claim = java_string(expiry["claim"]) if expiry else "null"
-    expiry_duration = f'Duration.ofDays({expiry["maximumAgeDays"]})' if expiry else "null"
+    expiry_duration = (
+        f"Duration.ofDays({expiry['maximumAgeDays']})" if expiry else "null"
+    )
     evidence_claims = "new HashSet<>(authorization.evidenceClaims())"
-    lines.extend([
-        f'        return new ClientClaimsValidator.Schema("SupplyChain", reserved, hostile, validators, {expiry_claim}, {expiry_duration}, {evidence_claims});',
-        '    }',
-        '',
-        '    private static ClientClaimsValidator.Validator modelValidator(FoundgineAuthorizationModel authorization, String key) {',
-        '        return validator(key, raw -> {',
-        '            var check = authorization.validateClaim(key, raw);',
-        '            return check == null',
-        '                    ? new ClientClaimsValidator.Parsed(false, "Claim is not declared by the authorization model.", null)',
-        '                    : new ClientClaimsValidator.Parsed(check.valid(), check.reason(), check.value());',
-        '        });',
-        '    }',
-        '',
-        '    private static ClientClaimsValidator.Validator validator(String key, java.util.function.Function<String, ClientClaimsValidator.Parsed> parser) {',
-        '        return new ClientClaimsValidator.Validator() {',
-        '            @Override public String key() { return key; }',
-        '            @Override public ClientClaimsValidator.Parsed parse(String raw) { return parser.apply(raw); }',
-        '        };',
-        '    }',
-        '}',
-        '',
-    ])
+    lines.extend(
+        [
+            f'        return new ClientClaimsValidator.Schema("SupplyChain", reserved, hostile, validators, {expiry_claim}, {expiry_duration}, {evidence_claims});',
+            "    }",
+            "",
+            "    private static ClientClaimsValidator.Validator modelValidator(FoundgineAuthorizationModel authorization, String key) {",
+            "        return validator(key, raw -> {",
+            "            var check = authorization.validateClaim(key, raw);",
+            "            return check == null",
+            '                    ? new ClientClaimsValidator.Parsed(false, "Claim is not declared by the authorization model.", null)',
+            "                    : new ClientClaimsValidator.Parsed(check.valid(), check.reason(), check.value());",
+            "        });",
+            "    }",
+            "",
+            "    private static ClientClaimsValidator.Validator validator(String key, java.util.function.Function<String, ClientClaimsValidator.Parsed> parser) {",
+            "        return new ClientClaimsValidator.Validator() {",
+            "            @Override public String key() { return key; }",
+            "            @Override public ClientClaimsValidator.Parsed parse(String raw) { return parser.apply(raw); }",
+            "        };",
+            "    }",
+            "}",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="fail when generated authorization files are stale")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="fail when generated authorization files are stale",
+    )
     args = parser.parse_args()
     data = yaml.safe_load(SOURCE.read_text(encoding="utf-8"))
     auth = data.get("authorization")
     if not isinstance(auth, dict) or auth.get("schemaVersion") != 1:
-        raise SystemExit("authorization.yaml must contain authorization.schemaVersion: 1")
+        raise SystemExit(
+            "authorization.yaml must contain authorization.schemaVersion: 1"
+        )
     expected = {
         OUTPUT: generate(data),
         JAVA: generate_java_authorization(data),
@@ -404,7 +508,10 @@ def main() -> None:
                 path.write_text(content, encoding="utf-8")
                 print(f"Generated {path.relative_to(ROOT)}")
     if args.check and stale:
-        raise SystemExit("Generated authorization is stale: " + ", ".join(str(path.relative_to(ROOT)) for path in stale))
+        raise SystemExit(
+            "Generated authorization is stale: "
+            + ", ".join(str(path.relative_to(ROOT)) for path in stale)
+        )
     if args.check:
         print("Supply Chain C# and Java authorization generation drift: passed")
 

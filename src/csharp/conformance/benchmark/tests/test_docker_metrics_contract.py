@@ -17,7 +17,9 @@ class DockerMetricsContractTests(unittest.TestCase):
         self.assertNotIn("$ErrorActionPreference = 'SilentlyContinue'", source)
 
     def test_summary_never_reports_empty_metrics_as_success(self):
-        source = (SCRIPTS / "summarize-docker-metrics.ps1").read_text(encoding="utf-8-sig")
+        source = (SCRIPTS / "summarize-docker-metrics.ps1").read_text(
+            encoding="utf-8-sig"
+        )
         self.assertIn("Status = 'no-samples'", source)
         self.assertIn("Write-Error", source)
         self.assertIn("exit 2", source)
@@ -27,33 +29,69 @@ class DockerMetricsContractTests(unittest.TestCase):
 
     def test_run1_to_run4_propagate_metrics_failure(self):
         for run in (1, 2, 3):
-            source = (ROOT / "benchmarks" / "AgentEndToEnd" / f"Run{run}" / "run-agent-end-to-end.ps1").read_text(encoding="utf-8-sig")
+            source = (
+                ROOT
+                / "benchmarks"
+                / "AgentEndToEnd"
+                / f"Run{run}"
+                / "run-agent-end-to-end.ps1"
+            ).read_text(encoding="utf-8-sig")
             self.assertIn("-ErrorLog", source)
             self.assertIn("Docker metrics summary failed", source)
-        source = (ROOT / "benchmarks" / "AgentEndToEnd" / "Run4" / "run-run4.ps1").read_text(encoding="utf-8-sig")
+        source = (
+            ROOT / "benchmarks" / "AgentEndToEnd" / "Run4" / "run-run4.ps1"
+        ).read_text(encoding="utf-8-sig")
         self.assertIn("-ErrorLog", source)
         self.assertIn("Docker metrics summary failed", source)
 
     def test_load_generator_docker_format_is_not_an_interpolated_string(self):
         # Regression: `$"... {{.CPUPerc}} ..."` collapses to `{.CPUPerc}`, an invalid Go template, so every
         # `docker stats` sample failed silently and the reports showed zero CPU and memory.
-        program = ROOT / "benchmarks" / "CoffeeBeanery.Performance" / "CoffeeBeanery.LoadTest" / "Program.cs"
+        program = (
+            ROOT
+            / "benchmarks"
+            / "CoffeeBeanery.Performance"
+            / "CoffeeBeanery.LoadTest"
+            / "Program.cs"
+        )
         source = program.read_text(encoding="utf-8-sig")
         self.assertNotIn('$"stats --no-stream', source)
         self.assertIn('"{{.CPUPerc}};{{.MemUsage}}"', source)
-        self.assertIn("produced 0 samples", source)  # a failed collector is reported, never a silent zero
+        self.assertIn(
+            "produced 0 samples", source
+        )  # a failed collector is reported, never a silent zero
 
     def test_health_url_covers_every_benchmark_api_mode(self):
         # Regression: /graphql/local and /graphql/shared fell through to ".../graphql/local/health" (404) and the
         # load generator never became ready.
-        program = ROOT / "benchmarks" / "CoffeeBeanery.Performance" / "CoffeeBeanery.LoadTest" / "Program.cs"
+        program = (
+            ROOT
+            / "benchmarks"
+            / "CoffeeBeanery.Performance"
+            / "CoffeeBeanery.LoadTest"
+            / "Program.cs"
+        )
         source = program.read_text(encoding="utf-8-sig")
         for mode in ("cold", "warm", "local", "shared"):
             self.assertIn(f'"/graphql/{mode}"', source)
 
     def test_outbox_skip_locked_exists_in_both_runtimes(self):
-        csharp = (ROOT / "Foundgine.Providers" / "Outbox" / "PostgresOutbox.cs").read_text()
-        java = (Path(__file__).resolve().parents[4] / "java" / "foundgine-providers" / "src" / "main" / "java" / "com" / "foundgine" / "providers" / "outbox" / "PostgresOutbox.java").read_text()
+        csharp = (
+            ROOT / "Foundgine.Providers" / "Outbox" / "PostgresOutbox.cs"
+        ).read_text()
+        java = (
+            Path(__file__).resolve().parents[4]
+            / "java"
+            / "foundgine-providers"
+            / "src"
+            / "main"
+            / "java"
+            / "com"
+            / "foundgine"
+            / "providers"
+            / "outbox"
+            / "PostgresOutbox.java"
+        ).read_text()
         self.assertIn("FOR UPDATE SKIP LOCKED", csharp)
         self.assertIn("FOR UPDATE SKIP LOCKED", java)
 

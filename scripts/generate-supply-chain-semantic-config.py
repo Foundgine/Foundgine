@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate typed C# and Java semantic metadata adapters from the Advanced Supply Chain model YAML."""
+
 from pathlib import Path
 import argparse
 import yaml
@@ -7,8 +8,13 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced"
 MODELS = ROOT / "codegen/input/supply-chain/definitions/advanced/models"
-CS_OUTPUT = SAMPLE / "Semantic/Semantics/Configuration/SupplyChainSemanticConfiguration.g.cs"
-JAVA_OUTPUT = ROOT / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainSemanticConfiguration.java"
+CS_OUTPUT = (
+    SAMPLE / "Semantic/Semantics/Configuration/SupplyChainSemanticConfiguration.g.cs"
+)
+JAVA_OUTPUT = (
+    ROOT
+    / "src/java/samples/foundgine-supply-chain-advanced/src/main/java/com/foundgine/samples/supplychain/advanced/model/SupplyChainSemanticConfiguration.java"
+)
 
 
 def camel_case(value: str) -> str:
@@ -33,7 +39,13 @@ def models_by_name():
     for name in ("Product",):
         v1, v2 = result[(name, "v1")], result[(name, "v2")]
         # Versioned contracts may vary in field-level constraints, but typed host metadata must remain compatible.
-        for key in ("fieldNaming", "dimensions", "dimensionNames", "minimumAliasWeight", "event"):
+        for key in (
+            "fieldNaming",
+            "dimensions",
+            "dimensionNames",
+            "minimumAliasWeight",
+            "event",
+        ):
             if v1.get("semantic", {}).get(key) != v2.get("semantic", {}).get(key):
                 raise SystemExit(f"Product v1/v2 {key} metadata must remain compatible")
         selected[name] = v1
@@ -45,16 +57,24 @@ def validate_model(model):
     semantic = model.get("semantic", {})
     for field in semantic.get("dimensions", []):
         if field not in properties:
-            raise SystemExit(f"{model['name']} dimension '{field}' is not a declared property")
+            raise SystemExit(
+                f"{model['name']} dimension '{field}' is not a declared property"
+            )
     for field in semantic.get("dimensionNames", {}):
         if field not in semantic.get("dimensions", []):
-            raise SystemExit(f"{model['name']} dimensionNames references non-dimension '{field}'")
+            raise SystemExit(
+                f"{model['name']} dimensionNames references non-dimension '{field}'"
+            )
     event = semantic.get("event")
     if event and event.get("occurredAt") and event["occurredAt"] not in properties:
-        raise SystemExit(f"{model['name']} event timestamp '{event['occurredAt']}' is not a declared property")
+        raise SystemExit(
+            f"{model['name']} event timestamp '{event['occurredAt']}' is not a declared property"
+        )
     for relationship in semantic.get("relationships", []) or []:
         if relationship.get("cardinality") not in ("one", "many"):
-            raise SystemExit(f"{model['name']}.{relationship['name']} has unsupported cardinality")
+            raise SystemExit(
+                f"{model['name']}.{relationship['name']} has unsupported cardinality"
+            )
     if semantic.get("fieldNaming", "PascalCase") not in ("AsDeclared", "PascalCase"):
         raise SystemExit(f"{model['name']} has unsupported fieldNaming")
 
@@ -65,13 +85,20 @@ def inverse_relationship(models, name, relationship):
     Only returned when the target relates back to the source more than once: a connection that names a
     navigation can then only be bound to the right side if each side names its inverse.
     """
-    back = [r for r in models[relationship["target"]].get("semantic", {}).get("relationships", []) or []
-            if r["target"] == name]
+    back = [
+        r
+        for r in models[relationship["target"]]
+        .get("semantic", {})
+        .get("relationships", [])
+        or []
+        if r["target"] == name
+    ]
     if len(back) < 2:
         return None
     for candidate in back:
-        if (candidate.get("sourceProperty") == relationship.get("targetProperty")
-                and candidate.get("targetProperty") == relationship.get("sourceProperty")):
+        if candidate.get("sourceProperty") == relationship.get(
+            "targetProperty"
+        ) and candidate.get("targetProperty") == relationship.get("sourceProperty"):
             return candidate
     return None
 
@@ -95,7 +122,9 @@ def generate_csharp(models):
         if semantic.get("minimumAliasWeight") is not None:
             calls.append(f"s.HasMinimumWeight({semantic['minimumAliasWeight']});")
         for field in semantic.get("dimensions", []):
-            dimension_name = semantic.get("dimensionNames", {}).get(field, camel_case(field))
+            dimension_name = semantic.get("dimensionNames", {}).get(
+                field, camel_case(field)
+            )
             calls.append(f's.HasDimension(x => x.{field}).As("{dimension_name}");')
         # Every YAML relationship is declared fluently so the metadata catalog (and the registry the providers
         # traverse) carries the same relationships as the semantic model. Foreign keys are realised by the model
@@ -103,11 +132,15 @@ def generate_csharp(models):
         # SupplyChainConnections, and a relationship whose target relates back more than once names its inverse.
         for relationship in semantic.get("relationships", []) or []:
             navigation = pascal_case(relationship["name"])
-            call = f's.HasRelationship(x => x.{navigation}).To<{relationship["target"]}>()'
+            call = (
+                f"s.HasRelationship(x => x.{navigation}).To<{relationship['target']}>()"
+            )
             inverse = inverse_relationship(models, name, relationship)
             if inverse is not None:
-                with_inverse = "WithMany" if inverse["cardinality"] == "many" else "WithOne"
-                call += f'.{with_inverse}(x => x.{pascal_case(inverse["name"])})'
+                with_inverse = (
+                    "WithMany" if inverse["cardinality"] == "many" else "WithOne"
+                )
+                call += f".{with_inverse}(x => x.{pascal_case(inverse['name'])})"
             calls.append(call + f'.Named("{relationship["name"]}");')
         event = semantic.get("event")
         if event is not None:
@@ -116,7 +149,11 @@ def generate_csharp(models):
             else:
                 calls.append("s.IsEvent();")
         if calls:
-            declarations.append(f"        .Semantic<{name}>(s =>\n        {{\n            " + "\n            ".join(calls) + "\n        })")
+            declarations.append(
+                f"        .Semantic<{name}>(s =>\n        {{\n            "
+                + "\n            ".join(calls)
+                + "\n        })"
+            )
     if declarations:
         lines.append("\n".join(declarations) + ";")
     else:
@@ -149,10 +186,16 @@ def generate_java(models):
         enum_name = "PASCAL_CASE" if naming == "PascalCase" else "AS_DECLARED"
         lines.append(f"            s.hasFieldNaming(FieldNaming.{enum_name});")
         if semantic.get("minimumAliasWeight") is not None:
-            lines.append(f"            s.hasMinimumWeight({semantic['minimumAliasWeight']});")
+            lines.append(
+                f"            s.hasMinimumWeight({semantic['minimumAliasWeight']});"
+            )
         for field in semantic.get("dimensions", []):
-            dimension_name = semantic.get("dimensionNames", {}).get(field, camel_case(field))
-            lines.append(f'            s.hasDimension({name}::{camel_case(field)}).as("{dimension_name}");')
+            dimension_name = semantic.get("dimensionNames", {}).get(
+                field, camel_case(field)
+            )
+            lines.append(
+                f'            s.hasDimension({name}::{camel_case(field)}).as("{dimension_name}");'
+            )
         for relationship in semantic.get("relationships", []) or []:
             declare = "hasMany" if relationship["cardinality"] == "many" else "hasOne"
             call = f'            s.{declare}("{relationship["name"]}", {relationship["target"]}.class)'
@@ -163,7 +206,9 @@ def generate_java(models):
         event = semantic.get("event")
         if event is not None:
             if event.get("occurredAt"):
-                lines.append(f"            s.isEvent({name}::{camel_case(event['occurredAt'])});")
+                lines.append(
+                    f"            s.isEvent({name}::{camel_case(event['occurredAt'])});"
+                )
             else:
                 lines.append("            s.isEvent();")
         lines.append("        });")
@@ -189,9 +234,14 @@ def main():
                 path.write_text(content, encoding="utf-8")
                 print(f"Generated {path.relative_to(ROOT)}")
     if args.check and stale:
-        raise SystemExit("Generated Supply Chain semantic configuration is stale: " + ", ".join(str(x.relative_to(ROOT)) for x in stale))
+        raise SystemExit(
+            "Generated Supply Chain semantic configuration is stale: "
+            + ", ".join(str(x.relative_to(ROOT)) for x in stale)
+        )
     if args.check:
-        print("Supply Chain C# and Java semantic configuration generation drift: passed")
+        print(
+            "Supply Chain C# and Java semantic configuration generation drift: passed"
+        )
 
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ Foundgine is a configurable semantic and execution boundary for application capa
 |---|---:|---:|---|
 | [`.cursor/`](.cursor/) | 1 | 259 B | Cursor MCP server configuration |
 | [`.devin/`](.devin/) | 1 | 3.5 KB | DeepWiki steering notes (wiki.json) |
-| [`.github/`](.github/) | 31 | 204.5 KB |  |
+| [`.github/`](.github/) | 31 | 204.7 KB |  |
 | [`.well-known/`](.well-known/) | 1 | 3.5 KB | Discovery metadata (mcp.json) |
 | [`codegen/`](codegen/) | 1107 | 4.2 MB | One-command entry point to generate, check or clean the federation's generated code, with the generator guide and a copy-paste-ready snapshot |
 | [`docs/`](docs/) | 217 | 1.2 MB | Shared technical reference: architecture, authorization, security, runtime, mapping, grounding, guides |

@@ -5,6 +5,7 @@ event topic, database asset, subscriptions) against what the solution finds at r
 plan and the generated catalog. When the definitions change without regenerating, these tests fail. Java gets a JUnit 5
 class in the federation module, C# an xUnit project; both assert the same things.
 """
+
 from __future__ import annotations
 
 import generate_csharp as common
@@ -12,25 +13,43 @@ import generate_csharp as common
 
 def cases(model: dict, language: str) -> list[dict]:
     """One expectation per service generated in `language`."""
-    return [{
-        "id": s["id"], "kind": s["kind"], "domain": (s["domain"] or None) if s["kind"] == "owner" else None,  # a composite belongs to no query domain
-        "domainHost": s["host"] or None,
-        "port": int(s["port"] or 0), "asset": s["asset"]["id"], "topic": s["topic"],
-        "subscriptions": sorted(f"{x['from']}|{x['model']}" for x in s["subscriptions"]),
-    } for s in common.services_in(model, language)]
+    return [
+        {
+            "id": s["id"],
+            "kind": s["kind"],
+            "domain": (s["domain"] or None)
+            if s["kind"] == "owner"
+            else None,  # a composite belongs to no query domain
+            "domainHost": s["host"] or None,
+            "port": int(s["port"] or 0),
+            "asset": s["asset"]["id"],
+            "topic": s["topic"],
+            "subscriptions": sorted(
+                f"{x['from']}|{x['model']}" for x in s["subscriptions"]
+            ),
+        }
+        for s in common.services_in(model, language)
+    ]
 
 
 def _j(value: str | None) -> str:
-    return "null" if value is None else '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return (
+        "null"
+        if value is None
+        else '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    )
 
 
 # -------------------------------------------------------------------------------------------------------------------- Java
 
+
 def java_contract_test(model: dict, federation: str) -> str:
     rows = ",\n        ".join(
         f"new Case({_j(c['id'])}, {_j(c['kind'])}, {_j(c['domain'])}, {_j(c['domainHost'])}, {c['port']}, {_j(c['asset'])}, {_j(c['topic'])}, "
-        f"List.of({', '.join(_j(s) for s in c['subscriptions'])}))" for c in cases(model, "java"))
-    return f'''package com.foundgine.federation;
+        f"List.of({', '.join(_j(s) for s in c['subscriptions'])}))"
+        for c in cases(model, "java")
+    )
+    return f"""package com.foundgine.federation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -115,17 +134,19 @@ class ServiceContractTest {{
         }}
     }}
 }}
-'''
+"""
 
 
 # ---------------------------------------------------------------------------------------------------------------------- C#
 
+
 def csharp_contract_tests(model: dict, federation: str) -> str:
     def row(c: dict) -> str:
         subs = ", ".join(_j(s) for s in c["subscriptions"])
-        return f'new({_j(c["id"])}, {_j(c["kind"])}, {_j(c["domain"])}, {_j(c["domainHost"])}, {c["port"]}, {_j(c["asset"])}, {_j(c["topic"])}, [{subs}])'
+        return f"new({_j(c['id'])}, {_j(c['kind'])}, {_j(c['domain'])}, {_j(c['domainHost'])}, {c['port']}, {_j(c['asset'])}, {_j(c['topic'])}, [{subs}])"
+
     rows = ",\n        ".join(row(c) for c in cases(model, "csharp"))
-    return f'''using System.Text.Json.Nodes;
+    return f"""using System.Text.Json.Nodes;
 using Foundgine.Federation.Sync;
 using Xunit;
 
@@ -199,7 +220,7 @@ public sealed class ServiceContractTests
         }}
     }}
 }}
-'''
+"""
 
 
 CSHARP_TEST_CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">

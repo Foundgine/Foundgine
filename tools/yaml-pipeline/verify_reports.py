@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail if C# or Java YAML test reports are absent or report zero tests."""
+
 from __future__ import annotations
 import argparse, glob, json, sys
 import xml.etree.ElementTree as ET
@@ -28,6 +29,7 @@ JAVA_CLASSES = [
     "YamlConfigurationTest",
 ]
 
+
 def check(patterns, expected, label):
     failed = False
     for cls in expected:
@@ -50,6 +52,7 @@ def check(patterns, expected, label):
             print(f"FAIL {label}: {cls} did not execute an active test")
     return failed
 
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--csharp", required=True)
@@ -60,7 +63,8 @@ def main():
     if args.only in ("all", "csharp"):
         cs_patterns = [str(Path(args.csharp) / "**" / "*.trx")]
         trx_files = []
-        for pattern in cs_patterns: trx_files.extend(glob.glob(pattern, recursive=True))
+        for pattern in cs_patterns:
+            trx_files.extend(glob.glob(pattern, recursive=True))
         if not trx_files:
             print("FAIL C#: no TRX report found")
             failed = True
@@ -73,16 +77,25 @@ def main():
                     if node.tag.endswith("UnitTestResult"):
                         names.add(node.attrib.get("testName", ""))
                         cs_tests += 1
-                        if node.attrib.get("outcome") in {"NotExecuted", "Skipped"}: cs_skipped += 1
+                        if node.attrib.get("outcome") in {"NotExecuted", "Skipped"}:
+                            cs_skipped += 1
             for cls in CSHARP_CLASSES:
                 if not any(cls in name for name in names):
                     print(f"FAIL C#: no executed test from {cls}")
                     failed = True
-            print(f"C# YAML configuration suite: {cs_tests} tests, {cs_skipped} skipped")
-            if cs_tests <= 0 or cs_skipped >= cs_tests: failed = True
+            print(
+                f"C# YAML configuration suite: {cs_tests} tests, {cs_skipped} skipped"
+            )
+            if cs_tests <= 0 or cs_skipped >= cs_tests:
+                failed = True
     if args.only in ("all", "java"):
-        java_patterns = [str(Path(args.java_root) / "**/target/surefire-reports/TEST-*{cls}.xml")]
-        if check(java_patterns, JAVA_CLASSES, "Java"): failed = True
+        java_patterns = [
+            str(Path(args.java_root) / "**/target/surefire-reports/TEST-*{cls}.xml")
+        ]
+        if check(java_patterns, JAVA_CLASSES, "Java"):
+            failed = True
     return 1 if failed else 0
 
-if __name__ == "__main__": raise SystemExit(main())
+
+if __name__ == "__main__":
+    raise SystemExit(main())

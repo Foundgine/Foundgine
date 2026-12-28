@@ -11,13 +11,22 @@ class _KC(BaseHTTPRequestHandler):
     bad_users = set()
 
     def do_POST(self):
-        form = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+        form = urllib.parse.parse_qs(
+            self.rfile.read(int(self.headers["Content-Length"])).decode()
+        )
         user = form["username"][0]
         if user in _KC.bad_users or form["grant_type"] != ["password"]:
-            self.send_response(401); self.end_headers(); return
+            self.send_response(401)
+            self.end_headers()
+            return
         _KC.issued += 1
-        body = json.dumps({"access_token": f"tok-{user}-{_KC.issued}", "expires_in": 1}).encode()
-        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+        body = json.dumps(
+            {"access_token": f"tok-{user}-{_KC.issued}", "expires_in": 1}
+        ).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, *a):
         pass
@@ -32,18 +41,30 @@ class AuthTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.srv.shutdown(); cls.srv.server_close()
+        cls.srv.shutdown()
+        cls.srv.server_close()
 
     def cache(self, **kw):
-        return TokenCache(self.url, "supplychain", "supplychain-bench", "pw", margin_s=kw.pop("margin_s", 0.6), **kw)
+        return TokenCache(
+            self.url,
+            "supplychain",
+            "supplychain-bench",
+            "pw",
+            margin_s=kw.pop("margin_s", 0.6),
+            **kw,
+        )
 
     def test_off_when_no_block(self):
         self.assertIsNone(TokenCache.from_cfg(None))
 
     def test_prefetch_and_header(self):
-        tc = self.cache(); tc.prefetch(["alice", "bob", "alice"])
+        tc = self.cache()
+        tc.prefetch(["alice", "bob", "alice"])
         self.assertEqual(tc.fetches, 2)
-        sc = {"name": "t", "requests": [{"method": "POST", "path": "", "body": {}, "as": "alice"}]}
+        sc = {
+            "name": "t",
+            "requests": [{"method": "POST", "path": "", "body": {}, "as": "alice"}],
+        }
         _, _, _, h = Target("http://127.0.0.1:1/graphql", sc, tokens=tc).build(0)
         self.assertTrue(h["Authorization"].startswith("Bearer tok-alice-"))
         self.assertEqual(identities(sc), {"alice"})
@@ -54,28 +75,39 @@ class AuthTests(unittest.TestCase):
             Target("http://127.0.0.1:1/x", sc).build(0)
 
     def test_unknown_identity(self):
-        tc = self.cache(); tc.prefetch(["alice"])
+        tc = self.cache()
+        tc.prefetch(["alice"])
         with self.assertRaises(KeyError):
             tc.get("mallory")
 
     def test_refresh_before_expiry(self):
-        tc = self.cache(); tc.prefetch(["alice"]); first = tc.get("alice")
+        tc = self.cache()
+        tc.prefetch(["alice"])
+        first = tc.get("alice")
 
         async def run():
             stop = asyncio.Event()
             task = asyncio.create_task(tc.keep_fresh(stop, interval=0.1))
             await asyncio.sleep(1.5)
-            stop.set(); await task
+            stop.set()
+            await task
+
         asyncio.run(run())
         self.assertNotEqual(tc.get("alice"), first)
 
     def test_failed_refresh_is_counted(self):
-        tc = self.cache(); tc.prefetch(["carol"]); _KC.bad_users.add("carol")
+        tc = self.cache()
+        tc.prefetch(["carol"])
+        _KC.bad_users.add("carol")
         try:
+
             async def run():
                 stop = asyncio.Event()
                 task = asyncio.create_task(tc.keep_fresh(stop, interval=0.1))
-                await asyncio.sleep(1.0); stop.set(); await task
+                await asyncio.sleep(1.0)
+                stop.set()
+                await task
+
             asyncio.run(run())
         finally:
             _KC.bad_users.discard("carol")

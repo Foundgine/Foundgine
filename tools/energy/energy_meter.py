@@ -12,6 +12,7 @@ Sources (repeat --source; their watts are summed in the report, and kept separat
 
 Counter sources (RAPL) are converted to watts from successive differences, so they are exact over the interval.
 """
+
 import argparse, glob, json, os, shutil, signal, subprocess, sys, time
 
 
@@ -23,9 +24,15 @@ class RaplSource:
         for path in sorted(glob.glob("/sys/class/powercap/intel-rapl*/energy_uj")):
             base = os.path.dirname(path)
             # top-level packages ("intel-rapl:0") and DRAM subdomains; skip core/uncore, which the package already includes
-            label = open(os.path.join(base, "name")).read().strip() if os.path.exists(os.path.join(base, "name")) else ""
+            label = (
+                open(os.path.join(base, "name")).read().strip()
+                if os.path.exists(os.path.join(base, "name"))
+                else ""
+            )
             if label.startswith("package") or label == "dram":
-                self.domains.append((path, int(open(os.path.join(base, "max_energy_range_uj")).read())))
+                self.domains.append(
+                    (path, int(open(os.path.join(base, "max_energy_range_uj")).read()))
+                )
         if not self.domains:
             raise RuntimeError("no RAPL domains found")
         self.last = None
@@ -57,8 +64,13 @@ class NvidiaSource:
         self.read()
 
     def read(self):
-        out = subprocess.run(["nvidia-smi", "--query-gpu=power.draw", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5, check=True).stdout
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=power.draw", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout
         return sum(float(x) for x in out.split() if x.replace(".", "", 1).isdigit())
 
 
@@ -69,7 +81,14 @@ class CommandSource:
         self.read()
 
     def read(self):
-        out = subprocess.run(self.command, shell=True, capture_output=True, text=True, timeout=5, check=True).stdout
+        out = subprocess.run(
+            self.command,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout
         return float(out.strip().split()[0])
 
 
@@ -91,7 +110,9 @@ def build_sources(specs):
         else:
             raise SystemExit(f"unknown source '{spec}'")
     if not sources:
-        raise SystemExit("no usable power source; see --help (a cmd: source can wrap any wall meter)")
+        raise SystemExit(
+            "no usable power source; see --help (a cmd: source can wrap any wall meter)"
+        )
     names = [s.name for s in sources]
     for i, s in enumerate(sources):
         if names.count(s.name) > 1:
@@ -100,14 +121,33 @@ def build_sources(specs):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--source", action="append", default=[], help="rapl | nvidia | cmd:<command> | auto (default)")
-    ap.add_argument("--interval", type=float, default=0.25, help="seconds between samples (default 0.25)")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--source",
+        action="append",
+        default=[],
+        help="rapl | nvidia | cmd:<command> | auto (default)",
+    )
+    ap.add_argument(
+        "--interval",
+        type=float,
+        default=0.25,
+        help="seconds between samples (default 0.25)",
+    )
     ap.add_argument("--out", required=True, help="JSONL file to append samples to")
-    ap.add_argument("--duration", type=float, default=0, help="stop after N seconds (0 = until Ctrl-C)")
+    ap.add_argument(
+        "--duration",
+        type=float,
+        default=0,
+        help="stop after N seconds (0 = until Ctrl-C)",
+    )
     args = ap.parse_args(argv)
     sources = build_sources(args.source or ["auto"])
-    print("sampling:", ", ".join(s.name for s in sources), "->", args.out, file=sys.stderr)
+    print(
+        "sampling:", ", ".join(s.name for s in sources), "->", args.out, file=sys.stderr
+    )
     stop = []
     signal.signal(signal.SIGINT, lambda *_: stop.append(1))
     signal.signal(signal.SIGTERM, lambda *_: stop.append(1))

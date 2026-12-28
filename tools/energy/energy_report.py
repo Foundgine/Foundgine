@@ -10,6 +10,7 @@ charged for the machine merely being on.
 
 Energy is the trapezoid integral of watts between the marks, interpolated at the edges, summed over all sources.
 """
+
 import argparse, json, statistics, sys
 from datetime import datetime, timezone
 
@@ -17,7 +18,11 @@ from datetime import datetime, timezone
 def parse_time(value):
     if isinstance(value, (int, float)):
         return float(value)
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).timestamp()
+    return (
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        .astimezone(timezone.utc)
+        .timestamp()
+    )
 
 
 def load_samples(path):
@@ -83,7 +88,9 @@ def build_report(samples, marks):
             continue
         s, e = parse_time(m["startUtc"]), parse_time(m["endUtc"])
         if not covered(samples, s, e):
-            skipped.append(f'{m.get("arm")}/{m.get("scenario")}/run{m.get("run")}: no power samples cover this run')
+            skipped.append(
+                f"{m.get('arm')}/{m.get('scenario')}/run{m.get('run')}: no power samples cover this run"
+            )
             continue
         joules = energy_joules(samples, s, e)
         active = joules - idle_watts * (e - s) if idle_watts is not None else None
@@ -100,14 +107,21 @@ def build_report(samples, marks):
         active = sum(r["activeJoules"] for r in rs) if idle_watts is not None else None
         basis = active if active is not None else joules
         summary[arm] = {
-            "runs": n, "correct": correct, "seconds": sum(r["seconds"] for r in rs),
-            "totalTokens": tokens, "llmCalls": sum(r.get("llmCalls") or 0 for r in rs),
+            "runs": n,
+            "correct": correct,
+            "seconds": sum(r["seconds"] for r in rs),
+            "totalTokens": tokens,
+            "llmCalls": sum(r.get("llmCalls") or 0 for r in rs),
             "toolCalls": sum(r.get("toolCalls") or 0 for r in rs),
-            "joules": joules, "activeJoules": active, "wattHours": joules / 3600,
+            "joules": joules,
+            "activeJoules": active,
+            "wattHours": joules / 3600,
             "joulesPerRun": joules / n,
             "activeJoulesPerRun": active / n if active is not None else None,
             "joulesPerCorrect": joules / correct if correct else None,
-            "activeJoulesPerCorrect": active / correct if (active is not None and correct) else None,
+            "activeJoulesPerCorrect": active / correct
+            if (active is not None and correct)
+            else None,
             "joulesPer1kTokens": joules / tokens * 1000 if tokens else None,
             "tokensPerCorrect": tokens / correct if correct else None,
         }
@@ -119,20 +133,28 @@ def fmt(v, spec=".1f"):
 
 
 def render(report):
-    lines = [f"idle baseline: {fmt(report['idleWatts'])} W (active energy subtracts it)" if report["idleWatts"] is not None
-             else "idle baseline: none recorded; only gross energy is reported", ""]
+    lines = [
+        f"idle baseline: {fmt(report['idleWatts'])} W (active energy subtracts it)"
+        if report["idleWatts"] is not None
+        else "idle baseline: none recorded; only gross energy is reported",
+        "",
+    ]
     head = f"{'arm':<16}{'runs':>5}{'ok':>4}{'tokens':>9}{'calls':>6}{'J/run':>9}{'actJ/run':>10}{'J/ok':>9}{'J/1ktok':>9}{'Wh':>9}"
     lines.append(head)
     for arm, s in sorted(report["arms"].items()):
-        lines.append(f"{arm:<16}{s['runs']:>5}{s['correct']:>4}{s['totalTokens']:>9}{s['llmCalls']:>6}"
-                     f"{fmt(s['joulesPerRun']):>9}{fmt(s['activeJoulesPerRun']):>10}{fmt(s['joulesPerCorrect']):>9}"
-                     f"{fmt(s['joulesPer1kTokens']):>9}{fmt(s['wattHours'], '.4f'):>9}")
+        lines.append(
+            f"{arm:<16}{s['runs']:>5}{s['correct']:>4}{s['totalTokens']:>9}{s['llmCalls']:>6}"
+            f"{fmt(s['joulesPerRun']):>9}{fmt(s['activeJoulesPerRun']):>10}{fmt(s['joulesPerCorrect']):>9}"
+            f"{fmt(s['joulesPer1kTokens']):>9}{fmt(s['wattHours'], '.4f'):>9}"
+        )
     lines += [""] + report["skipped"]
     return "\n".join(lines)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--samples", required=True)
     ap.add_argument("--marks", required=True)
     ap.add_argument("--json", help="also write the full report here")

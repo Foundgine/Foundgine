@@ -4,20 +4,46 @@ Uses the `jsonschema` package when it is installed (tools/yaml-pipeline/requirem
 to a small built-in validator that implements exactly the keywords the platform schemas use, so the compiler and its
 tests run in offline build containers. A test checks the platform schemas use no keyword outside SUPPORTED_KEYWORDS.
 """
+
 from __future__ import annotations
 
 import re
 from urllib.parse import urljoin, urldefrag
 
 SUPPORTED_KEYWORDS = {
-    "$schema", "$id", "$ref", "$defs", "title", "description", "type", "properties", "additionalProperties",
-    "required", "enum", "const", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems",
-    "maxItems", "uniqueItems", "oneOf", "anyOf", "allOf", "propertyNames", "minProperties", "maxProperties",
+    "$schema",
+    "$id",
+    "$ref",
+    "$defs",
+    "title",
+    "description",
+    "type",
+    "properties",
+    "additionalProperties",
+    "required",
+    "enum",
+    "const",
+    "pattern",
+    "minLength",
+    "maxLength",
+    "minimum",
+    "maximum",
+    "items",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+    "oneOf",
+    "anyOf",
+    "allOf",
+    "propertyNames",
+    "minProperties",
+    "maxProperties",
 }
 
 try:  # pragma: no cover - depends on the environment
     from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
+
     HAVE_JSONSCHEMA = True
 except ImportError:  # pragma: no cover
     HAVE_JSONSCHEMA = False
@@ -84,7 +110,9 @@ class _LiteValidator:
             new_base, target = self._resolve(base, schema["$ref"])
             self._check(target, new_base, value, path, out)
         if "type" in schema:
-            types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+            types = (
+                schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+            )
             if not any(_TYPES[t](value) for t in types):
                 out.append((path, f"{value!r} is not of type {types}"))
                 return
@@ -101,12 +129,26 @@ class _LiteValidator:
                 out.append((path, f"{value!r} does not match {schema['pattern']!r}"))
         if _TYPES["number"](value):
             if "minimum" in schema and value < schema["minimum"]:
-                out.append((path, f"{value!r} is less than the minimum of {schema['minimum']}"))
+                out.append(
+                    (path, f"{value!r} is less than the minimum of {schema['minimum']}")
+                )
             if "maximum" in schema and value > schema["maximum"]:
-                out.append((path, f"{value!r} is greater than the maximum of {schema['maximum']}"))
+                out.append(
+                    (
+                        path,
+                        f"{value!r} is greater than the maximum of {schema['maximum']}",
+                    )
+                )
         if isinstance(value, list):
             if "minItems" in schema and len(value) < schema["minItems"]:
-                out.append((path, "should be non-empty" if schema["minItems"] == 1 else "too few items"))
+                out.append(
+                    (
+                        path,
+                        "should be non-empty"
+                        if schema["minItems"] == 1
+                        else "too few items",
+                    )
+                )
             if "maxItems" in schema and len(value) > schema["maxItems"]:
                 out.append((path, "too many items"))
             if schema.get("uniqueItems"):
@@ -130,13 +172,20 @@ class _LiteValidator:
             props = schema.get("properties", {})
             for key, item in value.items():
                 if "propertyNames" in schema:
-                    self._check(schema["propertyNames"], base, key, f"{path}/{key}", out)
+                    self._check(
+                        schema["propertyNames"], base, key, f"{path}/{key}", out
+                    )
                 if key in props:
                     self._check(props[key], base, item, f"{path}/{key}", out)
                 elif "additionalProperties" in schema:
                     extra = schema["additionalProperties"]
                     if extra is False:
-                        out.append((path, f"Additional properties are not allowed ({key!r} was unexpected)"))
+                        out.append(
+                            (
+                                path,
+                                f"Additional properties are not allowed ({key!r} was unexpected)",
+                            )
+                        )
                     else:
                         self._check(extra, base, item, f"{path}/{key}", out)
         for sub in schema.get("allOf", []):
@@ -152,7 +201,9 @@ class _LiteValidator:
                     # report the closest branch so messages stay useful
                     out.extend(min(results, key=len))
                 else:
-                    out.append((path, "is valid under more than one of the given schemas"))
+                    out.append(
+                        (path, "is valid under more than one of the given schemas")
+                    )
 
     def _sub(self, schema, base, value, path):
         errors: list[tuple[str, str]] = []
@@ -167,18 +218,29 @@ class SchemaValidators:
         self.schemas = schemas
         if HAVE_JSONSCHEMA:
             registry = Registry().with_resources(
-                (sid, Resource.from_contents(schema)) for sid, schema in schemas.items())
-            self._validators = {sid: Draft202012Validator(schema, registry=registry)
-                                for sid, schema in schemas.items()}
+                (sid, Resource.from_contents(schema)) for sid, schema in schemas.items()
+            )
+            self._validators = {
+                sid: Draft202012Validator(schema, registry=registry)
+                for sid, schema in schemas.items()
+            }
         else:
-            self._validators = {sid: _LiteValidator(schema, schemas) for sid, schema in schemas.items()}
+            self._validators = {
+                sid: _LiteValidator(schema, schemas) for sid, schema in schemas.items()
+            }
 
     def errors(self, schema_id: str, instance) -> list[tuple[str, str]]:
         validator = self._validators[schema_id]
         if HAVE_JSONSCHEMA:
             found = []
             for error in validator.iter_errors(instance):
-                found.append(("/" + "/".join(str(p) for p in error.absolute_path) if error.absolute_path else "",
-                              error.message))
+                found.append(
+                    (
+                        "/" + "/".join(str(p) for p in error.absolute_path)
+                        if error.absolute_path
+                        else "",
+                        error.message,
+                    )
+                )
             return sorted(found)
         return sorted(set(validator.errors(instance)))

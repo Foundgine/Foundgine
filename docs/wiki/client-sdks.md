@@ -62,13 +62,25 @@ try {
 import asyncio, json
 from foundgine import FoundgineClient
 
+
 async def main() -> None:
-    async with FoundgineClient("https://your-host.example", token=lambda: "tok") as client:
+    async with FoundgineClient(
+        "https://your-host.example", token=lambda: "tok"
+    ) as client:
         rows = await client.execute(
             "foundgine_query_semantic",
-            {"intentJson": json.dumps({"rootEntity": "Customer", "selections": [{"field": "Name"}], "limit": 20})},
+            {
+                "intentJson": json.dumps(
+                    {
+                        "rootEntity": "Customer",
+                        "selections": [{"field": "Name"}],
+                        "limit": 20,
+                    }
+                )
+            },
         )
         print(rows.content, rows.is_error)
+
 
 asyncio.run(main())
 ```

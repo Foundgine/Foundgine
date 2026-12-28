@@ -19,6 +19,7 @@ Checks (--check also runs them, after the comparison):
   * every link into an overview page, from any docs-site page, points at an id that exists there
   * no page links to /foundgine-overview#<id> for an id that moved to a topic page
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,7 +31,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "docs-site"
-MANIFEST = json.loads((ROOT / "tools" / "overview-topics.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads(
+    (ROOT / "tools" / "overview-topics.json").read_text(encoding="utf-8")
+)
 TOPICS = MANIFEST["topics"]
 LABELS = MANIFEST["labels"]
 OVERVIEW_URL = MANIFEST["overview"]["url"]
@@ -51,7 +54,7 @@ def esc(text: str) -> str:
 
 # ---------------------------------------------------------------- read the pages
 def section_ids(text: str) -> list[str]:
-    main = text[text.index('<main id="content">'):text.index("</main>")]
+    main = text[text.index('<main id="content">') : text.index("</main>")]
     return re.findall(r'<section id="([^"]+)"', main)
 
 
@@ -59,10 +62,15 @@ def page_ids(text: str) -> set[str]:
     return set(re.findall(r'\bid="([^"]+)"', text))
 
 
-PAGES: dict[str | None, Path] = {None: OVERVIEW_PATH, **{t["slug"]: topic_path(t["slug"]) for t in TOPICS}}
+PAGES: dict[str | None, Path] = {
+    None: OVERVIEW_PATH,
+    **{t["slug"]: topic_path(t["slug"]) for t in TOPICS},
+}
 SECTIONS: dict[str | None, list[str]] = {}
 for _slug, _path in PAGES.items():
-    SECTIONS[_slug] = section_ids(_path.read_text(encoding="utf-8")) if _path.exists() else []
+    SECTIONS[_slug] = (
+        section_ids(_path.read_text(encoding="utf-8")) if _path.exists() else []
+    )
 
 
 def url_of(slug: str | None) -> str:
@@ -83,7 +91,13 @@ def groups():
     """(group id, title, url, section ids) for the start page and each topic."""
     yield "start", MANIFEST["overview"]["title"], OVERVIEW_URL, None, SECTIONS[None]
     for t in TOPICS:
-        yield t["slug"], t["title"], topic_url(t["slug"]), t["slug"], SECTIONS[t["slug"]]
+        yield (
+            t["slug"],
+            t["title"],
+            topic_url(t["slug"]),
+            t["slug"],
+            SECTIONS[t["slug"]],
+        )
 
 
 def dropdown(current: str | None, on_overview_pages: bool) -> str:
@@ -92,14 +106,27 @@ def dropdown(current: str | None, on_overview_pages: bool) -> str:
     for n, (gid, title, url, slug, ids) in enumerate(groups()):
         items = []
         if slug is not None:
-            items.append(li(url, f"All {title} \u2192", ' class="ovm-topic"', current=on_overview_pages and current == slug))
-        items += [li(f"{OVERVIEW_URL if slug is None else url}#{i}", label_of(i)) for i in ids]
+            items.append(
+                li(
+                    url,
+                    f"All {title} \u2192",
+                    ' class="ovm-topic"',
+                    current=on_overview_pages and current == slug,
+                )
+            )
+        items += [
+            li(f"{OVERVIEW_URL if slug is None else url}#{i}", label_of(i)) for i in ids
+        ]
         out.append(
             f'<button class="ovm-tab" type="button" aria-expanded="false" aria-controls="ovm-{n}">'
             f"{esc(title)} <span>{len(ids)}</span></button>\n"
             f'                <ul class="ovm-list" id="ovm-{n}" hidden>{"".join(items)}</ul>'
         )
-    return '<div class="ovm-groups">\n                ' + "\n                ".join(out) + "\n              </div>"
+    return (
+        '<div class="ovm-groups">\n                '
+        + "\n                ".join(out)
+        + "\n              </div>"
+    )
 
 
 def sidebar(current: str | None) -> str:
@@ -111,7 +138,11 @@ def sidebar(current: str | None) -> str:
         for i in ids:
             href = f"#{i}" if here else f"{url}#{i}"
             links.append(f'        <li><a href="{href}">{esc(label_of(i))}</a></li>')
-        out.append(f'      <details{" open" if here else ""}><summary>{esc(title)}</summary><ul>\n' + "\n".join(links) + "\n      </ul></details>")
+        out.append(
+            f"      <details{' open' if here else ''}><summary>{esc(title)}</summary><ul>\n"
+            + "\n".join(links)
+            + "\n      </ul></details>"
+        )
     return (
         '<aside class="ov-side" id="ov-side" aria-label="Contents">\n'
         '    <div class="ov-side-head"><strong>Contents</strong><button type="button" class="ov-close">Close \u2715</button></div>\n'
@@ -126,7 +157,10 @@ def bar(current: str | None) -> str:
     if current is None:
         where, top = "Technical overview", "overview"
     else:
-        where, top = next(t["title"] for t in TOPICS if t["slug"] == current), f"part-{current}"
+        where, top = (
+            next(t["title"] for t in TOPICS if t["slug"] == current),
+            f"part-{current}",
+        )
     return (
         '<div class="ov-bar"><button type="button" class="ov-open" aria-controls="ov-side" aria-expanded="false">'
         f'\u2630 Contents</button><span class="ov-where" aria-live="off">{esc(where)}</span><a href="#{top}">Top \u2191</a></div>'
@@ -135,20 +169,35 @@ def bar(current: str | None) -> str:
 
 def cards() -> str:
     items = "".join(
-        f'<a href="{topic_url(t["slug"])}"><strong>{esc(t["title"])}</strong><span>{esc(t["blurb"])}</span></a>' for t in TOPICS
+        f'<a href="{topic_url(t["slug"])}"><strong>{esc(t["title"])}</strong><span>{esc(t["blurb"])}</span></a>'
+        for t in TOPICS
     )
-    return ('<nav class="ov-parts" aria-label="Parts of this reference"><h2 id="browse-by-topic">Browse by topic</h2>'
-            f"<div>{items}</div></nav>")
+    return (
+        '<nav class="ov-parts" aria-label="Parts of this reference"><h2 id="browse-by-topic">Browse by topic</h2>'
+        f"<div>{items}</div></nav>"
+    )
 
 
 def pager(slug: str) -> str:
     n = next(i for i, t in enumerate(TOPICS) if t["slug"] == slug)
-    prev = (OVERVIEW_URL, "Technical overview") if n == 0 else (topic_url(TOPICS[n - 1]["slug"]), TOPICS[n - 1]["title"])
-    parts = [f'<a rel="prev" href="{prev[0]}"><span>Previous</span><strong>{esc(prev[1])}</strong></a>']
+    prev = (
+        (OVERVIEW_URL, "Technical overview")
+        if n == 0
+        else (topic_url(TOPICS[n - 1]["slug"]), TOPICS[n - 1]["title"])
+    )
+    parts = [
+        f'<a rel="prev" href="{prev[0]}"><span>Previous</span><strong>{esc(prev[1])}</strong></a>'
+    ]
     if n + 1 < len(TOPICS):
         nxt = TOPICS[n + 1]
-        parts.append(f'<a rel="next" href="{topic_url(nxt["slug"])}"><span>Next</span><strong>{esc(nxt["title"])}</strong></a>')
-    return ('<!-- ov:pager -->\n      <nav class="ov-pager" aria-label="More topics">' + "".join(parts) + "</nav>\n      <!-- /ov:pager -->")
+        parts.append(
+            f'<a rel="next" href="{topic_url(nxt["slug"])}"><span>Next</span><strong>{esc(nxt["title"])}</strong></a>'
+        )
+    return (
+        '<!-- ov:pager -->\n      <nav class="ov-pager" aria-label="More topics">'
+        + "".join(parts)
+        + "</nav>\n      <!-- /ov:pager -->"
+    )
 
 
 def legacy_table() -> str:
@@ -163,7 +212,7 @@ def legacy_table() -> str:
         "      var id = location.hash.slice(1);\n"
         "      try { id = decodeURIComponent(id); } catch (e) { return; }\n"
         "      for (var slug in moved) {\n"
-        "        if ((\" \" + moved[slug] + \" \").indexOf(\" \" + id + \" \") > -1) { location.replace(\"/topics/\" + slug + \"/\" + location.hash); return; }\n"
+        '        if ((" " + moved[slug] + " ").indexOf(" " + id + " ") > -1) { location.replace("/topics/" + slug + "/" + location.hash); return; }\n'
         "      }\n"
         "    })();\n"
         "    // <!-- /ov:legacy -->"
@@ -190,23 +239,80 @@ def apply_page(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     is_ov, slug = current_of(path)
     if 'class="ovm-groups"' in text:
-        text = sub1(r'<div class="ovm-groups">.*?</div>', dropdown(slug, is_ov), text, "the overview dropdown", path)
-        item = '<div class="nav-item has-submenu ov-item' + (" has-current" if is_ov else "") + '">'
-        text = sub1(r'<div class="nav-item has-submenu ov-item(?: has-current)?">', item, text, "the overview nav item", path)
-        feat = f'<a class="nav-feature" href="{OVERVIEW_URL}"' + (' aria-current="page"' if is_ov and slug is None else "") + ">"
-        text = sub1(r'<a class="nav-feature" href="/foundgine-overview"(?: aria-current="page")?>', feat, text, "the overview link", path)
-        text = sub1(r'<a class="ovm-all" href="/foundgine-overview">[^<]*</a>',
-                    f'<a class="ovm-all" href="{OVERVIEW_URL}">Open the technical overview \u2192</a>', text, "the dropdown heading link", path)
+        text = sub1(
+            r'<div class="ovm-groups">.*?</div>',
+            dropdown(slug, is_ov),
+            text,
+            "the overview dropdown",
+            path,
+        )
+        item = (
+            '<div class="nav-item has-submenu ov-item'
+            + (" has-current" if is_ov else "")
+            + '">'
+        )
+        text = sub1(
+            r'<div class="nav-item has-submenu ov-item(?: has-current)?">',
+            item,
+            text,
+            "the overview nav item",
+            path,
+        )
+        feat = (
+            f'<a class="nav-feature" href="{OVERVIEW_URL}"'
+            + (' aria-current="page"' if is_ov and slug is None else "")
+            + ">"
+        )
+        text = sub1(
+            r'<a class="nav-feature" href="/foundgine-overview"(?: aria-current="page")?>',
+            feat,
+            text,
+            "the overview link",
+            path,
+        )
+        text = sub1(
+            r'<a class="ovm-all" href="/foundgine-overview">[^<]*</a>',
+            f'<a class="ovm-all" href="{OVERVIEW_URL}">Open the technical overview \u2192</a>',
+            text,
+            "the dropdown heading link",
+            path,
+        )
     if is_ov:
-        text = sub1(r'<div class="ov-bar">.*?</div>', bar(slug), text, "the mobile bar", path)
-        text = sub1(r'<aside class="ov-side".*?</aside>', sidebar(slug), text, "the sidebar", path)
+        text = sub1(
+            r'<div class="ov-bar">.*?</div>', bar(slug), text, "the mobile bar", path
+        )
+        text = sub1(
+            r'<aside class="ov-side".*?</aside>',
+            sidebar(slug),
+            text,
+            "the sidebar",
+            path,
+        )
         if slug is None:
-            text = sub1(r'<nav class="ov-parts".*?</nav>', cards(), text, "the topic cards", path)
-            text = sub1(r"// <!-- ov:legacy -->.*?// <!-- /ov:legacy -->", legacy_table(), text, "the legacy anchor table", path)
+            text = sub1(
+                r'<nav class="ov-parts".*?</nav>',
+                cards(),
+                text,
+                "the topic cards",
+                path,
+            )
+            text = sub1(
+                r"// <!-- ov:legacy -->.*?// <!-- /ov:legacy -->",
+                legacy_table(),
+                text,
+                "the legacy anchor table",
+                path,
+            )
         else:
             block = pager(slug)
             if "<!-- ov:pager -->" in text:
-                text = sub1(r"<!-- ov:pager -->.*?<!-- /ov:pager -->", block, text, "the pager", path)
+                text = sub1(
+                    r"<!-- ov:pager -->.*?<!-- /ov:pager -->",
+                    block,
+                    text,
+                    "the pager",
+                    path,
+                )
             else:
                 text = text.replace("</main>", block + "\n    </main>", 1)
     return text
@@ -218,11 +324,15 @@ def check_links() -> list[str]:
     for slug, secs in SECTIONS.items():
         missing = [i for i in secs if i not in LABELS]
         if missing:
-            problems.append(f"{PAGES[slug].relative_to(ROOT)}: sections without a label in overview-topics.json: {missing}")
+            problems.append(
+                f"{PAGES[slug].relative_to(ROOT)}: sections without a label in overview-topics.json: {missing}"
+            )
     placed = {i for secs in SECTIONS.values() for i in secs}
     for i in LABELS:
         if i not in placed:
-            problems.append(f"overview-topics.json: label for '{i}' but no such section on any overview page")
+            problems.append(
+                f"overview-topics.json: label for '{i}' but no such section on any overview page"
+            )
     owner: dict[str, str | None] = {}
     ids_by_page: dict[str | None, set[str]] = {}
     for slug, path in PAGES.items():
@@ -284,7 +394,9 @@ def main() -> int:
         for p in problems[:60]:
             print("  " + p)
     if not args.check:
-        print(f"rewrote {len(stale)} page(s); {sum(len(v) for v in SECTIONS.values())} sections on {len(PAGES)} overview pages")
+        print(
+            f"rewrote {len(stale)} page(s); {sum(len(v) for v in SECTIONS.values())} sections on {len(PAGES)} overview pages"
+        )
     return 1 if problems or (args.check and stale) else 0
 
 

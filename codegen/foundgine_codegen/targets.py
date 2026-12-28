@@ -28,16 +28,44 @@ codegen/output/<n>/targets/<id>/ and linked by the consuming .csproj.
 
 The types named by `types` and `members` (ids, enums) stay hand-written in the consuming project.
 """
+
 from __future__ import annotations
 
 import re
 
 from . import contracts_gen as gen
 
-KEYS = {"id", "namespace", "models", "suffix", "accessors", "collections", "references", "partial", "rename", "exclude", "owned", "style", "types", "defaults", "members", "from"}
-CHOICES = {"accessors": ("set", "init"), "collections": ("list", "readonly"), "references": ("nullable", "required"),
-           "style": ("class", "record")}
-VALUE_DEFAULTS = {"string": ' = "";', "binary": " = [];", "object": " = null!;", "array": " = [];", "vector": " = [];"}
+KEYS = {
+    "id",
+    "namespace",
+    "models",
+    "suffix",
+    "accessors",
+    "collections",
+    "references",
+    "partial",
+    "rename",
+    "exclude",
+    "owned",
+    "style",
+    "types",
+    "defaults",
+    "members",
+    "from",
+}
+CHOICES = {
+    "accessors": ("set", "init"),
+    "collections": ("list", "readonly"),
+    "references": ("nullable", "required"),
+    "style": ("class", "record"),
+}
+VALUE_DEFAULTS = {
+    "string": ' = "";',
+    "binary": " = [];",
+    "object": " = null!;",
+    "array": " = [];",
+    "vector": " = [];",
+}
 
 
 def _fail(where: str, message: str):
@@ -54,11 +82,16 @@ def render(targets, contracts, load_root=None) -> dict[str, str]:
             _fail("?", "every target is a mapping")
         tid = str(t.get("id") or "")
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", tid) or tid in seen:
-            _fail(tid or "?", "`id` is required, unique, lowercase letters, digits and hyphens")
+            _fail(
+                tid or "?",
+                "`id` is required, unique, lowercase letters, digits and hyphens",
+            )
         seen.add(tid)
         if set(t) - KEYS:
             _fail(tid, f"unknown key(s) {sorted(set(t) - KEYS)}")
-        if not re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*", str(t.get("namespace") or "")):
+        if not re.fullmatch(
+            r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*", str(t.get("namespace") or "")
+        ):
             _fail(tid, "`namespace` is required")
         for key, allowed in CHOICES.items():
             if t.get(key, allowed[0]) not in allowed:
@@ -72,8 +105,15 @@ def render(targets, contracts, load_root=None) -> dict[str, str]:
         else:
             models = own
         chosen = t.get("models") or sorted(models)
-        for name in [*chosen, *(t.get("rename") or {}), *(t.get("exclude") or {}), *(t.get("owned") or {}),
-                     *(t.get("defaults") or {}), *(t.get("members") or {}), *(k for k in t.get("types") or {} if k != "*")]:
+        for name in [
+            *chosen,
+            *(t.get("rename") or {}),
+            *(t.get("exclude") or {}),
+            *(t.get("owned") or {}),
+            *(t.get("defaults") or {}),
+            *(t.get("members") or {}),
+            *(k for k in t.get("types") or {} if k != "*"),
+        ]:
             if name not in models:
                 _fail(tid, f"unknown model `{name}`")
         owned_types: dict[str, str] = {}
@@ -86,7 +126,19 @@ def render(targets, contracts, load_root=None) -> dict[str, str]:
 
 
 def _file(namespace: str, body: list[str]) -> str:
-    return "\n".join([gen.HEADER, "#nullable enable", "using System;", "using System.Collections.Generic;", "", f"namespace {namespace};", "", *body, ""])
+    return "\n".join(
+        [
+            gen.HEADER,
+            "#nullable enable",
+            "using System;",
+            "using System.Collections.Generic;",
+            "",
+            f"namespace {namespace};",
+            "",
+            *body,
+            "",
+        ]
+    )
 
 
 def _class(t, tid, name, models, chosen, owned_types):
@@ -96,8 +148,13 @@ def _class(t, tid, name, models, chosen, owned_types):
     owned = (t.get("owned") or {}).get(name) or {}
     scalars = {f["name"]: f for f in spec["properties"]}
     relations = {r["name"]: r for r in spec.get("relationships") or ()}
-    grouped = {source: owner for owner, members in owned.items() for source in members.values()}
-    types = {**((t.get("types") or {}).get("*") or {}), **((t.get("types") or {}).get(name) or {})}
+    grouped = {
+        source: owner for owner, members in owned.items() for source in members.values()
+    }
+    types = {
+        **((t.get("types") or {}).get("*") or {}),
+        **((t.get("types") or {}).get(name) or {}),
+    }
     own_types = (t.get("types") or {}).get(name) or {}
     defaults = (t.get("defaults") or {}).get(name) or {}
     record = t.get("style", "class") == "record"
@@ -124,30 +181,50 @@ def _class(t, tid, name, models, chosen, owned_types):
         owner = grouped.get(key)
         if owner is None:
             optional = gen.is_optional(field)
-            default = "" if optional or record else VALUE_DEFAULTS.get(field["type"], "")
-            add(key, gen.SCALARS[field["type"]][0] + ("?" if optional else ""), gen.cs_member(name + suffix, rename.get(key, key)),
-                default, scalar=True)
+            default = (
+                "" if optional or record else VALUE_DEFAULTS.get(field["type"], "")
+            )
+            add(
+                key,
+                gen.SCALARS[field["type"]][0] + ("?" if optional else ""),
+                gen.cs_member(name + suffix, rename.get(key, key)),
+                default,
+                scalar=True,
+            )
         elif owner not in emitted:
             emitted.add(owner)
             members = owned[owner]
-            parts = ", ".join(f"{gen.SCALARS[scalars[s]['type']][0]} {m}" for m, s in members.items())
+            parts = ", ".join(
+                f"{gen.SCALARS[scalars[s]['type']][0]} {m}" for m, s in members.items()
+            )
             declaration = f"public sealed record {owner}({parts});"
             if owned_types.setdefault(owner, declaration) != declaration:
                 _fail(tid, f"owned type `{owner}` has two different shapes")
-            values = ", ".join('""' if scalars[s]["type"] == "string" else "default!" for s in members.values())
+            values = ", ".join(
+                '""' if scalars[s]["type"] == "string" else "default!"
+                for s in members.values()
+            )
             add(owner, owner, owner, f" = new({values});")
     for key, relation in relations.items():
         if key in exclude:
             continue
         target = relation["target"].split("@")[0]
         if target not in chosen:
-            _fail(tid, f"`{name}.{key}` points at `{target}`, which this target does not generate; exclude it")
+            _fail(
+                tid,
+                f"`{name}.{key}` points at `{target}`, which this target does not generate; exclude it",
+            )
         member = rename.get(key, gen.pascal(key))
         if relation["cardinality"] == "many":
             if t.get("collections", "list") == "list":
                 add(key, f"List<{target}{suffix}>", member, " = [];")
             else:
-                add(key, f"IReadOnlyList<{target}{suffix}>", member, f" = new List<{target}{suffix}>();")
+                add(
+                    key,
+                    f"IReadOnlyList<{target}{suffix}>",
+                    member,
+                    f" = new List<{target}{suffix}>();",
+                )
         elif t.get("references", "nullable") == "nullable":
             add(key, f"{target}{suffix}?", member, "")
         else:
@@ -159,5 +236,9 @@ def _class(t, tid, name, models, chosen, owned_types):
     modifier = "partial class" if t.get("partial") else "sealed class"
     if not record:
         return name + suffix, [f"public {modifier} {name}{suffix}", "{", *lines, "}"]
-    head = f"public {modifier.replace('class', 'record')} {name}{suffix}(\n" + ",\n".join(parameters) + ")"
+    head = (
+        f"public {modifier.replace('class', 'record')} {name}{suffix}(\n"
+        + ",\n".join(parameters)
+        + ")"
+    )
     return name + suffix, [head, "{", *lines, "}"] if lines else [head + ";"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Customer360 end to end over Temporal: CRM (C#) + Finance (Java) + Support (C#), API and worker as separate processes.
-# Needs Docker, .NET 10, a JDK and Maven, and Python 3 with PyYAML. Run from anywhere in the repository.
+# Customer360 end to end over Temporal: CRM, Finance, Commerce and Support domain hosts (C#, as integration/enterprise.yaml
+# assigns them), with the API and worker as separate processes. Needs Docker, .NET 10 and Python 3 with PyYAML. Run from anywhere in the repository.
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
@@ -28,9 +28,6 @@ while True:
 
 dotnet build src/federation/csharp/Foundgine.Federation.Cli -c Release
 dotnet build src/federation/csharp/Foundgine.Federation.Host -c Release
-mvn -B -q -f src/java/pom.xml -pl ../federation/java -am package -DskipTests \
-  dependency:build-classpath -Dmdep.outputFile=target/e2e-classpath.txt
-JAVA_CP="src/federation/java/target/classes:$(cat src/federation/java/target/e2e-classpath.txt)"
 
 docker compose -f "$COMPOSE" up -d
 wait_for 127.0.0.1 7233
@@ -40,9 +37,10 @@ HOST=src/federation/csharp/Foundgine.Federation.Host/bin/Release/net10.0/Foundgi
 DEFS=codegen/input/Customer360/definitions
 
 dotnet "$CLI" serve "$DEFS" --domain crm >"$LOGS/crm.log" 2>&1 & PIDS="$PIDS $!"
-java -cp "$JAVA_CP" com.foundgine.federation.FederationCli serve "$DEFS" --domain finance >"$LOGS/finance.log" 2>&1 & PIDS="$PIDS $!"
+dotnet "$CLI" serve "$DEFS" --domain finance >"$LOGS/finance.log" 2>&1 & PIDS="$PIDS $!"
+dotnet "$CLI" serve "$DEFS" --domain commerce >"$LOGS/commerce.log" 2>&1 & PIDS="$PIDS $!"
 dotnet "$CLI" serve "$DEFS" --domain support >"$LOGS/support.log" 2>&1 & PIDS="$PIDS $!"
-for port in 4801 4802 4803; do wait_for 127.0.0.1 "$port"; done
+for port in 4801 4802 4803 4804; do wait_for 127.0.0.1 "$port"; done
 
 export DOTNET_ENVIRONMENT=Development ASPNETCORE_ENVIRONMENT=Development Federation__UseDevelopmentIdentities=true
 dotnet "$HOST" worker --urls http://127.0.0.1:0 >"$LOGS/worker.log" 2>&1 & PIDS="$PIDS $!"

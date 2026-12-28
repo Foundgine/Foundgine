@@ -10,6 +10,7 @@
 A contract sample is any codegen/input/<name>/ or codegen/input/<name>/ without a federation.yaml (see
 foundgine_codegen/discovery.py). `python codegen/generate.py` does this for them and the federation samples together.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,38 +23,69 @@ from foundgine_codegen import contracts_gen as gen  # noqa: E402
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--check", action="store_true")
-    ap.add_argument("--init-tests", action="store_true", help="write definitions/Scenarios.ymal where a sample has none")
+    ap.add_argument(
+        "--init-tests",
+        action="store_true",
+        help="write definitions/Scenarios.ymal where a sample has none",
+    )
     ap.add_argument("--only", action="append", metavar="NAME")
     ap.add_argument("--definitions", type=pathlib.Path)
     ap.add_argument("--name")
     ap.add_argument("--out", type=pathlib.Path)
-    ap.add_argument("--output-dir", type=pathlib.Path, help="where the samples are written, one folder per sample (default: codegen/output)")
-    ap.add_argument("--v1", nargs="*", default=[], type=pathlib.Path, help="with --definitions: v1 files to import models from")
-    ap.add_argument("--v1-bind", nargs="*", default=[], type=pathlib.Path, help="with --definitions: v1 files whose models and db integrations are imported")
+    ap.add_argument(
+        "--output-dir",
+        type=pathlib.Path,
+        help="where the samples are written, one folder per sample (default: codegen/output)",
+    )
+    ap.add_argument(
+        "--v1",
+        nargs="*",
+        default=[],
+        type=pathlib.Path,
+        help="with --definitions: v1 files to import models from",
+    )
+    ap.add_argument(
+        "--v1-bind",
+        nargs="*",
+        default=[],
+        type=pathlib.Path,
+        help="with --definitions: v1 files whose models and db integrations are imported",
+    )
     a = ap.parse_args(argv)
 
     if a.check:
         drift = gen.schema_drift()
         if drift:
-            print(f"codegen/schemas differs from src/platform/contracts/schemas: {drift}", file=sys.stderr)
+            print(
+                f"codegen/schemas differs from src/platform/contracts/schemas: {drift}",
+                file=sys.stderr,
+            )
             return 1
     else:
         gen.sync_schemas()
 
     if a.out and not a.definitions:
-        ap.error("--out only applies with --definitions; samples are written to codegen/output/<name>/ (see --output-dir)")
+        ap.error(
+            "--out only applies with --definitions; samples are written to codegen/output/<name>/ (see --output-dir)"
+        )
     if a.output_dir and a.definitions:
         ap.error("--output-dir and --definitions cannot be combined; use --out")
     if a.init_tests:
         if a.check or a.definitions:
-            ap.error("--init-tests works on samples and cannot be combined with --check or --definitions")
+            ap.error(
+                "--init-tests works on samples and cannot be combined with --check or --definitions"
+            )
         for sample in discovery.discover(kind=discovery.CONTRACTS, required=False):
             target = sample.definitions / contract_tests.FILE
             if (a.only and sample.name not in a.only) or target.exists():
                 continue
-            result, platform = gen.compile_definitions(sample.definitions, sample.v1_model_paths, sample.root_paths)
+            result, platform = gen.compile_definitions(
+                sample.definitions, sample.v1_model_paths, sample.root_paths
+            )
             text = contract_tests.scaffold(gen.select_contracts(result, platform))
             target.write_text(text, encoding="utf-8", newline="\n")
             print(f"{sample.name}: wrote {target}")
@@ -77,13 +109,23 @@ def main(argv=None) -> int:
             return 1
         unknown = set(a.only or []) - {s.name for s in samples}
         if unknown:
-            ap.error(f"unknown contract sample(s): {sorted(unknown)}; found: {[s.name for s in samples]}")
+            ap.error(
+                f"unknown contract sample(s): {sorted(unknown)}; found: {[s.name for s in samples]}"
+            )
         jobs = []
         for sample in samples:
             if a.only and sample.name not in a.only:
                 continue
             try:
-                jobs.append((sample.name, (a.output_dir.resolve() / sample.name) if a.output_dir else sample.output, contract_sample.files(sample)))
+                jobs.append(
+                    (
+                        sample.name,
+                        (a.output_dir.resolve() / sample.name)
+                        if a.output_dir
+                        else sample.output,
+                        contract_sample.files(sample),
+                    )
+                )
             except (gen.GenerationError, ValueError) as error:
                 print(f"{sample.name}: {error}", file=sys.stderr)
                 return 1
@@ -93,7 +135,10 @@ def main(argv=None) -> int:
             differences = contract_sample.stale(output, files)
             if differences:
                 failed = True
-                print(f"{name}: stale generated files: {differences[:8]}; run python codegen/generate_contracts.py", file=sys.stderr)
+                print(
+                    f"{name}: stale generated files: {differences[:8]}; run python codegen/generate_contracts.py",
+                    file=sys.stderr,
+                )
             else:
                 print(f"{name}: current ({len(files)} files)")
         else:

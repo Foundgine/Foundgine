@@ -18,9 +18,11 @@ PG_PASSWORD=${FEDERATION_POSTGRES_PASSWORD:-foundgine}
 dsn() { echo "host=$PG_HOST port=$PG_PORT user=$PG_USER password=$PG_PASSWORD dbname=$1"; }
 : "${FOUNDGINE_SECRET_CRM_POSTGRES:=$(dsn crm)}"
 : "${FOUNDGINE_SECRET_FINANCE_POSTGRES:=$(dsn finance)}"
+: "${FOUNDGINE_SECRET_COMMERCE_POSTGRES:=$(dsn commerce)}"
 : "${FOUNDGINE_SECRET_SUPPORT_POSTGRES:=$(dsn support)}"
 : "${FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES:=$(dsn customer_health)}"
 export FOUNDGINE_SECRET_CRM_POSTGRES FOUNDGINE_SECRET_FINANCE_POSTGRES FOUNDGINE_SECRET_SUPPORT_POSTGRES \
+       FOUNDGINE_SECRET_COMMERCE_POSTGRES \
        FOUNDGINE_SECRET_CUSTOMER_HEALTH_POSTGRES
 # The Kafka round-trip test runs only when FOUNDGINE_SECRET_KAFKA_BOOTSTRAP is set explicitly; the other modes default it.
 if [ "${1:-}" != "--test" ]; then

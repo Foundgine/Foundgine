@@ -21,6 +21,7 @@ Honesty rules baked in:
 
 Usage: python3 build-token-summary.py [--repo-root PATH] [--out PATH]
 """
+
 import argparse
 import json
 import statistics
@@ -30,8 +31,16 @@ RUNS = [
     ("1", "run1-aggregate.json", "Customer exposure review, graph read + mutation"),
     ("2", "run2-aggregate.json", "Stateful remediation scenario"),
     ("3", "run3-aggregate.json", "Customer exposure review, repeat harness"),
-    ("4", "run4-aggregate.json", "MCP + Foundgine vs GraphQL + Hot Chocolate + EF Core"),
-    ("5", "run5-aggregate.json", "High-assurance TransferFunds, single transfer vs UNNEST batch"),
+    (
+        "4",
+        "run4-aggregate.json",
+        "MCP + Foundgine vs GraphQL + Hot Chocolate + EF Core",
+    ),
+    (
+        "5",
+        "run5-aggregate.json",
+        "High-assurance TransferFunds, single transfer vs UNNEST batch",
+    ),
     ("5b", "run5b-aggregate.json", "Same client: 8 individual calls vs 1 batch call"),
 ]
 
@@ -47,11 +56,17 @@ def ops_per_call(row):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--repo-root", default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    root = Path(args.repo_root).resolve() if args.repo_root else Path(__file__).resolve().parents[5]
+    root = (
+        Path(args.repo_root).resolve()
+        if args.repo_root
+        else Path(__file__).resolve().parents[5]
+    )
     base = root / "docs-site/assets/agent-benchmark"
     out = Path(args.out).resolve() if args.out else base / "token-summary.json"
 
@@ -69,46 +84,72 @@ def main() -> int:
             if len(v) != 2:
                 continue
             c, f = v["conventional"], v["foundgine"]
-            if not c.get("estimatedContextTokens") or not f.get("estimatedContextTokens"):
+            if not c.get("estimatedContextTokens") or not f.get(
+                "estimatedContextTokens"
+            ):
                 continue
             c_op = c["estimatedContextTokens"] / ops_per_call(c)
             f_op = f["estimatedContextTokens"] / ops_per_call(f)
-            t = tiers.setdefault(customers, {"c_op": [], "f_op": [], "c_calls": [], "f_calls": [], "c_ops": [], "f_ops": []})
-            t["c_op"].append(c_op); t["f_op"].append(f_op)
+            t = tiers.setdefault(
+                customers,
+                {
+                    "c_op": [],
+                    "f_op": [],
+                    "c_calls": [],
+                    "f_calls": [],
+                    "c_ops": [],
+                    "f_ops": [],
+                },
+            )
+            t["c_op"].append(c_op)
+            t["f_op"].append(f_op)
             # Run 1 and Run 3 store tool calls summed over every concurrent task in the cell
             # (56 = 8 tasks x 7 calls); the other runs already store calls per task.
             div = conc if run_id in ("1", "3") else 1
-            t["c_calls"].append(c["toolCalls"] / div); t["f_calls"].append(f["toolCalls"] / div)
-            t["c_ops"].append(c.get("logicalOps") or 1); t["f_ops"].append(f.get("logicalOps") or 1)
+            t["c_calls"].append(c["toolCalls"] / div)
+            t["f_calls"].append(f["toolCalls"] / div)
+            t["c_ops"].append(c.get("logicalOps") or 1)
+            t["f_ops"].append(f.get("logicalOps") or 1)
         rows = []
         for customers, t in sorted(tiers.items()):
             c_op, f_op = statistics.mean(t["c_op"]), statistics.mean(t["f_op"])
-            c_calls, f_calls = statistics.mean(t["c_calls"]), statistics.mean(t["f_calls"])
+            c_calls, f_calls = (
+                statistics.mean(t["c_calls"]),
+                statistics.mean(t["f_calls"]),
+            )
             c_task_ops = statistics.mean(t["c_ops"]) if run_id != "5" else 1
-            rows.append({
-                "customers": customers,
-                "cells": len(t["c_op"]),
-                "conventionalToolCalls": round(c_calls, 2),
-                "foundgineToolCalls": round(f_calls, 2),
-                "toolCallReductionPercent": round((1 - f_calls / c_calls) * 100, 1) if c_calls else None,
-                "conventionalContextTokensPerOperation": round(c_op, 1),
-                "foundgineContextTokensPerOperation": round(f_op, 1),
-                # positive = Foundgine puts fewer tokens through the agent; negative = more.
-                "contextReductionPercent": round((1 - f_op / c_op) * 100, 1) if c_op else None,
-            })
+            rows.append(
+                {
+                    "customers": customers,
+                    "cells": len(t["c_op"]),
+                    "conventionalToolCalls": round(c_calls, 2),
+                    "foundgineToolCalls": round(f_calls, 2),
+                    "toolCallReductionPercent": round((1 - f_calls / c_calls) * 100, 1)
+                    if c_calls
+                    else None,
+                    "conventionalContextTokensPerOperation": round(c_op, 1),
+                    "foundgineContextTokensPerOperation": round(f_op, 1),
+                    # positive = Foundgine puts fewer tokens through the agent; negative = more.
+                    "contextReductionPercent": round((1 - f_op / c_op) * 100, 1)
+                    if c_op
+                    else None,
+                }
+            )
         if not rows:
             continue
         reds = [r["contextReductionPercent"] for r in rows]
         calls = [r["toolCallReductionPercent"] for r in rows]
-        runs.append({
-            "run": run_id,
-            "label": label,
-            "tiers": rows,
-            "meanContextReductionPercent": round(statistics.mean(reds), 1),
-            "minContextReductionPercent": min(reds),
-            "maxContextReductionPercent": max(reds),
-            "meanToolCallReductionPercent": round(statistics.mean(calls), 1),
-        })
+        runs.append(
+            {
+                "run": run_id,
+                "label": label,
+                "tiers": rows,
+                "meanContextReductionPercent": round(statistics.mean(reds), 1),
+                "minContextReductionPercent": min(reds),
+                "maxContextReductionPercent": max(reds),
+                "meanToolCallReductionPercent": round(statistics.mean(calls), 1),
+            }
+        )
 
     doc = {
         "schemaVersion": 1,
@@ -128,8 +169,10 @@ def main() -> int:
         f.write("\n")
     print(f"Wrote {out} ({len(runs)} runs)")
     for r in runs:
-        print(f"  Run {r['run']:>2}: context {r['meanContextReductionPercent']:>7.1f}% "
-              f"[{r['minContextReductionPercent']:.1f}..{r['maxContextReductionPercent']:.1f}]  tool calls {r['meanToolCallReductionPercent']:.0f}% fewer")
+        print(
+            f"  Run {r['run']:>2}: context {r['meanContextReductionPercent']:>7.1f}% "
+            f"[{r['minContextReductionPercent']:.1f}..{r['maxContextReductionPercent']:.1f}]  tool calls {r['meanToolCallReductionPercent']:.0f}% fewer"
+        )
     return 0
 
 
