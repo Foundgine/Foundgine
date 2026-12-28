@@ -1,5 +1,9 @@
 # Foundgine documentation
 
+**The Governed Execution Layer for Enterprise Applications and AI.** Applications and AI agents need access to business capabilities. Foundgine provides one governed execution boundary between callers and business systems, keeping identity, permissions, business rules and execution under application control.
+
+The application remains in control of identity, permissions, business rules and execution. AI expresses intent; it never becomes the authority. Foundgine does not replace identity providers or become the owner of business authorization. The host application supplies trusted identity and policy; Foundgine provides the governed execution boundary. Requests that go around it are not checked by it.
+
 Foundgine is an open-source **enterprise platform** for building governed business systems in .NET and Java. You describe your business models, where their data lives and who may do what in YAML. Foundgine compiles that description into a **backend API** for each service and, when an answer needs data from several services, a **workflow that stitches the parts together**. Meaning, validation and permissions are applied the same way whether a request comes from an app, an API, GraphQL, a workflow or an AI assistant. The semantic layer is one part of the platform, not all of it.
 
 This directory contains the technical documentation for the .NET and Java implementations and the supporting client SDKs. The two server implementations share the same architecture and vocabulary; pages call out language-specific differences where they matter. The source code, tests, package metadata and CI workflows are authoritative when documentation and implementation disagree.

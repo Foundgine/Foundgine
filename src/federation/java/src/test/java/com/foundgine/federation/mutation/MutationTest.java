@@ -64,6 +64,42 @@ class MutationTest {
             assertEquals("INVALID", MutationPlanner.prepare(plan, request(bad), ALL).status(), bad);
     }
 
+    static final String OPEN = """
+            {"mutationId":"o1","intent":{"operations":[
+              {"kind":"create","entity":"Customer","as":"c","fields":{"Id":"C-9","CustomerNumber":"CUST-9001","Name":"Kea Freight","Segment":"enterprise","ChurnRisk":"low"}},
+              {"kind":"create","entity":"BillingAccount","as":"a","fields":{"Id":"BA-9","Currency":"NZD","CustomerNumber":{"from":"c.CustomerNumber"}}},
+              {"kind":"create","entity":"Invoice","fields":{"Id":"INV-90","Amount":"100.00","DueDate":"2027-01-31","Status":"open","BillingAccountId":{"from":"a.Id"}}}
+            ]}}""";
+
+    static MutationPlanner.Prepared open(String json, Set<String> claims) {
+        return MutationPlanner.prepare(MutationPlan.load(sync()), request(json), claims);
+    }
+
+    @Test
+    void anOpenIntentComposesStepsWithoutNamingAMutation() {
+        var prepared = open(OPEN, ALL);
+        assertEquals("PLANNED", prepared.status(), prepared.message());
+        assertEquals(List.of("c", "a", "op2."), prepared.steps().stream().map(Step::id).toList());
+        assertEquals("CUST-9001", prepared.steps().get(1).data().get("CustomerNumber"));
+        assertEquals("BA-9", prepared.steps().get(2).data().get("BillingAccountId"));
+        assertEquals("DENIED", open(OPEN, Set.of("crm.write")).status());
+    }
+
+    @Test
+    void anOpenIntentFailsClosed() {
+        assertEquals("UNSUPPORTED", open(OPEN.replaceFirst("\"create\"", "\"delete\""), ALL).status());
+        assertEquals("UNSUPPORTED", open(OPEN.replace("\"Invoice\"", "\"Payment\""), ALL).status());
+        for (var bad : List.of(
+                OPEN.replace("c.CustomerNumber", "a.CustomerNumber"), // not an earlier alias
+                OPEN.replace("c.CustomerNumber", "c.Nope"),
+                OPEN.replace("\"as\":\"a\"", "\"as\":\"c\""),
+                OPEN.replace("\"Currency\":\"NZD\"", "\"Currency\":\"NZD\",\"Tenant\":\"x\""),
+                OPEN.replace("\"Currency\":\"NZD\",", ""),
+                OPEN.replace("2027-01-31", "soon"),
+                OPEN.replace("\"mutationId\":\"o1\",", "\"mutationId\":\"o1\",\"mutation\":\"OnboardCustomer\",")))
+            assertEquals("INVALID", open(bad, ALL).status(), bad);
+    }
+
     @Test
     void aFailureCompensatesNewestFirstIncludingTheFailedStep() {
         var steps = prepare("\"mutationId\":\"m\",\"mutation\":\"OnboardCustomer\"", ALL).steps();

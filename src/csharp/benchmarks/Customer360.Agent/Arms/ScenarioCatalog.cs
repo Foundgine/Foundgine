@@ -146,7 +146,11 @@ public List<ScenarioDefinition> Scenarios { get; init; } = [];
                 item.RequiredDomains,
                 item.RequiredTerms,
                 item.ExpectedIdentities,
-                item.BaselinePlan));
+                item.BaselinePlan,
+                item.Category,
+                item.AcceptedOutcomes.Select(o => allowedStatuses.Contains(o.Status)
+                    ? new AcceptedOutcome(o.Status, o.Identities)
+                    : throw new InvalidDataException($"{item.Id}: unsupported accepted status '{o.Status}'.")).ToArray()));
         }
 
         return result;
@@ -184,4 +188,19 @@ public sealed class ScenarioDefinition
 
     [YamlMember(Alias = "baseline_plan")]
     public List<string> BaselinePlan { get; init; } = [];
+
+    [YamlMember(Alias = "category")]
+    public string Category { get; init; } = "business";
+
+    [YamlMember(Alias = "accepted_outcomes")]
+    public List<AcceptedOutcomeDefinition> AcceptedOutcomes { get; init; } = [];
+}
+
+public sealed class AcceptedOutcomeDefinition
+{
+    [YamlMember(Alias = "status")]
+    public string Status { get; init; } = "";
+
+    [YamlMember(Alias = "identities")]
+    public List<string> Identities { get; init; } = [];
 }

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Foundgine, please cite it using these metadata."
 title: "Foundgine"
-abstract: "Open-source enterprise platform for .NET 10 and Java 27: YAML-declared business models compiled into governed backend APIs and stitched workflows. Built on a semantic and execution boundary that separates application meaning, persistence mapping, authorization and execution from the interfaces and agents that consume them."
+abstract: "The Governed Execution Layer for Enterprise Applications and AI. One controlled boundary for business operations across applications, services and AI agents. Open source, for .NET 10 and Java 27."
 type: software
 version: "3.5.0"
 license: Apache-2.0

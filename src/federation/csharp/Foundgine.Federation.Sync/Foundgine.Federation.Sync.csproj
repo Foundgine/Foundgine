@@ -12,5 +12,7 @@
   <ItemGroup>
     <!-- The dependency-free YAML reader used for the domain seed files (data.yaml, data.<tenant>.yaml). -->
     <Compile Include="../Foundgine.Federation/Yaml.cs" Link="Yaml.cs" />
+    <!-- Dependency-free: the canonical JSON writer that matches Java, used for request hashes. -->
+    <ProjectReference Include="../../../csharp/Foundgine.Workflow/Foundgine.Workflow.csproj" />
   </ItemGroup>
 </Project>

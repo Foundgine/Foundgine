@@ -6,4 +6,10 @@
   <ItemGroup>
     <Compile Include="../Foundgine.Federation/Yaml.cs" Link="Yaml.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(FoundgineRepoRoot)' != ''">
+    <ProjectReference Include="$(FoundgineRepoRoot)src/csharp/Foundgine.Workflow/Foundgine.Workflow.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(FoundgineRepoRoot)' == ''">
+    <PackageReference Include="Foundgine.Workflow" Version="$(FoundgineVersion)" />
+  </ItemGroup>
 </Project>

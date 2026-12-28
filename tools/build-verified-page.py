@@ -249,8 +249,8 @@ CLAIMS = [
     },
     {
         "id": "customer360-test",
-        "claim": "Customer 360 test: 70 of 70 requests correct, without an AI model.",
-        "meaning": "14 business questions across CRM, Finance, Commerce and Support, run 5 times. Foundgine 70 of 70, hand-written web API 55, one AI agent 55, a team of AI agents 49. Estimated cost per 1,000 requests: $0.0335, $0.0327, $0.7264 and $1.6125. Full questions, method and diagrams: https://foundgine.io/agent-benchmark/customer360/",
+        "claim": "Customer 360 test: without an AI model, Foundgine gave an accepted reply to all 14 questions.",
+        "meaning": "14 questions across CRM, Finance, Commerce and Support, run 5 times. Data, guardrail and wording questions correct: Foundgine 50 of 50, 10 of 10 and 10 of 10; hand-written web API 50 of 50, 5 of 10 and 0 of 10. The AI agent approaches have not been re-scored since they were given the business briefing. Method: https://foundgine.io/agent-benchmark/customer360/",
         "code": [
             (
                 CS + "benchmarks/Customer360.Agent/Arms",
@@ -267,7 +267,7 @@ CLAIMS = [
                 "the 14 questions and expected answers",
             ),
         ],
-        "scope": "Added 17 December 2026 from a reported run. 14 questions repeated 5 times, the same questions Foundgine's own tests use, one AI model, estimated server cost. It is not a security, speed or production test. The cost report for the run is not in the repository, so the reported figures cannot be checked from the source.",
+        "scope": "Run on 28 December 2026 and recorded in docs/evidence/customer360-2026-12-28.md. The same questions Foundgine's own tests use, on one machine, compiled from source. It is not a security, speed, cost or production test.",
     },
     {
         "id": "measure-it",

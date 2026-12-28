@@ -1,5 +1,9 @@
 # Why Foundgine
 
+**The Governed Execution Layer for Enterprise Applications and AI.** Applications and AI agents need access to business capabilities. Foundgine provides one governed execution boundary between callers and business systems, keeping identity, permissions, business rules and execution under application control.
+
+The application remains in control of identity, permissions, business rules and execution. AI expresses intent; it never becomes the authority. Foundgine does not replace identity providers or become the owner of business authorization. The host application supplies trusted identity and policy; Foundgine provides the governed execution boundary. Requests that go around it are not checked by it.
+
 For the buyer-facing product position, target audiences, business-value model and evidence plan, see [Product Positioning & Commercial Strategy](PRODUCT-POSITIONING-AND-COMMERCIAL-STRATEGY.md). This page remains the technical explanation of the execution boundary.
 
 Foundgine is an enterprise platform: you declare business models, ownership, storage and permissions in YAML (or fluent code), and it produces governed backend APIs and, where data spans services, workflows that stitch the parts together. The execution boundary described on this page is the part of the platform that keeps every one of those surfaces consistent.

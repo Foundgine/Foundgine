@@ -210,6 +210,10 @@ dotnet run --project services/customer-health-api -- mutations --port 4819
 Both runtimes execute the same compiled `sync/mutation-plan.v1.json`. Java and C# can host the stitching service interchangeably; the owners behind it can be in either language.
 
 - `POST /api/mutations` takes `mutationId`, `mutation` or `intent`, and `input`; `GET /api/mutations/{id}` reports the result.
+- `intent` may also be an open intent, an object the caller composes without naming a mutation:
+  `{"operations":[{"kind":"create","entity":"Customer","as":"c","fields":{...}},{"kind":"create","entity":"BillingAccount","fields":{"Id":"BA-1","Currency":"NZD","CustomerNumber":{"from":"c.CustomerNumber"}}}]}`.
+  Only models in `open.models` can be written, only with `create`, in the order given, with the same claims and compensation.
+  The links a declared mutation enforces through `bind` are the caller's choice here; only database foreign keys are checked.
 - `FOUNDGINE_OPERATOR_TOKEN` is the credential the worker uses with the owners. It carries one tenant, so one host writes for
   one tenant; a submitter from another tenant is refused by the owners and nothing is written.
 - Steps run in order. When one fails, it and the earlier ones are compensated, newest first. There is no isolation: readers

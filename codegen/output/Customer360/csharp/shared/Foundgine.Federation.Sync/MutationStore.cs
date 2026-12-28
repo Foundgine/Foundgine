@@ -1,5 +1,6 @@
 // UNCOMPILED: written without a .NET SDK in the sandbox. Port of src/federation/java/.../sync/MutationStore.java.
 using System.Data.Common;
+using Foundgine.Workflow;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -148,7 +149,8 @@ public sealed class MutationStore
     {
         var json = new JsonObject();
         foreach (var (k, v) in data) json[k] = Values.ToJson(v);
-        return OutboxRelay.Canonical(json.ToJsonString());
+        // Hashed, so it must match Java's Json.canonical character for character.
+        return WorkflowJson.Canonical(WorkflowJson.Parse(json.ToJsonString()));
     }
 
     private static string Sha256(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();

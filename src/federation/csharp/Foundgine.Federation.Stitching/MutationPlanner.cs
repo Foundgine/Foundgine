@@ -4,11 +4,13 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Foundgine.Federation.Sync;
+using Foundgine.Workflow;
 
 namespace Foundgine.Federation.Stitching;
 
 /// <summary>
-/// Turns a request (<c>mutation</c> or natural-language <c>intent</c>, plus <c>input</c>) into ordered, fully bound steps.
+/// Turns a request into ordered, fully bound steps. The request is a declared mutation (<c>mutation</c> or a phrase in
+/// <c>intent</c>, plus <c>input</c>) or an open intent: <c>intent</c> is an object whose <c>operations</c> the caller composes.
 /// Everything is checked before the first write: grounding, the caller's write claims, and the shape and types of every row.
 /// It never writes. Port of the Java <c>MutationPlanner</c>.
 /// </summary>
@@ -34,6 +36,7 @@ public static class MutationPlanner
         {
             var unknown = request.Select(p => p.Key).Where(k => !RequestFields.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
             if (unknown.Count > 0) throw new Invalid("unknown request fields [" + string.Join(", ", unknown) + "]");
+            if (request["intent"] is JsonObject) return Open(plan, request, claims);
             var named = Text(request, "mutation");
             var intent = Text(request, "intent");
             if (named is null && intent is null) throw new Invalid("give 'mutation' or 'intent'");
@@ -60,6 +63,91 @@ public static class MutationPlanner
         {
             return Refused("INVALID", e.Message);
         }
+    }
+
+    private static readonly Regex Alias = new(@"^[A-Za-z][A-Za-z0-9_]{0,63}\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// <c>{"operations":[{"kind":"create","entity":"Customer","as":"c","fields":{...}}]}</c>. A field is a literal or
+    /// <c>{"from":"alias.Property"}</c> of an earlier operation. Operations run in the order given.
+    /// </summary>
+    private static Prepared Open(MutationPlan plan, JsonObject request, IReadOnlySet<string> claims)
+    {
+        if (request["mutation"] is not null || request["input"] is not null)
+            throw new Invalid("an open intent takes neither 'mutation' nor 'input'");
+        var surface = plan.Data["open"]!;
+        var entities = surface["entities"].Objects().ToList();
+        var intent = Obj(request["intent"], "intent");
+        if (intent.Count != 1 || intent["operations"] is not JsonArray list || list.Count == 0)
+            throw new Invalid("intent must be {\"operations\": [at least one]}");
+        if (list.Count > surface["maxOperations"]!.GetValue<int>()) throw new Invalid("too many operations");
+
+        var operations = new List<JsonObject>();
+        var targets = new List<JsonObject>();
+        var needed = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var item in list)
+        {
+            var operation = Obj(item, "operation");
+            if (operation.Any(p => p.Key is not ("kind" or "entity" or "as" or "fields")))
+                throw new Invalid("an operation takes only 'kind', 'entity', 'as' and 'fields'");
+            if (Text(operation, "kind") != "create") return Refused("UNSUPPORTED", "Only 'create' operations are supported.");
+            var entity = Text(operation, "entity");
+            var target = entities.FirstOrDefault(e => e.Str("modelName") == entity);
+            if (target is null) return Refused("UNSUPPORTED", $"Entity '{entity}' is not open to writes.");
+            operations.Add(operation);
+            targets.Add(target);
+            needed.Add(target.Str("claim"));
+        }
+        if (!needed.All(claims.Contains)) return Refused("DENIED", "The caller needs [" + string.Join(", ", needed) + "].");
+
+        var id = Text(request, "mutationId");
+        if (id is null || !IdPattern.IsMatch(id)) throw new Invalid("'mutationId' is required: 1-64 characters of A-Z a-z 0-9 . _ -");
+
+        var bound = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var steps = new List<Step>();
+        for (var i = 0; i < operations.Count; i++)
+        {
+            var operation = operations[i];
+            var target = targets[i];
+            var alias = Text(operation, "as");
+            if (alias is not null && !Alias.IsMatch(alias)) throw new Invalid("'as' must be a name of letters, digits and _");
+            var stepId = alias ?? $"op{i}."; // the dot keeps generated ids apart from aliases
+            if (!ids.Add(stepId)) throw new Invalid($"alias '{alias}' is used twice");
+
+            var properties = target["columns"].Objects().ToDictionary(c => c.Str("property"), c => c.Str("type"), StringComparer.Ordinal);
+            var literals = new JsonObject();
+            var bind = new JsonObject();
+            foreach (var (property, value) in Obj(operation["fields"], stepId + ".fields"))
+            {
+                if (!properties.ContainsKey(property)) throw new Invalid($"{stepId}: unknown property '{property}'");
+                if (value is not JsonObject reference)
+                {
+                    literals[property] = value?.DeepClone();
+                    continue;
+                }
+                if (reference.Count != 1 || reference["from"] is not JsonValue v || !v.TryGetValue<string>(out var from))
+                    throw new Invalid($"{stepId}.{property} must be a scalar or {{\"from\": \"alias.Property\"}}");
+                if (!types.TryGetValue(from, out var type)) throw new Invalid($"{stepId}.{property}: '{from}' is not a property of an earlier alias");
+                if (type != properties[property]) throw new Invalid($"{stepId}.{property}: '{from}' is not a {properties[property]}");
+                var parts = from.Split('.', 2);
+                bind[property] = new JsonObject { ["node"] = parts[0], ["property"] = parts[1] };
+            }
+            var node = new JsonObject { ["columns"] = target["columns"]!.DeepClone(), ["bind"] = bind };
+            var row = Row(node, literals, bound, stepId);
+            var key = target.Str("model") + "\u001f" +
+                      string.Join("\u001f", target["key"].Strings().Select(k => Convert.ToString(row.GetValueOrDefault(k), CultureInfo.InvariantCulture)));
+            if (!keys.Add(key)) throw new Invalid(stepId + " repeats a key");
+            if (alias is not null)
+            {
+                bound[alias] = row;
+                foreach (var (property, type) in properties) types[alias + "." + property] = type;
+            }
+            steps.Add(new Step(stepId, target.Str("service"), target.Str("model"), row));
+        }
+        return new Prepared("PLANNED", "", "OpenIntent", id, Fingerprint("OpenIntent", steps), steps);
     }
 
     /// <summary>Lowercase words without the filler words; a phrase matches only the whole of it, so negations never ground.</summary>
@@ -212,10 +300,9 @@ public static class MutationPlanner
 
     private static string Fingerprint(string mutation, IReadOnlyList<Step> steps)
     {
-        var array = new JsonArray();
-        foreach (var s in steps)
-            array.Add(new JsonObject { ["id"] = s.Id, ["model"] = s.Model, ["data"] = JsonNode.Parse(CanonicalData(s.Data)) });
-        var text = mutation + OutboxRelay.Canonical(array.ToJsonString());
+        // Written once, straight from the step data. Must match Java's Json.canonical character for character.
+        var rows = steps.Select(s => new Dictionary<string, object?> { ["id"] = s.Id, ["model"] = s.Model, ["data"] = s.Data }).ToList();
+        var text = mutation + WorkflowJson.Canonical(rows);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     }
 }

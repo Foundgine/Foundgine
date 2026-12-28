@@ -1,5 +1,7 @@
 # Foundgine Product Positioning & Commercial Strategy
 
+> **Current category: The Governed Execution Layer for Enterprise Applications and AI.** One controlled boundary for business operations across applications, services and AI agents.
+
 > **Status:** Proposed product positioning and commercial strategy  
 > **Purpose:** Establish a consistent, evidence-led explanation of why Foundgine exists, which enterprise problems it addresses, where it fits alongside existing technology, and how its value should be demonstrated.  
 > **Evidence rule:** This document distinguishes the intended commercial proposition from capabilities currently demonstrated by the repository. Source code, tests, package metadata and current benchmark results remain authoritative for implementation claims.

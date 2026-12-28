@@ -1,10 +1,10 @@
 # Customer360 cost benchmark: validate, start the domains, run every arm on the same scenarios (rotating order), price the results.
-#   ./run-customer360-benchmark.ps1 [-Repeats N] [-Out DIR] [-SkipLlm] [-SkipServers] [-NoBuild]
+#   ./run-customer360-benchmark.ps1 [-Repeats N] [-Out DIR] [-SkipLlm] [-SkipServers] [-NoBuild] [-SkipJava] [-Warmup N]
 #   -SkipLlm      run only the arms that call no model (foundgine, web-api-deterministic)
 #   -SkipServers  use domain hosts that are already running on 4801-4804
-# Needs .NET 10 SDK. MAF arms also need CUSTOMER360_MODEL_BASE_URL, CUSTOMER360_MODEL, optional CUSTOMER360_MODEL_API_KEY.
+# Needs .NET 10 SDK, and JDK 21 and Maven (javac, java and mvn on PATH) for the Java arms unless -SkipJava is given. MAF arms also need CUSTOMER360_MODEL_BASE_URL, CUSTOMER360_MODEL, optional CUSTOMER360_MODEL_API_KEY.
 # Costing/cost-config.yaml must hold sourced model prices and infrastructure rates, or the report refuses to run.
-param([int]$Repeats = 1, [string]$Out, [switch]$SkipLlm, [switch]$SkipServers, [switch]$NoBuild)
+param([int]$Repeats = 1, [string]$Out, [switch]$SkipLlm, [switch]$SkipServers, [switch]$NoBuild, [switch]$SkipJava, [int]$Warmup = 1)
 $ErrorActionPreference = 'Stop'
 $Here = $PSScriptRoot
 $Root = (Resolve-Path (Join-Path $Here '../../../..')).Path
@@ -22,7 +22,12 @@ if (-not $env:CUSTOMER360_CALLER_ROLES) { $env:CUSTOMER360_CALLER_ROLES = 'crm.r
 
 $Arms = @(@{ Flag = '--run-foundgine'; Id = 'foundgine' }, @{ Flag = '--run-web-api'; Id = 'web-api-deterministic' })
 if (-not $SkipLlm) { $Arms += @(@{ Flag = '--run-maf-agent'; Id = 'maf-agent' }, @{ Flag = '--run-maf-workflow'; Id = 'maf-workflow' }) }
+if (-not $SkipJava) { $Arms += @(@{ Java = 'foundgine'; Id = 'foundgine-java' }, @{ Java = 'web-api'; Id = 'web-api-deterministic-java' }) }
+$Classes = Join-Path $Here 'artifacts/java-read-classes'
+$env:CUSTOMER360_WARMUP = "$Warmup"  # untimed passes before timing, for the arms that call no model
 $Servers = @()
+$Wall = @('| Run | Arm | Process wall-clock s |', '| --- | --- | --- |')
+$Total = [Diagnostics.Stopwatch]::StartNew()
 function Step($t) { Write-Host ''; Write-Host "== $t" }
 function Fail($t) { throw "FAILED: $t" }
 
@@ -44,6 +49,19 @@ try {
     Step 'Build'
     dotnet build $Project -c Release --nologo -v q; if ($LASTEXITCODE) { Fail 'benchmark build' }
     if (-not $SkipServers) { dotnet build $Cli -c Release --nologo -v q; if ($LASTEXITCODE) { Fail 'federation host build' } }
+  }
+
+  if (-not $SkipJava) {
+    # Maven builds the federation and lists its libraries (Jackson); javac then compiles the benchmark against them.
+    $Federation = Join-Path $Root 'codegen/output/Customer360/java/shared/customer360-federation'
+    if (-not $NoBuild) {
+      mvn -q -f (Join-Path $Root 'codegen/output/Customer360/java/pom.xml') -pl shared/customer360-federation -am package dependency:build-classpath '-DskipTests' '-Dmdep.outputFile=target/read-bench.cp'
+      if ($LASTEXITCODE) { Fail 'Java build (mvn)' }
+    }
+    $ClassPath = @($Classes, (Join-Path $Federation 'target/classes'), (Get-Content (Join-Path $Federation 'target/read-bench.cp') -Raw).Trim()) -join [IO.Path]::PathSeparator
+    if (-not $NoBuild) {
+      javac -nowarn -encoding utf8 -d $Classes -cp $ClassPath (Join-Path $Here 'java/ReadBench.java'); if ($LASTEXITCODE) { Fail 'Java benchmark build' }
+    }
   }
 
   Step 'Validation gates'
@@ -80,9 +98,15 @@ try {
       $a = $Arms[($k + $r - 1) % $n]
       $file = Join-Path $Out "run-$r-$($a.Id).json"
       Write-Host "repeat ${r}: $($a.Id)"
-      dotnet run --no-build -c Release --project $Project -- $a.Flag 1> $file 2> (Join-Path $Out "logs/run-$r-$($a.Id).err")
+      $errors = Join-Path $Out "logs/run-$r-$($a.Id).err"
+      $clock = [Diagnostics.Stopwatch]::StartNew()
+      if ($a.Java) { java -cp $ClassPath ReadBench $env:CUSTOMER360_DEFINITIONS_ROOT $Here $a.Java 1> $file 2> $errors }
+      else { dotnet run --no-build -c Release --project $Project -- $a.Flag 1> $file 2> $errors }
       # 6 = some scenario was scored incorrect; that is a result, not a failure to run. Anything else aborts the benchmark.
       if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 6) { Fail "$($a.Id) exited $LASTEXITCODE; see $Out/logs/run-$r-$($a.Id).err" }
+      $seconds = $clock.Elapsed.TotalSeconds.ToString('0.00', [Globalization.CultureInfo]::InvariantCulture)
+      Write-Host "  elapsed $seconds s"
+      $Wall += "| $r | $($a.Id) | $seconds |"
       $files += $file
     }
   }
@@ -91,6 +115,8 @@ try {
   $report = Join-Path $Out 'cost-report.md'
   dotnet run --no-build -c Release --project $Project -- --cost-report @files 1> $report
   if ($LASTEXITCODE) { Fail 'cost report refused (missing usage, price or rate); nothing is published' }
+  $total = $Total.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
+  Add-Content $report (@('') + $Wall + @('', "Whole benchmark elapsed: $total s (build, host start and every arm)."))
   Get-Content $report
   Write-Host ''; Write-Host "Results and report: $Out"
 }

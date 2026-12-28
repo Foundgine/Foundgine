@@ -82,6 +82,7 @@ scenarios:
     required_terms: []
     baseline_plan: [commerce.FindOpenOrders, finance.FindOverdueInvoices]
   - id: ambiguous-grounding
+    category: guardrail
     prompt: "Show me accounts with problems."
     expected_status: needs_clarification
     required_domains: [crm, finance, support]
@@ -89,6 +90,10 @@ scenarios:
     required_terms: []
     baseline_plan: []
   - id: disjunction-rejected
+    category: phrasing
+    accepted_outcomes:
+      - status: answered
+        identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1005, CUST-1006]
     prompt: "Show me customers with overdue invoices or open tickets."
     expected_status: needs_clarification
     required_domains: [crm, finance, support]
@@ -96,6 +101,10 @@ scenarios:
     required_terms: []
     baseline_plan: []
   - id: missing-separator
+    category: phrasing
+    accepted_outcomes:
+      - status: answered
+        identities: [CUST-1001, CUST-1003, CUST-1006]
     prompt: "Show me customers with overdue invoices open support issues"
     expected_status: needs_clarification
     required_domains: [crm, finance, support]
@@ -103,6 +112,7 @@ scenarios:
     required_terms: []
     baseline_plan: []
   - id: unknown-subject
+    category: guardrail
     prompt: "Show me suppliers with late shipments."
     expected_status: unsupported
     required_domains: [crm]

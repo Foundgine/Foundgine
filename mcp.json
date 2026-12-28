@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "name": "Foundgine",
-  "description": "Foundgine semantic execution layer and MCP adapter for exposing authorized, provider-neutral application capabilities to AI agents.",
+  "description": "The Governed Execution Layer for Enterprise Applications and AI. MCP adapter for exposing authorized application capabilities to AI agents.",
   "version": "3.5.0",
   "protocol": {
     "name": "Model Context Protocol",

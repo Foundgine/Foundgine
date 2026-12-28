@@ -114,6 +114,17 @@ class MutationDatabaseTest {
             assertEquals(1, count(connections.get("customer-health-api"),
                     "customer_health.customer_health where customer_number = 'CUST-9001' and open_tickets = 1"));
 
+            // Open intent: the database refuses an invoice for an account that does not exist, so the customer is removed again.
+            var open = MutationTest.OPEN.replace("CUST-9001", "CUST-6001").replace("C-9", "C-6").replace("BA-9", "BA-6").replace("INV-90", "INV-60");
+            assertEquals(202, post(base, "operator", open.replace("{\"from\":\"a.Id\"}", "\"BA-NONE\"")).statusCode());
+            var orphan = status(base, "o1");
+            assertEquals("COMPENSATED", orphan.get("status"), orphan.toString());
+            assertEquals(0, count(connections.get("crm-api"), "crm.customers where customer_number = 'CUST-6001'"));
+            assertEquals(0, count(connections.get("finance-api"), "finance.billing_accounts where id = 'BA-6'"));
+            assertEquals(202, post(base, "operator", open.replace("\"o1\"", "\"o2\"")).statusCode());
+            assertEquals("COMPLETED", status(base, "o2").get("status"), status(base, "o2").toString());
+            assertEquals(1, count(connections.get("finance-api"), "finance.invoices where id = 'INV-60' and billing_account_id = 'BA-6'"));
+
             // Same id and content: not run twice. Same id, other content: refused.
             assertEquals(202, post(base, "operator", body("m2", "CUST-9001", "-9", "INV-92")).statusCode());
             assertEquals(409, post(base, "operator", body("m2", "CUST-9002", "-8", "INV-93")).statusCode());

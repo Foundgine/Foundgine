@@ -37,11 +37,13 @@ def writes(definitions: pathlib.Path, federation: dict, service: dict) -> bool:
     """True when some declared mutation writes a model the service owns (it then needs the ledger tables)."""
     document = _load(definitions, federation)
     owned = {t["model"] for t in service["tables"]}
-    return bool(document) and any(
-        n.get("model") in owned
-        for m in document["mutations"]
-        for n in m.get("nodes", [])
-    )
+    if not document:
+        return False
+    written = [
+        n.get("model") for m in document["mutations"] for n in m.get("nodes", [])
+    ]
+    written += (document.get("open") or {}).get("models", [])
+    return any(model in owned for model in written)
 
 
 def normalize(text: str, filler: set[str]) -> str:
@@ -165,12 +167,41 @@ def build(definitions: pathlib.Path, sync_plan: dict) -> dict | None:
                 "nodes": nodes,
             }
         )
+    opened, entities = [], set()
+    for model in (document.get("open") or {}).get("models", []):
+        if model not in owners:
+            raise MutationError(f"open: '{model}' is not an atomic model of a service")
+        service, table = owners[model]
+        if not service.get("domain") or not service.get("events"):
+            raise MutationError(
+                f"open: owner '{service['id']}' needs a domain and an events topic"
+            )
+        if table["name"] in entities:
+            raise MutationError(f"open: entity '{table['name']}' is declared twice")
+        entities.add(table["name"])
+        opened.append(
+            {
+                "model": model,
+                "modelName": table["name"],
+                "service": service["id"],
+                "domain": service["domain"],
+                "claim": service["domain"] + ".write",
+                "key": table["key"],
+                "columns": [
+                    {k: c[k] for k in ("property", "type", "required")}
+                    for c in table["columns"]
+                ],
+            }
+        )
+    if "openintent" in names:
+        raise MutationError("mutation name 'OpenIntent' is reserved")
     plan = {
         "schemaVersion": 1,
         "federation": sync_plan["federation"],
         "syncPlanFingerprint": sync_plan["fingerprint"],
         "fillerWords": sorted(filler),
         "mutations": mutations,
+        "open": {"maxOperations": MAX_ITEMS, "entities": opened},
     }
     canonical = json.dumps(
         plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False

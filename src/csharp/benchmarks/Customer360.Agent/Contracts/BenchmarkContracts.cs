@@ -2,12 +2,22 @@ namespace Foundgine.Benchmarks.Customer360.Contracts;
 
 public sealed record Scenario(string Id, string Prompt, string ExpectedStatus,
     IReadOnlyList<string> RequiredDomains, IReadOnlyList<string> RequiredTerms,
-    IReadOnlyList<string>? ExpectedIdentities = null, IReadOnlyList<string>? BaselinePlan = null);
+    IReadOnlyList<string>? ExpectedIdentities = null, IReadOnlyList<string>? BaselinePlan = null,
+    string Category = "business", IReadOnlyList<AcceptedOutcome>? AcceptedOutcomes = null);
+
+/// <summary>Another reply that is also correct, for wording that a reasonable reader can take more than one way.</summary>
+public sealed record AcceptedOutcome(string Status, IReadOnlyList<string> Identities);
 
 public sealed record ScenarioResult(string ScenarioId, string Arm, string Status, string Answer,
     IReadOnlyList<string> Evidence, int InputTokens, int OutputTokens, int TotalTokens,
     double ElapsedMilliseconds, bool Correct, string? Error = null,
-    ProviderUsage? Usage = null);
+    ProviderUsage? Usage = null)
+{
+    public string Category { get; init; } = "business";
+
+    /// <summary>Elapsed time of the process's first call, including startup; null for arms that are not warmed up.</summary>
+    public double? FirstCallMilliseconds { get; init; }
+}
 
 /// <summary>Provider-reported usage for one operation. Never estimated: null means "not measured".</summary>
 public sealed record ProviderUsage(long InputTokens, long OutputTokens, long CachedInputTokens, long ReasoningTokens,

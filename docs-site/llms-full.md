@@ -1,5 +1,9 @@
 # Foundgine 3.5.0 — Website full technical context
 
+**The Governed Execution Layer for Enterprise Applications and AI.** Applications and AI agents need access to business capabilities. Foundgine provides one governed execution boundary between callers and business systems, keeping identity, permissions, business rules and execution under application control.
+
+The application remains in control of identity, permissions, business rules and execution. AI expresses intent; it never becomes the authority. Foundgine does not replace identity providers or become the owner of business authorization. The host application supplies trusted identity and policy; Foundgine provides the governed execution boundary. Requests that go around it are not checked by it.
+
 Foundgine is an open-source **business capability integration and governance platform** for .NET and Java. It helps teams build business applications faster, connect independently owned business systems, reuse business rules, and govern how applications, APIs, workflows and AI agents access business capabilities. Foundgine complements existing databases, application frameworks and identity systems rather than requiring wholesale replacement.
 
 Its business value is expressed through six outcomes: faster development through supported code and artifact generation; federation across business domains; reusable business meaning and operations; token-conscious AI agent access through existing APIs; consistent authorization and validation; and coordinated workflows with execution evidence. Generated artifacts and AI cost improvements depend on the configured capabilities and workloads and should be verified in the adopting application.
@@ -227,3 +231,15 @@ The [complete technical overview](https://foundgine.io/foundgine-overview) is th
 ## Fluent model configuration and C# / Java parity
 
 The current API uses a small `FoundgineModel` composition root and focused semantic, persistence, mapping, connection and authorization configuration classes. C# composes generic configuration types through `FoundgineModelBuilder`; Java registers configuration classes through `FoundgineModelRegistrar`. These are idiomatic language surfaces over shared model-configuration responsibilities. State parity at the capability level only where shared conformance tests and the corresponding language workflows support it; provider and framework-adapter coverage is tracked separately. See [`docs/wiki/fluent-configuration.md`](https://github.com/Foundgine/Foundgine/blob/main/docs/wiki/fluent-configuration.md).
+
+
+## Customer360 benchmark results (28 December 2026)
+
+The Customer360 benchmark page publishes two separate experiments:
+
+- Agent comparison: 14 scenarios across Foundgine C#, Foundgine Java, deterministic Web API C#, deterministic Web API Java, a Microsoft Agent Framework agent, and a sequential MAF workflow. Foundgine C# and Java each scored 14/14; deterministic APIs scored 11/14; MAF agent scored 13/14; MAF workflow scored 8/14.
+- Mutation comparison: 13 typed customer-onboarding cases and 12 plain-English intent cases. All typed C# and Java approaches scored 13/13. Phrase-based intent scored 10/12 in both languages; AI + Foundgine scored 10/12; AI + Web API scored 11/12; MAF agent scored 8/12; MAF workflow scored 7/12.
+
+Agent benchmark median processing times: Foundgine C# 5.0 ms, Foundgine Java 12.2 ms, deterministic Web API C# 0.9 ms, deterministic Web API Java 3.0 ms, MAF agent 2,145.6 ms, and MAF workflow 9,433.6 ms. MAF arms were not warmed up. Infrastructure costs are placeholders based on an assumed $0.20/hour host at concurrency 1, not actual bills. Mutation timings are in-memory processing only, not service latency; the AI mutation approaches were type-checked against package stand-ins rather than built against their real packages.
+
+Full tables and methodology: https://foundgine.io/agent-benchmark/customer360/

@@ -19,7 +19,7 @@
     "we",
     "you"
   ],
-  "fingerprint": "46b9762eb4ea7a14e48eb4928fb2c0e931e1db3833e20bbba12c9586f54bfe11",
+  "fingerprint": "52eed03e5c542d42cb91fb669135cdbfb8b46b40bccc56f45e69b714d4dba1f3",
   "mutations": [
     {
       "claims": [
@@ -244,6 +244,171 @@
       "version": "v1"
     }
   ],
+  "open": {
+    "entities": [
+      {
+        "claim": "crm.write",
+        "columns": [
+          {
+            "property": "Id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "CustomerNumber",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Name",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Segment",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "ChurnRisk",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "domain": "crm",
+        "key": [
+          "Id"
+        ],
+        "model": "Customer@v1",
+        "modelName": "Customer",
+        "service": "crm-api"
+      },
+      {
+        "claim": "finance.write",
+        "columns": [
+          {
+            "property": "Id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "CustomerNumber",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Currency",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "domain": "finance",
+        "key": [
+          "Id"
+        ],
+        "model": "BillingAccount@v1",
+        "modelName": "BillingAccount",
+        "service": "finance-api"
+      },
+      {
+        "claim": "finance.write",
+        "columns": [
+          {
+            "property": "Id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "BillingAccountId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Amount",
+            "required": true,
+            "type": "decimal"
+          },
+          {
+            "property": "DueDate",
+            "required": true,
+            "type": "date"
+          },
+          {
+            "property": "Status",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "domain": "finance",
+        "key": [
+          "Id"
+        ],
+        "model": "Invoice@v1",
+        "modelName": "Invoice",
+        "service": "finance-api"
+      },
+      {
+        "claim": "support.write",
+        "columns": [
+          {
+            "property": "AccountNumber",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "DisplayName",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "domain": "support",
+        "key": [
+          "AccountNumber"
+        ],
+        "model": "Requester@v1",
+        "modelName": "Requester",
+        "service": "support-api"
+      },
+      {
+        "claim": "support.write",
+        "columns": [
+          {
+            "property": "Id",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "RequesterAccount",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Severity",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Status",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "property": "Subject",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "domain": "support",
+        "key": [
+          "Id"
+        ],
+        "model": "Ticket@v1",
+        "modelName": "Ticket",
+        "service": "support-api"
+      }
+    ],
+    "maxOperations": 100
+  },
   "schemaVersion": 1,
   "syncPlanFingerprint": "712538e807fe0f161eb5ee43c66b4499d6e5d634f263ceecb443f5cdda757d10"
 }

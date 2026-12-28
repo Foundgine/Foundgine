@@ -22,7 +22,7 @@ All .NET samples: SupplyChain, SupplyChain.Advanced, Comparison, Temporal, mappi
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>275 files, 1065397 characters</stats>
+<stats>275 files, 1069060 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -1508,12 +1508,17 @@ fi
 <file path="src/csharp/samples/Foundgine.Comparison/tools/loc.py">
 #!/usr/bin/env python3
 """Counts non-blank, non-comment C# lines of both apps (obj/ and bin/ excluded). usage: loc.py"""
+
 import glob, os
+
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+
 def loc(project):
     total = 0
     for path in glob.glob(os.path.join(root, project, "**", "*.cs"), recursive=True):
-        if os.sep + "obj" + os.sep in path or os.sep + "bin" + os.sep in path: continue
+        if os.sep + "obj" + os.sep in path or os.sep + "bin" + os.sep in path:
+            continue
         block = False
         for line in open(path, encoding="utf-8"):
             s = line.strip()
@@ -1524,53 +1529,124 @@ def loc(project):
             elif s and not s.startswith("//"):
                 total += 1
     return total
-for p in ("Foundgine.Shop", "HotChocolate.Shop"): print(f"{p:20} {loc(p)}")
+
+
+for p in ("Foundgine.Shop", "HotChocolate.Shop"):
+    print(f"{p:20} {loc(p)}")
 </file>
 
 <file path="src/csharp/samples/Foundgine.Comparison/tools/mcp_smoke.py">
 #!/usr/bin/env python3
 """Same app, second protocol: calls Foundgine.Shop over MCP with the same JWTs and checks the same row-level rule.
 usage: mcp_smoke.py <foundgine-url>   (start the app with Mcp__Enabled=true; run.sh does)"""
+
 import json, subprocess, sys, urllib.request, urllib.error
+
 URL = sys.argv[1].rstrip("/") + "/mcp"
-def tok(*a): return subprocess.check_output([sys.executable, __file__.replace("mcp_smoke.py", "mint_token.py"), *a], text=True).strip()
+
+
+def tok(*a):
+    return subprocess.check_output(
+        [sys.executable, __file__.replace("mcp_smoke.py", "mint_token.py"), *a],
+        text=True,
+    ).strip()
+
+
 INTENT = {"rootEntity": "Order", "selections": [{"field": "Id"}, {"field": "Total"}]}
+
+
 def call(token):
-    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": {"name": "foundgine_query_semantic", "arguments": {"intentJson": json.dumps(INTENT)}}}
-    h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", **({"Authorization": "Bearer " + token} if token else {})}
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "foundgine_query_semantic",
+            "arguments": {"intentJson": json.dumps(INTENT)},
+        },
+    }
+    h = {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        **({"Authorization": "Bearer " + token} if token else {}),
+    }
     try:
-        with urllib.request.urlopen(urllib.request.Request(URL, json.dumps(body).encode(), h)) as r: raw = r.read().decode(); code = r.status
-    except urllib.error.HTTPError as e: return e.code, None
-    data = [l[5:].strip() for l in raw.splitlines() if l.startswith("data:")] or [raw]   # the transport may frame replies as SSE
+        with urllib.request.urlopen(
+            urllib.request.Request(URL, json.dumps(body).encode(), h)
+        ) as r:
+            raw = r.read().decode()
+            code = r.status
+    except urllib.error.HTTPError as e:
+        return e.code, None
+    data = [l[5:].strip() for l in raw.splitlines() if l.startswith("data:")] or [
+        raw
+    ]  # the transport may frame replies as SSE
     return code, json.loads(data[0])
+
+
 def rows(msg):
-    text = "".join(c.get("text", "") for c in (msg.get("result", {}).get("content") or []))
-    return text.count('"Id"') or text.count('"id"')   # loose on purpose: counts returned rows without assuming the result envelope
+    text = "".join(
+        c.get("text", "") for c in (msg.get("result", {}).get("content") or [])
+    )
+    return text.count('"Id"') or text.count(
+        '"id"'
+    )  # loose on purpose: counts returned rows without assuming the result envelope
+
+
 checks = []
-mc, mm = call(tok("manager")); cc, cm = call(tok("customer", "1")); nc, _ = call(None)
-checks.append(("manager reads all orders over MCP", mc == 200 and mm is not None and rows(mm) >= 8))
-checks.append(("customer 1 sees only their own orders over MCP", cc == 200 and cm is not None and 0 < rows(cm) < (rows(mm) if mm else 0)))
+mc, mm = call(tok("manager"))
+cc, cm = call(tok("customer", "1"))
+nc, _ = call(None)
+checks.append(
+    (
+        "manager reads all orders over MCP",
+        mc == 200 and mm is not None and rows(mm) >= 8,
+    )
+)
+checks.append(
+    (
+        "customer 1 sees only their own orders over MCP",
+        cc == 200 and cm is not None and 0 < rows(cm) < (rows(mm) if mm else 0),
+    )
+)
 checks.append(("no token -> 401", nc == 401))
-for name, ok in checks: print(("PASS " if ok else "FAIL ") + name)
+for name, ok in checks:
+    print(("PASS " if ok else "FAIL ") + name)
 sys.exit(0 if all(ok for _, ok in checks) else 1)
 </file>
 
 <file path="src/csharp/samples/Foundgine.Comparison/tools/mint_token.py">
 #!/usr/bin/env python3
 """Mint an HS256 JWT for both apps. usage: mint_token.py <role> [customer_id] [--no-tenant] [--bad-sig] [--expired]"""
+
 import base64, hmac, hashlib, json, os, sys, time
-def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-a = [x for x in sys.argv[1:] if not x.startswith("--")]; flags = {x for x in sys.argv[1:] if x.startswith("--")}
+
+
+def b64(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+a = [x for x in sys.argv[1:] if not x.startswith("--")]
+flags = {x for x in sys.argv[1:] if x.startswith("--")}
 role = a[0]
 now = int(time.time())
-claims = {"iss": "https://auth.local", "aud": "shop-api", "sub": f"user-{role}", "role": role,
-          "iat": now, "exp": now - 60 if "--expired" in flags else now + 3600}
-if "--no-tenant" not in flags: claims["tenant_id"] = "acme"
-if len(a) > 1: claims["customer_id"] = a[1]
+claims = {
+    "iss": "https://auth.local",
+    "aud": "shop-api",
+    "sub": f"user-{role}",
+    "role": role,
+    "iat": now,
+    "exp": now - 60 if "--expired" in flags else now + 3600,
+}
+if "--no-tenant" not in flags:
+    claims["tenant_id"] = "acme"
+if len(a) > 1:
+    claims["customer_id"] = a[1]
 key = os.environ.get("JWT_SIGNING_KEY", "dev-only-signing-key-change-me-32bytes!!")
-if "--bad-sig" in flags: key = "some-other-key-some-other-key-123456"
-h = b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()); p = b64(json.dumps(claims).encode())
+if "--bad-sig" in flags:
+    key = "some-other-key-some-other-key-123456"
+h = b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
+p = b64(json.dumps(claims).encode())
 s = b64(hmac.new(key.encode(), f"{h}.{p}".encode(), hashlib.sha256).digest())
 print(f"{h}.{p}.{s}")
 </file>
@@ -1578,48 +1654,128 @@ print(f"{h}.{p}.{s}")
 <file path="src/csharp/samples/Foundgine.Comparison/tools/parity.py">
 #!/usr/bin/env python3
 """Runs identical GraphQL queries against both apps and compares the data. usage: parity.py <foundgine-url> <hotchocolate-url>"""
+
 import json, subprocess, sys, urllib.request, urllib.error
+
 F, H = sys.argv[1].rstrip("/") + "/graphql", sys.argv[2].rstrip("/") + "/graphql"
-def tok(*a): return subprocess.check_output([sys.executable, __file__.replace("parity.py", "mint_token.py"), *a], text=True).strip()
+
+
+def tok(*a):
+    return subprocess.check_output(
+        [sys.executable, __file__.replace("parity.py", "mint_token.py"), *a], text=True
+    ).strip()
+
+
 def post(url, q, t):
-    req = urllib.request.Request(url, json.dumps({"query": q}).encode(), {"Content-Type": "application/json", **({"Authorization": "Bearer " + t} if t else {})})
+    req = urllib.request.Request(
+        url,
+        json.dumps({"query": q}).encode(),
+        {
+            "Content-Type": "application/json",
+            **({"Authorization": "Bearer " + t} if t else {}),
+        },
+    )
     try:
-        with urllib.request.urlopen(req) as r: return r.status, json.load(r)
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.load(r)
     except urllib.error.HTTPError as e:
-        try: return e.code, json.loads(e.read() or b"null")
-        except Exception: return e.code, None
+        try:
+            return e.code, json.loads(e.read() or b"null")
+        except Exception:
+            return e.code, None
+
+
 def norm(x):
     if isinstance(x, list):
         xs = [norm(i) for i in x]
         return sorted(xs, key=lambda i: json.dumps(i, sort_keys=True))
-    if isinstance(x, dict): return {k: norm(v) for k, v in sorted(x.items())}
-    if isinstance(x, (int, float)) and not isinstance(x, bool): return round(float(x), 2)
+    if isinstance(x, dict):
+        return {k: norm(v) for k, v in sorted(x.items())}
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return round(float(x), 2)
     return x
-def denied(code, body): return code in (401, 403) or (body or {}).get("errors") is not None and not (body or {}).get("data")
+
+
+def denied(code, body):
+    return (
+        code in (401, 403)
+        or (body or {}).get("errors") is not None
+        and not (body or {}).get("data")
+    )
+
+
 Q_ORDERS = "{ order { id status total customer { firstName } lines { quantity unitPrice product { sku name price } } } }"
 cases = [
- ("manager: orders -> customer, lines -> product", tok("manager"), Q_ORDERS, True),
- ("manager: status filter + order by total", tok("manager"), '{ order(where:{status:{eq:"PENDING"}}, order:{total:DESC}) { id total } }', True),
- ("manager: cross-model filter (some line qty > 1)", tok("manager"), "{ order(where:{lines:{quantity:{max:{gt:1}}}}) { id } }", False),
- ("manager: customer -> orders -> lines -> product", tok("manager"), "{ customer { id lastName orders { id lines { product { name } } } } }", True),
- ("customer 1: orders (own only)", tok("customer", "1"), Q_ORDERS, True),
- ("customer 1: customer root (self only)", tok("customer", "1"), "{ customer { id email } }", True),
- ("customer 1: products", tok("customer", "1"), "{ product { id sku } }", True),
- ("customer 1: orderLine root denied", tok("customer", "1"), "{ orderLine { id } }", "deny"),
- ("no token", None, "{ product { id } }", "deny"),
- ("bad signature", tok("manager", "--bad-sig"), "{ product { id } }", "deny"),
- ("expired", tok("manager", "--expired"), "{ product { id } }", "deny"),
- ("missing tenant claim", tok("manager", "--no-tenant"), "{ product { id } }", "deny"),
+    ("manager: orders -> customer, lines -> product", tok("manager"), Q_ORDERS, True),
+    (
+        "manager: status filter + order by total",
+        tok("manager"),
+        '{ order(where:{status:{eq:"PENDING"}}, order:{total:DESC}) { id total } }',
+        True,
+    ),
+    (
+        "manager: cross-model filter (some line qty > 1)",
+        tok("manager"),
+        "{ order(where:{lines:{quantity:{max:{gt:1}}}}) { id } }",
+        False,
+    ),
+    (
+        "manager: customer -> orders -> lines -> product",
+        tok("manager"),
+        "{ customer { id lastName orders { id lines { product { name } } } } }",
+        True,
+    ),
+    ("customer 1: orders (own only)", tok("customer", "1"), Q_ORDERS, True),
+    (
+        "customer 1: customer root (self only)",
+        tok("customer", "1"),
+        "{ customer { id email } }",
+        True,
+    ),
+    ("customer 1: products", tok("customer", "1"), "{ product { id sku } }", True),
+    (
+        "customer 1: orderLine root denied",
+        tok("customer", "1"),
+        "{ orderLine { id } }",
+        "deny",
+    ),
+    ("no token", None, "{ product { id } }", "deny"),
+    ("bad signature", tok("manager", "--bad-sig"), "{ product { id } }", "deny"),
+    ("expired", tok("manager", "--expired"), "{ product { id } }", "deny"),
+    (
+        "missing tenant claim",
+        tok("manager", "--no-tenant"),
+        "{ product { id } }",
+        "deny",
+    ),
 ]
 # Cross-model filter dialects differ: Foundgine max(quantity) > 1 vs Hot Chocolate some(quantity > 1).
-alt = {"manager: cross-model filter (some line qty > 1)": "{ order(where:{lines:{some:{quantity:{gt:1}}}}) { id } }"}
+alt = {
+    "manager: cross-model filter (some line qty > 1)": "{ order(where:{lines:{some:{quantity:{gt:1}}}}) { id } }"
+}
 bad = 0
 for name, t, q, mode in cases:
-    fc, fb = post(F, q, t); hc, hb = post(H, alt.get(name, q), t)
-    if mode == "deny": ok = denied(fc, fb) and denied(hc, hb)
-    else: ok = fc == 200 and hc == 200 and norm((fb or {}).get("data")) == norm((hb or {}).get("data")) and (fb or {}).get("data") is not None
+    fc, fb = post(F, q, t)
+    hc, hb = post(H, alt.get(name, q), t)
+    if mode == "deny":
+        ok = denied(fc, fb) and denied(hc, hb)
+    else:
+        ok = (
+            fc == 200
+            and hc == 200
+            and norm((fb or {}).get("data")) == norm((hb or {}).get("data"))
+            and (fb or {}).get("data") is not None
+        )
     bad += not ok
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"\n   foundgine={fc} {json.dumps(fb)[:300]}\n   hotchocolate={hc} {json.dumps(hb)[:300]}"))
+    print(
+        ("PASS " if ok else "FAIL ")
+        + name
+        + (
+            ""
+            if ok
+            else f"\n   foundgine={fc} {json.dumps(fb)[:300]}\n   hotchocolate={hc} {json.dumps(hb)[:300]}"
+        )
+    )
 sys.exit(1 if bad else 0)
 </file>
 
@@ -2892,18 +3048,25 @@ new MappingModel().Map<Customer>(m =>
 #!/usr/bin/env python3
 """Counts non-blank lines between '// BEGIN CONFIG' and '// END CONFIG' in each Scenarios/*.cs file.
 Authorization lines = lines containing .Tenant( or .Owner( (declared on the domain, never repeated per table)."""
+
 import glob, os, re
+
 rows = []
-for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "Scenarios", "*.cs"))):
+for f in sorted(
+    glob.glob(os.path.join(os.path.dirname(__file__), "Scenarios", "*.cs"))
+):
     s = open(f).read()
     body = s.split("// BEGIN CONFIG")[1].split("// END CONFIG")[0]
     lines = [l for l in body.splitlines() if l.strip()]
     auth = sum(1 for l in lines if re.search(r"\.(Tenant|Owner)\(", l))
-    tables = len(re.findall(r'\.Table\(|\.Child<', body))
+    tables = len(re.findall(r"\.Table\(|\.Child<", body))
     rows.append((os.path.basename(f)[:-3], len(lines), auth, tables))
 print(f"{'Scenario':<16}{'Config lines':>13}{'Auth lines':>12}{'Tables':>8}")
-for r in rows: print(f"{r[0]:<16}{r[1]:>13}{r[2]:>12}{r[3]:>8}")
-print(f"{'TOTAL':<16}{sum(r[1] for r in rows):>13}{sum(r[2] for r in rows):>12}{sum(r[3] for r in rows):>8}")
+for r in rows:
+    print(f"{r[0]:<16}{r[1]:>13}{r[2]:>12}{r[3]:>8}")
+print(
+    f"{'TOTAL':<16}{sum(r[1] for r in rows):>13}{sum(r[2] for r in rows):>12}{sum(r[3] for r in rows):>8}"
+)
 </file>
 
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/measure_compare.py">
@@ -2911,24 +3074,67 @@ print(f"{'TOTAL':<16}{sum(r[1] for r in rows):>13}{sum(r[2] for r in rows):>12}{
 """Foundgine (Scenarios/) vs EF Core comparator (Comparators/EfCore/), non-blank lines between markers.
 EF = ENTITIES (persistence classes EF requires) + CONFIG (model + query filters) + MAPPING (entity->domain projection).
 Foundgine = CONFIG only (no persistence classes, no projection code). Filters = authorization declarations."""
+
 import glob, os, re
+
 here = os.path.dirname(os.path.abspath(__file__))
+
+
 def section(text, name):
     m = re.search(rf"// BEGIN {name}\n(.*?)// END {name}", text, re.S)
     return [l for l in m.group(1).splitlines() if l.strip()] if m else []
-rows, order = [], ["Simple","Renamed","Flattened","Owned","Complex","InheritanceTph","InheritanceTpt","ManyToMany","Computed","Legacy","MultiTenant"]
+
+
+rows, order = (
+    [],
+    [
+        "Simple",
+        "Renamed",
+        "Flattened",
+        "Owned",
+        "Complex",
+        "InheritanceTph",
+        "InheritanceTpt",
+        "ManyToMany",
+        "Computed",
+        "Legacy",
+        "MultiTenant",
+    ],
+)
 for n in order:
     f = open(os.path.join(here, "Scenarios", n + ".cs")).read()
     g = open(os.path.join(here, "Comparators", "EfCore", n + ".cs")).read()
-    fc = section(f, "CONFIG"); fauth = len(re.findall(r"\.(?:Tenant|Owner)\(", "\n".join(fc)))
+    fc = section(f, "CONFIG")
+    fauth = len(re.findall(r"\.(?:Tenant|Owner)\(", "\n".join(fc)))
     ent, cfg, mp = section(g, "ENTITIES"), section(g, "CONFIG"), section(g, "MAPPING")
     efauth = len(re.findall(r"HasQueryFilter\(", "\n".join(cfg)))
-    rows.append((n, len(fc), fauth, len(ent), len(cfg), len(mp), efauth, sum(len(re.sub(r"\s","",l)) for l in fc), sum(len(re.sub(r"\s","",l)) for l in ent+cfg+mp)))
-print(f"{'Scenario':<16}{'Foundgine':>10}{'F.auth':>8} | {'EF ent':>7}{'EF cfg':>7}{'EF map':>7}{'EF total':>9}{'EF filters':>11}")
-for r in rows: print(f"{r[0]:<16}{r[1]:>10}{r[2]:>8} | {r[3]:>7}{r[4]:>7}{r[5]:>7}{r[3]+r[4]+r[5]:>9}{r[6]:>11}")
+    rows.append(
+        (
+            n,
+            len(fc),
+            fauth,
+            len(ent),
+            len(cfg),
+            len(mp),
+            efauth,
+            sum(len(re.sub(r"\s", "", l)) for l in fc),
+            sum(len(re.sub(r"\s", "", l)) for l in ent + cfg + mp),
+        )
+    )
+print(
+    f"{'Scenario':<16}{'Foundgine':>10}{'F.auth':>8} | {'EF ent':>7}{'EF cfg':>7}{'EF map':>7}{'EF total':>9}{'EF filters':>11}"
+)
+for r in rows:
+    print(
+        f"{r[0]:<16}{r[1]:>10}{r[2]:>8} | {r[3]:>7}{r[4]:>7}{r[5]:>7}{r[3] + r[4] + r[5]:>9}{r[6]:>11}"
+    )
 t = [sum(r[i] for r in rows) for i in range(1, 7)]
-print(f"{'TOTAL':<16}{t[0]:>10}{t[1]:>8} | {t[2]:>7}{t[3]:>7}{t[4]:>7}{t[2]+t[3]+t[4]:>9}{t[5]:>11}")
-print(f"\nNon-whitespace characters (formatting-independent): Foundgine {sum(r[7] for r in rows)}  vs  EF Core {sum(r[8] for r in rows)}  (ratio {sum(r[8] for r in rows)/sum(r[7] for r in rows):.2f}x)")
+print(
+    f"{'TOTAL':<16}{t[0]:>10}{t[1]:>8} | {t[2]:>7}{t[3]:>7}{t[4]:>7}{t[2] + t[3] + t[4]:>9}{t[5]:>11}"
+)
+print(
+    f"\nNon-whitespace characters (formatting-independent): Foundgine {sum(r[7] for r in rows)}  vs  EF Core {sum(r[8] for r in rows)}  (ratio {sum(r[8] for r in rows) / sum(r[7] for r in rows):.2f}x)"
+)
 </file>
 
 <file path="src/csharp/samples/Foundgine.Mapping.Benchmark/regen-generated.sh">
@@ -21521,50 +21727,124 @@ prefer `dotnet ef migrations add <Name>` and keep this only as a cross-check.
 
 Usage from a spec file:  import efgen; g = efgen.Gen(...); g.ent(...); g.write(outdir)
 """
+
 import os
 
-T_INT, T_LONG, T_TS, T_BOOL, T_UUID, T_TEXT = "integer", "bigint", "timestamp with time zone", "boolean", "uuid", "text"
+T_INT, T_LONG, T_TS, T_BOOL, T_UUID, T_TEXT = (
+    "integer",
+    "bigint",
+    "timestamp with time zone",
+    "boolean",
+    "uuid",
+    "text",
+)
 
 
-def vc(n): return f"character varying({n})"
+def vc(n):
+    return f"character varying({n})"
 
 
 class P:
-    def __init__(s, name, clr, col, sql, nullable=False, maxlen=None, identity=False, never=False, default_sql=None, prec=None):
-        s.name, s.clr, s.col, s.sql, s.nullable, s.maxlen, s.identity, s.never, s.default_sql, s.prec = \
-            name, clr, col, sql, nullable, maxlen, identity, never, default_sql, prec
+    def __init__(
+        s,
+        name,
+        clr,
+        col,
+        sql,
+        nullable=False,
+        maxlen=None,
+        identity=False,
+        never=False,
+        default_sql=None,
+        prec=None,
+    ):
+        (
+            s.name,
+            s.clr,
+            s.col,
+            s.sql,
+            s.nullable,
+            s.maxlen,
+            s.identity,
+            s.never,
+            s.default_sql,
+            s.prec,
+        ) = name, clr, col, sql, nullable, maxlen, identity, never, default_sql, prec
 
 
-def S(name, col, n, nullable=False): return P(name, "string", col, vc(n), nullable, n)
-def I(name, col, nullable=False): return P(name, "int", col, T_INT, nullable)
-def D(name, col, nullable=False, default_sql=None): return P(name, "DateTime", col, T_TS, nullable, default_sql=default_sql)
-def M(name, col, p, s): return P(name, "decimal", col, f"numeric({p},{s})", prec=(p, s))
-def ID(name, col): return P(name, "int", col, T_INT, identity=True)
+def S(name, col, n, nullable=False):
+    return P(name, "string", col, vc(n), nullable, n)
 
 
-def q(s): return s.replace("\\", "\\\\").replace('"', '\\"')
-def b(x): return "true" if x else "false"
+def I(name, col, nullable=False):
+    return P(name, "int", col, T_INT, nullable)
+
+
+def D(name, col, nullable=False, default_sql=None):
+    return P(name, "DateTime", col, T_TS, nullable, default_sql=default_sql)
+
+
+def M(name, col, p, s):
+    return P(name, "decimal", col, f"numeric({p},{s})", prec=(p, s))
+
+
+def ID(name, col):
+    return P(name, "int", col, T_INT, identity=True)
+
+
+def q(s):
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def b(x):
+    return "true" if x else "false"
 
 
 class Gen:
     def __init__(self, ns, ctx, mig_id, mig_class, doc):
-        self.ns, self.ctx, self.mig_id, self.mig_class, self.doc = ns, ctx, mig_id, mig_class, doc
+        self.ns, self.ctx, self.mig_id, self.mig_class, self.doc = (
+            ns,
+            ctx,
+            mig_id,
+            mig_class,
+            doc,
+        )
         self.E = []
 
-    def ent(self, clr, table, props, pk, pkname, idx=(), checks=(), fks=(), one_to_one=()):
+    def ent(
+        self, clr, table, props, pk, pkname, idx=(), checks=(), fks=(), one_to_one=()
+    ):
         """clr: full CLR name. idx: (name, [props], unique, filter, descending). fks: (prop, principal clr, name)."""
-        self.E.append(dict(clr=clr, cls=clr.split(".")[-1], table=table, props=props, pk=pk, pkname=pkname,
-                           idx=list(idx), checks=list(checks), fks=list(fks), one=set(one_to_one)))
+        self.E.append(
+            dict(
+                clr=clr,
+                cls=clr.split(".")[-1],
+                table=table,
+                props=props,
+                pk=pk,
+                pkname=pkname,
+                idx=list(idx),
+                checks=list(checks),
+                fks=list(fks),
+                one=set(one_to_one),
+            )
+        )
 
-    def _e(self, clr): return next(e for e in self.E if e["clr"] == clr)
-    def _col(self, e, prop): return next(p for p in e["props"] if p.name == prop).col
+    def _e(self, clr):
+        return next(e for e in self.E if e["clr"] == clr)
+
+    def _col(self, e, prop):
+        return next(p for p in e["props"] if p.name == prop).col
 
     def _column_line(self, p):
         args = [f'type: "{p.sql}"']
-        if p.maxlen: args.append(f"maxLength: {p.maxlen}")
-        if p.prec: args += [f"precision: {p.prec[0]}", f"scale: {p.prec[1]}"]
+        if p.maxlen:
+            args.append(f"maxLength: {p.maxlen}")
+        if p.prec:
+            args += [f"precision: {p.prec[0]}", f"scale: {p.prec[1]}"]
         args.append(f"nullable: {b(p.nullable)}")
-        if p.default_sql: args.append(f'defaultValueSql: "{p.default_sql}"')
+        if p.default_sql:
+            args.append(f'defaultValueSql: "{p.default_sql}"')
         clr = p.clr + ("?" if p.nullable and p.clr != "string" else "")
         line = f"{p.col} = table.Column<{clr}>({', '.join(args)})"
         if p.identity:
@@ -21574,13 +21854,23 @@ class Gen:
     def migration(self):
         up = []
         for e in self.E:
-            cols = ",\n                    ".join(self._column_line(p) for p in e["props"])
+            cols = ",\n                    ".join(
+                self._column_line(p) for p in e["props"]
+            )
             pk = e["pk"]
-            expr = f"x => x.{self._col(e, pk[0])}" if len(pk) == 1 else "x => new { " + ", ".join(f"x.{self._col(e, k)}" for k in pk) + " }"
+            expr = (
+                f"x => x.{self._col(e, pk[0])}"
+                if len(pk) == 1
+                else "x => new { "
+                + ", ".join(f"x.{self._col(e, k)}" for k in pk)
+                + " }"
+            )
             cons = [f'table.PrimaryKey("{e["pkname"]}", {expr});']
             for prop, principal, name in e["fks"]:
                 pe = self._e(principal)
-                cons.append(f'table.ForeignKey(name: "{name}", column: x => x.{self._col(e, prop)}, principalTable: "{pe["table"]}", principalColumn: "{self._col(pe, pe["pk"][0])}");')
+                cons.append(
+                    f'table.ForeignKey(name: "{name}", column: x => x.{self._col(e, prop)}, principalTable: "{pe["table"]}", principalColumn: "{self._col(pe, pe["pk"][0])}");'
+                )
             for name, sql in e["checks"]:
                 cons.append(f'table.CheckConstraint("{name}", "{q(sql)}");')
             cons = "\n                    ".join(cons)
@@ -21597,16 +21887,30 @@ class Gen:
 ''')
             for name, props, unique, filt, desc in e["idx"]:
                 cols_ = ", ".join(f'"{self._col(e, p)}"' for p in props)
-                extra = (", unique: true" if unique else "") + (f', filter: "{q(filt)}"' if filt else "") + \
-                        (", descending: new[] { " + ", ".join(b(d) for d in desc) + " }" if desc else "")
-                colspec = f'column: "{self._col(e, props[0])}"' if len(props) == 1 else f"columns: new[] {{ {cols_} }}"
+                extra = (
+                    (", unique: true" if unique else "")
+                    + (f', filter: "{q(filt)}"' if filt else "")
+                    + (
+                        ", descending: new[] { " + ", ".join(b(d) for d in desc) + " }"
+                        if desc
+                        else ""
+                    )
+                )
+                colspec = (
+                    f'column: "{self._col(e, props[0])}"'
+                    if len(props) == 1
+                    else f"columns: new[] {{ {cols_} }}"
+                )
                 up.append(f'''            migrationBuilder.CreateIndex(
                 name: "{name}",
                 table: "{e["table"]}",
                 {colspec}{extra});
 ''')
-        down = "\n".join(f'            migrationBuilder.DropTable(name: "{e["table"]}");' for e in reversed(self.E))
-        return f'''using System;
+        down = "\n".join(
+            f'            migrationBuilder.DropTable(name: "{e["table"]}");'
+            for e in reversed(self.E)
+        )
+        return f"""using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -21626,7 +21930,7 @@ public partial class {self.mig_class} : Migration
 {down}
     }}
 }}
-'''
+"""
 
     def _model_body(self, indent):
         L = []
@@ -21635,28 +21939,40 @@ public partial class {self.mig_class} : Migration
             for p in e["props"]:
                 clr = p.clr + ("?" if p.nullable and p.clr != "string" else "")
                 line = f'    b.Property<{clr}>("{p.name}")'
-                if p.identity: line += ".ValueGeneratedOnAdd()"
-                if p.never: line += ".ValueGeneratedNever()"
-                if not p.nullable and p.clr == "string": line += ".IsRequired()"
-                if p.maxlen: line += f".HasMaxLength({p.maxlen})"
-                if p.prec: line += f".HasPrecision({p.prec[0]}, {p.prec[1]})"
+                if p.identity:
+                    line += ".ValueGeneratedOnAdd()"
+                if p.never:
+                    line += ".ValueGeneratedNever()"
+                if not p.nullable and p.clr == "string":
+                    line += ".IsRequired()"
+                if p.maxlen:
+                    line += f".HasMaxLength({p.maxlen})"
+                if p.prec:
+                    line += f".HasPrecision({p.prec[0]}, {p.prec[1]})"
                 line += f'.HasColumnType("{p.sql}").HasColumnName("{p.col}")'
-                if p.default_sql: line += f'.HasDefaultValueSql("{p.default_sql}")'
+                if p.default_sql:
+                    line += f'.HasDefaultValueSql("{p.default_sql}")'
                 L.append(line + ";")
                 if p.identity:
-                    L.append(f'    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<{p.clr}>("{p.name}"));')
+                    L.append(
+                        f'    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<{p.clr}>("{p.name}"));'
+                    )
             keys = ", ".join(f'"{k}"' for k in e["pk"])
             L.append(f'    b.HasKey({keys}).HasName("{e["pkname"]}");')
             for name, props, unique, filt, desc in e["idx"]:
                 ps = ", ".join(f'"{p}"' for p in props)
                 line = f'    b.HasIndex(new[] {{ {ps} }}, "{name}")'
-                if unique: line += ".IsUnique()"
-                if filt: line += f'.HasFilter("{q(filt)}")'
-                if desc: line += ".IsDescending(" + ", ".join(b(d) for d in desc) + ")"
+                if unique:
+                    line += ".IsUnique()"
+                if filt:
+                    line += f'.HasFilter("{q(filt)}")'
+                if desc:
+                    line += ".IsDescending(" + ", ".join(b(d) for d in desc) + ")"
                 L.append(line + ";")
             if e["checks"]:
                 L.append(f'    b.ToTable("{e["table"]}", t =>\n    {{')
-                for name, sql in e["checks"]: L.append(f'        t.HasCheckConstraint("{name}", "{q(sql)}");')
+                for name, sql in e["checks"]:
+                    L.append(f'        t.HasCheckConstraint("{name}", "{q(sql)}");')
                 L.append("    });")
             else:
                 L.append(f'    b.ToTable("{e["table"]}");')
@@ -21665,20 +21981,26 @@ public partial class {self.mig_class} : Migration
             for prop, principal, name in e["fks"]:
                 one = prop in e["one"]
                 rel = "WithOne()" if one else "WithMany()"
-                fk = f'.HasForeignKey("{e["clr"]}", "{prop}")' if one else f'.HasForeignKey("{prop}")'
-                L.append(f'modelBuilder.Entity("{e["clr"]}", b =>\n{{\n    b.HasOne("{principal}", null).{rel}{fk}'
-                         f'.HasConstraintName("{name}").OnDelete(DeleteBehavior.NoAction).IsRequired();\n}});\n')
+                fk = (
+                    f'.HasForeignKey("{e["clr"]}", "{prop}")'
+                    if one
+                    else f'.HasForeignKey("{prop}")'
+                )
+                L.append(
+                    f'modelBuilder.Entity("{e["clr"]}", b =>\n{{\n    b.HasOne("{principal}", null).{rel}{fk}'
+                    f'.HasConstraintName("{name}").OnDelete(DeleteBehavior.NoAction).IsRequired();\n}});\n'
+                )
         pad = " " * indent
         return "\n".join(pad + l if l else l for l in "\n".join(L).split("\n"))
 
-    HEAD = '''            modelBuilder
+    HEAD = """            modelBuilder
                 .HasAnnotation("ProductVersion", "10.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-'''
-    USINGS = '''using System;
+"""
+    USINGS = """using System;
 using Foundgine.Providers.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -21686,7 +22008,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
-'''
+"""
 
     def write(self, out):
         body = self.HEAD + self._model_body(12)
@@ -21706,7 +22028,7 @@ partial class {self.mig_class}
     }}
 }}
 '''
-        snapshot = f'''{self.USINGS}
+        snapshot = f"""{self.USINGS}
 namespace {self.ns};
 
 [DbContext(typeof({self.ctx}))]
@@ -21719,7 +22041,7 @@ partial class {self.ctx}ModelSnapshot : ModelSnapshot
 #pragma warning restore 612, 618
     }}
 }}
-'''
+"""
         os.makedirs(out, exist_ok=True)
         stem = f"{self.mig_id}_{self.mig_class}"
         open(f"{out}/{stem}.cs", "w").write(self.migration())
@@ -21732,66 +22054,226 @@ partial class {self.ctx}ModelSnapshot : ModelSnapshot
 #!/usr/bin/env python3
 """Schema spec of the Starter (mirrors SupplyChainStorage.cs + SupplyChainModel.cs).
 Usage: python3 tools/gen_migration.py Migrations"""
+
 import sys
 from efgen import *
 
 M_ = "Foundgine.SupplyChain.Domain.Models."
 D_ = "Foundgine.SupplyChain.Domain."
-g = Gen("Foundgine.SupplyChain.Migrations", "FoundgineDbContext", "20261115000000", "InitialSupplyChain",
-        "Initial supply-chain schema for PostgreSQL. Generated from tools/gen_migration.py.")
+g = Gen(
+    "Foundgine.SupplyChain.Migrations",
+    "FoundgineDbContext",
+    "20261115000000",
+    "InitialSupplyChain",
+    "Initial supply-chain schema for PostgreSQL. Generated from tools/gen_migration.py.",
+)
 
-g.ent(M_ + "Customer", "customers",
-      [ID("Id", "customer_id"), S("FirstName", "first_name", 100), S("LastName", "last_name", 100), S("Email", "email", 320)],
-      ["Id"], "customers_pkey", idx=[("ux_customers_email", ["Email"], True, None, None)])
-g.ent(M_ + "Supplier", "suppliers",
-      [ID("Id", "supplier_id"), S("Name", "supplier_name", 100), S("Email", "email", 320)], ["Id"], "suppliers_pkey")
-g.ent(M_ + "Category", "categories",
-      [ID("Id", "category_id"), S("Name", "category_name", 100)], ["Id"], "categories_pkey")
-g.ent(M_ + "Warehouse", "warehouses",
-      [ID("Id", "warehouse_id"), S("Name", "warehouse_name", 100), S("Location", "location", 200)], ["Id"], "warehouses_pkey")
-g.ent(M_ + "Carrier", "carriers",
-      [ID("Id", "carrier_id"), S("Name", "carrier_name", 100)], ["Id"], "carriers_pkey")
-g.ent(M_ + "CatalogProduct", "products",
-      [ID("Id", "product_id"), S("Name", "product_name", 200), S("Sku", "sku", 64), M("UnitPrice", "unit_price", 12, 2),
-       I("SupplierId", "supplier_id"), I("CategoryId", "category_id")],
-      ["Id"], "products_pkey", idx=[("ux_products_sku", ["Sku"], True, None, None)],
-      checks=[("products_unit_price_check", "unit_price >= 0")],
-      fks=[("SupplierId", M_ + "Supplier", "products_supplier_id_fkey"), ("CategoryId", M_ + "Category", "products_category_id_fkey")])
-g.ent(M_ + "InventoryPosition", "inventory",
-      [ID("Id", "inventory_id"), I("WarehouseId", "warehouse_id"), I("ProductId", "product_id"),
-       I("QuantityOnHand", "quantity_on_hand"), I("ReorderLevel", "reorder_level"),
-       D("LastUpdated", "last_updated", default_sql="CURRENT_TIMESTAMP")],
-      ["Id"], "inventory_pkey",
-      idx=[("ux_inventory_warehouse_product", ["WarehouseId", "ProductId"], True, None, None), ("ix_inventory_product", ["ProductId"], False, None, None)],
-      checks=[("inventory_quantity_check", "quantity_on_hand >= 0"), ("inventory_reorder_check", "reorder_level >= 0")],
-      fks=[("WarehouseId", M_ + "Warehouse", "inventory_warehouse_id_fkey"), ("ProductId", M_ + "CatalogProduct", "inventory_product_id_fkey")])
-g.ent(M_ + "SalesOrder", "orders",
-      [ID("Id", "order_id"), I("CustomerId", "customer_id"), S("Status", "status", 20), M("TotalAmount", "total_amount", 14, 2)],
-      ["Id"], "orders_pkey", idx=[("ix_orders_customer", ["CustomerId"], False, None, None)],
-      checks=[("orders_status_check", "status IN ('Pending','Cancelled','Shipped','Delivered')")],
-      fks=[("CustomerId", M_ + "Customer", "orders_customer_id_fkey")])
-g.ent(M_ + "SalesOrderLine", "order_items",
-      [ID("Id", "order_item_id"), I("OrderId", "order_id"), I("ProductId", "product_id"), I("Quantity", "quantity"), M("UnitPrice", "unit_price", 12, 2)],
-      ["Id"], "order_items_pkey", idx=[("ix_order_items_order", ["OrderId"], False, None, None)],
-      checks=[("order_items_quantity_check", "quantity > 0"), ("order_items_unit_price_check", "unit_price >= 0")],
-      fks=[("OrderId", M_ + "SalesOrder", "order_items_order_id_fkey"), ("ProductId", M_ + "CatalogProduct", "order_items_product_id_fkey")])
-g.ent(M_ + "Shipment", "shipments",
-      [ID("Id", "shipment_id"), I("OrderId", "order_id"), I("CarrierId", "carrier_id"), I("WarehouseId", "warehouse_id"),
-       S("TrackingNumber", "tracking_number", 100), S("Status", "shipping_status", 30)],
-      ["Id"], "shipments_pkey", idx=[("ix_shipments_order", ["OrderId"], False, None, None)],
-      checks=[("shipments_status_check", "shipping_status IN ('In Transit','Out for Delivery','Delivered','Delayed')")],
-      fks=[("OrderId", M_ + "SalesOrder", "shipments_order_id_fkey"), ("CarrierId", M_ + "Carrier", "shipments_carrier_id_fkey"),
-           ("WarehouseId", M_ + "Warehouse", "shipments_warehouse_id_fkey")])
-g.ent(D_ + "OrderAllocation", "order_allocations",
-      [I("OrderItemId", "order_item_id"), I("WarehouseId", "warehouse_id"), I("Quantity", "quantity")],
-      ["OrderItemId", "WarehouseId"], "order_allocations_pkey",
-      checks=[("order_allocations_quantity_check", "quantity > 0")],
-      fks=[("OrderItemId", M_ + "SalesOrderLine", "order_allocations_order_item_id_fkey"), ("WarehouseId", M_ + "Warehouse", "order_allocations_warehouse_id_fkey")])
-g.ent(D_ + "IdempotencyRecord", "supply_chain_idempotency",
-      [P("IdempotencyKey", "string", "idempotency_key", vc(200), maxlen=200, never=True), I("ActorId", "actor_id"),
-       S("Operation", "operation", 50), I("OrderId", "order_id"), D("CreatedAt", "created_at", default_sql="CURRENT_TIMESTAMP")],
-      ["IdempotencyKey"], "supply_chain_idempotency_pkey",
-      fks=[("OrderId", M_ + "SalesOrder", "supply_chain_idempotency_order_id_fkey")])
+g.ent(
+    M_ + "Customer",
+    "customers",
+    [
+        ID("Id", "customer_id"),
+        S("FirstName", "first_name", 100),
+        S("LastName", "last_name", 100),
+        S("Email", "email", 320),
+    ],
+    ["Id"],
+    "customers_pkey",
+    idx=[("ux_customers_email", ["Email"], True, None, None)],
+)
+g.ent(
+    M_ + "Supplier",
+    "suppliers",
+    [
+        ID("Id", "supplier_id"),
+        S("Name", "supplier_name", 100),
+        S("Email", "email", 320),
+    ],
+    ["Id"],
+    "suppliers_pkey",
+)
+g.ent(
+    M_ + "Category",
+    "categories",
+    [ID("Id", "category_id"), S("Name", "category_name", 100)],
+    ["Id"],
+    "categories_pkey",
+)
+g.ent(
+    M_ + "Warehouse",
+    "warehouses",
+    [
+        ID("Id", "warehouse_id"),
+        S("Name", "warehouse_name", 100),
+        S("Location", "location", 200),
+    ],
+    ["Id"],
+    "warehouses_pkey",
+)
+g.ent(
+    M_ + "Carrier",
+    "carriers",
+    [ID("Id", "carrier_id"), S("Name", "carrier_name", 100)],
+    ["Id"],
+    "carriers_pkey",
+)
+g.ent(
+    M_ + "CatalogProduct",
+    "products",
+    [
+        ID("Id", "product_id"),
+        S("Name", "product_name", 200),
+        S("Sku", "sku", 64),
+        M("UnitPrice", "unit_price", 12, 2),
+        I("SupplierId", "supplier_id"),
+        I("CategoryId", "category_id"),
+    ],
+    ["Id"],
+    "products_pkey",
+    idx=[("ux_products_sku", ["Sku"], True, None, None)],
+    checks=[("products_unit_price_check", "unit_price >= 0")],
+    fks=[
+        ("SupplierId", M_ + "Supplier", "products_supplier_id_fkey"),
+        ("CategoryId", M_ + "Category", "products_category_id_fkey"),
+    ],
+)
+g.ent(
+    M_ + "InventoryPosition",
+    "inventory",
+    [
+        ID("Id", "inventory_id"),
+        I("WarehouseId", "warehouse_id"),
+        I("ProductId", "product_id"),
+        I("QuantityOnHand", "quantity_on_hand"),
+        I("ReorderLevel", "reorder_level"),
+        D("LastUpdated", "last_updated", default_sql="CURRENT_TIMESTAMP"),
+    ],
+    ["Id"],
+    "inventory_pkey",
+    idx=[
+        (
+            "ux_inventory_warehouse_product",
+            ["WarehouseId", "ProductId"],
+            True,
+            None,
+            None,
+        ),
+        ("ix_inventory_product", ["ProductId"], False, None, None),
+    ],
+    checks=[
+        ("inventory_quantity_check", "quantity_on_hand >= 0"),
+        ("inventory_reorder_check", "reorder_level >= 0"),
+    ],
+    fks=[
+        ("WarehouseId", M_ + "Warehouse", "inventory_warehouse_id_fkey"),
+        ("ProductId", M_ + "CatalogProduct", "inventory_product_id_fkey"),
+    ],
+)
+g.ent(
+    M_ + "SalesOrder",
+    "orders",
+    [
+        ID("Id", "order_id"),
+        I("CustomerId", "customer_id"),
+        S("Status", "status", 20),
+        M("TotalAmount", "total_amount", 14, 2),
+    ],
+    ["Id"],
+    "orders_pkey",
+    idx=[("ix_orders_customer", ["CustomerId"], False, None, None)],
+    checks=[
+        (
+            "orders_status_check",
+            "status IN ('Pending','Cancelled','Shipped','Delivered')",
+        )
+    ],
+    fks=[("CustomerId", M_ + "Customer", "orders_customer_id_fkey")],
+)
+g.ent(
+    M_ + "SalesOrderLine",
+    "order_items",
+    [
+        ID("Id", "order_item_id"),
+        I("OrderId", "order_id"),
+        I("ProductId", "product_id"),
+        I("Quantity", "quantity"),
+        M("UnitPrice", "unit_price", 12, 2),
+    ],
+    ["Id"],
+    "order_items_pkey",
+    idx=[("ix_order_items_order", ["OrderId"], False, None, None)],
+    checks=[
+        ("order_items_quantity_check", "quantity > 0"),
+        ("order_items_unit_price_check", "unit_price >= 0"),
+    ],
+    fks=[
+        ("OrderId", M_ + "SalesOrder", "order_items_order_id_fkey"),
+        ("ProductId", M_ + "CatalogProduct", "order_items_product_id_fkey"),
+    ],
+)
+g.ent(
+    M_ + "Shipment",
+    "shipments",
+    [
+        ID("Id", "shipment_id"),
+        I("OrderId", "order_id"),
+        I("CarrierId", "carrier_id"),
+        I("WarehouseId", "warehouse_id"),
+        S("TrackingNumber", "tracking_number", 100),
+        S("Status", "shipping_status", 30),
+    ],
+    ["Id"],
+    "shipments_pkey",
+    idx=[("ix_shipments_order", ["OrderId"], False, None, None)],
+    checks=[
+        (
+            "shipments_status_check",
+            "shipping_status IN ('In Transit','Out for Delivery','Delivered','Delayed')",
+        )
+    ],
+    fks=[
+        ("OrderId", M_ + "SalesOrder", "shipments_order_id_fkey"),
+        ("CarrierId", M_ + "Carrier", "shipments_carrier_id_fkey"),
+        ("WarehouseId", M_ + "Warehouse", "shipments_warehouse_id_fkey"),
+    ],
+)
+g.ent(
+    D_ + "OrderAllocation",
+    "order_allocations",
+    [
+        I("OrderItemId", "order_item_id"),
+        I("WarehouseId", "warehouse_id"),
+        I("Quantity", "quantity"),
+    ],
+    ["OrderItemId", "WarehouseId"],
+    "order_allocations_pkey",
+    checks=[("order_allocations_quantity_check", "quantity > 0")],
+    fks=[
+        ("OrderItemId", M_ + "SalesOrderLine", "order_allocations_order_item_id_fkey"),
+        ("WarehouseId", M_ + "Warehouse", "order_allocations_warehouse_id_fkey"),
+    ],
+)
+g.ent(
+    D_ + "IdempotencyRecord",
+    "supply_chain_idempotency",
+    [
+        P(
+            "IdempotencyKey",
+            "string",
+            "idempotency_key",
+            vc(200),
+            maxlen=200,
+            never=True,
+        ),
+        I("ActorId", "actor_id"),
+        S("Operation", "operation", 50),
+        I("OrderId", "order_id"),
+        D("CreatedAt", "created_at", default_sql="CURRENT_TIMESTAMP"),
+    ],
+    ["IdempotencyKey"],
+    "supply_chain_idempotency_pkey",
+    fks=[("OrderId", M_ + "SalesOrder", "supply_chain_idempotency_order_id_fkey")],
+)
 
 g.write(sys.argv[1] if len(sys.argv) > 1 else "Migrations")
 </file>
