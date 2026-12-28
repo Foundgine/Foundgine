@@ -23,13 +23,26 @@
 
 # Foundgine
  
-## Let AI or any caller ask your business. Your data rules stay in control.
+## The Governed Execution Layer for Enterprise Applications and AI.
 
-**Your business already has APIs, databases and services. Foundgine gives applications and AI agents one governed way to discover and execute the business capabilities those systems expose, without giving the caller control over identity, permissions or execution.**
+**Applications and AI agents need access to business capabilities. Foundgine provides one governed execution boundary between callers and business systems, keeping identity, permissions, business rules and execution under application control.**
 
-Open source, for .NET and Java.
+Open source · .NET · Java · AI-ready
 
-An AI agent that can call your systems is useful. An AI agent that can decide who it is, or what it is allowed to do, is a risk. With Foundgine the agent says what it wants, and your application keeps the decision.
+> **One controlled boundary for business operations across applications, services and AI agents.**
+> The application remains in control of identity, permissions, business rules and execution. AI expresses intent; it never becomes the authority.
+
+```text
+Applications            AI agents               Other systems
+Web, Mobile, API        LLMs, MCP, Tools        Services, Workflows
+        └───────────────────────┼───────────────────────┘
+                                ▼
+              FOUNDGINE · Governed Execution Layer
+      Semantic resolution · Identity context · Authorization
+      Execution planning · Provider enforcement · Execution evidence
+                                ▼
+              Databases · Services · Providers
+```
 
 | | What you get |
 |---|---|
@@ -39,7 +52,7 @@ An AI agent that can call your systems is useful. An AI agent that can decide wh
 | **Define once** | Apps, APIs, GraphQL, MCP, agent tools and workflows share the same meaning and rules. |
 | **Require a second person** | For changes that matter, you can require approval before anything is written. This is off by default. |
 
-You keep your databases, ORM and services. You describe the capabilities you want to expose and connect them to Foundgine; it does not scan your systems and expose them by itself, and requests that bypass it are not checked by it.
+Foundgine does not replace identity providers or become the owner of business authorization. The host application supplies trusted identity and policy; Foundgine provides the governed execution boundary. Requests that go around it are not checked by it. You describe the capabilities you want to expose; it does not scan your systems and expose them by itself.
 
 ## Start here
 

@@ -173,6 +173,7 @@
               <a href="/agent-benchmark/run-5/">Run 5 · TransferFunds</a>
               <a href="/agent-benchmark/run-5b/">Run 5b · Individual vs batch</a>
               <a href="/agent-benchmark/customer360/">Customer 360 test</a>
+              <a href="/agent-benchmark/customer360/#mutation-results">Customer 360 mutations</a>
               <a href="/agent-benchmark/supply-chain/">Supply Chain E2E</a>
               <a href="/verified/">Verified claims</a>
               <a href="/performance/">Performance reports</a>
@@ -261,6 +262,22 @@
           
           
         </div>
+        <section class="benchmark-evidence-frame" id="customer360-benchmarks" style="margin-top: 2rem">
+          <div class="evidence-frame-head"><div>
+            <div class="run-label">Additional benchmark suites · 28 December 2026</div>
+            <h2>Customer360: agent execution and governed mutations</h2>
+            <p>Two complementary experiments compare C# and Java implementations, deterministic APIs and model-driven agent approaches. These are separate workloads and should not be conflated with the six historical agent runs above.</p>
+          </div></div>
+          <div class="table-wrap"><table class="impact-table">
+            <thead><tr><th>Benchmark</th><th>Scope</th><th>Headline result</th><th>Details</th></tr></thead>
+            <tbody>
+              <tr><th>Customer360 Agent</th><td>14 cross-domain questions; six execution arms; correctness, guardrails, phrasing, latency and cost</td><td>Foundgine C#: 14/14; Java: 14/14. MAF agent: 13/14; MAF workflow: 8/14.</td><td><a href="/agent-benchmark/customer360/">View agent benchmark</a></td></tr>
+              <tr><th>Customer360 Mutations</th><td>13 typed mutation cases and 12 plain-English intent cases; C#/Java parity plus AI and MAF comparisons</td><td>Typed: Foundgine C# and Java both 13/13. Phrase handling: both 10/12; AI Web API 11/12.</td><td><a href="/agent-benchmark/customer360/#mutation-results">View mutation benchmark</a></td></tr>
+            </tbody>
+          </table></div>
+          <p class="matrix-note">Latency figures for non-model arms are in-process processing time, not end-to-end service latency. AI arms include model wait and token costs. Infrastructure costs use a placeholder host price and are estimates, not measured cloud bills.</p>
+        </section>
+
         <section class="benchmark-evidence-frame" id="verification-story" style="margin-top: 2rem">
           <div class="evidence-frame-head">
             <div>

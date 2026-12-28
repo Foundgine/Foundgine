@@ -70,10 +70,10 @@ static async Task ServeDomain(FederationDefinition federation, string domainName
     if (domain.Host != "csharp") throw new ArgumentException(domainName + " is not assigned to the C# host");
     if (port == 0) port = new Uri(domain.Endpoint).Port;   // enterprise.yaml domains[].endpoint
     var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder();
-    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+    builder.WebHost.UseUrls($"http://*:{port}");
     var app = builder.Build();
     app.MapFederationDomain(new MemoryDomain(domain), callerResolver);
-    Console.WriteLine($"Federation domain {domainName} listening on http://0.0.0.0:{port}");
+    Console.WriteLine($"Federation domain {domainName} listening on port {port} (IPv4 and IPv6)");
     await app.RunAsync();
 }
 

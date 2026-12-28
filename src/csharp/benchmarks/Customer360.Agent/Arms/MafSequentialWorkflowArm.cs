@@ -51,7 +51,7 @@ public sealed class MafSequentialWorkflowArm : ICustomer360BenchmarkArm, IDispos
                     Name = $"customer360-{domain}-specialist",
                     ChatOptions = new ChatOptions
                     {
-                        Instructions = string.Format(SpecialistRole, domain),
+                        Instructions = string.Format(SpecialistRole, domain) + toolkit.Briefing(context.AsOf),
                         Tools = toolkit.CreateTools(context, () => Interlocked.Increment(ref toolCalls), [domain]),
                         Temperature = 0
                     }
@@ -64,7 +64,7 @@ public sealed class MafSequentialWorkflowArm : ICustomer360BenchmarkArm, IDispos
             var synthesizer = new ChatClientAgent(recorder, new ChatClientAgentOptions
             {
                 Name = "customer360-synthesizer",
-                ChatOptions = new ChatOptions { Instructions = AnswerContract.SystemPrompt + AnswerContract.SynthesizerNote, Temperature = 0 }
+                ChatOptions = new ChatOptions { Instructions = AnswerContract.SystemPrompt + AnswerContract.SynthesizerNote + toolkit.Briefing(context.AsOf), Temperature = 0 }
             });
             var final = await synthesizer.RunAsync($"Request: {scenario.Prompt}\n\nSpecialist findings:\n{findings}", cancellationToken: context.CancellationToken);
             var parsed = AgentAnswer.Parse(final.Text);

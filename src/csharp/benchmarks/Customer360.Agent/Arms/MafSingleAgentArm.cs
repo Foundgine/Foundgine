@@ -40,7 +40,7 @@ public sealed class MafSingleAgentArm : ICustomer360BenchmarkArm, IDisposable
             var agent = new ChatClientAgent(recorder, new ChatClientAgentOptions
             {
                 Name = "customer360-single-agent",
-                ChatOptions = new ChatOptions { Instructions = AnswerContract.SystemPrompt + AnswerContract.ToolNote, Tools = tools, Temperature = 0 }
+                ChatOptions = new ChatOptions { Instructions = AnswerContract.SystemPrompt + AnswerContract.ToolNote + toolkit.Briefing(context.AsOf), Tools = tools, Temperature = 0 }
             });
 
             var run = await agent.RunAsync(scenario.Prompt, cancellationToken: context.CancellationToken);

@@ -26,3 +26,11 @@ infrastructure:
     usdPerComputeSecond: 0.0000556
     usdPerToolCall: 0.0
     basis: assumed $0.20/hour host, concurrency 1 (placeholder; see model-wait caveat)
+  - arm: foundgine-java
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)
+  - arm: web-api-deterministic-java
+    usdPerComputeSecond: 0.0000556
+    usdPerToolCall: 0.0
+    basis: assumed $0.20/hour host, concurrency 1 (placeholder, replace with real bill)

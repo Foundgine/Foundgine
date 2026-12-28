@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Turns a request ({@code mutation} or natural-language {@code intent}, plus {@code input}) into ordered, fully bound steps.
+ * Turns a request into ordered, fully bound steps. The request is a declared mutation ({@code mutation} or a phrase in
+ * {@code intent}, plus {@code input}) or an open intent: {@code intent} is an object whose {@code operations} the caller composes.
  * Everything is checked before the first write: grounding, the caller's write claims, and the shape and types of every row.
  * It never writes.
  */
@@ -43,6 +44,7 @@ public final class MutationPlanner {
         try {
             var unknown = request.keySet().stream().filter(k -> !Set.of("mutationId", "mutation", "intent", "input").contains(k)).sorted().toList();
             if (!unknown.isEmpty()) throw new Invalid("unknown request fields " + unknown);
+            if (request.get("intent") instanceof Map<?, ?>) return open(plan, request, claims);
             var named = text(request, "mutation");
             var intent = text(request, "intent");
             if (named == null && intent == null) throw new Invalid("give 'mutation' or 'intent'");
@@ -66,6 +68,89 @@ public final class MutationPlanner {
         } catch (Invalid e) {
             return refused("INVALID", e.getMessage());
         }
+    }
+
+    private static final Pattern ALIAS = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,63}");
+
+    /**
+     * {@code {"operations":[{"kind":"create","entity":"Customer","as":"c","fields":{...}}]}}. A field is a literal or
+     * {@code {"from":"alias.Property"}} of an earlier operation. Operations run in the order given.
+     */
+    private static Prepared open(MutationPlan plan, Map<String, Object> request, Set<String> claims) {
+        if (request.get("mutation") != null || request.get("input") != null)
+            throw new Invalid("an open intent takes neither 'mutation' nor 'input'");
+        var surface = SyncPlan.map(plan.data().get("open"));
+        var entities = SyncPlan.objects(surface.get("entities"));
+        var intent = object(request.get("intent"), "intent");
+        if (!intent.keySet().equals(Set.of("operations")) || !(intent.get("operations") instanceof List<?> list) || list.isEmpty())
+            throw new Invalid("intent must be {\"operations\": [at least one]}");
+        if (list.size() > ((Number) surface.get("maxOperations")).intValue()) throw new Invalid("too many operations");
+
+        var operations = new ArrayList<Map<String, Object>>();
+        var targets = new ArrayList<Map<String, Object>>();
+        var needed = new java.util.TreeSet<String>();
+        for (var item : list) {
+            var operation = object(item, "operation");
+            if (!Set.of("kind", "entity", "as", "fields").containsAll(operation.keySet()))
+                throw new Invalid("an operation takes only 'kind', 'entity', 'as' and 'fields'");
+            var kind = text(operation, "kind");
+            if (!"create".equals(kind)) return refused("UNSUPPORTED", "Only 'create' operations are supported.");
+            var entity = text(operation, "entity");
+            var target = entities.stream().filter(e -> e.get("modelName").equals(entity)).findFirst().orElse(null);
+            if (target == null) return refused("UNSUPPORTED", "Entity '" + entity + "' is not open to writes.");
+            operations.add(operation);
+            targets.add(target);
+            needed.add(SyncPlan.str(target, "claim"));
+        }
+        if (!claims.containsAll(needed)) return refused("DENIED", "The caller needs " + List.copyOf(needed) + ".");
+
+        var id = text(request, "mutationId");
+        if (id == null || !ID.matcher(id).matches()) throw new Invalid("'mutationId' is required: 1-64 characters of A-Z a-z 0-9 . _ -");
+
+        var bound = new LinkedHashMap<String, Map<String, Object>>();
+        var types = new LinkedHashMap<String, String>();
+        var keys = new HashSet<List<Object>>();
+        var ids = new HashSet<String>();
+        var steps = new ArrayList<Step>();
+        for (int i = 0; i < operations.size(); i++) {
+            var operation = operations.get(i);
+            var target = targets.get(i);
+            var alias = text(operation, "as");
+            if (alias != null && !ALIAS.matcher(alias).matches()) throw new Invalid("'as' must be a name of letters, digits and _");
+            var stepId = alias == null ? "op" + i + "." : alias; // the dot keeps generated ids apart from aliases
+            if (!ids.add(stepId)) throw new Invalid("alias '" + alias + "' is used twice");
+
+            var properties = new LinkedHashMap<String, String>();
+            for (var c : SyncPlan.objects(target.get("columns"))) properties.put(SyncPlan.str(c, "property"), SyncPlan.str(c, "type"));
+            var literals = new LinkedHashMap<String, Object>();
+            var bind = new LinkedHashMap<String, Object>();
+            for (var field : object(operation.get("fields"), stepId + ".fields").entrySet()) {
+                var property = field.getKey();
+                if (!properties.containsKey(property)) throw new Invalid(stepId + ": unknown property '" + property + "'");
+                if (!(field.getValue() instanceof Map<?, ?> reference)) {
+                    literals.put(property, field.getValue());
+                    continue;
+                }
+                if (!reference.keySet().equals(Set.of("from")) || !(reference.get("from") instanceof String from))
+                    throw new Invalid(stepId + "." + property + " must be a scalar or {\"from\": \"alias.Property\"}");
+                var type = types.get(from);
+                if (type == null) throw new Invalid(stepId + "." + property + ": '" + from + "' is not a property of an earlier alias");
+                if (!type.equals(properties.get(property))) throw new Invalid(stepId + "." + property + ": '" + from + "' is not a " + properties.get(property));
+                var parts = from.split("\\.", 2);
+                bind.put(property, Map.of("node", parts[0], "property", parts[1]));
+            }
+            var row = row(Map.of("columns", target.get("columns"), "bind", bind), literals, bound, stepId);
+            var key = new ArrayList<Object>();
+            key.add(target.get("model"));
+            SyncPlan.strings(target.get("key")).forEach(k -> key.add(row.get(k)));
+            if (!keys.add(key)) throw new Invalid(stepId + " repeats a key");
+            if (alias != null) {
+                bound.put(alias, row);
+                properties.forEach((property, type) -> types.put(alias + "." + property, type));
+            }
+            steps.add(new Step(stepId, SyncPlan.str(target, "service"), SyncPlan.str(target, "model"), row));
+        }
+        return new Prepared("PLANNED", "", "OpenIntent", id, fingerprint("OpenIntent", steps), List.copyOf(steps));
     }
 
     /** Lowercase words without the filler words; a phrase matches only the whole of it, so negations never ground. */

@@ -4,10 +4,13 @@
 # - nodes run in declaration order; a failed node compensates it and every earlier one, newest first.
 # - `bind` takes a property from an earlier single-valued node; the caller must not send a bound property.
 # - every node creates a row; an existing key is a conflict (create-only, so compensation is a delete).
+# - `open.models` are the models a caller may compose itself: `intent: {operations: [...]}`, create only.
 # - `phrases` ground a natural-language intent. The whole intent, without filler words, must equal one phrase,
 #   so "do not onboard a customer" grounds to nothing.
 schemaVersion: 1
 fillerWords: [please, can, you, i, we, want, to, need, a, an, the, new, this, for, me, us, our]
+open:
+  models: [Customer@v1, BillingAccount@v1, Invoice@v1, Requester@v1, Ticket@v1]
 mutations:
 - name: OnboardCustomer
   version: v1

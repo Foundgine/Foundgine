@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Customer360 mutation test (`src/csharp/benchmarks/Customer360.Mutations`): typed and plain-English onboarding cases against an in-memory store, with a Java half (`java/MutationBench.java`) for the approaches that call no model and a C#/Java comparison report.
+- Customer360 read benchmark: `java/ReadBench.java` runs the `foundgine-java` and `web-api-deterministic-java` arms (JDK 21) over the same scenarios, authorization rules, scoring and domain hosts as C#. The agent arms remain .NET only.
+- Read benchmark report: median elapsed time per scenario and arm, wall-clock time per run and for the whole benchmark, and any scenario where C# and Java differ in status, verdict or customers returned.
+- Cost configuration: placeholder infrastructure rates for the two Java arms.
+- Read benchmark warm-up: the arms that call no model, in C# and Java, run one untimed pass before the timed one (`-Warmup` / `--warmup`), and the report shows the first call separately. The agent arms are not warmed up.
+- Mutation test: both reports show each approach's first call apart from the warmed-up timings, and the run scripts take `-Warmup` / `--warmup`.
+
+### Fixed
+- C# federation domain host (`Foundgine.Federation.Cli serve`) listens on IPv4 and IPv6. It listened on IPv4 only, so a client that tried `::1` first for `localhost` could be delayed on its first connection. The host is now also reachable over IPv6.
+
+### Changed
+- `run-customer360-benchmark.ps1` and `.sh` run the Java arms by default, which needs JDK 21 and Maven. Skip them with `-SkipJava` or `--skip-java`.
+- Mutation test, C# half: the store holds one lock across each apply and compensate, as Java does, and writes rows and snapshots in the same canonical form as Java.
+- C# mutation planner: the request fingerprint is written once, directly from the step data, and matches Java's canonical JSON.
+
 ## 3.5.0 — December 28, 2026
 
 ### Version alignment

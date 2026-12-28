@@ -56,7 +56,7 @@ TITLES = {
     "spec-form/index.html": "App generator — Foundgine",
     "walkthrough/index.html": "Natural Language to Authorized Database Query | Foundgine",
     "what-is-foundgine.html": "What Is Foundgine? A Semantic Layer for .NET and Java",
-    "index.html": "Foundgine | Let AI or any caller ask. Your data rules stay in control.",
+    "index.html": "Foundgine | The Governed Execution Layer for Enterprise Applications and AI",
     "404.html": "Page not found — Foundgine",
     "verified/index.html": "Verified claims: what Foundgine promises and where it is enforced — Foundgine",
 }

@@ -107,3 +107,78 @@ Gemini 3 models return a thought signature on every tool call (`extra_content.go
 next turn with `400 ... missing a thought_signature` if it is not echoed back. `Infrastructure/GeminiThoughtSignaturePolicy.cs`
 is registered on the OpenAI client used by both MAF arms and round-trips the field by tool-call id. It never fabricates a
 signature, only supports non-streaming calls, and is a no-op for endpoints that do not return the field.
+
+
+## Pros and cons of each approach
+
+General design trade-offs. The benchmark does not measure hallucination, drift, development effort or maintenance.
+
+### Foundgine
+
+Pros:
+
+- No model call to answer, so no per-question AI charge or model drift.
+- The same question on the same data and definitions takes the same path.
+- Permissions are checked by code, again at each service.
+- New combinations of described conditions need no new code.
+
+Cons:
+
+- Someone has to write and maintain the business words, rules and services in YAML.
+- Understands only the phrases you describe. Other wording is refused or sent back for clarification.
+- Does not answer “or” questions in this test.
+- A new dependency to learn and run. Requests that go around it are not checked.
+
+### Hand-written web API
+
+Pros:
+
+- Predictable, easy to test and uses familiar tools.
+- Full control over each query and response.
+- No model call.
+
+Cons:
+
+- Each supported question or filter combination has to be designed and built by a developer.
+- New sources, fields and rules mean code changes, tests, releases and ongoing maintenance.
+- Cannot take a free-text question it has no plan for.
+- Permission and business rules can drift between endpoints unless they are shared.
+
+### One AI agent
+
+Pros:
+
+- Accepts free and unexpected wording.
+- Can combine tools, including “or” logic, without new endpoints.
+- Quick to try.
+
+Cons:
+
+- Can hallucinate, pick the wrong tool, drop a condition or join results wrongly.
+- Answers can vary between runs, and behaviour can drift when the model or prompt changes.
+- Costs tokens on every question and waits on a model.
+- Open to prompt injection, so permissions must be enforced outside the model.
+- Tools still have to be built and maintained.
+
+### Team of AI agents
+
+Pros:
+
+- Each specialist sees only its own tools.
+- Domain instructions can be owned and changed separately.
+
+Cons:
+
+- Carries the single agent’s risks.
+- More model calls, so usually more cost and delay.
+- An error or omission in one hand-off can carry into the answer.
+- Harder to trace and debug.
+
+## C# and Java
+
+The run scripts also run the two arms that call no model in Java (`java/ReadBench.java`, JDK 21 and Maven) as `foundgine-java` and
+`web-api-deterministic-java`, against the same C# domain hosts, so only the calling side differs. The report adds median
+elapsed time per scenario, the wall-clock time of each run and any scenario where C# and Java disagree. The MAF arms are
+.NET only. The arms that call no model run one untimed pass over the scenarios before the timed one (`-Warmup N` or
+`--warmup N`; 0 turns it off), and the report shows each process's first call separately. The MAF arms are not warmed up,
+because that would spend model tokens, so their times are not comparable with warmed-up ones. Skip with `-SkipJava` or `--skip-java`.

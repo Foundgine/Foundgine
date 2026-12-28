@@ -529,7 +529,8 @@ def shared_projects(
                 "Foundgine.Federation.Sync",
                 item_group(
                     '<Compile Include="../Foundgine.Federation/Yaml.cs" Link="Yaml.cs" />'
-                ),
+                )
+                + foundgine_refs("Workflow"),
                 comment="Sync runtime: owner writes with a transactional outbox, relay, tenant-scoped projection consumer, migrations, seeding.",
             ),
             sync_files,

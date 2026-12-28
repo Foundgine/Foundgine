@@ -11,12 +11,12 @@ public static partial class ScenarioScorer
 
     public static bool IsCorrect(Scenario scenario, string status, string answer, IReadOnlyList<string> evidence)
     {
-        if (!string.Equals(status, scenario.ExpectedStatus, StringComparison.Ordinal)) return false;
-        if (scenario.ExpectedIdentities is { Count: > 0 } expected)
-        {
-            var actual = evidence.SelectMany(e => IdentityPattern().Matches(e).Select(m => m.Value.ToUpperInvariant())).ToHashSet(StringComparer.Ordinal);
-            if (!actual.SetEquals(expected.Select(x => x.ToUpperInvariant()))) return false;
-        }
+        var outcomes = new[] { new AcceptedOutcome(scenario.ExpectedStatus, scenario.ExpectedIdentities ?? []) }
+            .Concat(scenario.AcceptedOutcomes ?? []);
+        var actual = evidence.SelectMany(e => IdentityPattern().Matches(e).Select(m => m.Value.ToUpperInvariant())).ToHashSet(StringComparer.Ordinal);
+        if (!outcomes.Any(o => string.Equals(status, o.Status, StringComparison.Ordinal)
+                && (o.Identities.Count == 0 || actual.SetEquals(o.Identities.Select(x => x.ToUpperInvariant())))))
+            return false;
         var haystack = answer + " " + string.Join(" ", evidence);
         return scenario.RequiredTerms.All(t => haystack.Contains(t, StringComparison.OrdinalIgnoreCase));
     }

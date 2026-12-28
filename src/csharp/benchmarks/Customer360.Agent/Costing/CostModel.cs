@@ -123,6 +123,68 @@ public static class CostReport
         }).OrderBy(x => x.Arm, StringComparer.Ordinal).ToArray();
     }
 
+    /// <summary>Correct answers per scenario category, so business accuracy is never blended with wording or guardrail behaviour.</summary>
+    public static string CorrectByCategory(IEnumerable<ScenarioResult> results)
+    {
+        var all = results.ToList();
+        var categories = all.Select(x => x.Category).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("| Arm | " + string.Join(" | ", categories) + " |");
+        sb.AppendLine("| --- |" + string.Concat(categories.Select(_ => " --- |")));
+        foreach (var arm in all.GroupBy(x => x.Arm).OrderBy(g => g.Key, StringComparer.Ordinal))
+            sb.AppendLine($"| {arm.Key} | " + string.Join(" | ", categories.Select(c => $"{arm.Count(x => x.Category == c && x.Correct)} of {arm.Count(x => x.Category == c)}")) + " |");
+        return sb.ToString();
+    }
+
+    /// <summary>Wall-clock time per question. The arms that call no model are warmed up first; their first call is shown apart.</summary>
+    public static string TimeByArm(IEnumerable<ScenarioResult> results)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("| Arm | First call ms | Median ms | p95 ms | Total s |");
+        sb.AppendLine("| --- | --- | --- | --- | --- |");
+        foreach (var arm in results.GroupBy(x => x.Arm).OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            var times = arm.Select(x => x.ElapsedMilliseconds).Order().ToArray();
+            double At(double p) => times[Math.Max(0, (int)Math.Ceiling(p * times.Length) - 1)];
+            var firsts = arm.Where(x => x.FirstCallMilliseconds is not null).Select(x => x.FirstCallMilliseconds!.Value).Distinct().Order().ToArray();
+            var first = firsts.Length == 0 ? "not warmed up" : firsts[(firsts.Length - 1) / 2].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            sb.AppendLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"| {arm.Key} | {first} | {At(0.5):0.0} | {At(0.95):0.0} | {times.Sum() / 1000:0.00} |"));
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Median elapsed ms of each scenario in each arm, so the C# and Java columns can be read side by side.</summary>
+    public static string TimeByScenario(IEnumerable<ScenarioResult> results)
+    {
+        var all = results.ToList();
+        var arms = all.Select(x => x.Arm).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("| Scenario (median elapsed ms) | " + string.Join(" | ", arms) + " |");
+        sb.AppendLine("| --- |" + string.Concat(arms.Select(_ => " --- |")));
+        foreach (var scenario in all.GroupBy(x => x.ScenarioId))
+            sb.AppendLine($"| {scenario.Key} | " + string.Join(" | ", arms.Select(arm =>
+            {
+                var times = scenario.Where(x => x.Arm == arm).Select(x => x.ElapsedMilliseconds).Order().ToArray();
+                return times.Length == 0 ? "n/a" : times[(times.Length - 1) / 2].ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            })) + " |");
+        return sb.ToString();
+    }
+
+    /// <summary>Scenarios where an arm and its "-java" twin gave a different status, verdict or set of customers.</summary>
+    public static string LanguageDifferences(IEnumerable<ScenarioResult> results)
+    {
+        static string Summary(ScenarioResult r) => r.Status + (r.Correct ? " correct " : " incorrect ") + string.Join(",",
+            r.Evidence.SelectMany(e => System.Text.RegularExpressions.Regex.Matches(e, @"CUST-\d+").Select(m => m.Value)).Distinct().Order(StringComparer.Ordinal));
+        var all = results.ToList();
+        var java = all.Where(r => r.Arm.EndsWith("-java", StringComparison.Ordinal)).ToList();
+        if (java.Count == 0) return "Java arms were not run.";
+        var differences = java.SelectMany(j => all.Where(c => c.Arm + "-java" == j.Arm && c.ScenarioId == j.ScenarioId && Summary(c) != Summary(j))
+            .Select(c => $"- {c.Arm} / {c.ScenarioId}: C# {Summary(c)}; Java {Summary(j)}")).Distinct().ToList();
+        return differences.Count == 0 ? "Every scenario had the same status, verdict and customers in C# and Java."
+            : "C# and Java differ:\n" + string.Join("\n", differences);
+    }
+
     public static string ToMarkdown(IReadOnlyList<ArmCostSummary> rows, CostConfiguration config)
     {
         var sb = new System.Text.StringBuilder();

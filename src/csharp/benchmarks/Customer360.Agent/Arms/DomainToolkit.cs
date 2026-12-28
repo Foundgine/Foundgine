@@ -17,9 +17,14 @@ public sealed class DomainToolkit : IDisposable
 
     public IReadOnlyList<string> Domains { get; }
 
+    private readonly FederationDefinition federation;
+
+    /// <summary>The business briefing every model-backed arm receives, built from the loaded definitions.</summary>
+    public string Briefing(string asOf) => BusinessBriefing.Build(federation, asOf);
+
     public DomainToolkit(string definitionsRoot)
     {
-        var federation = FederationDefinitions.Load(definitionsRoot);
+        federation = FederationDefinitions.Load(definitionsRoot);
         endpoints = federation.Domains.ToDictionary(d => d.Name, d => new HttpDomainEndpoint(d.Name, new Uri(d.Endpoint, UriKind.Absolute)), StringComparer.OrdinalIgnoreCase);
         capabilities = federation.Domains.SelectMany(d => Load(definitionsRoot, d.Name)).ToArray();
         // Only domains that publish capabilities get a specialist; the derived customer-health workflow domain has none here.

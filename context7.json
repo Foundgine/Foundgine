@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Foundgine",
-  "description": "Configurable semantic and execution boundary for application capabilities in .NET 10 and Java 27: fluent semantic configuration, persistence mapping, authorization and provider execution, with optional GraphQL, MCP and agent integrations.",
+  "description": "The Governed Execution Layer for Enterprise Applications and AI. One controlled boundary for business operations across applications, services and AI agents.",
   "folders": [],
   "excludeFolders": [
     "node_modules",

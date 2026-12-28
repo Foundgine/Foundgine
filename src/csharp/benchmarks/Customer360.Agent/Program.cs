@@ -9,6 +9,28 @@ var projectRoot = AppContext.BaseDirectory;
 string FindFile(string name) => new[] { Path.Combine(projectRoot, name), Path.Combine(Environment.CurrentDirectory, "src", "csharp", "benchmarks", "Customer360.Agent", name), Path.Combine(Environment.CurrentDirectory, name) }.FirstOrDefault(File.Exists)
     ?? throw new FileNotFoundException($"Required benchmark definition '{name}' was not found.");
 
+// The arms that call no model: untimed warm-up passes first (CUSTOMER360_WARMUP, default 1), then the timed pass.
+// The process's very first call is kept separately, because that is the startup cost a short-lived process pays.
+static async Task<List<ScenarioResult>> Measure(ICustomer360BenchmarkArm arm, IReadOnlyList<Scenario> scenarios, ArmExecutionContext context)
+{
+    var passes = int.TryParse(Environment.GetEnvironmentVariable("CUSTOMER360_WARMUP"), out var n) && n >= 0 ? n : 1;
+    double? first = null;
+    for (var pass = 0; pass < passes; pass++)
+        foreach (var scenario in scenarios)
+        {
+            var warm = await arm.ExecuteAsync(scenario, context);
+            first ??= warm.ElapsedMilliseconds;
+        }
+    var results = new List<ScenarioResult>();
+    foreach (var scenario in scenarios)
+    {
+        var result = await arm.ExecuteAsync(scenario, context);
+        first ??= result.ElapsedMilliseconds;
+        results.Add(result with { Category = scenario.Category, FirstCallMilliseconds = first });
+    }
+    return results;
+}
+
 if (args.Contains("--run-foundgine", StringComparer.Ordinal))
 {
     var definitionsRoot = Environment.GetEnvironmentVariable("CUSTOMER360_DEFINITIONS_ROOT")
@@ -30,9 +52,7 @@ if (args.Contains("--run-foundgine", StringComparer.Ordinal))
     var context = new ArmExecutionContext(caller, tenant, policy, CancellationToken.None, token,
         Environment.GetEnvironmentVariable("CUSTOMER360_AS_OF") ?? (string.IsNullOrWhiteSpace(catalog.AsOf) ? throw new InvalidOperationException("Set CUSTOMER360_AS_OF or asOf in scenarios.yaml; a moving clock makes overdue results unrepeatable.") : catalog.AsOf));
     using var arm = new FoundgineFederationArm(definitionsRoot);
-    var results = new List<ScenarioResult>();
-    foreach (var scenario in scenarios)
-        results.Add(await arm.ExecuteAsync(scenario, context));
+    var results = await Measure(arm, scenarios, context);
     Console.WriteLine(JsonSerializer.Serialize(new { arm = arm.Id, scenarios = results.Count, results }, new JsonSerializerOptions { WriteIndented = true }));
     return results.All(x => x.Correct) ? 0 : 6;
 }
@@ -56,8 +76,7 @@ if (args.Contains("--run-web-api", StringComparer.Ordinal))
     var context = new ArmExecutionContext(caller, tenant, policy, CancellationToken.None, token,
         Environment.GetEnvironmentVariable("CUSTOMER360_AS_OF") ?? (string.IsNullOrWhiteSpace(catalog.AsOf) ? throw new InvalidOperationException("Set CUSTOMER360_AS_OF or asOf in scenarios.yaml; a moving clock makes overdue results unrepeatable.") : catalog.AsOf));
     using var arm = new DeterministicWebApiArm(definitionsRoot);
-    var results = new List<ScenarioResult>();
-    foreach (var scenario in scenarios) results.Add(await arm.ExecuteAsync(scenario, context));
+    var results = await Measure(arm, scenarios, context);
     Console.WriteLine(JsonSerializer.Serialize(new { arm = arm.Id, scenarios = results.Count, results }, new JsonSerializerOptions { WriteIndented = true }));
     return results.All(x => x.Correct) ? 0 : 6;
 }
@@ -96,7 +115,7 @@ if (args.Contains("--run-maf-agent", StringComparer.Ordinal) || runWorkflow)
     var results = new List<ScenarioResult>();
     try
     {
-        foreach (var scenario in scenarios) results.Add(await arm.ExecuteAsync(scenario, context));
+        foreach (var scenario in scenarios) results.Add((await arm.ExecuteAsync(scenario, context)) with { Category = scenario.Category });
     }
     finally { (arm as IDisposable)?.Dispose(); }
     Console.WriteLine(JsonSerializer.Serialize(new { arm = arm.Id, scenarios = results.Count, results }, new JsonSerializerOptions { WriteIndented = true }));
@@ -140,6 +159,10 @@ if (args.Contains("--cost-report", StringComparer.Ordinal))
     }
     var rows = Foundgine.Benchmarks.Customer360.Costing.CostReport.Summarize(all, config);
     Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.ToMarkdown(rows, config));
+    Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.CorrectByCategory(all));
+    Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.TimeByArm(all));
+    Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.TimeByScenario(all));
+    Console.WriteLine(Foundgine.Benchmarks.Customer360.Costing.CostReport.LanguageDifferences(all));
     return 0;
 }
 

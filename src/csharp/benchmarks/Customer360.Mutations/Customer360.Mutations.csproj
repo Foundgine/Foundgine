@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mutation half of the Customer360 comparison. -p:SkipLlm=true builds the arms that call no model, without any AI package. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Foundgine.Benchmarks.Customer360.Mutations</RootNamespace>
+    <DefineConstants Condition="'$(SkipLlm)' != 'true'">$(DefineConstants);LLM</DefineConstants>
+    <Generated>../../../../codegen/output/Customer360</Generated>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Generated)/csharp/shared/Foundgine.Federation.Sync/Foundgine.Federation.Sync.csproj" />
+    <Compile Include="$(Generated)/csharp/services/customer-health-api/MutationPlan.cs;$(Generated)/csharp/services/customer-health-api/MutationPlanner.cs;$(Generated)/csharp/services/customer-health-api/MutationSaga.cs" LinkBase="Foundgine" />
+    <Content Include="$(Generated)/sync/sync-plan.v1.json;$(Generated)/sync/mutation-plan.v1.json" Link="plan/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="cases.json;../Customer360.Agent/Costing/cost-config.yaml" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SkipLlm)' == 'true'">
+    <Compile Remove="AiArms.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SkipLlm)' != 'true'">
+    <Compile Include="../Customer360.Agent/Infrastructure/UsageRecordingChatClient.cs;../Customer360.Agent/Infrastructure/GeminiThoughtSignaturePolicy.cs" LinkBase="Shared" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.5.0" />
+    <PackageReference Include="Microsoft.Extensions.AI" Version="10.9.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.9.0" />
+  </ItemGroup>
+</Project>
