@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- `GraphSimilarity` retrieval on Apache AGE: the query now quotes labels with backticks, is passed to `cypher()` as a constant with the reference identity bound as a parameter, projects the score before ordering, and runs on the same connection as `LOAD` and `search_path`. The test seed no longer uses one name for both a vertex and an edge label.
+
 ### Added
 - Customer360 mutation test (`src/csharp/benchmarks/Customer360.Mutations`): typed and plain-English onboarding cases against an in-memory store, with a Java half (`java/MutationBench.java`) for the approaches that call no model and a C#/Java comparison report.
 - Customer360 read benchmark: `java/ReadBench.java` runs the `foundgine-java` and `web-api-deterministic-java` arms (JDK 21) over the same scenarios, authorization rules, scoring and domain hosts as C#. The agent arms remain .NET only.

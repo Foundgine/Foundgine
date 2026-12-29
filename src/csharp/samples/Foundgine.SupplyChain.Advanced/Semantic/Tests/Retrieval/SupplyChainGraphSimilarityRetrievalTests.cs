@@ -83,7 +83,8 @@ public sealed class SupplyChainGraphSimilarityRetrievalTests
     /// <c>Supplier</c>'s effective storage name) and a "purchaseOrders" edge
     /// label (matching the semantic relationship name), which is exactly
     /// what <see cref="PostgresRetrievalCandidateSource"/> generates the
-    /// Cypher query against.
+    /// Cypher query against. AGE does not let one name label both vertices and
+    /// edges, so the order vertex uses its storage name, "purchase_orders".
     /// </summary>
     private static async Task SeedGraphAsync(NpgsqlDataSource dataSource)
     {
@@ -120,7 +121,7 @@ public sealed class SupplyChainGraphSimilarityRetrievalTests
                 CREATE (b:suppliers {id: '2'})
                 CREATE (c:suppliers {id: '3'})
                 CREATE (d:suppliers {id: '4'})
-                CREATE (po:purchaseOrders {id: 'shared-po'})
+                CREATE (po:purchase_orders {id: 'shared-po'})
                 CREATE (a)-[:purchaseOrders]->(po)
                 CREATE (b)-[:purchaseOrders]->(po)
             $$) AS (v agtype);
