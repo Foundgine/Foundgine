@@ -1,7 +1,9 @@
+using System.Text.Json;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Semantic.Resolution;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Foundgine.Providers.Storage.Sql.Retrieval;
 
@@ -310,26 +312,18 @@ public sealed class PostgresRetrievalCandidateSource
             _options.AgeGraphName;
 
         var sourceLabel =
-            QuoteIdentifier(
+            QuoteCypherName(
                 _metadata
                     .GetEntity(relationship.Source)
                     .EffectiveStorageName);
 
-        var targetLabel =
-            QuoteIdentifier(
-                _metadata
-                    .GetEntity(relationship.Target)
-                    .EffectiveStorageName);
-
         var edgeLabel =
-            QuoteIdentifier(
+            QuoteCypherName(
                 relationship.Name);
 
-        var reference =
-            request.ReferenceIdentity
-                .Replace("\\", "\\\\")
-                .Replace("\"", "\\\"");
-
+        // AGE requires the Cypher text to be a constant, so the only runtime
+        // value, the reference identity, is bound as an AGE parameter.
+        // AGE cannot ORDER BY an aggregate alias unless WITH projects it first.
         var cypher =
             $"""
              MATCH
@@ -339,27 +333,40 @@ public sealed class PostgresRetrievalCandidateSource
                  <-[:{edgeLabel}]-
                  (candidate:{sourceLabel})
              WHERE
-                 reference.id = "{reference}"
-                 AND candidate.id <> "{reference}"
-             RETURN
-                 candidate.id,
+                 reference.id = $reference
+                 AND candidate.id <> $reference
+             WITH
+                 candidate.id AS record_id,
                  count(*) AS score
+             RETURN
+                 record_id,
+                 score
              ORDER BY score DESC
              LIMIT {request.Limit}
              """;
 
-        await using var load =
-            _dataSource.CreateCommand(
-                "LOAD 'age'");
+        // LOAD and search_path are per session, so they must run on the same
+        // connection as the query. AGE's operators resolve via ag_catalog.
+        await using var connection =
+            await _dataSource.OpenConnectionAsync(
+                cancellationToken);
 
-        await load.ExecuteNonQueryAsync(
-            cancellationToken);
+        await using (var setup = new NpgsqlCommand(
+                         """LOAD 'age'; SET search_path = ag_catalog, "$user", public;""",
+                         connection))
+        {
+            await setup.ExecuteNonQueryAsync(
+                cancellationToken);
+        }
 
         var sql =
             $"""
              SELECT *
              FROM cypher(
                  {QuoteLiteral(graph)},
+                 $foundgine_cypher$
+                 {cypher}
+                 $foundgine_cypher$,
                  $1
              ) AS (
                  record_id text,
@@ -368,10 +375,18 @@ public sealed class PostgresRetrievalCandidateSource
              """;
 
         await using var command =
-            _dataSource.CreateCommand(sql);
+            new NpgsqlCommand(sql, connection);
 
-        command.Parameters.AddWithValue(
-            cypher);
+        // Sent untyped so the server infers agtype.
+        command.Parameters.Add(
+            new NpgsqlParameter
+            {
+                NpgsqlDbType = NpgsqlDbType.Unknown,
+                Value =
+                    "{\"reference\":\"" +
+                    JsonEncodedText.Encode(request.ReferenceIdentity) +
+                    "\"}"
+            });
 
         return await ReadCandidatesAsync(
             command,
@@ -504,6 +519,21 @@ public sealed class PostgresRetrievalCandidateSource
         return "\"" +
                value.Replace("\"", "\"\"") +
                "\"";
+    }
+
+    // Cypher quotes names with backticks, not SQL double quotes. '$' is
+    // rejected so a name cannot close the dollar-quoted query.
+    private static string QuoteCypherName(
+        string value)
+    {
+        if (value.Contains('`') || value.Contains('$'))
+        {
+            throw new ArgumentException(
+                $"'{value}' is not a valid Apache AGE label.",
+                nameof(value));
+        }
+
+        return "`" + value + "`";
     }
 
     private static string QuoteLiteral(

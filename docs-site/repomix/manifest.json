@@ -15,8 +15,8 @@
         "src/csharp/Foundgine.Providers/Samples"
       ],
       "files": 275,
-      "characters": 1069060,
-      "approxTokens": 267265,
+      "characters": 1069188,
+      "approxTokens": 267297,
       "site": "https://foundgine.io/repomix/samples-csharp.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-csharp.xml"
     },
@@ -41,9 +41,9 @@
       "sourcePaths": [
         "src/python"
       ],
-      "files": 33,
-      "characters": 152841,
-      "approxTokens": 38210,
+      "files": 31,
+      "characters": 152763,
+      "approxTokens": 38190,
       "site": "https://foundgine.io/repomix/sdk-python.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
     },
