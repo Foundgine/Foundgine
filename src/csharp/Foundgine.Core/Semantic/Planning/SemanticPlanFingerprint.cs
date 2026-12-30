@@ -27,10 +27,9 @@ public static class SemanticPlanFingerprint
     }
 
     /// <summary>
-    /// Creates a cache key for the static query shape. Pagination values are
-    /// deliberately excluded because the SQL provider binds LIMIT/OFFSET at
-    /// execution time. Filters, ordering and authorization remain part of the
-    /// key so unrelated query shapes do not share a provider plan.
+    /// Fingerprint of the static query shape, without pagination values. Filters,
+    /// ordering and authorization remain part of it. Do not use it to key compiled
+    /// provider plans: a plan holds its page size and cursor.
     /// </summary>
     public static string CreateShapeKey(SemanticPlan plan)
     {
@@ -125,6 +124,9 @@ public static class SemanticPlanFingerprint
 
         builder.Append("]|");
         AppendFilter(builder, options.Filter);
+        foreach (var related in options.RelatedAuthorization ?? [])
+            builder.Append("related[").Append(related.Relationship.Value).Append(':')
+                .Append(related.Predicate?.ToString() ?? "-").Append(']');
         builder.Append(']');
     }
 

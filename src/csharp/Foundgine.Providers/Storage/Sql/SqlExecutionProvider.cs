@@ -32,6 +32,7 @@ public sealed class SqlExecutionProvider : IExecutionProvider
         if (sqlPlan.AuthorizationBinding is null)
             throw new InvalidOperationException(
                 "The SQL provider refuses to execute a provider plan without authorization provenance.");
+        sqlPlan.EnsureIntegrity();
 
         var stopwatch = Stopwatch.StartNew();
 
@@ -67,6 +68,9 @@ public sealed class SqlExecutionProvider : IExecutionProvider
         }
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        ValidateResultShape(
+            sqlPlan.Columns.Select(x => x.ResultName).ToArray(),
+            Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray());
         var rows = new List<ExecutionRow>();
 
         while (await reader.ReadAsync(cancellationToken))
@@ -143,6 +147,33 @@ public sealed class SqlExecutionProvider : IExecutionProvider
             sqlPlan.CommandText);
 
         return new ExecutionResult(rows, pageInfo, evidence);
+    }
+
+    /// <summary>
+    /// Enforces the declared projection at the materialization boundary. This detects
+    /// unexpected, omitted, or ambiguous result columns before any row is exposed.
+    /// It is not a proof that the SQL expression behind an expected alias is equivalent
+    /// to the corresponding semantic field; that requires dialect-aware compiler assurance.
+    /// </summary>
+    internal static void ValidateResultShape(
+        IReadOnlyCollection<string> expectedNames,
+        IReadOnlyCollection<string> actualNames)
+    {
+        if (expectedNames.Any(string.IsNullOrWhiteSpace) || actualNames.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException("SQL result columns must have non-empty aliases.");
+        if (expectedNames.Count != expectedNames.Distinct(StringComparer.Ordinal).Count())
+            throw new InvalidOperationException("The authorized SQL projection contains duplicate result aliases.");
+        if (actualNames.Count != actualNames.Distinct(StringComparer.Ordinal).Count())
+            throw new InvalidOperationException("The SQL result contains duplicate column aliases; materialization was rejected.");
+        var expected = expectedNames.ToHashSet(StringComparer.Ordinal);
+        var actual = actualNames.ToHashSet(StringComparer.Ordinal);
+        if (!expected.SetEquals(actual))
+        {
+            var unexpected = actual.Except(expected, StringComparer.Ordinal).ToArray();
+            var missing = expected.Except(actual, StringComparer.Ordinal).ToArray();
+            throw new InvalidOperationException(
+                $"SQL result shape does not match the authorized projection. Unexpected=[{string.Join(",", unexpected)}]; Missing=[{string.Join(",", missing)}].");
+        }
     }
 
     private static string BuildPlanFingerprint(SqlPlan plan)

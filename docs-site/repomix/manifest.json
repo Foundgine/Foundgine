@@ -28,9 +28,9 @@
         "src/java/samples",
         "src/java/foundgine-providers/samples"
       ],
-      "files": 194,
-      "characters": 959964,
-      "approxTokens": 239991,
+      "files": 195,
+      "characters": 967350,
+      "approxTokens": 241837,
       "site": "https://foundgine.io/repomix/samples-java.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/samples-java.xml"
     },
@@ -41,9 +41,9 @@
       "sourcePaths": [
         "src/python"
       ],
-      "files": 31,
-      "characters": 152763,
-      "approxTokens": 38190,
+      "files": 33,
+      "characters": 152841,
+      "approxTokens": 38210,
       "site": "https://foundgine.io/repomix/sdk-python.xml",
       "raw": "https://raw.githubusercontent.com/Foundgine/Foundgine/main/docs-site/repomix/sdk-python.xml"
     },

@@ -74,6 +74,7 @@ public final class SemanticEquivalenceFingerprint {
         }
         b.append("]|");
         appendFilter(b, options.filter());
+        if (options.relatedAuthorization() != null) b.append(options.relatedAuthorization());
         b.append("]|");
     }
 

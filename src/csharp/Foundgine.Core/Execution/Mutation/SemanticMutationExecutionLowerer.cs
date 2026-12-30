@@ -77,7 +77,7 @@ public sealed class SemanticMutationExecutionLowerer
                 fields,
                 operation.Filter,
                 conflicts,
-                operation.ReturnFields));
+                operation.ReturnFields) { RowRules = operation.RowRules });
         }
 
         // Semantic dependencies are the single source of truth. At this boundary

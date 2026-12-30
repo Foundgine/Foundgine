@@ -41,6 +41,18 @@ class SecurityExecutionAuthorizationRevalidationParityTest {
     }
 
     @Test
+    void versionedEvidenceWithoutCurrentAuthorityFailsClosed() {
+        var revalidator = new SemanticExecutionAuthorizationRevalidator();
+        var contract = contract();
+        var evidence = new SemanticAuthorizationEvidence(
+                contract.contractFingerprint(), "a", 4L, "authority");
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> revalidator.validate(contract, evidence, null, new CancellationToken()));
+    }
+
+    @Test
     void authorityVersionChangeFailsClosed() {
         var revalidator = new SemanticExecutionAuthorizationRevalidator();
         var contract = contract();
@@ -53,4 +65,43 @@ class SecurityExecutionAuthorizationRevalidationParityTest {
                 IllegalStateException.class,
                 () -> revalidator.validate(contract, evidence, authority, new CancellationToken()));
     }
+
+    @Test
+    void authorityFingerprintMismatchFailsClosed() {
+        var revalidator = new SemanticExecutionAuthorizationRevalidator();
+        var contract = contract();
+        var evidence = new SemanticAuthorizationEvidence(
+                contract.contractFingerprint(), "a", 4L, "authority");
+        var authority = new ExecutionAuthorizationAuthorityState(4L, "different-authority", true);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> revalidator.validate(contract, evidence, authority, new CancellationToken()));
+    }
+
+    @Test
+    void authorityWithoutFingerprintFailsClosed() {
+        var revalidator = new SemanticExecutionAuthorizationRevalidator();
+        var contract = contract();
+        var evidence = new SemanticAuthorizationEvidence(
+                contract.contractFingerprint(), "a", 4L, "authority");
+        var authority = new ExecutionAuthorizationAuthorityState(4L, " ", true);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> revalidator.validate(contract, evidence, authority, new CancellationToken()));
+    }
+
+    @Test
+    void currentAuthorityCannotValidateUnversionedEvidence() {
+        var revalidator = new SemanticExecutionAuthorizationRevalidator();
+        var contract = contract();
+        var evidence = new SemanticAuthorizationEvidence(contract.contractFingerprint(), "a");
+        var authority = new ExecutionAuthorizationAuthorityState(4L, "authority", true);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> revalidator.validate(contract, evidence, authority, new CancellationToken()));
+    }
+
 }

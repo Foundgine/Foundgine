@@ -20,7 +20,8 @@ internal static class SqlAuthorizationWriter
         ArgumentNullException.ThrowIfNull(resource);
         ArgumentNullException.ThrowIfNull(parameters);
 
-        var counter = 0;
+        // Numbering continues across calls: two rules must never share a placeholder name.
+        var counter = parameters.Count(p => p.Name.StartsWith("auth", StringComparison.Ordinal));
         return WriteNode(predicate, resource, resourceAlias, parameters, ref counter);
     }
 

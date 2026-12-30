@@ -60,40 +60,62 @@ public sealed class SemanticLexicalReadIntentGrounder
         var selections = new List<ReadSelection>();
         var filters = new List<ReadFilter>();
 
+        // Follow the route that grounding actually scored. Searching again from the root can
+        // pick a different, equally legal relationship (Billing instead of Shipping).
+        var route = new List<RelationshipId>();
+        var current = root.Id;
+
         foreach (var step in interpretation.Steps)
         {
             var candidate = step.Candidate;
-            if (candidate.Kind is SemanticLexicalCandidateKind.Relationship or SemanticLexicalCandidateKind.Traversal)
-            {
-                if (candidate.RelationshipId is null || candidate.SourceEntityId is null)
-                    continue;
 
-                var route = FindEntityPath(root.Id, candidate.SourceEntityId.Value);
-                route.Add(candidate.RelationshipId.Value);
-                AddSelectionPath(selections, root.Id, route, null);
-                continue;
+            foreach (var hop in step.BridgingPath)
+            {
+                route.Add(hop.RelationshipId!.Value);
+                current = hop.TargetEntityId!.Value;
             }
 
-            if (candidate.Kind == SemanticLexicalCandidateKind.Field && candidate.FieldId is not null && candidate.EntityId is not null)
+            if (candidate.Kind is SemanticLexicalCandidateKind.Relationship or SemanticLexicalCandidateKind.Traversal)
             {
-                var route = FindEntityPath(root.Id, candidate.EntityId.Value);
-                AddSelectionPath(selections, root.Id, route, candidate.FieldId.Value);
+                // A sibling branch starts at its declared source, not at the end
+                // of the previously selected branch.
+                while (route.Count > 0 && FindRelationshipById(route[^1]).Target != candidate.SourceEntityId)
+                    route.RemoveAt(route.Count - 1);
+
+                if (candidate.Kind == SemanticLexicalCandidateKind.Traversal)
+                    route.AddRange(_contract.GetTraversal(candidate.SourceEntityId!.Value, candidate.CanonicalName).Path);
+                else if (candidate.RelationshipId is { } relationshipId)
+                    route.Add(relationshipId);
+                else
+                    continue;
+
+                current = candidate.TargetEntityId!.Value;
+                AddSelectionPath(selections, root.Id, route, null);
                 continue;
             }
 
             // Value candidates produced by a lexical candidate source carry the field they
             // belong to. Treat that as an equality predicate. This is deliberately fail-closed:
             // a bare value without a semantic field cannot be guessed into a predicate.
-            if (candidate.Kind == SemanticLexicalCandidateKind.Value)
-            {
-                if (candidate.FieldId is null || candidate.EntityId is null)
-                    throw new InvalidOperationException(
-                        $"Lexical value '{candidate.CanonicalName}' has no semantic field binding; intent was not committed to execution.");
+            if (candidate.Kind == SemanticLexicalCandidateKind.Value &&
+                (candidate.FieldId is null || candidate.EntityId is null))
+                throw new InvalidOperationException(
+                    $"Lexical value '{candidate.CanonicalName}' has no semantic field binding; intent was not committed to execution.");
 
-                var route = FindEntityPath(root.Id, candidate.EntityId.Value);
+            if (candidate.EntityId is null)
+                continue;
+
+            if (candidate.EntityId.Value != current)
+                throw new InvalidOperationException(
+                    $"Grounded route does not reach the owner of '{candidate.CanonicalName}'.");
+
+            if (candidate.FieldId is null)
+                continue;
+
+            if (candidate.Kind == SemanticLexicalCandidateKind.Value)
                 filters.Add(BuildValueFilter(route, candidate.EntityId.Value, candidate.FieldId.Value, candidate.Value));
-                AddSelectionPath(selections, root.Id, route, candidate.FieldId.Value);
-            }
+
+            AddSelectionPath(selections, root.Id, route, candidate.FieldId.Value);
         }
 
         if (selections.Count == 0)
@@ -165,12 +187,10 @@ public sealed class SemanticLexicalReadIntentGrounder
             // than overwrite each other.
             var index = current.IndexOf(existing);
             var children = existing.EffectiveChildren.ToList();
-            if (i == route.Count - 1)
+            if (i == route.Count - 1 && field is not null)
             {
                 var target = _contract.Get(relationship.Target);
-                var fieldName = field is not null
-                    ? FindField(target, field.Value).Name
-                    : target.Identity.Name;
+                var fieldName = FindField(target, field.Value).Name;
                 if (!children.Any(x => string.Equals(x.Field, fieldName, StringComparison.OrdinalIgnoreCase)))
                     children.Add(new ReadSelection(fieldName));
             }
@@ -185,32 +205,6 @@ public sealed class SemanticLexicalReadIntentGrounder
         _contract.Entities.SelectMany(x => x.Relationships)
             .FirstOrDefault(x => x.Id == id)
         ?? throw new InvalidOperationException($"Semantic relationship {id} is not defined.");
-
-    private List<RelationshipId> FindEntityPath(EntityId source, EntityId target)
-    {
-        if (source == target)
-            return [];
-
-        var queue = new Queue<(EntityId Entity, List<RelationshipId> Path)>();
-        var visited = new HashSet<EntityId> { source };
-        queue.Enqueue((source, []));
-
-        while (queue.Count > 0)
-        {
-            var (entityId, path) = queue.Dequeue();
-            foreach (var relationship in _contract.Get(entityId).Relationships)
-            {
-                var next = path.Concat([relationship.Id]).ToList();
-                if (relationship.Target == target)
-                    return next;
-
-                if (visited.Add(relationship.Target))
-                    queue.Enqueue((relationship.Target, next));
-            }
-        }
-
-        throw new InvalidOperationException($"No semantic path connects entity {source} to entity {target}.");
-    }
 
     private SemanticField FindField(SemanticEntity entity, FieldId id) =>
         entity.Fields.FirstOrDefault(x => x.Id == id)

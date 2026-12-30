@@ -1,8 +1,17 @@
+using System.Text.Json.Serialization;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Expressions;
 
 namespace Foundgine.Core.Semantic.Query;
 
+// Fingerprints serialize filters. Without the derived types listed here, System.Text.Json writes only the base
+// properties and every filter looks the same. A new filter type must be added.
+[JsonPolymorphic]
+[JsonDerivedType(typeof(SemanticFieldFilter), "field")]
+[JsonDerivedType(typeof(SemanticRelationshipFilter), "relationship")]
+[JsonDerivedType(typeof(SemanticAggregateFilter), "aggregate")]
+[JsonDerivedType(typeof(SemanticAndFilter), "and")]
+[JsonDerivedType(typeof(SemanticOrFilter), "or")]
 public abstract record SemanticFilterExpression : SemanticExpression
 {
     public override SemanticType ResultType => SemanticExpressionTypes.Boolean;
@@ -13,6 +22,7 @@ public sealed record SemanticFieldFilter(
     SemanticFilterOperator Operator,
     object? Value) : SemanticFilterExpression
 {
+    [JsonIgnore]
     public SemanticValue SemanticValue => global::Foundgine.Core.Semantic.SemanticValue.From(Value);
 }
 
@@ -33,6 +43,7 @@ public sealed record SemanticAggregateFilter(
     object? Value,
     SemanticFilterExpression? Predicate = null) : SemanticFilterExpression
 {
+    [JsonIgnore]
     public SemanticValue SemanticValue => global::Foundgine.Core.Semantic.SemanticValue.From(Value);
 }
 

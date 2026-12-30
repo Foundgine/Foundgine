@@ -53,6 +53,10 @@ public final class PostgresBatchedMutationCompiler {
             throw new IllegalStateException(
                     "A mutation batch must contain at least one operation.");
 
+        if (plan.operations().stream().anyMatch(PostgresBatchedMutationCompiler::isRuledUpsert))
+            throw new UnsupportedOperationException(
+                    "Set-based upserts cannot apply row rules; falling back to sequential execution.");
+
         List<MutationOperation> ops = plan.operations();
         int[] levels = computeLevels(ops.size(), plan.dependencies());
         int[] opToGroup = new int[ops.size()];
@@ -206,7 +210,11 @@ public final class PostgresBatchedMutationCompiler {
                 rowKeys,
                 ops.size(),
                 dummyOperations(ops.size()),
-                plan.dependencies());
+                plan.dependencies(),
+                ops.stream()
+                        .flatMap(o -> NewValueCheck.of(o, metadata.getEntity(o.entity().id())).stream())
+                        .toList())
+                .seal();
     }
 
     /**
@@ -269,7 +277,7 @@ public final class PostgresBatchedMutationCompiler {
     }
 
     private static final java.util.regex.Pattern NAMED_PLACEHOLDER_PATTERN =
-            java.util.regex.Pattern.compile("@(p[0-9]+)");
+            java.util.regex.Pattern.compile("@((?:p|auth)[0-9]+)");
 
     /** Safe compilation path; {@code null} means use the sequential provider. */
     public SqlBatchedMutationPlan tryCompile(ExecutionMutationIR ir) {
@@ -287,7 +295,12 @@ public final class PostgresBatchedMutationCompiler {
         }
     }
 
+    private static boolean isRuledUpsert(MutationOperation op) {
+        return op.kind() == MutationKind.UPSERT && op.rowRules() != null && op.rowRules().target() != null;
+    }
+
     private static boolean requiresSequentialEntityMutation(List<MutationOperation> operations) {
+        if (operations.stream().anyMatch(PostgresBatchedMutationCompiler::isRuledUpsert)) return true;
         Map<EntityId, EnumSet<MutationKind>> kinds = new HashMap<>();
         for (MutationOperation operation : operations)
             kinds.computeIfAbsent(
@@ -830,7 +843,8 @@ public final class PostgresBatchedMutationCompiler {
                         operation.fields(),
                         operation.filter(),
                         operation.conflictColumns(),
-                        returnFields.isEmpty() && !isDelete ? null : returnFields);
+                        returnFields.isEmpty() && !isDelete ? null : returnFields,
+                        operation.rowRules());
         SqlMutationPlan single =
                 new SqlMutationCompiler(metadata).compile(new MutationPlan(List.of(effective)));
         int offset = parameters.size();
@@ -841,6 +855,12 @@ public final class PostgresBatchedMutationCompiler {
                                 m ->
                                         Matcher.quoteReplacement(
                                                 "@p" + (offset + Integer.parseInt(m.group(1)))));
+        // Rule parameters are numbered per statement; renumber them to stay unique across the batch.
+        int authOffset = (int) parameters.stream().filter(p -> p.name().startsWith("auth")).count();
+        rewritten =
+                java.util.regex.Pattern.compile("@auth([0-9]+)")
+                        .matcher(rewritten)
+                        .replaceAll(m -> "@auth" + (authOffset + Integer.parseInt(m.group(1))));
         if (isDelete && !rewritten.toLowerCase(Locale.ROOT).contains(" returning "))
             rewritten += " RETURNING 1 AS \"__affected\"";
         sql.append("g")
@@ -849,10 +869,13 @@ public final class PostgresBatchedMutationCompiler {
                 .append(rewritten)
                 .append("\n)");
         for (SqlParameterBinding p : single.parameters()) {
-            int old = Integer.parseInt(p.name().substring(1));
+            String name =
+                    p.name().startsWith("auth")
+                            ? "auth" + (authOffset + Integer.parseInt(p.name().substring(4)))
+                            : "p" + (offset + Integer.parseInt(p.name().substring(1)));
             parameters.add(
                     new SqlParameterBinding(
-                            "p" + (offset + old),
+                            name,
                             p.value(),
                             p.source(),
                             p.contextPath(),

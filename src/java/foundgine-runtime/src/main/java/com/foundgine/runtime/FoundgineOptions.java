@@ -319,6 +319,11 @@ public final class FoundgineOptions {
         return this;
     }
 
+    /**
+     * Resolves the current trusted authority state immediately before provider dispatch.
+     * Required whenever authorization evidence carries an authority version or authority
+     * fingerprint; a missing current state for versioned evidence fails closed.
+     */
     public FoundgineOptions executionAuthorizationAuthorityResolver(
             BiFunction<
                             SemanticAuthorizationEvidence,

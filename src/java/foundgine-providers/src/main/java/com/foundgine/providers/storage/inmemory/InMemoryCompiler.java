@@ -17,6 +17,7 @@ import com.foundgine.core.execution.ExecutionRow;
 import com.foundgine.core.execution.IProviderPlanCompiler;
 import com.foundgine.core.execution.ISecurityInvariantProviderCompiler;
 import com.foundgine.core.execution.ProviderPlan;
+import com.foundgine.core.execution.security.RowRuleEvaluator;
 import com.foundgine.core.execution.security.IProviderSecurityConformanceEvaluator;
 import com.foundgine.core.execution.security.ProviderSecurityConformanceResult;
 import com.foundgine.core.semantic.metadata.EntityMetadata;
@@ -216,7 +217,8 @@ public final class InMemoryCompiler
         return data.get(child.entityId()).stream()
                 .filter(
                         row ->
-                                row.values().containsKey(targetField)
+                                parentValue != null
+                                        && row.values().containsKey(targetField)
                                         && Objects.equals(
                                                 parentValue, row.values().get(targetField)))
                 .toList();
@@ -247,7 +249,7 @@ public final class InMemoryCompiler
         return rows;
     }
 
-    private boolean evaluateFilter(SemanticFilterExpression filter, InMemoryRow row) {
+    static boolean evaluateFilter(SemanticFilterExpression filter, InMemoryRow row) {
         if (filter instanceof SemanticFieldFilter fieldFilter) {
             return compareValue(
                     row.values().get(fieldFilter.field()),
@@ -264,19 +266,21 @@ public final class InMemoryCompiler
                 "In-memory filter '" + filter.getClass().getSimpleName() + "' is not implemented.");
     }
 
-    private boolean compareValue(Object actual, SemanticFilterOperator operator, Object expected) {
+    private static boolean compareValue(Object actual, SemanticFilterOperator operator, Object expected) {
         return switch (operator) {
-            case EQ -> Objects.equals(actual, expected);
-            case NEQ -> !Objects.equals(actual, expected);
+            case EQ -> sameScalar(actual, expected);
+            // As in SQL: only "<> null" (IS NOT NULL) can select a row whose value is missing.
+            case NEQ -> actual != null && !sameScalar(actual, expected);
             case IN -> {
+                if (actual == null) yield false;
                 if (expected instanceof Collection<?> collection) {
-                    yield collection.stream().anyMatch(x -> Objects.equals(actual, x));
+                    yield collection.stream().anyMatch(x -> sameScalar(actual, x));
                 }
                 if (expected != null && expected.getClass().isArray()) {
                     int length = java.lang.reflect.Array.getLength(expected);
                     boolean found = false;
                     for (int i = 0; i < length; i++) {
-                        if (Objects.equals(actual, java.lang.reflect.Array.get(expected, i))) {
+                        if (sameScalar(actual, java.lang.reflect.Array.get(expected, i))) {
                             found = true;
                             break;
                         }
@@ -292,7 +296,7 @@ public final class InMemoryCompiler
         };
     }
 
-    private int compareNumeric(Object actual, Object expected) {
+    private static int compareNumeric(Object actual, Object expected) {
         if (!(actual instanceof Number actualNumber)
                 || !(expected instanceof Number expectedNumber)) {
             throw new IllegalArgumentException(
@@ -305,72 +309,43 @@ public final class InMemoryCompiler
         return Double.compare(actualNumber.doubleValue(), expectedNumber.doubleValue());
     }
 
+    /** Numbers compare by value, as in SQL: a long filter value matches an int column. */
+    static boolean sameScalar(Object left, Object right) {
+        if (left instanceof Number && right instanceof Number) {
+            try {
+                return new BigDecimal(left.toString()).compareTo(new BigDecimal(right.toString()))
+                        == 0;
+            } catch (NumberFormatException notFinite) {
+                return left.equals(right);
+            }
+        }
+        return Objects.equals(left, right);
+    }
+
     private boolean evaluateAuthorization(
             AuthorizationPredicate predicate, InMemoryRow row, ExecutionContext context) {
-        return switch (predicate.kind()) {
-            case EQUAL ->
-                    Objects.equals(
-                            evaluateValue(predicate.left(), row, context),
-                            evaluateValue(predicate.right(), row, context));
-            case NOT_EQUAL ->
-                    !Objects.equals(
-                            evaluateValue(predicate.left(), row, context),
-                            evaluateValue(predicate.right(), row, context));
-            case AND ->
-                    evaluateAuthorization(predicate.left(), row, context)
-                            && evaluateAuthorization(predicate.right(), row, context);
-            case OR ->
-                    evaluateAuthorization(predicate.left(), row, context)
-                            || evaluateAuthorization(predicate.right(), row, context);
-            case NOT -> !evaluateAuthorization(predicate.left(), row, context);
-            default -> toBoolean(evaluateValue(predicate, row, context));
-        };
+        return Boolean.TRUE.equals(
+                RowRuleEvaluator.evaluate(
+                        predicate,
+                        name -> readResource(name, row),
+                        path -> context.tryGetValue(path).orElse(null)));
     }
 
-    private Object evaluateValue(
-            AuthorizationPredicate node, InMemoryRow row, ExecutionContext context) {
-        return switch (node.kind()) {
-            case CONSTANT -> parseConstant(node.value());
-            case RESOURCE_PARAMETER -> row;
-            case CONTEXT_PARAMETER -> context.tryGetValue(node.name()).orElse(null);
-            case MEMBER_ACCESS -> readMember(node, row, context);
-            case EQUAL, NOT_EQUAL, AND, OR, NOT -> evaluateAuthorization(node, row, context);
-            default ->
-                    throw new UnsupportedOperationException(
-                            "Authorization node '" + node.kind() + "' is not implemented.");
-        };
-    }
-
-    private Object readMember(
-            AuthorizationPredicate node, InMemoryRow row, ExecutionContext context) {
-        var target = Objects.requireNonNull(node.left(), "Member access has no target.");
-        if (target.kind() == AuthorizationPredicateKind.RESOURCE_PARAMETER) {
-            var name = Objects.requireNonNull(node.name(), "Resource member has no name.");
-            EntityMetadata entity = metadata.getEntity(row.entityId());
-            FieldMetadata field =
-                    entity.effectiveFields().stream()
-                            .filter(x -> x.name().equals(name))
-                            .findFirst()
-                            .orElseThrow(
-                                    () ->
-                                            new IllegalStateException(
-                                                    "Authorization resource member '"
-                                                            + entity.name()
-                                                            + "."
-                                                            + name
-                                                            + "' has no field mapping."));
-            return row.values().get(field.id());
-        }
-        if (target.kind() == AuthorizationPredicateKind.CONTEXT_PARAMETER) {
-            String path =
-                    (target.name() == null ? "" : target.name())
-                            + "."
-                            + (node.name() == null ? "" : node.name());
-            return context.tryGetValue(path).orElse(null);
-        }
-        throw new UnsupportedOperationException(
-                "Only context and resource member authorization is supported by this minimal"
-                        + " provider.");
+    private Object readResource(String name, InMemoryRow row) {
+        EntityMetadata entity = metadata.getEntity(row.entityId());
+        FieldMetadata field =
+                entity.effectiveFields().stream()
+                        .filter(x -> x.name().equals(name))
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "Authorization resource member '"
+                                                        + entity.name()
+                                                        + "."
+                                                        + name
+                                                        + "' has no field mapping."));
+        return row.values().get(field.id());
     }
 
     private ExecutionRow toExecutionRow(ExecutionIRNode node, InMemoryRow row) {
@@ -434,25 +409,6 @@ public final class InMemoryCompiler
         return left.toString().compareTo(right.toString());
     }
 
-    private Object parseConstant(String value) {
-        if (value == null || value.equals("null")) return null;
-        if (value.equals("true")) return true;
-        if (value.equals("false")) return false;
-        try {
-            return Integer.valueOf(value);
-        } catch (NumberFormatException ignored) {
-        }
-        try {
-            return Long.valueOf(value);
-        } catch (NumberFormatException ignored) {
-        }
-        try {
-            return new BigDecimal(value);
-        } catch (NumberFormatException ignored) {
-        }
-        return value;
-    }
-
     private FieldId fieldForColumn(
             EntityId entityId, com.foundgine.core.abstractions.ColumnId columnId) {
         return metadata.getEntity(entityId).effectiveFields().stream()
@@ -467,12 +423,5 @@ public final class InMemoryCompiler
                                                 + " to column "
                                                 + columnId
                                                 + "."));
-    }
-
-    private static boolean toBoolean(Object value) {
-        if (value instanceof Boolean b) return b;
-        if (value instanceof Number n) return n.doubleValue() != 0d;
-        if (value == null) return false;
-        return Boolean.parseBoolean(value.toString());
     }
 }

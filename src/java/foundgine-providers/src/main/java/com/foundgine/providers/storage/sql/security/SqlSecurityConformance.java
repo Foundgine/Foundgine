@@ -1,10 +1,14 @@
 package com.foundgine.providers.storage.sql.security;
 
+import com.foundgine.core.abstractions.AuthorizationPredicate;
+import com.foundgine.core.abstractions.AuthorizationPredicateKind;
 import com.foundgine.core.execution.*;
 import com.foundgine.core.semantic.security.*;
 import com.foundgine.providers.storage.sql.*;
 
 import java.util.*;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /** Structural conformance checks for compiled SQL plans. */
 public final class SqlSecurityConformance {
@@ -37,7 +41,7 @@ public final class SqlSecurityConformance {
             switch (invariant) {
                 case SecurityInvariantIds.AUTHORIZATION_REQUIRED,
                         SecurityInvariantIds.RUNTIME_AUTHORIZATION ->
-                        verifyAuthorization(invariant, plan, satisfied, violations);
+                        verifyAuthorization(invariant, ir, plan, satisfied, violations);
                 case SecurityInvariantIds.PARAMETERIZED_VALUES ->
                         verifyParameterized(plan, satisfied, violations);
                 case SecurityInvariantIds.FIELD_VISIBILITY ->
@@ -45,7 +49,7 @@ public final class SqlSecurityConformance {
                 case SecurityInvariantIds.RELATIONSHIP_VISIBILITY ->
                         verifyRelationships(ir, plan, satisfied, violations);
                 case SecurityInvariantIds.PLAN_CACHE_CONTEXT_ISOLATION ->
-                        verifyContext(plan, satisfied, violations);
+                        verifyContext(ir, plan, satisfied, violations);
                 default ->
                         violations.add(
                                 "Invariant '"
@@ -62,9 +66,22 @@ public final class SqlSecurityConformance {
     }
 
     private static void verifyAuthorization(
-            String invariant, SqlPlan plan, List<String> s, List<String> v) {
+            String invariant, ExecutionIR ir, SqlPlan plan, List<String> s, List<String> v) {
         if (plan.authorization() == null || plan.authorization().isEmpty()) {
             v.add(invariant + " requires at least one compiled authorization predicate.");
+            return;
+        }
+        long distinctNodeIds = plan.authorization().stream().map(SqlAuthorizationPredicate::nodeId).distinct().count();
+        if (distinctNodeIds != plan.authorization().size()) {
+            v.add(invariant + " produced duplicate authorization predicates for the same execution node.");
+            return;
+        }
+        Map<Integer, com.foundgine.core.abstractions.AuthorizationPredicate> expected = new HashMap<>();
+        collectAuthorization(ir.root(), expected);
+        Map<Integer, com.foundgine.core.abstractions.AuthorizationPredicate> actual = new HashMap<>();
+        plan.authorization().forEach(x -> actual.put(x.nodeId(), x.predicate()));
+        if (!expected.equals(actual)) {
+            v.add(invariant + " compiled authorization predicates do not exactly match the authorized Execution IR.");
             return;
         }
         long distinct =
@@ -137,17 +154,57 @@ public final class SqlSecurityConformance {
         s.add(SecurityInvariantIds.RELATIONSHIP_VISIBILITY);
     }
 
-    private static void verifyContext(SqlPlan p, List<String> s, List<String> v) {
-        for (var b : p.effectiveParameters())
-            if (b.contextPath() != null
-                    && p.commandText()
-                            .contains(String.valueOf(b.value() == null ? "\0" : b.value()))) {
-                v.add(
-                        "planning.cache-context-isolation found a context value embedded in"
-                                + " CommandText.");
-                return;
-            }
+    private static void verifyContext(
+            ExecutionIR ir, SqlPlan p, List<String> s, List<String> v) {
+        // A reusable plan carries context paths, never context values. This is a structural
+        // check: without parsing the SQL it cannot detect a value written into the command text
+        // as a literal next to a placeholder that is also used.
+        var bindings =
+                p.effectiveParameters().stream().filter(b -> b.contextPath() != null).toList();
+        if (bindings.stream().anyMatch(b -> b.value() != null)) {
+            v.add(
+                    "planning.cache-context-isolation found a context value embedded in a plan"
+                            + " parameter.");
+            return;
+        }
+        if (bindings.stream()
+                .anyMatch(
+                        b ->
+                                !Pattern.compile("@" + Pattern.quote(b.name()) + "(?![A-Za-z0-9_])")
+                                        .matcher(p.commandText())
+                                        .find())) {
+            v.add(
+                    "planning.cache-context-isolation found a context binding that CommandText does"
+                            + " not use.");
+            return;
+        }
+        var bound = bindings.stream().map(b -> b.contextPath()).collect(Collectors.toSet());
+        var required = new ArrayList<String>();
+        for (var node : flatten(ir.root())) collectContextPaths(node.authorization(), required);
+        if (!bound.containsAll(required)) {
+            v.add(
+                    "planning.cache-context-isolation found an authorization context value without a"
+                            + " parameter binding.");
+            return;
+        }
         s.add(SecurityInvariantIds.PLAN_CACHE_CONTEXT_ISOLATION);
+    }
+
+    private static void collectContextPaths(AuthorizationPredicate node, List<String> paths) {
+        if (node == null) return;
+        if (node.kind() == AuthorizationPredicateKind.MEMBER_ACCESS
+                && node.left() != null
+                && node.left().kind() == AuthorizationPredicateKind.CONTEXT_PARAMETER)
+            paths.add(node.left().name() + "." + node.name());
+        collectContextPaths(node.left(), paths);
+        collectContextPaths(node.right(), paths);
+    }
+
+    private static void collectAuthorization(
+            ExecutionIRNode node,
+            Map<Integer, com.foundgine.core.abstractions.AuthorizationPredicate> result) {
+        if (node.authorization() != null) result.put(node.id(), node.authorization());
+        for (var child : node.children()) collectAuthorization(child, result);
     }
 
     private static List<ExecutionIRNode> flatten(ExecutionIRNode n) {

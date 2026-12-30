@@ -588,6 +588,40 @@ public sealed class SemanticLexicalResolverTests
     }
 
     [Fact]
+    public void Ground_widens_retrieval_when_duplicate_hits_hide_a_competing_meaning()
+    {
+        var customer = new EntityId(1);
+        var model = new SemanticModelBuilder()
+            .Entity(customer, "Customer", e => e
+                .Identity(new FieldId(101), "Id")
+                .Field(new FieldId(601), "AccountEnabled", typeof(bool))
+                .Field(new FieldId(602), "HasRecentOrder", typeof(bool)))
+            .Build().Freeze().CreateSnapshot();
+
+        var first = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.Field,
+            "AccountEnabled", .90, EntityId: customer, FieldId: new FieldId(601), Value: "true");
+        var duplicate = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.Field,
+            "AccountEnabled", .89, EntityId: customer, FieldId: new FieldId(601), Value: "true");
+        var competitor = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.Field,
+            "HasRecentOrder", .88, EntityId: customer, FieldId: new FieldId(602), Value: "true");
+        var all = new[] { first, duplicate, competitor };
+        var requests = new List<int>();
+        var source = new LambdaLexicalSource(request =>
+        {
+            requests.Add(request.Limit);
+            return all.Take(request.Limit).ToArray();
+        });
+
+        var decision = new SemanticLexicalResolver(model, source, candidateLimit: 1).Ground("active");
+
+        Assert.Equal(GroundingOutcome.RequiresClarification, decision.Outcome);
+        Assert.Null(decision.Committed);
+        Assert.Equal(new[] { 2, 8 }, requests);
+        Assert.Single(decision.EffectiveTruncationRisks);
+        Assert.Equal(.88, decision.EffectiveTruncationRisks[0].HighestTruncatedScore);
+    }
+
+    [Fact]
     public void Ground_commits_when_a_truncated_candidate_is_well_outside_the_ambiguity_margin()
     {
         // Truncation alone is not the problem — it is unavoidable and
@@ -616,6 +650,12 @@ public sealed class SemanticLexicalResolverTests
         Assert.NotNull(decision.Committed);
         Assert.Equal("AccountEnabled", decision.Committed!.Steps[0].Candidate.CanonicalName);
         Assert.Empty(decision.EffectiveTruncationRisks);
+    }
+
+    private sealed class LambdaLexicalSource(Func<SemanticLexicalRequest, IReadOnlyList<SemanticLexicalCandidate>> retrieve)
+        : ISemanticLexicalCandidateSource
+    {
+        public IReadOnlyList<SemanticLexicalCandidate> Retrieve(SemanticLexicalRequest request) => retrieve(request);
     }
 
     private sealed class Dummy

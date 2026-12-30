@@ -954,9 +954,8 @@ public sealed class FoundgineAuthorizationModel
             return predicate is null ? AuthorizationDecision.Allowed : AuthorizationDecision.Conditional(predicate);
         }
         public AuthorizationPredicate? GetPredicate(EntityId entityId, AuthorizationOperation operation) =>
-            operation == AuthorizationOperation.Read
-                ? model.Narrow(model.PredicateFor(principalAccessor(), entityId), principalAccessor(), entityId, allowLists)
-                : null;
+            // One entity grant covers reads and writes, so its row rule and claim scopes restrict both.
+            model.Narrow(model.PredicateFor(principalAccessor(), entityId), principalAccessor(), entityId, allowLists);
         private bool SelectionAllows(EntityId entityId, FieldId fieldId, AuthorizationFieldSelectionIr? selection)
         {
             if (selection is null) return true;

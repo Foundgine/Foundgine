@@ -85,34 +85,47 @@ public final class SemanticLexicalReadIntentGrounder {
         SemanticEntity root = contract.get(interpretation.rootEntity());
         var selections = new ArrayList<ReadSelection>();
         var filters = new ArrayList<ReadFilter>();
+        // Follow the route that grounding actually scored. Searching again from the root can
+        // pick a different, equally legal relationship (Billing instead of Shipping).
+        var route = new ArrayList<RelationshipId>();
+        EntityId current = root.id();
         for (var step : interpretation.steps()) {
             var c = step.candidate();
+            for (var hop : step.bridgingPath()) {
+                route.add(hop.relationshipId());
+                current = hop.targetEntityId();
+            }
             if (c.kind() == SemanticLexicalCandidateKind.RELATIONSHIP
                     || c.kind() == SemanticLexicalCandidateKind.TRAVERSAL) {
-                if (c.relationshipId() == null || c.sourceEntityId() == null) continue;
-                var route = findEntityPath(root.id(), c.sourceEntityId());
-                route.add(c.relationshipId());
+                // Move back to the relationship source when this token opens a sibling branch.
+                while (!route.isEmpty()
+                        && !findRelationshipById(route.get(route.size() - 1)).target().equals(c.sourceEntityId()))
+                    route.remove(route.size() - 1);
+                if (c.kind() == SemanticLexicalCandidateKind.TRAVERSAL) {
+                    route.addAll(traversalPath(c));
+                } else {
+                    if (c.relationshipId() == null) continue;
+                    route.add(c.relationshipId());
+                }
+                current = c.targetEntityId();
                 addSelectionPath(selections, root.id(), route, null);
                 continue;
             }
-            if (c.kind() == SemanticLexicalCandidateKind.FIELD
-                    && c.fieldId() != null
-                    && c.entityId() != null) {
-                var route = findEntityPath(root.id(), c.entityId());
-                addSelectionPath(selections, root.id(), route, c.fieldId());
-                continue;
-            }
-            if (c.kind() == SemanticLexicalCandidateKind.VALUE) {
-                if (c.fieldId() == null || c.entityId() == null)
-                    throw new IllegalStateException(
-                            "Lexical value '"
-                                    + c.canonicalName()
-                                    + "' has no semantic field binding; intent was not committed to"
-                                    + " execution.");
-                var route = findEntityPath(root.id(), c.entityId());
+            if (c.kind() == SemanticLexicalCandidateKind.VALUE
+                    && (c.fieldId() == null || c.entityId() == null))
+                throw new IllegalStateException(
+                        "Lexical value '"
+                                + c.canonicalName()
+                                + "' has no semantic field binding; intent was not committed to"
+                                + " execution.");
+            if (c.entityId() == null) continue;
+            if (!c.entityId().equals(current))
+                throw new IllegalStateException(
+                        "Grounded route does not reach the owner of '" + c.canonicalName() + "'.");
+            if (c.fieldId() == null) continue;
+            if (c.kind() == SemanticLexicalCandidateKind.VALUE)
                 filters.add(buildValueFilter(route, c.entityId(), c.fieldId(), c.value()));
-                addSelectionPath(selections, root.id(), route, c.fieldId());
-            }
+            addSelectionPath(selections, root.id(), route, c.fieldId());
         }
         if (selections.isEmpty()) selections.add(new ReadSelection(root.identity().name()));
         return new ReadIntent(
@@ -173,10 +186,13 @@ public final class SemanticLexicalReadIntentGrounder {
             }
             int idx = current.indexOf(existing);
             var children = new ArrayList<>(existing.effectiveChildren());
-            if (i == route.size() - 1) {
+            // A relationship token establishes the path only. Do not implicitly
+            // project the target identity when no field was explicitly grounded.
+            // The identity can still be selected when it is explicitly requested
+            // and supplied as the grounded field binding.
+            if (i == route.size() - 1 && field != null) {
                 var target = contract.get(rel.target());
-                String fieldName =
-                        field != null ? findField(target, field).name() : target.identity().name();
+                String fieldName = findField(target, field).name();
                 if (children.stream()
                         .noneMatch(x -> x.field() != null && x.field().equalsIgnoreCase(fieldName)))
                     children.add(new ReadSelection(fieldName));
@@ -199,24 +215,18 @@ public final class SemanticLexicalReadIntentGrounder {
                                         "Semantic relationship " + id + " is not defined."));
     }
 
-    private List<RelationshipId> findEntityPath(EntityId source, EntityId target) {
-        if (source.equals(target)) return new ArrayList<>();
-        record Node(EntityId id, List<RelationshipId> path) {}
-        var q = new ArrayDeque<Node>();
-        var visited = new HashSet<EntityId>();
-        q.add(new Node(source, List.of()));
-        visited.add(source);
-        while (!q.isEmpty()) {
-            var n = q.remove();
-            for (var r : contract.get(n.id()).relationships()) {
-                var p = new ArrayList<>(n.path());
-                p.add(r.id());
-                if (r.target().equals(target)) return p;
-                if (visited.add(r.target())) q.add(new Node(r.target(), p));
-            }
-        }
-        throw new IllegalStateException(
-                "No semantic path connects entity " + source + " to entity " + target + ".");
+    private List<RelationshipId> traversalPath(SemanticLexicalCandidate c) {
+        return contract.traversals().stream()
+                .filter(x -> x.source().equals(c.sourceEntityId()))
+                .filter(x -> x.name().equals(c.canonicalName()))
+                .findFirst()
+                .orElseThrow(
+                        () ->
+                                new IllegalStateException(
+                                        "Semantic traversal '"
+                                                + c.canonicalName()
+                                                + "' is not defined."))
+                .path();
     }
 
     private SemanticField findField(SemanticEntity entity, FieldId id) {

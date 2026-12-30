@@ -79,3 +79,68 @@ jobs:
           name: retrieval-${{ matrix.name }}-results
           path: artifacts/test-results/**
           retention-days: 14
+
+  retrieval-java:
+    name: apache-age (java)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # TODO: pin by digest.
+        image: apache/age:release_PG17_1.7.0
+        env:
+          POSTGRES_USER: foundgine
+          POSTGRES_PASSWORD: foundgine
+          POSTGRES_DB: foundgine_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U foundgine -d foundgine_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      FOUNDGINE_POSTGRES_AGE: "1"
+      FOUNDGINE_JDBC_URL: jdbc:postgresql://localhost:5432/foundgine_e2e
+      FOUNDGINE_JDBC_USER: foundgine
+      FOUNDGINE_JDBC_PASSWORD: foundgine
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 27
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+          cache-dependency-path: 'src/java/**/pom.xml'
+
+      - name: Run tests
+        run: >-
+          mvn -f src/java/pom.xml --batch-mode --no-transfer-progress
+          -pl samples/foundgine-supply-chain-advanced -am package
+          -Dtest=SupplyChainGraphSimilarityRetrievalParityTest
+          -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Fail if any test was skipped or none ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          reports = glob.glob("src/java/samples/foundgine-supply-chain-advanced/target/surefire-reports/TEST-*GraphSimilarity*.xml")
+          suites = [ET.parse(path).getroot().attrib for path in reports]
+          total = sum(int(s["tests"]) for s in suites)
+          bad = sum(int(s["failures"]) + int(s["errors"]) + int(s["skipped"]) for s in suites)
+          print(f"total={total} failed_or_skipped={bad}")
+          if total == 0 or bad:
+              sys.exit("::error::Retrieval tests were skipped, failed or not found.")
+          PY
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: retrieval-apache-age-java-results
+          path: src/java/samples/foundgine-supply-chain-advanced/target/surefire-reports/**
+          retention-days: 14

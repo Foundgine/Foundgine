@@ -30,12 +30,7 @@ public final class SemanticOperationAlgebra {
         var options =
                 root.queryOptions() == null ? new SemanticQueryOptions() : root.queryOptions();
         var updatedOptions =
-                new SemanticQueryOptions(
-                        combined,
-                        options.order(),
-                        options.limit(),
-                        options.offset(),
-                        options.after());
+                options.withFilter(combined);
         return SemanticOperationGraph.create(
                 new SemanticOperation(
                         new SemanticReadNode(

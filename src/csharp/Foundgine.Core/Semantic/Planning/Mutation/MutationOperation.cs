@@ -9,4 +9,8 @@ public sealed record MutationOperation(
     IReadOnlyList<MutationFieldValue> Fields,
     SemanticFilterExpression? Filter,
     IReadOnlyList<ColumnId>? ConflictColumns = null,
-    IReadOnlyList<FieldId>? ReturnFields = null);
+    IReadOnlyList<FieldId>? ReturnFields = null)
+{
+    /// <summary>Authorizer-written row rules; <c>null</c> means the operation was not authorized.</summary>
+    public MutationRowRules? RowRules { get; init; }
+}

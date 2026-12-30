@@ -33,6 +33,14 @@ public final class SecurityInvariantProofGate {
         Objects.requireNonNull(ir, "ir");
         Objects.requireNonNull(compiler, "compiler");
 
+        // Authorization provenance is an execution-boundary invariant, not an
+        // optional responsibility of each provider compiler. Bind the exact
+        // compiled plan to the exact Execution IR before issuing its security
+        // proof. Existing provider-side bindings are accepted only when
+        // identical; bindAuthorization rejects replacement of established
+        // provenance.
+        ExecutionIRBoundary.bindProviderPlan(ir, plan);
+
         var required = ir.requiredSecurityInvariants();
         if (required.isEmpty())
             throw new IllegalStateException(

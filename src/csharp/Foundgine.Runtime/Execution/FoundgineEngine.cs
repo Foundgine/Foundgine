@@ -413,7 +413,9 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         SemanticPlan plan,
         SecurityExecutionContext? security)
     {
-        var shape = SemanticPlanFingerprint.CreateShapeKey(plan);
+        // Paging values are part of the key: a compiled plan holds its page size and cursor, and is bound to
+        // the Execution IR it was compiled from. The shape key, which leaves them out, is not enough here.
+        var shape = SemanticPlanFingerprint.Create(plan);
 
         // Security-bearing requests are partitioned by the exact warrant digest.
         // The compiled provider plan may be semantically identical across callers,
@@ -613,6 +615,8 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
             : await _executionAuthorizationAuthorityResolver(authorizationEvidence, cancellationToken);
         await _executionAuthorizationRevalidator.ValidateAsync(
             _contract, authorizationEvidence, currentAuthority, cancellationToken);
+
+        ExecutionIRBoundary.EnsureProviderPlan(_contract, executionIr, providerPlan, authorizationEvidence);
 
         context.EnsureWithinDeadline();
         var startedAt = DateTimeOffset.UtcNow;

@@ -34,6 +34,9 @@ final class ExecutionIRFingerprint {
         if (n.viaRelationship() != null) b.append("r=").append(n.viaRelationship().value());
         if (n.viaConnection() != null) b.append("c=").append(n.viaConnection().value());
         b.append('|').append(n.aggregateExecutionStrategy()).append('|');
+        // Query controls are part of executable meaning and must be covered by provenance.
+        if (n.queryOptions() != null) b.append(n.queryOptions());
+        b.append('|');
         if (n.authorization() != null) b.append(n.authorization());
         b.append('|');
         n.children().forEach(c -> appendNode(b, c));

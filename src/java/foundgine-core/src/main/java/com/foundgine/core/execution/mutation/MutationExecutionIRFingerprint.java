@@ -60,6 +60,8 @@ final class MutationExecutionIRFingerprint {
                         sourceText);
             }
 
+            append(canonical, "operation-row-rules", String.valueOf(operation.rowRules()));
+
             append(
                     canonical,
                     "operation-filter",

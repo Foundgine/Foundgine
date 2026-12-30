@@ -1,5 +1,10 @@
 package com.foundgine.core.semantic.planning.mutation;
 
+import com.foundgine.core.semantic.mutation.SemanticMutationKind;
+import com.foundgine.core.semantic.query.MutationRowRules;
+import com.foundgine.core.semantic.query.RelatedRowAuthorization;
+import com.foundgine.core.abstractions.AuthorizationPredicate;
+import java.util.TreeMap;
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.semantic.authorization.*;
 import com.foundgine.core.semantic.mutation.SemanticMutationPlan;
@@ -20,13 +25,14 @@ public final class MutationAuthorizer {
     public MutationPlan authorize(MutationPlan plan) {
         Objects.requireNonNull(plan);
         plan.operations().forEach(this::authorize);
-        return plan;
+        return new MutationPlan(plan.operations().stream().map(this::withRowRules).toList());
     }
 
     public MutationBatchPlan authorize(MutationBatchPlan plan) {
         Objects.requireNonNull(plan);
         plan.operations().forEach(this::authorize);
-        return plan;
+        return new MutationBatchPlan(
+                plan.operations().stream().map(this::withRowRules).toList(), plan.dependencies());
     }
 
     public SemanticMutationPlan authorize(SemanticMutationPlan plan) {
@@ -75,7 +81,28 @@ public final class MutationAuthorizer {
             }
             validateFilter(op.filter(), entity);
         }
-        return plan;
+        // Always overwrite: row rules are authority and are never taken from the caller.
+        var ruled =
+                plan.operations().stream()
+                        .map(
+                                o ->
+                                        new SemanticMutationPlan.SemanticMutationOperationPlan(
+                                                o.operationId(),
+                                                o.entity(),
+                                                o.kind(),
+                                                o.fields(),
+                                                o.filter(),
+                                                o.conflictFields(),
+                                                o.returnFields(),
+                                                o.effects(),
+                                                rulesFor(
+                                                        schema.getEntity(o.entity()),
+                                                        o.kind() == SemanticMutationKind.CREATE,
+                                                        o.kind() == SemanticMutationKind.DELETE,
+                                                        o.filter(),
+                                                        o.returnFields())))
+                        .toList();
+        return new SemanticMutationPlan(ruled, plan.dependencies(), plan.requiredSecurityInvariants());
     }
 
     private void authorize(MutationOperation op) {
@@ -107,6 +134,116 @@ public final class MutationAuthorizer {
                         policy.getFieldAccess(entity.id(), field, AuthorizationOperation.READ),
                         "read return field '" + entity.name() + "." + field.value() + "'");
         validateFilter(op.filter(), entity);
+    }
+
+    private MutationOperation withRowRules(MutationOperation o) {
+        return new MutationOperation(
+                o.entity(),
+                o.kind(),
+                o.fields(),
+                o.filter(),
+                o.conflictColumns(),
+                o.returnFields(),
+                rulesFor(
+                        o.entity(),
+                        o.kind() == MutationKind.CREATE,
+                        o.kind() == MutationKind.DELETE,
+                        o.filter(),
+                        o.returnFields()));
+    }
+
+    private MutationRowRules rulesFor(
+            MutationEntitySchema entity,
+            boolean isCreate,
+            boolean isDelete,
+            SemanticFilterExpression filter,
+            List<FieldId> returnFields) {
+        // Written values must satisfy the write rules. Read-only rules restrict existing rows, not new values.
+        var values =
+                isDelete
+                        ? null
+                        : and(
+                                policy.getEntityAccess(entity.id(), AuthorizationOperation.WRITE).predicate(),
+                                policy.getPredicate(entity.id(), AuthorizationOperation.WRITE));
+        var target = new AuthorizationPredicate[1];
+        var related = new TreeMap<Long, RelatedRowAuthorization>();
+        if (!isCreate) {
+            target[0] =
+                    and(target[0], policy.getEntityAccess(entity.id(), AuthorizationOperation.WRITE).predicate());
+            target[0] = and(target[0], policy.getPredicate(entity.id(), AuthorizationOperation.WRITE));
+            // The filter and RETURNING read the changed rows, so the read rule applies as well.
+            target[0] = and(target[0], policy.getPredicate(entity.id(), AuthorizationOperation.READ));
+            if (returnFields != null)
+                for (var field : returnFields)
+                    target[0] =
+                            and(target[0],
+                                    policy.getFieldAccess(entity.id(), field, AuthorizationOperation.READ)
+                                            .predicate());
+        }
+        collectRules(entity, null, filter, related, target);
+        return new MutationRowRules(target[0], List.copyOf(related.values()), values);
+    }
+
+    private void collectRules(
+            MutationEntitySchema entity,
+            RelationshipId via,
+            SemanticFilterExpression filter,
+            TreeMap<Long, RelatedRowAuthorization> related,
+            AuthorizationPredicate[] target) {
+        if (filter instanceof SemanticFieldFilter f) {
+            fieldRule(entity, via, f.field(), related, target);
+        } else if (filter instanceof SemanticAndFilter a) {
+            a.expressions().forEach(x -> collectRules(entity, via, x, related, target));
+        } else if (filter instanceof SemanticOrFilter o) {
+            o.expressions().forEach(x -> collectRules(entity, via, x, related, target));
+        } else if (filter instanceof SemanticRelationshipFilter r) {
+            var next = relatedRule(r.relationship(), related);
+            collectRules(next, r.relationship(), r.predicate(), related, target);
+        } else if (filter instanceof SemanticAggregateFilter a) {
+            var next = relatedRule(a.relationship(), related);
+            if (a.field() != null) fieldRule(next, a.relationship(), a.field(), related, target);
+            collectRules(next, a.relationship(), a.predicate(), related, target);
+        }
+    }
+
+    private MutationEntitySchema relatedRule(
+            RelationshipId relationship, TreeMap<Long, RelatedRowAuthorization> related) {
+        var next = schema.getEntity(schema.getRelationship(relationship).target());
+        var access = policy.getEntityAccess(next.id(), AuthorizationOperation.READ);
+        require(access, "read related entity '" + next.name() + "'");
+        addRelated(
+                related,
+                relationship,
+                and(access.predicate(), policy.getPredicate(next.id(), AuthorizationOperation.READ)));
+        return next;
+    }
+
+    private void fieldRule(
+            MutationEntitySchema entity,
+            RelationshipId via,
+            FieldId field,
+            TreeMap<Long, RelatedRowAuthorization> related,
+            AuthorizationPredicate[] target) {
+        var rule = policy.getFieldAccess(entity.id(), field, AuthorizationOperation.READ).predicate();
+        if (via != null) addRelated(related, via, rule);
+        else target[0] = and(target[0], rule);
+    }
+
+    private static void addRelated(
+            TreeMap<Long, RelatedRowAuthorization> related,
+            RelationshipId relationship,
+            AuthorizationPredicate rule) {
+        var key = (long) relationship.value();
+        var existing = related.get(key);
+        related.put(
+                key,
+                new RelatedRowAuthorization(
+                        relationship, existing == null ? rule : and(existing.predicate(), rule)));
+    }
+
+    private static AuthorizationPredicate and(AuthorizationPredicate left, AuthorizationPredicate right) {
+        if (right == null || right.equals(left)) return left;
+        return left == null ? right : AuthorizationPredicate.and(left, right);
     }
 
     private void validateFilter(SemanticFilterExpression filter, MutationEntitySchema entity) {

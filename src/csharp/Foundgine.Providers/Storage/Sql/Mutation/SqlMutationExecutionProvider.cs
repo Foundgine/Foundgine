@@ -14,7 +14,7 @@ namespace Foundgine.Providers.Storage.Sql.Mutation;
 /// Executes one compiled mutation through ADO.NET and materializes RETURNING
 /// values into the provider-neutral MutationResult.
 /// </summary>
-public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, IMutationBatchExecutionProvider,
+public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, IMutationBatchExecutionProvider, IMutationRowRuleProvider,
     IMutationSecurityConformanceEvaluator
 {
     private readonly DbConnection _connection;
@@ -108,6 +108,8 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
         RejectUnsupportedVersionFence(context);
         if (plan is not SqlMutationPlan sqlPlan)
             throw new ArgumentException("The SQL mutation provider requires a SqlMutationPlan.", nameof(plan));
+        sqlPlan.EnsureIntegrity();
+        NewValueCheck.RequireAll(sqlPlan.NewValueChecks, context);
 
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
@@ -119,7 +121,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
         {
             var parameter = command.CreateParameter();
             parameter.ParameterName = "@" + binding.Name;
-            parameter.Value = ResolveValue(binding, Array.Empty<MutationResult>()) ?? DBNull.Value;
+            parameter.Value = ResolveValue(binding, Array.Empty<MutationResult>(), context) ?? DBNull.Value;
             command.Parameters.Add(parameter);
         }
 
@@ -156,7 +158,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
             {
                 var parameter = fallback.CreateParameter();
                 parameter.ParameterName = "@" + binding.Name;
-                parameter.Value = ResolveValue(binding, Array.Empty<MutationResult>()) ?? DBNull.Value;
+                parameter.Value = ResolveValue(binding, Array.Empty<MutationResult>(), context) ?? DBNull.Value;
                 fallback.Parameters.Add(parameter);
             }
 
@@ -193,6 +195,10 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
                 "The SQL mutation provider requires a SqlMutationBatchPlan.",
                 nameof(plan));
 
+        // Every operation is checked before the first one runs, so a refused batch writes nothing.
+        foreach (var operation in sqlBatch.Operations) operation.EnsureIntegrity();
+        NewValueCheck.RequireAll(sqlBatch.Operations.SelectMany(x => x.NewValueChecks), context);
+
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
 
@@ -219,7 +225,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
                 {
                     var parameter = command.CreateParameter();
                     parameter.ParameterName = "@" + binding.Name;
-                    parameter.Value = ResolveValue(binding, results) ?? DBNull.Value;
+                    parameter.Value = ResolveValue(binding, results, context) ?? DBNull.Value;
                     ApplyClrType(parameter, binding.ClrType);
                     command.Parameters.Add(parameter);
                 }
@@ -271,6 +277,10 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
                 "The SQL mutation provider requires a SqlMutationBatchPlan.",
                 nameof(plan));
 
+        // Every operation is checked before the first one runs, so a refused batch writes nothing.
+        foreach (var operation in sqlBatch.Operations) operation.EnsureIntegrity();
+        NewValueCheck.RequireAll(sqlBatch.Operations.SelectMany(x => x.NewValueChecks), context);
+
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
 
@@ -298,7 +308,7 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
                 {
                     var parameter = command.CreateParameter();
                     parameter.ParameterName = "@" + binding.Name;
-                    parameter.Value = ResolveValue(binding, results) ?? DBNull.Value;
+                    parameter.Value = ResolveValue(binding, results, context) ?? DBNull.Value;
                     ApplyClrType(parameter, binding.ClrType);
                     command.Parameters.Add(parameter);
                 }
@@ -407,8 +417,15 @@ public sealed class SqlMutationExecutionProvider : IMutationExecutionProvider, I
 
     private static object? ResolveValue(
         SqlParameterBinding binding,
-        IReadOnlyList<MutationResult> results)
+        IReadOnlyList<MutationResult> results,
+        ExecutionContext context)
     {
+        if (binding.ContextPath is { } path)
+            return context.TryGetValue(path, out var claim)
+                ? claim
+                : throw new InvalidOperationException(
+                    $"Execution context does not contain authorization value '{path}'.");
+
         if (binding.Source is null)
             return binding.Value;
 

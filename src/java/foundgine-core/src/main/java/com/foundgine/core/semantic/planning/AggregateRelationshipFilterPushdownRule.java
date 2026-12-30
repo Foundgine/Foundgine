@@ -79,12 +79,7 @@ public final class AggregateRelationshipFilterPushdownRule implements IPlanRewri
             filterChanged = rewritten != original;
             if (filterChanged)
                 options =
-                        new SemanticQueryOptions(
-                                rewritten,
-                                options.order(),
-                                options.limit(),
-                                options.offset(),
-                                options.after());
+                        options.withFilter(rewritten);
         }
         List<SemanticPlanNode> children = new ArrayList<>(node.children().size());
         boolean childChanged = false;

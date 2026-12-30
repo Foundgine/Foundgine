@@ -17,6 +17,7 @@ This directory contains shared fixtures used to compare the .NET and Java implem
 | `mutation-ledger-journal.jsonl`, `mutation-ledger-scenarios.json` | Mutation execution ledger journal `foundgine-mutation-ledger-v1`: byte-for-byte record round trip, latest-version-wins reading, unresolved records, torn tail ignored, corrupt line fails closed | `tools/generate_mutation_ledger_journal.py` | Java `MutationLedgerConformanceTest`, C# `MutationLedgerConformanceTests` |
 | `result-cache-invalidation.json` | Result-cache invalidation outbox payload `foundgine-result-cache-invalidation-v1`: byte-exact canonical JSON, accepted-on-read variants, rejected payloads | Hand-maintained fixture; no generator | C# `ResultCacheInvalidationTests`; Java `ResultCacheInvalidationTest` |
 | `semantic-query-vectors.json` | Fluent `SemanticQuery` builder operations and canonical rendering | `tools/generate_semantic_query_vectors.py` | C# and Java `SemanticQueryConformance*` tests |
+| `semantic-grounding-evaluation.json` | Hand-labelled semantic grounding cases covering role paths, multi-occurrence preservation, ambiguity, duplicate candidates, authorization denial, stale authorization, and lexical near-matches | Hand-maintained evaluation fixture; `tools/evaluate_semantic_grounding.py` scores recorded runtime observations | Runtime adapters must export observations using stable occurrence identities; no runtime consumer is currently wired |
 | `tenant-first-gate-scenarios.json` | Tenant/subject gate expectations for request paths that could otherwise reveal schema names | Shared scenario file; no generator is currently checked in | Python source-contract check plus mirrored C# `TenantFirstGateTests` and Java `TenantFirstGateParityTest` |
 | `warrant-canonicalization.json` | Canonical warrant bytes and digest (`warrant-canonical-form-v1`) | `tools/generate_warrant_vectors.py` | C# and Java `WarrantCanonicalizationConformance*` tests |
 | `warrant-signatures.json` | Deterministic RSA PKCS#1 v1.5/SHA-256 signatures and verification cases | `tools/generate_signature_vectors.py` | C# and Java `WarrantSignatureConformance*` tests |
@@ -67,3 +68,19 @@ The fixed `mcp-approval-token-golden.json` is an interoperability fixture rather
 - Time precision: resolved. Java `SecurityWarrant` truncates `issuedAt`/`expiresAt` to 100 ns on construction (the canonical resolution and .NET tick size), so digests and comparisons agree. Unit-tested in Java only.
 - Blank strings: resolved. Both runtimes use one explicit rule (`WarrantText`): empty, or only U+0009-U+000D and U+0020. Other Unicode spaces (U+00A0, U+2003, U+0085, U+001C...) are kept as real values. Previously .NET dropped NBSP-only and Java dropped U+001C-U+001F-only scope strings. Covered by a vector. Only grant/constraint normalization uses it; validation checks elsewhere (trust stores, replay store) still use the platform predicate.
 - Digests of existing C# warrants whose strings contained `+ & < > ' ` or non-ASCII characters change, because the old C# serializer escaped them as `\uXXXX`. Re-issue such warrants; warrants with plain ASCII values are unaffected.
+
+## Semantic grounding evaluation
+
+`semantic-grounding-evaluation.json` is a labelled evaluation set, not a runtime conformance claim. Each observation must include the scenario `id`, actual `action` (`commit`, `clarify`, or `deny`), `meaning` when committed, and stable `selected_occurrences`. Clarification observations also include `clarification_choices`. Occurrence IDs must identify the complete relationship path plus field, not just a field name or field ID: `billing.city` and `shipping.city` are distinct occurrences.
+
+Run the scorer against a JSON file exported by a runtime adapter:
+
+```bash
+python3 src/conformance/tools/evaluate_semantic_grounding.py observed-results.json --output grounding-report.json
+```
+
+The report separates unevaluated cases from failures and reports case pass rate, wrong-commitment count/rate, complete correct commitments, clarification recall, and unnecessary clarification count. The scorer exits with status 2 when any wrong commitment is observed. A runtime adapter is still required to produce observations; this repository currently provides the fixture and scoring contract, not an end-to-end evaluator wired into either runtime.
+
+### Confidence calibration (optional observation fields)
+
+`interpretation_score` is a heuristic ranking score and must not be exported as a probability. If a runtime adapter has an independently calibrated probability for a committed interpretation, it may additionally export `calibrated_probability` (0–1) and `commit_correct` (boolean, assigned from the labelled outcome). The scorer then reports Brier score and expected calibration error (ECE), with ten equal-width probability bins by default. Rows without both fields are omitted; malformed rows are counted as invalid. Do not claim calibration from ranking scores, synthetic observations, or a small unrepresentative sample. Calibration must be fitted on a separate training set and assessed on held-out, representative labelled data.

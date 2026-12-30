@@ -7,9 +7,32 @@ public record SemanticQueryOptions(
         List<SemanticOrderTerm> order,
         Integer limit,
         Integer offset,
-        String after) {
+        String after,
+        List<RelatedRowAuthorization> relatedAuthorization) {
     public SemanticQueryOptions {
         order = order == null ? List.of() : List.copyOf(order);
+        // null means "not authorized yet", which is different from an empty list.
+        relatedAuthorization =
+                relatedAuthorization == null ? null : List.copyOf(relatedAuthorization);
+    }
+
+    public SemanticQueryOptions(
+            SemanticFilterExpression filter,
+            List<SemanticOrderTerm> order,
+            Integer limit,
+            Integer offset,
+            String after) {
+        this(filter, order, limit, offset, after, null);
+    }
+
+    /** Copy with another filter; keeps the authorizer's related-row rules. */
+    public SemanticQueryOptions withFilter(SemanticFilterExpression newFilter) {
+        return new SemanticQueryOptions(
+                newFilter, order, limit, offset, after, relatedAuthorization);
+    }
+
+    public SemanticQueryOptions withRelatedAuthorization(List<RelatedRowAuthorization> related) {
+        return new SemanticQueryOptions(filter, order, limit, offset, after, related);
     }
 
     public SemanticQueryOptions() {

@@ -100,6 +100,41 @@ class SemanticLexicalResolverParityTest {
     }
 
     @Test
+    void retrievalWidensWhenDuplicateHitsHideACompetingMeaning() {
+        var id = FieldId.create("Product", "Id");
+        var firstField = FieldId.create("Product", "AccountEnabled");
+        var secondField = FieldId.create("Product", "HasRecentOrder");
+        var model = new SemanticModelBuilder()
+                .entity(PRODUCT, "Product", e -> e
+                        .identity(id, "Id")
+                        .field(firstField, "AccountEnabled", Boolean.class)
+                        .field(secondField, "HasRecentOrder", Boolean.class))
+                .build().freeze();
+        var first = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.FIELD,
+                "AccountEnabled", .90, PRODUCT, null, firstField, PRODUCT, PRODUCT, "true", List.of());
+        var duplicate = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.FIELD,
+                "AccountEnabled", .89, PRODUCT, null, firstField, PRODUCT, PRODUCT, "true", List.of());
+        var competitor = new SemanticLexicalCandidate("active", SemanticLexicalCandidateKind.FIELD,
+                "HasRecentOrder", .88, PRODUCT, null, secondField, PRODUCT, PRODUCT, "true", List.of());
+        var all = List.of(first, duplicate, competitor);
+        var requests = new ArrayList<Integer>();
+        ISemanticLexicalCandidateSource source = request -> {
+            requests.add(request.limit());
+            return all.stream().limit(request.limit()).toList();
+        };
+        var resolver = new SemanticLexicalResolver(new SemanticContractSnapshot(model), source,
+                1, 4, .03, 32, 5000, 1000, 100, null);
+
+        var decision = resolver.ground("active");
+
+        assertEquals(GroundingOutcome.REQUIRES_CLARIFICATION, decision.outcome());
+        assertNull(decision.committed());
+        assertEquals(List.of(2, 8), requests);
+        assertEquals(1, decision.effectiveTruncationRisks().size());
+        assertEquals(.88, decision.effectiveTruncationRisks().get(0).highestTruncatedScore());
+    }
+
+    @Test
     void cancelledRetrievalFailsClosed() {
         var resolver =
                 new SemanticLexicalResolver(

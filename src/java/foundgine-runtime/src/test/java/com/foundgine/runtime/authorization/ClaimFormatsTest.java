@@ -104,6 +104,12 @@ final class ClaimFormatsTest {
         return new AuthorizationIdentity(true, Set.of("manager"), claims);
     }
 
+    @Test void claim_scope_narrows_writes_as_well_as_reads() {
+        var policy = MODEL.createPolicy(() -> manager(Map.of("warehouse", "12,13")), CLOCK);
+        assertEquals(policy.getPredicate(LOT, AuthorizationOperation.READ),
+                policy.getPredicate(LOT, AuthorizationOperation.WRITE));
+    }
+
     @Test void claim_scope_narrows_reads_and_malformed_claim_denies_every_row() {
         var narrowed = MODEL.createPolicy(() -> manager(Map.of("warehouse", "12,13")), CLOCK)
                 .getPredicate(LOT, AuthorizationOperation.READ);

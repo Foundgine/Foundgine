@@ -1,5 +1,7 @@
 package com.foundgine.providers.storage.sql.mutation;
 
+import com.foundgine.providers.storage.sql.query.RelatedRowFilter;
+import com.foundgine.providers.storage.sql.query.SqlAuthorizationWriter;
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.execution.mutation.ExecutionMutationIR;
 import com.foundgine.core.semantic.metadata.*;
@@ -35,12 +37,30 @@ public final class SqlMutationCompiler {
         if (plan.operations().size() != 1)
             throw new UnsupportedOperationException(
                     "A mutation plan must contain exactly one operation.");
-        return switch (plan.operations().get(0).kind()) {
+        var operation = plan.operations().get(0);
+        var compiled = switch (operation.kind()) {
             case UPSERT -> compileUpsert(plan.operations().get(0));
             case CREATE -> compileCreate(plan.operations().get(0));
             case UPDATE -> compileUpdate(plan.operations().get(0));
             case DELETE -> compileDelete(plan.operations().get(0));
         };
+        MutationAuthority.require(operation, compiled.enforced());
+        return compiled;
+    }
+
+    private static SqlMutationPlan sealed(
+            SqlMutationPlan plan, MutationOperation op, AuthorizationPredicate target) {
+        var checks = plan.newValueChecks();
+        return plan.sealedWith(
+                new MutationAuthority(
+                        op.entity().id(),
+                        op.kind(),
+                        target,
+                        checks.isEmpty() ? null : checks.get(0).rule()));
+    }
+
+    private static AuthorizationPredicate targetOf(MutationOperation op) {
+        return op.rowRules() == null ? null : op.rowRules().target();
     }
 
     private SqlMutationPlan compileUpsert(MutationOperation op) {
@@ -72,6 +92,9 @@ public final class SqlMutationCompiler {
         sb.append(String.join(", ", cc)).append(") ");
         var updates = fields.stream().filter(f -> !conflicts.contains(f.column())).toList();
         String fallback = null;
+        // DO NOTHING overwrites no row, so its target rule holds without any SQL.
+        AuthorizationPredicate enforcedTarget = updates.isEmpty() ? targetOf(op) : null;
+        String rowRule = null;
         if (updates.isEmpty()) sb.append("DO NOTHING");
         else {
             sb.append("DO UPDATE SET ");
@@ -91,6 +114,13 @@ public final class SqlMutationCompiler {
                         .append(q(c))
                         .append(" IS DISTINCT FROM EXCLUDED.")
                         .append(q(c));
+            }
+            // An upsert must not overwrite an existing row the caller may not change.
+            rowRule = targetRule(op, e, ps);
+            if (rowRule != null) enforcedTarget = targetOf(op);
+            if (rowRule != null) {
+                sb.insert(sb.lastIndexOf(" WHERE ") + " WHERE ".length(), '(');
+                sb.append(") AND (").append(rowRule).append(')');
             }
             boolean canFallback =
                     op.returnFields() != null
@@ -120,12 +150,30 @@ public final class SqlMutationCompiler {
                     int fi = firstFieldIndex(fields, c);
                     fb.append(q(resolveColumn(e, c))).append(" IS NOT DISTINCT FROM @p").append(fi);
                 }
+                // The no-change read must not return a row the caller may not see.
+                if (rowRule != null) fb.append(" AND (").append(rowRule).append(')');
                 fb.append(" LIMIT 1");
                 fallback = fb.toString();
             }
         }
         List<MutationReturnBinding> returns = appendReturning(sb, e, op.returnFields());
-        return new SqlMutationPlan(sb.toString(), ps, returns, fallback);
+        return sealed(
+                new SqlMutationPlan(sb.toString(), ps, returns, fallback, NewValueCheck.of(op, e)),
+                op,
+                enforcedTarget);
+    }
+
+    private String restrict(
+            String where, MutationOperation op, EntityMetadata e, List<SqlParameterBinding> ps) {
+        if (op.rowRules() == null || op.rowRules().target() == null) return where;
+        return "(" + where + ") AND ("
+                + SqlAuthorizationWriter.write(op.rowRules().target(), e, "t0", ps) + ")";
+    }
+
+    private String targetRule(MutationOperation op, EntityMetadata e, List<SqlParameterBinding> ps) {
+        if (op.rowRules() == null || op.rowRules().target() == null) return null;
+        return SqlAuthorizationWriter.write(op.rowRules().target(), e, "t0", ps)
+                .replace("\"t0\".", table(e.effectiveStorageName()) + ".");
     }
 
     private SqlMutationPlan compileCreate(MutationOperation op) {
@@ -145,10 +193,15 @@ public final class SqlMutationCompiler {
             ps.add(binding(e, fs.get(i), "p" + i));
         }
         sb.append(')');
-        return new SqlMutationPlan(
+        return sealed(
+                new SqlMutationPlan(
                 sb.toString() + returningSql(e, op.returnFields()),
                 ps,
-                returnBindings(e, op.returnFields()));
+                returnBindings(e, op.returnFields()),
+                null,
+                NewValueCheck.of(op, e)),
+                op,
+                null);
     }
 
     private SqlMutationPlan compileUpdate(MutationOperation op) {
@@ -172,11 +225,18 @@ public final class SqlMutationCompiler {
                         "t0",
                         ps,
                         metadata,
-                        com.foundgine.core.semantic.planning.AggregateExecutionStrategy.DEFAULT);
-        where = where.replace("\"t0\".", table(e.effectiveStorageName()) + ".");
+                        com.foundgine.core.semantic.planning.AggregateExecutionStrategy.DEFAULT,
+                        RelatedRowFilter.of(op.rowRules()));
+        var restricted = restrict(where, op, e, ps);
+        var enforcedTarget = restricted.equals(where) ? null : targetOf(op);
+        where = restricted.replace("\"t0\".", table(e.effectiveStorageName()) + ".");
         sb.append(" WHERE ").append(where);
         sb.append(returningSql(e, op.returnFields()));
-        return new SqlMutationPlan(sb.toString(), ps, returnBindings(e, op.returnFields()));
+        return sealed(
+                new SqlMutationPlan(
+                sb.toString(), ps, returnBindings(e, op.returnFields()), null, NewValueCheck.of(op, e)),
+                op,
+                enforcedTarget);
     }
 
     private SqlMutationPlan compileDelete(MutationOperation op) {
@@ -185,18 +245,23 @@ public final class SqlMutationCompiler {
         List<SqlParameterBinding> ps = new ArrayList<>();
         String where =
                 SemanticQuerySqlWriter.writeWhere(
-                                op.filter(),
-                                e,
-                                "t0",
-                                ps,
-                                metadata,
-                                com.foundgine.core.semantic.planning.AggregateExecutionStrategy
-                                        .DEFAULT)
-                        .replace("\"t0\".", table(e.effectiveStorageName()) + ".");
-        return new SqlMutationPlan(
+                        op.filter(),
+                        e,
+                        "t0",
+                        ps,
+                        metadata,
+                        com.foundgine.core.semantic.planning.AggregateExecutionStrategy.DEFAULT,
+                        RelatedRowFilter.of(op.rowRules()));
+        var restricted = restrict(where, op, e, ps);
+        var enforcedTarget = restricted.equals(where) ? null : targetOf(op);
+        where = restricted.replace("\"t0\".", table(e.effectiveStorageName()) + ".");
+        return sealed(
+                new SqlMutationPlan(
                 "DELETE FROM " + table(e.effectiveStorageName()) + " WHERE " + where,
                 ps,
-                List.of());
+                List.of()),
+                op,
+                enforcedTarget);
     }
 
     private SqlParameterBinding binding(EntityMetadata e, MutationFieldValue f, String n) {

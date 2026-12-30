@@ -2,6 +2,9 @@ using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Query;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Foundgine.Providers.Storage.Sql;
 
@@ -18,6 +21,51 @@ public sealed record SqlPlan(
 {
     public IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding> EffectiveParameters =>
         Parameters ?? [];
+
+    /// <summary>Seal of the complete physical plan, captured when the plan is created.</summary>
+    public string IntegritySeal { get; init; } = ComputeIntegritySeal(
+        CommandText, Columns, Parameters, Pagination, Authorization);
+
+    /// <summary>Rejects post-compilation changes to SQL or its execution metadata.</summary>
+    public void EnsureIntegrity()
+    {
+        var actual = ComputeIntegritySeal(CommandText, Columns, Parameters, Pagination, Authorization);
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(IntegritySeal), Encoding.ASCII.GetBytes(actual)))
+            throw new InvalidOperationException(
+                "The SQL provider plan was modified after compilation; dispatch was rejected.");
+    }
+
+    private static string ComputeIntegritySeal(
+        string commandText,
+        IReadOnlyList<SqlColumnBinding> columns,
+        IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding>? parameters,
+        SqlPaginationPlan? pagination,
+        IReadOnlyList<SqlAuthorizationPredicate>? authorization)
+    {
+        static string Part(object? value) => value is null ? "<null>" :
+            Convert.ToString(value, CultureInfo.InvariantCulture) ?? "<null-string>";
+        var canonical = new StringBuilder("foundgine-sql-plan-v1\n").Append(commandText).Append('\n');
+        foreach (var c in columns)
+            canonical.Append("C|").Append(c.ResultName).Append('|').Append(c.EntityId.Value).Append('|')
+                .Append(c.FieldId.Value).Append('|').Append(c.ColumnName).Append('|').Append(c.NodeId)
+                .Append('|').Append(c.IsCursor).Append('\n');
+        foreach (var p in parameters ?? [])
+            canonical.Append("P|").Append(p.Name).Append('|').Append(Part(p.Value)).Append('|')
+                .Append(Part(p.Source)).Append('|').Append(Part(p.ContextPath)).Append('|')
+                .Append(Part(p.ClrType?.AssemblyQualifiedName)).Append('\n');
+        if (pagination is not null)
+        {
+            canonical.Append("PAGE|").Append(pagination.First).Append('|').Append(Part(pagination.After)).Append('\n');
+            foreach (var c in pagination.CursorValues)
+                canonical.Append("CURSOR|").Append(c.ResultName).Append('|').Append(c.EntityId.Value)
+                    .Append('|').Append(c.FieldId.Value).Append('|').Append(c.ClrType.AssemblyQualifiedName)
+                    .Append('|').Append(c.Direction).Append('\n');
+        }
+        foreach (var a in authorization ?? [])
+            canonical.Append("AUTH|").Append(a.NodeId).Append('|').Append(a.Predicate).Append('\n');
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
 }
 
 public sealed record SqlColumnBinding(

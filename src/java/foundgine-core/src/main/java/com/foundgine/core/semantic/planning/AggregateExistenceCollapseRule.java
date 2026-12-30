@@ -87,12 +87,7 @@ public final class AggregateExistenceCollapseRule implements IPlanRewriteRule {
             var rewritten = rewriteFilter(options.filter(), changed);
             if (rewritten != options.filter())
                 options =
-                        new SemanticQueryOptions(
-                                rewritten,
-                                options.order(),
-                                options.limit(),
-                                options.offset(),
-                                options.after());
+                        options.withFilter(rewritten);
         }
         List<SemanticPlanNode> children = new ArrayList<>(node.children().size());
         boolean childChanged = false;

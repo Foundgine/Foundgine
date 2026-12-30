@@ -1,5 +1,6 @@
 package com.foundgine.providers.storage.sql.retrieval;
 
+import com.fasterxml.jackson.core.io.JsonStringEncoder;
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.semantic.metadata.*;
 import com.foundgine.core.semantic.resolution.*;
@@ -111,51 +112,92 @@ public final class PostgresRetrievalCandidateSource implements IApproximateCandi
 
         RelationshipMetadata relationship = metadata.getRelationship(request.relationship());
         EntityMetadata source = metadata.getEntity(relationship.source());
-        EntityMetadata target = metadata.getEntity(relationship.target());
-        String sourceLabel = quoteIdentifier(source.effectiveStorageName());
-        String edgeLabel = quoteIdentifier(relationship.name());
-        String reference = request.referenceIdentity().replace("\\", "\\\\").replace("\"", "\\\"");
+        String sourceLabel = quoteCypherName(source.effectiveStorageName());
+        String edgeLabel = quoteCypherName(relationship.name());
+
+        // AGE requires the Cypher text to be a constant, so the only runtime
+        // value, the reference identity, is bound as an AGE parameter.
+        // AGE cannot ORDER BY an aggregate alias unless WITH projects it first.
         String cypher =
                 "MATCH (reference:"
                         + sourceLabel
                         + ")-[:"
                         + edgeLabel
-                        + "]->(neighbor) "
-                        + "<-[:"
+                        + "]->(neighbor)<-[:"
                         + edgeLabel
                         + "]-(candidate:"
                         + sourceLabel
                         + ") "
-                        + "WHERE reference.id = \""
-                        + reference
-                        + "\" AND candidate.id <> \""
-                        + reference
-                        + "\" "
-                        + "RETURN candidate.id, count(*) AS score "
+                        + "WHERE reference.id = $reference AND candidate.id <> $reference "
+                        + "WITH candidate.id AS record_id, count(*) AS score "
+                        + "RETURN record_id, score "
                         + "ORDER BY score DESC LIMIT "
                         + request.limit();
 
         String sql =
                 "SELECT * FROM cypher("
                         + quoteLiteral(options.ageGraphName())
-                        + ", ?) "
+                        + ", $foundgine_cypher$ "
+                        + cypher
+                        + " $foundgine_cypher$, ?) "
                         + "AS (record_id text, score bigint)";
-        try (Connection connection = dataSource.getConnection();
-                Statement load = connection.createStatement()) {
-            load.execute("LOAD 'age'");
-            try (PreparedStatement command = connection.prepareStatement(sql)) {
-                command.setString(1, cypher);
-                try (ResultSet result = command.executeQuery()) {
-                    return readCandidates(
-                            result,
-                            entity.entityId(),
-                            null,
-                            CandidateEvidenceKind.GRAPH_SIMILARITY);
-                }
-            }
+
+        String parameters = referenceParameters(request.referenceIdentity());
+
+        try (Connection connection = dataSource.getConnection()) {
+            return queryGraph(connection, sql, parameters, entity.entityId());
         } catch (SQLException ex) {
             throw new IllegalStateException("PostgreSQL GraphSimilarity retrieval failed.", ex);
         }
+    }
+
+    /**
+     * Runs the graph query in a scope that is always rolled back. JDBC pools do not reset {@code
+     * search_path}, so it is set with {@code SET LOCAL} and never outlives this query. A caller that
+     * already holds a transaction keeps it: only the savepoint is rolled back.
+     */
+    private static List<RetrievalCandidate> queryGraph(
+            Connection connection, String sql, String parameters, EntityId entityType)
+            throws SQLException {
+        boolean autoCommit = connection.getAutoCommit();
+        if (autoCommit) connection.setAutoCommit(false);
+        try {
+            Savepoint savepoint = autoCommit ? null : connection.setSavepoint();
+            try {
+                // LOAD and search_path are per session, so they must run on the same
+                // connection as the query. AGE's operators resolve via ag_catalog.
+                try (Statement setup = connection.createStatement()) {
+                    setup.execute("LOAD 'age'");
+                    setup.execute("SET LOCAL search_path = ag_catalog, \"$user\", public");
+                }
+                try (PreparedStatement command = connection.prepareStatement(sql)) {
+                    // Sent untyped so the server infers agtype.
+                    command.setObject(1, parameters, Types.OTHER);
+                    try (ResultSet result = command.executeQuery()) {
+                        return readCandidates(
+                                result,
+                                entityType,
+                                null,
+                                CandidateEvidenceKind.GRAPH_SIMILARITY);
+                    }
+                }
+            } finally {
+                if (savepoint == null) {
+                    connection.rollback();
+                } else {
+                    connection.rollback(savepoint);
+                    connection.releaseSavepoint(savepoint);
+                }
+            }
+        } finally {
+            if (autoCommit) connection.setAutoCommit(true);
+        }
+    }
+
+    private static String referenceParameters(String reference) {
+        return "{\"reference\":\""
+                + String.valueOf(JsonStringEncoder.getInstance().quoteAsString(reference))
+                + "\"}";
     }
 
     private static List<RetrievalCandidate> readCandidates(
@@ -325,6 +367,15 @@ public final class PostgresRetrievalCandidateSource implements IApproximateCandi
 
     private static String quoteIdentifier(String value) {
         return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    // Cypher quotes names with backticks, not SQL double quotes. '$' is
+    // rejected so a name cannot close the dollar-quoted query.
+    private static String quoteCypherName(String value) {
+        if (value.indexOf('`') >= 0 || value.indexOf('$') >= 0)
+            throw new IllegalArgumentException(
+                    "'" + value + "' is not a valid Apache AGE label.");
+        return "`" + value + "`";
     }
 
     private static String quoteLiteral(String value) {

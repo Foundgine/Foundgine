@@ -1,6 +1,7 @@
 package com.foundgine.runtime;
 
 
+import com.foundgine.core.execution.mutation.IMutationRowRuleProvider;
 import com.foundgine.runtime.capabilities.SemanticCapabilityContractDiscovery;
 import com.foundgine.runtime.security.warrants.SecurityWarrantAuthorization;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,7 +45,13 @@ import java.util.concurrent.CompletionStage;
  */
 public final class FoundgineMutationEngine implements IFoundgineMutations {
     private static final ObjectMapper CANONICAL = new ObjectMapper()
-            .enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+            .enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .addMixIn(com.foundgine.core.semantic.query.SemanticFilterExpression.class, FilterType.class);
+
+    /** And and Or filters have the same properties, so the fingerprint must record which type each filter is. */
+    @com.fasterxml.jackson.annotation.JsonTypeInfo(
+            use = com.fasterxml.jackson.annotation.JsonTypeInfo.Id.CLASS)
+    private interface FilterType {}
 
     private final MutationSchema schema;
     private final SemanticModel model;
@@ -306,6 +313,11 @@ public final class FoundgineMutationEngine implements IFoundgineMutations {
         Instant startedAt = Instant.now();
         String planFingerprint = fingerprint(plan);
         ExecutionMutationIR ir = new SemanticMutationExecutionLowerer(schema).lower(plan);
+        if (!(provider instanceof IMutationRowRuleProvider)
+                && ir.operations().stream().anyMatch(o -> o.rowRules() != null && o.rowRules().restricts()))
+            throw new IllegalStateException(
+                    "Mutation provider '" + provider.getClass().getSimpleName()
+                            + "' cannot apply row rules, so this row-restricted mutation was not executed.");
         ExecutionContext executionContext = context != null ? context : ExecutionContext.EMPTY;
         executionContext.ensureWithinDeadline();
 

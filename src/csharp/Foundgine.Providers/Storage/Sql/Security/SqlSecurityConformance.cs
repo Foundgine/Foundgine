@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using Foundgine.Core.Abstractions;
 using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Security;
 
@@ -51,7 +53,7 @@ public static class SqlSecurityConformance
             {
                 case SecurityInvariantIds.AuthorizationRequired:
                 case SecurityInvariantIds.RuntimeAuthorization:
-                    VerifyAuthorization(invariant, plan, satisfied, violations);
+                    VerifyAuthorization(invariant, ir, plan, satisfied, violations);
                     break;
 
                 case SecurityInvariantIds.ParameterizedValues:
@@ -67,7 +69,7 @@ public static class SqlSecurityConformance
                     break;
 
                 case SecurityInvariantIds.PlanCacheContextIsolation:
-                    VerifyContextIsolation(plan, satisfied, violations);
+                    VerifyContextIsolation(ir, plan, satisfied, violations);
                     break;
 
                 default:
@@ -88,6 +90,7 @@ public static class SqlSecurityConformance
 
     private static void VerifyAuthorization(
         string invariant,
+        ExecutionIR ir,
         SqlPlan plan,
         ICollection<string> satisfied,
         ICollection<string> violations)
@@ -101,6 +104,18 @@ public static class SqlSecurityConformance
         if (plan.Authorization.Count != plan.Authorization.Select(x => x.NodeId).Distinct().Count())
         {
             violations.Add($"{invariant} produced duplicate authorization predicates for the same execution node.");
+            return;
+        }
+
+        // Authorization metadata must be a lossless lowering of the IR, not
+        // merely a non-empty list supplied by the provider compiler.
+        var expected = Flatten(ir.Root).Where(x => x.Authorization is not null)
+            .ToDictionary(x => x.Id, x => x.Authorization!);
+        var actual = plan.Authorization.ToDictionary(x => x.NodeId, x => x.Predicate);
+        if (expected.Count != actual.Count || expected.Any(x =>
+                !actual.TryGetValue(x.Key, out var predicate) || predicate != x.Value))
+        {
+            violations.Add($"{invariant} compiled authorization predicates do not exactly match the authorized Execution IR.");
             return;
         }
 
@@ -185,23 +200,48 @@ public static class SqlSecurityConformance
     }
 
     private static void VerifyContextIsolation(
+        ExecutionIR ir,
         SqlPlan plan,
         ICollection<string> satisfied,
         ICollection<string> violations)
     {
-        // Request-specific authorization values must be represented as
-        // bindings, never embedded into CommandText. This check is structural:
-        // it cannot prove the absence of every possible provider bug.
-        foreach (var binding in plan.EffectiveParameters.Where(x => x.ContextPath is not null))
+        // A reusable plan carries context paths, never context values. This is a structural
+        // check: without parsing the SQL it cannot detect a value written into CommandText as
+        // a literal next to a placeholder that is also used.
+        var bindings = plan.EffectiveParameters.Where(x => x.ContextPath is not null).ToArray();
+        if (bindings.Any(x => x.Value is not null))
         {
-            if (plan.CommandText.Contains(binding.Value?.ToString() ?? "\u0000", StringComparison.Ordinal))
-            {
-                violations.Add("planning.cache-context-isolation found a context value embedded in CommandText.");
-                return;
-            }
+            violations.Add(
+                "planning.cache-context-isolation found a context value embedded in a plan parameter.");
+            return;
+        }
+
+        if (bindings.Any(x => !Regex.IsMatch(plan.CommandText, "@" + Regex.Escape(x.Name) + "(?![A-Za-z0-9_])")))
+        {
+            violations.Add(
+                "planning.cache-context-isolation found a context binding that CommandText does not use.");
+            return;
+        }
+
+        var bound = bindings.Select(x => x.ContextPath!).ToHashSet(StringComparer.Ordinal);
+        if (Flatten(ir.Root).SelectMany(x => ContextPaths(x.Authorization)).Any(x => !bound.Contains(x)))
+        {
+            violations.Add(
+                "planning.cache-context-isolation found an authorization context value without a parameter binding.");
+            return;
         }
 
         satisfied.Add(SecurityInvariantIds.PlanCacheContextIsolation);
+    }
+
+    private static IEnumerable<string> ContextPaths(AuthorizationPredicate? node)
+    {
+        if (node is null) yield break;
+        if (node.Kind == AuthorizationPredicateKind.MemberAccess &&
+            node.Left is { Kind: AuthorizationPredicateKind.ContextParameter } context)
+            yield return context.Name + "." + node.Name;
+        foreach (var path in ContextPaths(node.Left)) yield return path;
+        foreach (var path in ContextPaths(node.Right)) yield return path;
     }
 
     private static IEnumerable<ExecutionIRNode> Flatten(ExecutionIRNode node)

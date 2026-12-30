@@ -9,6 +9,7 @@ public abstract class ProviderPlan {
     private final String provider;
     private SecurityInvariantProof securityProof;
     private SemanticPlanAuthorizationBinding authorizationBinding;
+    private String executionIrFingerprint;
 
     protected ProviderPlan(String provider) {
         if (provider == null || provider.isBlank()) {
@@ -33,12 +34,18 @@ public abstract class ProviderPlan {
         this.securityProof = proof;
     }
 
-    void bindAuthorization(SemanticPlanAuthorizationBinding binding) {
+    final String executionIrFingerprint() { return executionIrFingerprint; }
+
+    void bindAuthorization(SemanticPlanAuthorizationBinding binding, String irFingerprint) {
         Objects.requireNonNull(binding, "binding");
-        if (authorizationBinding != null && authorizationBinding != binding) {
+        if (authorizationBinding != null && !authorizationBinding.equals(binding)) {
             throw new IllegalStateException(
                     "Provider plan authorization provenance cannot be replaced once established.");
         }
+        if (executionIrFingerprint != null && !executionIrFingerprint.equals(irFingerprint)) {
+            throw new IllegalStateException("Provider plan execution provenance cannot be replaced once established.");
+        }
         authorizationBinding = binding;
+        executionIrFingerprint = Objects.requireNonNull(irFingerprint, "irFingerprint");
     }
 }

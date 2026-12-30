@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Generated</name>
+    </assembly>
+    <members>
+        <member name="T:SupplyChainBenchmark.Generated.Services.ICancelOrderHandler">
+            <summary>Boundary of the host service cancel-order 1.0.0. Implement it in application code.</summary>
+        </member>
+        <member name="M:SupplyChainBenchmark.Generated.Services.ICancelOrderHandler.HandleAsync(System.String,System.String,SupplyChainBenchmark.Generated.Evidence.CancelOrderRequest,System.Threading.CancellationToken)">
+            <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>
+        </member>
+        <member name="T:SupplyChainBenchmark.Generated.Services.ICreateShipmentHandler">
+            <summary>Boundary of the host service create-shipment 1.0.0. Implement it in application code.</summary>
+        </member>
+        <member name="M:SupplyChainBenchmark.Generated.Services.ICreateShipmentHandler.HandleAsync(System.String,System.String,SupplyChainBenchmark.Generated.Evidence.CreateShipmentRequest,System.Threading.CancellationToken)">
+            <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>
+        </member>
+        <member name="T:SupplyChainBenchmark.Generated.Services.IPlaceOrderHandler">
+            <summary>Boundary of the host service place-order 1.0.0. Implement it in application code.</summary>
+        </member>
+        <member name="M:SupplyChainBenchmark.Generated.Services.IPlaceOrderHandler.HandleAsync(System.String,System.String,SupplyChainBenchmark.Generated.Evidence.PlaceOrderRequest,System.Threading.CancellationToken)">
+            <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>
+        </member>
+        <member name="T:SupplyChainBenchmark.Generated.Services.IUpdateInventoryHandler">
+            <summary>Boundary of the host service update-inventory 1.0.0. Implement it in application code.</summary>
+        </member>
+        <member name="M:SupplyChainBenchmark.Generated.Services.IUpdateInventoryHandler.HandleAsync(System.String,System.String,SupplyChainBenchmark.Generated.Evidence.UpdateInventoryRequest,System.Threading.CancellationToken)">
+            <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>
+        </member>
+        <member name="T:SupplyChainBenchmark.Generated.Services.IUpdateShipmentHandler">
+            <summary>Boundary of the host service update-shipment 1.0.0. Implement it in application code.</summary>
+        </member>
+        <member name="M:SupplyChainBenchmark.Generated.Services.IUpdateShipmentHandler.HandleAsync(System.String,System.String,SupplyChainBenchmark.Generated.Evidence.UpdateShipmentRequest,System.Threading.CancellationToken)">
+            <summary>The caller and tenant come from the trusted host boundary, never from the input.</summary>
+        </member>
+    </members>
+</doc>

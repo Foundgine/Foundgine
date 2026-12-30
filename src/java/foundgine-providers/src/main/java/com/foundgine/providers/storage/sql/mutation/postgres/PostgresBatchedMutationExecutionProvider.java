@@ -1,5 +1,6 @@
 package com.foundgine.providers.storage.sql.mutation.postgres;
 
+import com.foundgine.core.execution.mutation.IMutationRowRuleProvider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foundgine.core.abstractions.FieldId;
@@ -9,6 +10,7 @@ import com.foundgine.core.execution.mutation.*;
 import com.foundgine.core.semantic.metadata.IMetadataProvider;
 import com.foundgine.core.semantic.planning.mutation.MutationBatchPlan;
 import com.foundgine.core.semantic.security.SecurityInvariantIds;
+import com.foundgine.providers.storage.sql.mutation.NewValueCheck;
 import com.foundgine.providers.storage.sql.mutation.PostgresBatchedMutationCompiler;
 import com.foundgine.providers.storage.sql.mutation.SqlBatchedMutationPlan;
 import com.foundgine.providers.storage.sql.mutation.SqlMutationBatchPlan;
@@ -25,7 +27,9 @@ import java.util.*;
  * provider.
  */
 public final class PostgresBatchedMutationExecutionProvider
-        implements IMutationBatchExecutionProvider, IMutationSecurityConformanceEvaluator {
+        implements IMutationBatchExecutionProvider,
+                IMutationSecurityConformanceEvaluator,
+                IMutationRowRuleProvider {
 
     private final Connection connection;
     private final PostgresBatchedMutationCompiler compiler;
@@ -132,6 +136,8 @@ public final class PostgresBatchedMutationExecutionProvider
 
     private MutationBatchResult executeBatchedPlan(
             SqlBatchedMutationPlan plan, ExecutionContext context, CancellationToken cancellation) {
+        plan.ensureIntegrity();
+        NewValueCheck.requireAll(plan.newValueChecks(), context);
         boolean originalAutoCommit = true;
         boolean startedTransaction = false;
         try {
@@ -154,7 +160,7 @@ public final class PostgresBatchedMutationExecutionProvider
 
             try (PreparedStatement statement =
                     connection.prepareStatement(toJdbcSql(plan.commandText()))) {
-                bind(statement, plan.parameters());
+                bind(statement, inPlaceholderOrder(plan, context));
                 cancellation.throwIfCancellationRequested();
 
                 AutoCloseable registration =
@@ -407,6 +413,22 @@ public final class PostgresBatchedMutationExecutionProvider
         if (type == double.class) return Double.class;
         if (type == char.class) return Character.class;
         return type;
+    }
+
+    /**
+     * One binding per JDBC {@code ?}, in SQL order: rule parameters are not listed in the order the SQL uses them.
+     * Claim values are resolved from the execution context.
+     */
+    private static List<com.foundgine.providers.storage.sql.query.SqlParameterBinding> inPlaceholderOrder(
+            SqlBatchedMutationPlan plan, ExecutionContext context) {
+        var byName = new java.util.HashMap<String, com.foundgine.providers.storage.sql.query.SqlParameterBinding>();
+        for (var p : SqlMutationExecutionProvider.resolve(plan.parameters(), context)) byName.put(p.name(), p);
+        return com.foundgine.providers.storage.sql.JdbcSqlPlaceholderRewriter
+                .rewriteOrdered(plan.commandText())
+                .placeholderNames()
+                .stream()
+                .map(n -> java.util.Objects.requireNonNull(byName.get(n), "Unbound SQL parameter @" + n))
+                .toList();
     }
 
     private static String toJdbcSql(String sql) {

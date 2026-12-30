@@ -30,7 +30,7 @@ public sealed class MutationAuthorizer
         ArgumentNullException.ThrowIfNull(plan);
         foreach (var operation in plan.Operations)
             Authorize(operation);
-        return plan;
+        return plan with { Operations = plan.Operations.Select(WithRowRules).ToArray() };
     }
 
 
@@ -87,7 +87,16 @@ public sealed class MutationAuthorizer
             ValidateFilter(operation.Filter, entity);
         }
 
-        return plan;
+        // Always overwrite: row rules are authority and are never taken from the caller.
+        return plan with
+        {
+            Operations = plan.Operations.Select(o => o with
+            {
+                RowRules = RulesFor(_schema.GetEntity(o.Entity), o.Kind == SemanticMutationKind.Create,
+                    o.Kind == SemanticMutationKind.Delete,
+                    o.Filter, o.ReturnFields)
+            }).ToArray()
+        };
     }
 
     public MutationBatchPlan Authorize(MutationBatchPlan plan)
@@ -95,7 +104,7 @@ public sealed class MutationAuthorizer
         ArgumentNullException.ThrowIfNull(plan);
         foreach (var operation in plan.Operations)
             Authorize(operation);
-        return plan;
+        return plan with { Operations = plan.Operations.Select(WithRowRules).ToArray() };
     }
 
     private void Authorize(MutationOperation operation)
@@ -128,6 +137,112 @@ public sealed class MutationAuthorizer
 
         ValidateFilter(operation.Filter, entity);
     }
+
+    private MutationOperation WithRowRules(MutationOperation o) => o with
+    {
+        RowRules = RulesFor(o.Entity, o.Kind == MutationKind.Create, o.Kind == MutationKind.Delete, o.Filter,
+            o.ReturnFields)
+    };
+
+    private MutationRowRules RulesFor(
+        MutationEntitySchema entity,
+        bool isCreate,
+        bool isDelete,
+        SemanticFilterExpression? filter,
+        IReadOnlyList<FieldId>? returnFields)
+    {
+        // Written values must satisfy the write rules. Read-only rules restrict existing rows, not new values.
+        var values = isDelete
+            ? null
+            : And(_policy.GetEntityAccess(entity.Id, AuthorizationOperation.Write).Predicate,
+                _policy.GetPredicate(entity.Id, AuthorizationOperation.Write));
+        AuthorizationPredicate? target = null;
+        var related = new SortedDictionary<long, (RelationshipId Id, AuthorizationPredicate? Predicate)>();
+        if (!isCreate)
+        {
+            target = And(target, _policy.GetEntityAccess(entity.Id, AuthorizationOperation.Write).Predicate);
+            target = And(target, _policy.GetPredicate(entity.Id, AuthorizationOperation.Write));
+            // The filter and RETURNING read the changed rows, so the read rule applies as well.
+            target = And(target, _policy.GetPredicate(entity.Id, AuthorizationOperation.Read));
+            foreach (var field in returnFields ?? [])
+                target = And(target,
+                    _policy.GetFieldAccess(entity.Id, field, AuthorizationOperation.Read).Predicate);
+        }
+
+        CollectRules(entity, null, filter, related, ref target);
+        return new MutationRowRules(target,
+            related.Values.Select(x => new RelatedRowAuthorization(x.Id, x.Predicate)).ToArray(), values);
+    }
+
+    private void CollectRules(
+        MutationEntitySchema entity,
+        RelationshipId? via,
+        SemanticFilterExpression? filter,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationPredicate? Predicate)> related,
+        ref AuthorizationPredicate? target)
+    {
+        switch (filter)
+        {
+            case SemanticFieldFilter field:
+                FieldRule(entity, via, field.Field, related, ref target);
+                break;
+            case SemanticAndFilter and:
+                foreach (var e in and.Expressions) CollectRules(entity, via, e, related, ref target);
+                break;
+            case SemanticOrFilter or:
+                foreach (var e in or.Expressions) CollectRules(entity, via, e, related, ref target);
+                break;
+            case SemanticRelationshipFilter r:
+            {
+                var next = RelatedRule(r.Relationship, related);
+                CollectRules(next, r.Relationship, r.Predicate, related, ref target);
+                break;
+            }
+            case SemanticAggregateFilter a:
+            {
+                var next = RelatedRule(a.Relationship, related);
+                if (a.Field is { } aggregated) FieldRule(next, a.Relationship, aggregated, related, ref target);
+                CollectRules(next, a.Relationship, a.Predicate, related, ref target);
+                break;
+            }
+        }
+    }
+
+    private MutationEntitySchema RelatedRule(
+        RelationshipId relationship,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationPredicate? Predicate)> related)
+    {
+        var next = _schema.GetEntity(_schema.GetRelationship(relationship).Target);
+        var access = _policy.GetEntityAccess(next.Id, AuthorizationOperation.Read);
+        RequireAllowed(access, $"read related entity '{next.Name}'");
+        AddRelated(related, relationship,
+            And(access.Predicate, _policy.GetPredicate(next.Id, AuthorizationOperation.Read)));
+        return next;
+    }
+
+    private void FieldRule(
+        MutationEntitySchema entity,
+        RelationshipId? via,
+        FieldId field,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationPredicate? Predicate)> related,
+        ref AuthorizationPredicate? target)
+    {
+        var rule = _policy.GetFieldAccess(entity.Id, field, AuthorizationOperation.Read).Predicate;
+        if (via is { } relationship) AddRelated(related, relationship, rule);
+        else target = And(target, rule);
+    }
+
+    private static void AddRelated(
+        SortedDictionary<long, (RelationshipId Id, AuthorizationPredicate? Predicate)> related,
+        RelationshipId relationship,
+        AuthorizationPredicate? rule) =>
+        related[(long)relationship.Value] = (relationship,
+            related.TryGetValue((long)relationship.Value, out var existing) ? And(existing.Predicate, rule) : rule);
+
+    private static AuthorizationPredicate? And(AuthorizationPredicate? left, AuthorizationPredicate? right) =>
+        right is null || right == left ? left
+        : left is null ? right
+        : AuthorizationPredicate.And(left, right);
 
     private void ValidateFilter(SemanticFilterExpression? filter, MutationEntitySchema entity)
     {

@@ -92,7 +92,7 @@ public sealed class SemanticOperationGraph
                     node.ViaConnection,
                     node.Children.Select(x => x.Id).ToArray(),
                     parentId,
-                    isRoot ? node.QueryOptions : null,
+                    node.QueryOptions,
                     node.Authorization)))
         {
             throw new InvalidOperationException(

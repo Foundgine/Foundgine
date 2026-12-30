@@ -54,6 +54,9 @@ public sealed class PostgresBatchedMutationCompiler
             throw new InvalidOperationException("A mutation batch must contain at least one operation.");
 
         var ops = plan.Operations;
+        if (ops.Any(IsRuledUpsert))
+            throw new NotSupportedException(
+                "Set-based upserts cannot apply row rules; falling back to sequential execution.");
 
         var levels = ComputeLevels(ops.Count, plan.Dependencies);
         var opToGroup = new int[ops.Count];
@@ -207,7 +210,10 @@ public sealed class PostgresBatchedMutationCompiler
             parameters,
             groupMetas,
             rowKeys,
-            plan.Dependencies);
+            plan.Dependencies)
+        {
+            NewValueChecks = ops.SelectMany(o => NewValueCheck.Of(o, _metadata.GetEntity(o.Entity.Id))).ToArray()
+        }.Sealed();
     }
 
     /// <summary>
@@ -243,8 +249,14 @@ public sealed class PostgresBatchedMutationCompiler
         }
     }
 
+    private static bool IsRuledUpsert(MutationOperation operation) =>
+        operation.Kind == MutationKind.Upsert && operation.RowRules?.Target is not null;
+
     private static bool RequiresSequentialEntityMutation(IReadOnlyList<MutationOperation> operations)
     {
+        if (operations.Any(IsRuledUpsert))
+            return true;
+
         var kindsByEntity = new Dictionary<EntityId, HashSet<MutationKind>>();
 
         foreach (var operation in operations)
@@ -710,12 +722,20 @@ public sealed class PostgresBatchedMutationCompiler
         if (isDelete && !rewritten.Contains(" RETURNING ", StringComparison.OrdinalIgnoreCase))
             rewritten += " RETURNING 1 AS \"__affected\"";
 
+        // Rule parameters are numbered per statement; keep them unique across the batch.
+        var authPrefix = $"g{group.GroupId}auth";
+        rewritten = Regex.Replace(rewritten, @"@auth(\d+)", m => "@" + authPrefix + m.Groups[1].Value);
+
         sql.Append($"g{group.GroupId}_op AS (\n  ")
             .Append(rewritten)
             .Append("\n)");
 
-        parameters.AddRange(single.Parameters.Select(p =>
-            p with { Name = "p" + (offset + int.Parse(p.Name[1..])) }));
+        parameters.AddRange(single.Parameters.Select(p => p with
+        {
+            Name = p.Name.StartsWith("auth", StringComparison.Ordinal)
+                ? authPrefix + p.Name[4..]
+                : "p" + (offset + int.Parse(p.Name[1..]))
+        }));
 
         var resultNames = new Dictionary<FieldId, string>();
         var resultTypes = new Dictionary<FieldId, Type>();

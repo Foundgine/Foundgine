@@ -322,6 +322,29 @@ philosophy:
 | Wall-clock ceiling (retrieval) | `retrievalTimeout`                        | 2s      | Candidate retrieval for every token happens entirely before the search-time budget above starts counting — this bounds that separate stage, so a slow or hung candidate source (network partition, slow index) fails closed instead of blocking `Ground` indefinitely. |
 | Cooperative cancellation       | `CancellationToken` on `Ground`/`Resolve` | —       | Lets a caller abort a specific request, during either retrieval or search, without waiting for a timeout.                                                                                                                                                              |
 
+### Candidate retrieval, duplicate hits, and cutoff safety
+
+The resolver does not equate retrieval rows with distinct meanings. Before
+applying `candidateLimit`, it deduplicates candidates by semantic identity
+(kind, canonical name, owning entity, field, relationship, value, and traversal
+source where applicable), retaining the strongest hit for each identity. This
+prevents repeated index hits for one meaning from consuming the entire graph
+search window.
+
+Retrieval starts at `candidateLimit + 1` and widens the source request when
+duplicates mean that too few distinct meanings were observed. Widening is
+bounded to four attempts. If the distinct candidate set still exceeds the
+retention limit, the resolver records the best excluded score. If an excluded
+candidate—or an unseen candidate potentially hidden behind persistent
+duplicates—falls within the configured ambiguity margin, automatic commitment
+is refused and the decision includes `TruncationRisks`. The cutoff candidate
+is not claimed to be graph-legal; it is treated as unresolved evidence because
+it was not evaluated by graph search.
+
+This is intentionally conservative: candidate diversity is preserved where
+possible, while a retrieval window that cannot rule out a close competitor
+cannot silently become a successful semantic commitment.
+
 "Maximum backtracking branches" is not a separate, independently tunable
 control: every backtrack is a DFS re-entry, so it consumes the same shared
 `maxPathsExplored` budget as forward search. There is currently no cap on

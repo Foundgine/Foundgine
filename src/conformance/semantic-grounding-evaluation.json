@@ -1,0 +1,173 @@
+{
+  "spec": "semantic-grounding-evaluation-v1",
+  "description": "Hand-labelled evaluation cases for semantic grounding and read-intent preservation. Fixtures define expectations; runtime pass status requires observed outputs.",
+  "occurrence_identity": "Use stable relationship-path plus field identity; repeated field names on different paths are distinct occurrences.",
+  "scenarios": [
+    {
+      "id": "role_shipping_city",
+      "query": "Shipping City",
+      "expected_action": "commit",
+      "expected_meaning": "shipping_city",
+      "required_occurrences": [
+        "shipping.city"
+      ],
+      "expected_occurrences": [
+        "shipping.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "role_billing_city",
+      "query": "Billing City",
+      "expected_action": "commit",
+      "expected_meaning": "billing_city",
+      "required_occurrences": [
+        "billing.city"
+      ],
+      "expected_occurrences": [
+        "billing.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "role_both_cities",
+      "query": "Shipping City Billing City",
+      "expected_action": "commit",
+      "expected_meaning": "both_roles",
+      "required_occurrences": [
+        "shipping.city",
+        "billing.city"
+      ],
+      "expected_occurrences": [
+        "shipping.city",
+        "billing.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "role_both_cities_reverse",
+      "query": "Billing City Shipping City",
+      "expected_action": "commit",
+      "expected_meaning": "both_roles",
+      "required_occurrences": [
+        "billing.city",
+        "shipping.city"
+      ],
+      "expected_occurrences": [
+        "billing.city",
+        "shipping.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "role_ambiguous_city",
+      "query": "Customer City",
+      "expected_action": "clarify",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "billing.city",
+        "shipping.city"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": [
+        "billing.city",
+        "shipping.city"
+      ]
+    },
+    {
+      "id": "duplicate_candidate_competitor",
+      "query": "active",
+      "expected_action": "clarify",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "customer.enabled",
+        "customer.recent"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": [
+        "customer.enabled",
+        "customer.recent"
+      ]
+    },
+    {
+      "id": "unauthorized_shipping",
+      "query": "Shipping City",
+      "expected_action": "deny",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "shipping.city"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": []
+    },
+    {
+      "id": "missing_required_field",
+      "query": "Customer name and status",
+      "expected_action": "clarify",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "customer.name",
+        "customer.status"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": [
+        "customer.name",
+        "customer.status"
+      ]
+    },
+    {
+      "id": "conversion_drops_occurrence",
+      "query": "Shipping City Billing City",
+      "expected_action": "commit",
+      "expected_meaning": "both_roles",
+      "required_occurrences": [
+        "shipping.city",
+        "billing.city"
+      ],
+      "expected_occurrences": [
+        "shipping.city",
+        "billing.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "wrong_role_conversion",
+      "query": "Shipping City",
+      "expected_action": "commit",
+      "expected_meaning": "shipping_city",
+      "required_occurrences": [
+        "shipping.city"
+      ],
+      "expected_occurrences": [
+        "billing.city"
+      ],
+      "clarification_choices": []
+    },
+    {
+      "id": "stale_authorization",
+      "query": "Shipping City",
+      "expected_action": "deny",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "shipping.city"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": []
+    },
+    {
+      "id": "lexical_near_match",
+      "query": "City",
+      "expected_action": "clarify",
+      "expected_meaning": null,
+      "required_occurrences": [
+        "customer.city_code",
+        "customer.city_name"
+      ],
+      "expected_occurrences": [],
+      "clarification_choices": [
+        "customer.city_code",
+        "customer.city_name"
+      ]
+    }
+  ]
+}

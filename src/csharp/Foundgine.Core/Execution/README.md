@@ -49,6 +49,8 @@
 
 Providers receive provider-specific plans only after Foundgine has established the required semantic and security obligations. A provider must satisfy the execution/security contract before execution proceeds.
 
+For mutable authorization authorities, configure the runtime's current-authority resolver. It is called immediately before provider dispatch. Evidence carrying an authority version or authority fingerprint is rejected if the current authority state cannot be obtained, and is rejected when the version, fingerprint, or allowed state no longer matches. A contract-bound authorization fingerprint alone does not prove that external roles, grants, or revocations are still current.
+
 This package contains no SQL implementation and no GraphQL/MCP transport implementation.
 
 ## Install

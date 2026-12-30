@@ -65,7 +65,13 @@ class SqlExecutionPostgresE2ETest {
                                     ACCOUNT_BALANCE, SemanticFilterOperator.GTE, 100L));
 
             SemanticQueryOptions options =
-                    new SemanticQueryOptions(relationshipFilter, List.of(), 10, null, null);
+                    new SemanticQueryOptions(
+                            relationshipFilter,
+                            List.of(),
+                            10,
+                            null,
+                            null,
+                            List.of(new RelatedRowAuthorization(ACCOUNTS, null)));
             SemanticPlanNode root =
                     new SemanticPlanNode(
                             1,
@@ -159,7 +165,8 @@ class SqlExecutionPostgresE2ETest {
                                             CUSTOMER_NAME, SemanticSortDirection.ASC)),
                             10,
                             null,
-                            null);
+                            null,
+                            List.of(new RelatedRowAuthorization(ACCOUNTS, null)));
 
             SemanticPlanNode child =
                     new SemanticPlanNode(
@@ -465,7 +472,8 @@ class SqlExecutionPostgresE2ETest {
                                         SemanticOrderAggregate.COUNT)),
                         2,
                         null,
-                        after);
+                        after,
+                        List.of(new RelatedRowAuthorization(ACCOUNTS, null)));
         SemanticPlanNode root =
                 new SemanticPlanNode(
                         1,

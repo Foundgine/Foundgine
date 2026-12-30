@@ -53,6 +53,31 @@ public sealed class SemanticOperationGraphStep30Tests
     }
 
     [Fact]
+    public void Graph_RoundTrips_NestedQueryOptions_And_Fingerprints_Them()
+    {
+        var nestedOptions = new Foundgine.Core.Semantic.Query.SemanticQueryOptions(Limit: 7, Offset: 2);
+        var child = new SemanticReadNode(
+            2, new EntityId(2), [new FieldId(21)], new RelationshipId(12), null,
+            [], nestedOptions, null);
+        var root = new SemanticReadNode(
+            1, new EntityId(1), [new FieldId(11)], null, null, [child]);
+        var operation = new SemanticOperation(root);
+
+        var graph = SemanticOperationGraph.Create(operation);
+        var roundTrip = graph.ToOperation();
+
+        Assert.Equal(nestedOptions, graph.GetNode(2).QueryOptions);
+        Assert.Equal(nestedOptions, roundTrip.Root.Children[0].QueryOptions);
+
+        var changedChild = child with
+        {
+            QueryOptions = nestedOptions with { Limit = 8 }
+        };
+        var changed = SemanticOperationGraph.Create(new SemanticOperation(root with { Children = [changedChild] }));
+        Assert.NotEqual(graph.Fingerprint(), changed.Fingerprint());
+    }
+
+    [Fact]
     public void Graph_IsNotAffectedBySourceMutationAfterCreation()
     {
         var graph = new SemanticGraph();

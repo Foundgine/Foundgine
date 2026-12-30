@@ -1,5 +1,6 @@
 package com.foundgine.providers.storage.sql.mutation;
 
+import com.foundgine.core.execution.mutation.IMutationRowRuleProvider;
 import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionContext;
@@ -15,7 +16,8 @@ import java.util.*;
  * <p>The provider owns only the physical SQL execution boundary. Compilation remains a separate
  * concern and is injected when callers want the canonical ExecutionMutationIR -> SQL lowering path.
  */
-public class SqlMutationExecutionProvider implements IMutationExecutionProvider {
+public class SqlMutationExecutionProvider
+        implements IMutationExecutionProvider, IMutationRowRuleProvider {
     private final Connection connection;
     private final boolean ownsTransaction;
     private final SqlMutationCompiler compiler;
@@ -44,7 +46,9 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
         rejectUnsupportedVersionFence(context);
         if (!(plan instanceof SqlMutationPlan p))
             throw new IllegalArgumentException("Expected SqlMutationPlan");
-        return executeOne(p, CancellationToken.NONE);
+        p.ensureIntegrity();
+        NewValueCheck.requireAll(p.newValueChecks(), context);
+        return executeOne(p, context, CancellationToken.NONE);
     }
 
     /**
@@ -69,6 +73,11 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
         cancellation.throwIfCancellationRequested();
         if (!(plan instanceof SqlMutationBatchPlan batch))
             throw new IllegalArgumentException("Expected SqlMutationBatchPlan");
+        // Every operation is checked before the first one runs, so a refused batch writes nothing.
+        for (SqlMutationPlan mutation : batch.sqlOperations()) {
+            mutation.ensureIntegrity();
+            NewValueCheck.requireAll(mutation.newValueChecks(), context);
+        }
 
         boolean oldAutoCommit = true;
         try {
@@ -78,7 +87,7 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
             List<MutationResult> results = new ArrayList<>(batch.sqlOperations().size());
             for (SqlMutationPlan mutation : batch.sqlOperations()) {
                 cancellation.throwIfCancellationRequested();
-                results.add(executeOne(mutation, cancellation));
+                results.add(executeOne(mutation, context, cancellation));
             }
 
             if (ownsTransaction && oldAutoCommit) connection.commit();
@@ -110,13 +119,14 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
         }
     }
 
-    private MutationResult executeOne(SqlMutationPlan plan, CancellationToken token) {
+    private MutationResult executeOne(
+            SqlMutationPlan plan, ExecutionContext context, CancellationToken token) {
         token.throwIfCancellationRequested();
         var rewritten =
                 com.foundgine.providers.storage.sql.JdbcSqlPlaceholderRewriter.rewriteOrdered(
                         plan.commandText());
         try (PreparedStatement statement = connection.prepareStatement(rewritten.sql())) {
-            bind(statement, plan.parameters(), rewritten.placeholderNames());
+            bind(statement, resolve(plan.parameters(), context), rewritten.placeholderNames());
             AutoCloseable registration =
                     token.register(
                             () -> {
@@ -151,7 +161,10 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
                                     .rewriteOrdered(plan.fallbackCommandText());
                     try (PreparedStatement fallbackStatement =
                             connection.prepareStatement(fallback.sql())) {
-                        bind(fallbackStatement, plan.parameters(), fallback.placeholderNames());
+                        bind(
+                                fallbackStatement,
+                                resolve(plan.parameters(), context),
+                                fallback.placeholderNames());
                         if (fallbackStatement.execute()
                                 && readSingleRow(fallbackStatement.getResultSet(), plan, values)) {
                             affected = 1;
@@ -204,6 +217,25 @@ public class SqlMutationExecutionProvider implements IMutationExecutionProvider 
      * by its placeholder name. When a placeholder name has no matching binding the original
      * positional behavior is preserved.
      */
+    /** Fills authorization values from the execution context; a missing value is an error, never NULL. */
+    public static List<com.foundgine.providers.storage.sql.query.SqlParameterBinding> resolve(
+            List<com.foundgine.providers.storage.sql.query.SqlParameterBinding> parameters,
+            ExecutionContext context) {
+        return parameters.stream()
+                .map(
+                        p -> {
+                            if (p.contextPath() == null) return p;
+                            if (context == null || !context.effectiveValues().containsKey(p.contextPath()))
+                                throw new IllegalStateException(
+                                        "Execution context does not contain authorization value '"
+                                                + p.contextPath()
+                                                + "'.");
+                            return new com.foundgine.providers.storage.sql.query.SqlParameterBinding(
+                                    p.name(), context.effectiveValues().get(p.contextPath()));
+                        })
+                .toList();
+    }
+
     private static void bind(
             PreparedStatement statement,
             List<com.foundgine.providers.storage.sql.query.SqlParameterBinding> parameters,

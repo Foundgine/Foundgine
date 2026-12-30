@@ -1,5 +1,6 @@
 package com.foundgine.providers.storage.sql.mutation.postgres;
 
+import com.foundgine.core.execution.mutation.IMutationRowRuleProvider;
 import com.foundgine.core.execution.CancellationToken;
 import com.foundgine.core.execution.ExecutionContext;
 import com.foundgine.core.execution.ExecutionContextKeys;
@@ -45,7 +46,8 @@ import java.util.regex.Pattern;
  * records the execution as in doubt.
  */
 public final class PostgresMutationMarkerProvider
-        implements IMutationBatchExecutionProvider, IMutationReconciler, IMutationSecurityConformanceEvaluator {
+        implements IMutationBatchExecutionProvider, IMutationReconciler, IMutationSecurityConformanceEvaluator,
+        IMutationRowRuleProvider {
 
     /** Opens a new connection each time; the provider closes what it opens. */
     @FunctionalInterface
@@ -132,7 +134,9 @@ public final class PostgresMutationMarkerProvider
                 throw new IllegalStateException("Unable to open a connection for the mutation.", e);
             }
         }
-        return executeInMarkedTransaction(requestId, c -> delegateFactory.apply(c).executeBatch(ir, context, cancellation));
+        return executeInMarkedTransaction(requestId, c -> {
+            return ruledDelegate(c, ir).executeBatch(ir, context, cancellation);
+        });
     }
 
     /**
@@ -253,5 +257,14 @@ public final class PostgresMutationMarkerProvider
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** This provider promises row rules to the engine, so its delegate has to honour them too. */
+    private IMutationBatchExecutionProvider ruledDelegate(Connection connection, ExecutionMutationIR ir) {
+        var delegate = delegateFactory.apply(connection);
+        if (!(delegate instanceof IMutationRowRuleProvider)
+                && ir.operations().stream().anyMatch(o -> o.rowRules() != null && o.rowRules().restricts()))
+            throw new MutationNotAppliedException("The delegate mutation provider cannot apply row rules.");
+        return delegate;
     }
 }

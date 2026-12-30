@@ -28,6 +28,15 @@ class SqlCompilerParityTest {
     private static final FieldId ACCOUNT_BALANCE = new FieldId(5);
 
     @Test
+    void compiledSqlPlanCarriesStableIntegritySeal() {
+        var plan = new SqlPlan(
+                "SELECT \"t1\".\"id\" FROM \"Customer\" \"t1\"",
+                List.of(new SqlColumnBinding("id", CUSTOMER, CUSTOMER_ID, "id", 1)));
+
+        assertDoesNotThrow(plan::ensureIntegrity);
+    }
+
+    @Test
     void aggregateCountGreaterThanZeroUsesCountByDefault() {
         var filter =
                 new SemanticAggregateFilter(

@@ -44,7 +44,7 @@ public static class ExecutionIRBoundary
                       ?? throw new InvalidOperationException(
                           "Execution IR is missing authorization provenance.");
 
-        providerPlan.BindAuthorization(binding);
+        providerPlan.BindAuthorization(binding, ExecutionIRFingerprint.Create(ir));
     }
 
     public static void EnsureProviderPlan(
@@ -65,5 +65,7 @@ public static class ExecutionIRBoundary
                 "Provider plan authorization provenance does not match the execution IR.");
 
         providerPlan.AuthorizationBinding.EnsureMatches(contract, evidence);
+        if (!string.Equals(ExecutionIRFingerprint.Create(ir), providerPlan.ExecutionIrFingerprint, StringComparison.Ordinal))
+            throw new InvalidOperationException("Provider plan was compiled from a different execution IR.");
     }
 }

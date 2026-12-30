@@ -81,7 +81,7 @@ public final class SemanticOperationGraph {
                                 n.viaConnection(),
                                 n.children().stream().map(SemanticReadNode::id).toList(),
                                 parent,
-                                root ? n.queryOptions() : null,
+                                n.queryOptions(),
                                 n.authorization()))
                 != null)
             throw new IllegalArgumentException(

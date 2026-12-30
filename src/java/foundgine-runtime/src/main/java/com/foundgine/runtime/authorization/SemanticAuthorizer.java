@@ -29,7 +29,12 @@ public final class SemanticAuthorizer {
      * or ordering.
      */
     public SemanticGraph authorize(SemanticGraph graph) {
-        return authorizeGraph(graph);
+        var options = graph.options();
+        // No contract, so related-row rules cannot be established; never keep supplied ones.
+        return authorizeGraph(
+                graph,
+                options == null ? null : options.withRelatedAuthorization(null),
+                List.of());
     }
 
     /**
@@ -41,6 +46,8 @@ public final class SemanticAuthorizer {
     public SemanticGraph authorize(SemanticContractSnapshot contract, SemanticGraph graph) {
         Objects.requireNonNull(contract);
         Objects.requireNonNull(graph);
+        var options = graph.options();
+        var rootRules = new ArrayList<AuthorizationDecision>();
         if (graph.options() != null && !graph.nodes().isEmpty()) {
             var root =
                     graph.nodes().stream()
@@ -51,15 +58,25 @@ public final class SemanticAuthorizer {
                                             new IllegalStateException(
                                                     "Semantic graph has query options but no root node."));
             authorizeQueryOptions(contract, root.entityId(), graph.options());
+            options =
+                    restrictRelatedRows(
+                            contract,
+                            root.entityId(),
+                            root.fields(),
+                            graph.options(),
+                            rootRules);
         }
-        return authorizeGraph(graph);
+        return authorizeGraph(graph, options, rootRules);
     }
 
-    private SemanticGraph authorizeGraph(SemanticGraph graph) {
+    private SemanticGraph authorizeGraph(
+            SemanticGraph graph,
+            SemanticQueryOptions options,
+            List<AuthorizationDecision> rootRules) {
         Objects.requireNonNull(graph);
         if (graph.nodes().isEmpty()) return graph;
         var authorized = new SemanticGraph();
-        authorized.setOptions(graph.options());
+        authorized.setOptions(options);
         var map = new HashMap<Integer, SemanticGraph.SemanticGraphNode>();
         for (var source : graph.nodes()) {
             SemanticGraph.SemanticGraphNode parent = null;
@@ -125,6 +142,9 @@ public final class SemanticAuthorizer {
                                 AuthorizationOperation.READ);
                 if (!rd.isAllowed()) continue;
                 authorization = AuthorizationDecision.combine(authorization, rd);
+            }
+            if (source.parentId() == null) {
+                for (var rule : rootRules) authorization = and(authorization, rule);
             }
             if (source.authorization() != null
                     && !source.authorization().equals(authorization.predicate()))
@@ -216,6 +236,14 @@ public final class SemanticAuthorizer {
         // not read, recoverable by bisection. Refuse rather than silently ignore: an ignored
         // filter would return rows the caller did not ask to be limited to.
         authorizeQueryOptions(contract, n);
+        var queryOptions = n.queryOptions();
+        if (queryOptions != null) {
+            var rules = new ArrayList<AuthorizationDecision>();
+            queryOptions =
+                    restrictRelatedRows(
+                            contract, n.entityId(), n.fields(), queryOptions, rules);
+            for (var rule : rules) effective = and(effective, rule);
+        }
         var fields = new ArrayList<FieldId>();
         for (var f : new LinkedHashSet<>(n.fields())) {
             var d = policy.getFieldAccess(n.entityId(), f, AuthorizationOperation.READ);
@@ -261,7 +289,7 @@ public final class SemanticAuthorizer {
                 n.viaRelationship(),
                 n.viaConnection(),
                 children,
-                n.queryOptions(),
+                queryOptions,
                 effective.predicate(),
                 n.requiredFields());
     }
@@ -385,6 +413,147 @@ public final class SemanticAuthorizer {
             throw new SemanticAuthorizationException(
                     "Access denied for entity '" + target + "'.");
         return target;
+    }
+
+    // ---- related-row rules --------------------------------------------------------------------
+
+    /**
+     * A filter or aggregate ordering that crosses a relationship reads rows that are not execution
+     * nodes, so their row rules are attached to the query options. Row rules of conditionally
+     * readable fields used only for filtering or ordering are collected the same way.
+     */
+    private SemanticQueryOptions restrictRelatedRows(
+            SemanticContractSnapshot contract,
+            EntityId root,
+            List<FieldId> selected,
+            SemanticQueryOptions options,
+            List<AuthorizationDecision> rootRules) {
+        var related = new TreeMap<Long, Map.Entry<RelationshipId, AuthorizationDecision>>();
+        if (options.filter() != null)
+            collectRules(contract, root, null, selected, options.filter(), related, rootRules);
+        for (var term : options.effectiveOrder()) {
+            var entity = root;
+            RelationshipId via = null;
+            for (var hop : term.effectivePath()) {
+                entity = relatedRule(contract, entity, hop, related);
+                via = hop;
+            }
+            if (term.field() != null)
+                fieldRule(entity, via, selected, term.field(), related, rootRules);
+        }
+        // No related rows are read: leave nothing recorded (and drop anything caller-supplied).
+        if (related.isEmpty()) return options.withRelatedAuthorization(null);
+        return options.withRelatedAuthorization(
+                related.values().stream()
+                        .map(
+                                x ->
+                                        new RelatedRowAuthorization(
+                                                x.getKey(), x.getValue().predicate()))
+                        .toList());
+    }
+
+    private void collectRules(
+            SemanticContractSnapshot contract,
+            EntityId entity,
+            RelationshipId via,
+            List<FieldId> selected,
+            SemanticFilterExpression filter,
+            Map<Long, Map.Entry<RelationshipId, AuthorizationDecision>> related,
+            List<AuthorizationDecision> rootRules) {
+        switch (filter) {
+            case SemanticFieldFilter f ->
+                    fieldRule(entity, via, selected, f.field(), related, rootRules);
+            case SemanticAndFilter f ->
+                    f.expressions()
+                            .forEach(
+                                    e ->
+                                            collectRules(
+                                                    contract, entity, via, selected, e, related,
+                                                    rootRules));
+            case SemanticOrFilter f ->
+                    f.expressions()
+                            .forEach(
+                                    e ->
+                                            collectRules(
+                                                    contract, entity, via, selected, e, related,
+                                                    rootRules));
+            case SemanticRelationshipFilter f -> {
+                var target = relatedRule(contract, entity, f.relationship(), related);
+                if (f.predicate() != null)
+                    collectRules(
+                            contract, target, f.relationship(), selected, f.predicate(), related,
+                            rootRules);
+            }
+            case SemanticAggregateFilter f -> {
+                var target = relatedRule(contract, entity, f.relationship(), related);
+                if (f.field() != null)
+                    fieldRule(target, f.relationship(), selected, f.field(), related, rootRules);
+                if (f.predicate() != null)
+                    collectRules(
+                            contract, target, f.relationship(), selected, f.predicate(), related,
+                            rootRules);
+            }
+            default -> {
+                // Other expression kinds are checked above and are not rendered as subqueries.
+            }
+        }
+    }
+
+    private EntityId relatedRule(
+            SemanticContractSnapshot contract,
+            EntityId from,
+            RelationshipId relationship,
+            Map<Long, Map.Entry<RelationshipId, AuthorizationDecision>> related) {
+        var target = traverse(contract, from, relationship);
+        var decision =
+                and(
+                        and(
+                                policy.getRelationshipAccess(
+                                        from, relationship, AuthorizationOperation.READ),
+                                policy.getEntityAccess(target, AuthorizationOperation.READ)),
+                        predicateDecision(
+                                policy.getPredicate(target, AuthorizationOperation.READ)));
+        merge(related, relationship, decision);
+        return target;
+    }
+
+    private void fieldRule(
+            EntityId entity,
+            RelationshipId via,
+            List<FieldId> selected,
+            FieldId field,
+            Map<Long, Map.Entry<RelationshipId, AuthorizationDecision>> related,
+            List<AuthorizationDecision> rootRules) {
+        var decision = policy.getFieldAccess(entity, field, AuthorizationOperation.READ);
+        if (decision.predicate() == null) return;
+        if (via != null) merge(related, via, decision);
+        // Selected root fields already contribute their rule to the root node.
+        else if (!selected.contains(field)) rootRules.add(decision);
+    }
+
+    private static void merge(
+            Map<Long, Map.Entry<RelationshipId, AuthorizationDecision>> related,
+            RelationshipId relationship,
+            AuthorizationDecision decision) {
+        var existing = related.get(relationship.value());
+        related.put(
+                relationship.value(),
+                Map.entry(
+                        relationship,
+                        existing == null ? decision : and(existing.getValue(), decision)));
+    }
+
+    private static AuthorizationDecision and(
+            AuthorizationDecision left, AuthorizationDecision right) {
+        if (left.isAllowed() && right.isAllowed()) {
+            if (right.predicate() == null || right.predicate().equals(left.predicate()))
+                return left;
+            if (left.predicate() == null) return right;
+        }
+        var combined = AuthorizationDecision.combine(left, right);
+        if (!combined.isAllowed())
+            throw new SemanticAuthorizationException("Access denied for related rows.");
+        return combined;
     }
 
     private static AuthorizationDecision predicateDecision(AuthorizationPredicate p) {
