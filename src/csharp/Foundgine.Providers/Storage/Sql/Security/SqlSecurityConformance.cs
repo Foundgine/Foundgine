@@ -206,10 +206,9 @@ public static class SqlSecurityConformance
             return;
         }
 
-        // Cursor columns are compiler-generated hidden values (including the implicit primary-key
-        // tie-breaker, which is deliberately not part of the caller's projection). They must stay
-        // marked as internal cursor columns and use the reserved alias namespace.
-        if (plan.Columns.Where(x => x.IsCursor)
+        // Cursor columns outside the caller's projection (including the implicit primary-key tie-breaker)
+        // must use the reserved alias namespace. A requested field that also builds the cursor keeps its name.
+        if (plan.Columns.Where(x => x.IsCursor && !expected.Contains((x.NodeId, x.EntityId, x.FieldId)))
             .Any(x => !x.ResultName.StartsWith("__fg_cursor_", StringComparison.Ordinal)))
             violations.Add("execution.manifest contains a cursor value exposed outside the reserved hidden-column namespace.");
     }

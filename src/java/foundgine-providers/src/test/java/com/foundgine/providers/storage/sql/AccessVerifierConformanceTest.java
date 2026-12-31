@@ -35,17 +35,18 @@ class AccessVerifierConformanceTest {
 
             if (!expected.equals("approved")) {
                 var refused = assertThrows(RejectedException.class,
-                        () -> gate.approve("test", manifest, artifact), name);
+                        () -> gate.approve("test", manifest, artifact, approved(vectors)), name);
                 assertEquals(expected, refused.code(), name);
                 continue;
             }
-            var approval = assertDoesNotThrow(() -> gate.approve("test", manifest, artifact), name);
-            gate.ensureApproved(approval, manifest, artifact);
+            var approval = assertDoesNotThrow(
+                    () -> gate.approve("test", manifest, artifact, approved(vectors)), name);
+            gate.ensureApproved(approval, manifest, artifact, approved(vectors));
         }
     }
 
     @Test
-    void dispatchComparesContextBoundPaging() throws Exception {
+    void dispatchComparesTheContextBoundValues() throws Exception {
         var vectors = vectors();
         var base = vectors.get("cases").get(0);
         assertFalse(vectors.get("dispatch").isEmpty());
@@ -60,13 +61,9 @@ class AccessVerifierConformanceTest {
             var artifact = new Artifact(node.toString());
             var manifest = manifest("test-authorization", limit, offset);
             var gate = gate(vectors, base);
-            var approval = gate.approve("test", manifest, artifact);
+            var approval = gate.approve("test", manifest, artifact, approved(vectors));
 
-            var values = new LinkedHashMap<String, Object>();
-            item.get("values").fields().forEachRemaining(x -> values.put(
-                    x.getKey(),
-                    x.getValue().isTextual() ? x.getValue().asText() : (Object) x.getValue().numberValue()));
-            var context = new ExecutionContext(values);
+            var context = context(item.get("values"));
             String expected = item.get("expected").asText();
             if (expected.equals("approved"))
                 assertDoesNotThrow(() -> gate.ensureApproved(approval, manifest, artifact, context), name);
@@ -75,6 +72,51 @@ class AccessVerifierConformanceTest {
             // Without a context nothing can be compared.
             code("access.page.mismatch", () -> gate.ensureApproved(approval, manifest, artifact));
         }
+    }
+
+    @Test
+    void approvalNeedsEveryContextValueTheArtifactBinds() throws Exception {
+        var vectors = vectors();
+        var item = vectors.get("cases").get(0);
+        var artifact = new Artifact(item.get("description").toString());
+        var manifest = manifest("test-authorization");
+
+        code("access.context.missing", () -> gate(vectors, item).approve("test", manifest, artifact));
+        code("access.context.unsupported", () -> gate(vectors, item).approve("test", manifest, artifact,
+                new ExecutionContext(Map.of("context.TenantId", List.of(7)))));
+    }
+
+    @Test
+    void theReturnedContextDoesNotFollowTheCallersValues() throws Exception {
+        var vectors = vectors();
+        var item = vectors.get("cases").get(0);
+        var gate = gate(vectors, item);
+        var artifact = new Artifact(item.get("description").toString());
+        var manifest = manifest("test-authorization");
+        var values = new LinkedHashMap<String, Object>(Map.of("context.TenantId", 7));
+        var context = new ExecutionContext(values);
+        var approval = gate.approve("test", manifest, artifact, context);
+
+        var checkedContext = gate.ensureApproved(approval, manifest, artifact, context);
+        values.put("context.TenantId", 8);
+
+        assertEquals(7, checkedContext.effectiveValues().get("context.TenantId"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> checkedContext.effectiveValues().put("context.TenantId", 8));
+        code("access.context.mismatch", () -> gate.ensureApproved(approval, manifest, artifact, context));
+    }
+
+    private static ExecutionContext approved(JsonNode vectors) {
+        return context(vectors.get("approvalContext"));
+    }
+
+    private static ExecutionContext context(JsonNode source) {
+        var values = new LinkedHashMap<String, Object>();
+        source.fields().forEachRemaining(x -> values.put(
+                x.getKey(),
+                x.getValue().isNull() ? null
+                        : x.getValue().isTextual() ? x.getValue().asText() : (Object) x.getValue().numberValue()));
+        return new ExecutionContext(values);
     }
 
     private static ObjectNode bound(String key) {
@@ -88,7 +130,7 @@ class AccessVerifierConformanceTest {
         var gate = gate(vectors, item);
         var artifact = new Artifact(item.get("description").toString());
         var manifest = manifest("test-authorization");
-        var approval = gate.approve("test", manifest, artifact);
+        var approval = gate.approve("test", manifest, artifact, approved(vectors));
 
         // A provider that builds its own gate cannot get its approval past the host's.
         code("access.approval.foreign",
@@ -97,7 +139,8 @@ class AccessVerifierConformanceTest {
         artifact.text += " ";
         code("access.approval.mismatch", () -> gate.ensureApproved(approval, manifest, artifact));
         code("access.inspector.missing", () -> gate.approve("unregistered", manifest, artifact));
-        code("access.unprovable", () -> gate.approve("test", manifest, new Artifact("not a description")));
+        code("access.unprovable",
+                () -> gate.approve("test", manifest, new Artifact("not a description"), approved(vectors)));
     }
 
     private static void code(String expected, org.junit.jupiter.api.function.Executable action) {

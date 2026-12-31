@@ -1,3 +1,4 @@
+using System.Collections;
 using Foundgine.Core.Abstractions;
 using System.Data.Common;
 using System.Diagnostics;
@@ -15,8 +16,16 @@ public sealed class SqlExecutionProvider : IExecutionProvider
     private readonly DbConnection _connection;
     private readonly DbTransaction? _transaction;
 
-    public SqlExecutionProvider(DbConnection connection, DbTransaction? transaction = null)
+    /// <summary>Default for the most rows one query may return.</summary>
+    public const int DefaultMaxRows = 10_000;
+
+    private readonly int _maxRows;
+
+    public SqlExecutionProvider(DbConnection connection, DbTransaction? transaction = null,
+        int maxRows = DefaultMaxRows)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRows);
+        _maxRows = maxRows;
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _transaction = transaction;
     }
@@ -74,6 +83,7 @@ public sealed class SqlExecutionProvider : IExecutionProvider
             sqlPlan.Columns.Select(x => x.ResultName).ToArray(),
             Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray());
         var rows = new List<ExecutionRow>();
+        var moreRoots = false;
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -99,25 +109,33 @@ public sealed class SqlExecutionProvider : IExecutionProvider
             }
 
             rows.Add(new ExecutionRow(values, cells));
+
+            // Over the cap is allowed only for the lookahead root, which is not returned.
+            if (rows.Count > _maxRows)
+            {
+                if (sqlPlan.Pagination is { } page &&
+                    TrimToPage(rows, page, PageSize(page, context)) && rows.Count <= _maxRows)
+                {
+                    moreRoots = true;
+                    break;
+                }
+
+                // Rows are never cut off: that would hand back a root without all of its children.
+                throw new InvalidOperationException(
+                    $"sql.rows.limit: the query returned more than {_maxRows} rows.");
+            }
         }
 
         ExecutionPageInfo? pageInfo = null;
         if (sqlPlan.Pagination is { } paging)
         {
-            var first = paging.First;
+            var first = PageSize(paging, context);
             var hasCursor = paging.After is not null;
-            if (context.TryGetValue(ExecutionContextKeys.PaginationLimit, out var runtimeLimit) &&
-                runtimeLimit is not null)
-            {
-                first = Convert.ToInt32(runtimeLimit, System.Globalization.CultureInfo.InvariantCulture);
-            }
-
             if (context.TryGetValue(ExecutionContextKeys.PaginationHasCursor, out var cursorValue) &&
                 cursorValue is bool runtimeCursor)
                 hasCursor = runtimeCursor;
 
-            var hasNext = rows.Count > first;
-            if (hasNext) rows.RemoveAt(rows.Count - 1);
+            var hasNext = TrimToPage(rows, paging, first) || moreRoots;
             string? start = null;
             string? end = null;
             if (rows.Count > 0)
@@ -176,6 +194,29 @@ public sealed class SqlExecutionProvider : IExecutionProvider
             throw new InvalidOperationException(
                 $"SQL result shape does not match the authorized projection. Unexpected=[{string.Join(",", unexpected)}]; Missing=[{string.Join(",", missing)}].");
         }
+    }
+
+    private static int PageSize(SqlPaginationPlan paging, ExecutionContext context) =>
+        context.TryGetValue(ExecutionContextKeys.PaginationLimit, out var limit) && limit is not null
+            ? Convert.ToInt32(limit, System.Globalization.CultureInfo.InvariantCulture)
+            : paging.First;
+
+    // A page counts root rows. Joined children repeat a root's cursor values on adjacent rows, and those
+    // values include its primary key, so a change in them starts the next root.
+    private static bool TrimToPage(List<ExecutionRow> rows, SqlPaginationPlan paging, int first)
+    {
+        var roots = 0;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (i > 0 && paging.CursorValues.All(c => StructuralComparisons.StructuralEqualityComparer.Equals(
+                    rows[i - 1].Values[c.ResultName], rows[i].Values[c.ResultName])))
+                continue;
+            if (++roots <= first) continue;
+            rows.RemoveRange(i, rows.Count - i);
+            return true;
+        }
+
+        return false;
     }
 
     private static string BuildPlanFingerprint(SqlPlan plan)

@@ -141,6 +141,22 @@ public final class MutationConformance {
         return fields.get(0);
     }
 
+    static Set<String> contextPaths(Manifest manifest, Registration r, Description d) {
+        var paths = new TreeSet<String>();
+        for (var step : d.steps()) {
+            AccessConformance.collect(step.condition(), paths);
+            AccessConformance.collect(step.newValueRule(), paths);
+            step.assignments().forEach(x -> AccessConformance.collect(x.value(), paths));
+            step.onConflict().forEach(x -> AccessConformance.collect(x.value(), paths));
+        }
+        if (!AccessConformance.verified(r, Guarantee.PREDICATES))
+            for (var op : manifest.operations) {
+                AccessConformance.collect(op.rowRules().target(), paths, 0);
+                AccessConformance.collect(op.rowRules().values(), paths, 0);
+            }
+        return paths;
+    }
+
     static void verify(Manifest manifest, Registration r, Description d) {
         checkCapabilities(r);
         var predicates = verified(r, Guarantee.PREDICATES);

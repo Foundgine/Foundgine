@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Providers.Storage.Sql.Query;
@@ -11,8 +12,11 @@ public enum SqlAccessDialect { Postgres, Sqlite }
 
 /// <summary>
 /// Says what a <see cref="SqlPlan"/>'s command text will do. It reads only a closed subset of what the Foundgine
-/// SQL compiler writes and shares no code with that compiler. Anything else is unprovable: comments, literals,
-/// functions, subqueries, unquoted identifiers and cursor continuation included.
+/// SQL compiler writes and shares no code with that compiler. The only subqueries read are the correlated EXISTS,
+/// COUNT(*), MIN and MAX forms of filters, ordering and the cursor columns of a page. Anything else is unprovable: comments, literals, other
+/// functions and subqueries, unquoted identifiers and cursor continuation included. A limit or offset is read as
+/// one on root rows, so where a join can multiply them it must be written inside the root's own subquery. The EXISTS
+/// guards there must each repeat an inner join, and then add nothing to what is read.
 /// </summary>
 public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDialect dialect) : IArtifactInspector
 {
@@ -37,6 +41,18 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
         }
 
         Add(structure, plan.Pagination?.After ?? "");
+        // What goes into the cursor is part of what was approved.
+        if (plan.Pagination is { } page)
+        {
+            structure.Append(page.First).Append(';');
+            foreach (var c in page.CursorValues)
+            {
+                Add(structure, c.ResultName);
+                Add(structure, c.ClrType.FullName ?? "");
+                structure.Append((int)c.Direction).Append(';');
+            }
+        }
+
         foreach (var p in plan.EffectiveParameters)
         {
             Add(parameters, p.Name);
@@ -114,8 +130,9 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
             else
             {
                 var two = i + 1 < sql.Length ? sql.Substring(i, 2) : "";
-                var symbol = two is "<>" or ">=" or "<=" or "-1" ? two
-                    : c is '(' or ')' or ',' or '.' or '=' or '<' or '>' ? c.ToString()
+                var symbol = two is "<>" or ">=" or "<=" ? two
+                    : sql.AsSpan(i).StartsWith("9223372036854775807") ? "9223372036854775807"
+                    : c is '(' or ')' or ',' or '.' or '=' or '<' or '>' or '*' or '1' ? c.ToString()
                     : throw new Refused("sql.syntax");
                 tokens.Add(new(Kind.Symbol, symbol));
                 i += symbol.Length;
@@ -128,6 +145,8 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
 
     // A condition with the aliases it reads, so that it can be given to the right scope.
     private sealed record Condition(AccessPredicate Predicate, IReadOnlySet<int> Aliases, List<Condition>? Parts);
+
+    private sealed record Selected(int Alias, string Column, string Name, AccessOperand? Aggregate);
 
     private sealed class Table
     {
@@ -146,7 +165,13 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
         private readonly Dictionary<string, SqlParameterBinding> _parameters = Bindings(plan);
         private readonly HashSet<string> _used = new(StringComparer.Ordinal);
         private readonly List<Table> _tables = [];
+        private readonly List<string> _scopes = []; // Aliases of the subqueries being read, outermost first.
+        private readonly HashSet<string> _related = new(StringComparer.Ordinal);
         private int _at;
+        private bool _paged, _outside; // The root is paged in a subquery; that subquery has been closed.
+
+        // EXISTS guards not yet matched to their inner join, with the node each one names.
+        private readonly Dictionary<AccessPredicate, int> _guards = new(ReferenceEqualityComparer.Instance);
 
         private static Dictionary<string, SqlParameterBinding> Bindings(SqlPlan plan)
         {
@@ -160,41 +185,150 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
         public AccessDescription Read()
         {
             Word("SELECT");
-            var selected = new List<(int Alias, string Column, string Name)>();
+            var selected = new List<Selected>();
+            // A selected subquery reads the tables named after it, so it is read once they are known.
+            var deferred = new List<(int Index, int Start, int End)>();
             do
             {
-                var (alias, column) = Column();
-                Word("AS");
-                selected.Add((alias, column, Name()));
+                if (TrySymbol("("))
+                {
+                    var start = _at;
+                    SkipGroup();
+                    deferred.Add((selected.Count, start, _at));
+                    Word("AS");
+                    selected.Add(new Selected(0, "", Name(), null));
+                }
+                else
+                {
+                    var (alias, column) = Column();
+                    Word("AS");
+                    selected.Add(new Selected(alias, column, Name(), null));
+                }
             } while (TrySymbol(","));
 
             Word("FROM");
+            _paged = TrySymbol("(");
+            var rootAlias = 0;
+            if (_paged)
+            {
+                Word("SELECT");
+                rootAlias = Alias();
+                Symbol(".");
+                Symbol("*");
+                Word("FROM");
+            }
+
             var root = ObjectName();
             _tables.Add(new Table { Object = root, Node = Alias() });
 
-            while (Peek is { Kind: Kind.Word, Text: "INNER" or "LEFT" }) Join();
-
-            if (TryWord("WHERE")) Where(Or(0));
-
-            if (TryWord("ORDER"))
+            void ReadDeferred()
             {
-                Word("BY");
-                do
+                var resume = _at;
+                foreach (var (index, start, _) in deferred)
                 {
-                    var (alias, column) = Column();
-                    var descending = !TryWord("ASC");
-                    if (descending) Word("DESC");
-                    Find(alias).OrderedBy.Add(new AccessOrder(column, descending));
-                } while (TrySymbol(","));
+                    _at = start;
+                    var outer = new HashSet<int>();
+                    var aggregate = Scalar(outer, 0);
+                    selected[index] = selected[index] with { Alias = outer.Single(), Aggregate = aggregate };
+                }
+
+                _at = resume;
             }
 
+            AccessOperand? limit = null, offset = null;
+            var guards = new List<AccessPredicate>();
+            (int Start, int End) sort = default;
+            if (_paged)
+            {
+                if (_tables[0].Node != rootAlias) throw new Refused("sql.page");
+                ReadDeferred();
+                if (TryWord("WHERE")) Where(Or(0));
+                guards.AddRange(_tables[0].Conditions.Where(_guards.ContainsKey));
+                _tables[0].Conditions.RemoveAll(_guards.ContainsKey);
+                var start = _at;
+                ReadOrder(deferred, selected);
+                sort = (start, _at);
+                (limit, offset) = ReadPage();
+                if (limit is null && offset is null) throw new Refused("sql.page");
+                Symbol(")");
+                if (Alias() != rootAlias) throw new Refused("sql.page");
+                _outside = true;
+            }
+
+            while (Peek is { Kind: Kind.Word, Text: "INNER" or "LEFT" }) Join();
+            if (!_paged) ReadDeferred();
+            if (TryWord("WHERE")) Where(Or(0));
+
+            if (_paged)
+            {
+                // The joined rows are sorted again, word for word as the page was.
+                if (!Repeats(sort.Start, sort.End)) throw new Refused("sql.page");
+                _at += sort.End - sort.Start;
+                MatchGuards(_tables[0], guards, 1);
+            }
+            else
+            {
+                ReadOrder(deferred, selected);
+                (limit, offset) = ReadPage();
+            }
+
+            if (_guards.Count != 0) throw new Refused("sql.page");
+            if (Peek.Kind != Kind.End) throw new Refused("sql.syntax");
+            if (_used.Count != _parameters.Count) throw new Refused("sql.parameter");
+
+            var outputs = Outputs(selected);
+            if (!_paged && (limit is not null || offset is not null) && _tables.Skip(1).Any(Multiplies))
+                throw new Refused("sql.page");
+            var scopes = _tables.Select(t => new AccessScope(t.Node, t.Parent, t.Object, t.Join, t.ParentColumn,
+                t.ChildColumn, And(t.Conditions), t.OrderedBy)).ToArray();
+            return new AccessDescription("read", _tables.Select(x => x.Object).Concat(_related)
+                .Distinct(StringComparer.Ordinal).ToArray(), [], scopes, outputs, limit, offset);
+        }
+
+        private void ReadOrder(List<(int Index, int Start, int End)> deferred, List<Selected> selected)
+        {
+            if (!TryWord("ORDER")) return;
+            Word("BY");
+            do
+            {
+                int alias;
+                var column = "";
+                AccessOperand? aggregate = null;
+                if (TrySymbol("("))
+                {
+                    // The sort repeats a selected subquery word for word, parameters included.
+                    var repeated = deferred.FindIndex(x => Repeats(x.Start, x.End));
+                    if (repeated >= 0)
+                    {
+                        var (index, start, end) = deferred[repeated];
+                        _at += end - start;
+                        aggregate = selected[index].Aggregate;
+                        alias = selected[index].Alias;
+                    }
+                    else
+                    {
+                        var outer = new HashSet<int>();
+                        aggregate = Scalar(outer, 0);
+                        alias = outer.Single();
+                    }
+                }
+                else (alias, column) = Column();
+
+                var descending = !TryWord("ASC");
+                if (descending) Word("DESC");
+                Find(alias).OrderedBy.Add(new AccessOrder(column, descending, aggregate));
+            } while (TrySymbol(","));
+        }
+
+        private (AccessOperand? Limit, AccessOperand? Offset) ReadPage()
+        {
             AccessOperand? limit = null, offset = null;
             var limited = false;
             var unlimited = false;
             if (TryWord("LIMIT"))
             {
-                // "No limit" before an offset is SQLite's spelling; PostgreSQL rejects a negative limit.
-                if (owner.Dialect == "sqlite" && TrySymbol("-1")) unlimited = true;
+                // The largest limit stands for "no limit" before an offset. Both dialects accept it.
+                if (TrySymbol("9223372036854775807")) unlimited = true;
                 else limit = Pagination("__fg_limit", ExecutionContextKeys.PaginationLimit);
                 limited = true;
             }
@@ -206,15 +340,70 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
             }
             else if (unlimited) throw new Refused("sql.syntax");
 
-            if (Peek.Kind != Kind.End) throw new Refused("sql.syntax");
-            if (_used.Count != _parameters.Count) throw new Refused("sql.parameter");
-
-            var outputs = Outputs(selected);
-            var scopes = _tables.Select(t => new AccessScope(t.Node, t.Parent, t.Object, t.Join, t.ParentColumn,
-                t.ChildColumn, And(t.Conditions), t.OrderedBy)).ToArray();
-            return new AccessDescription("read", _tables.Select(x => x.Object).Distinct(StringComparer.Ordinal)
-                .ToArray(), [], scopes, outputs, limit, offset);
+            return (limit, offset);
         }
+
+        // Each inner join below a table needs exactly the guard that repeats it, down through its own joins.
+        private void MatchGuards(Table parent, List<AccessPredicate> guards, int level)
+        {
+            var children = _tables.Where(x => x.Parent == parent.Node && x.Join == AccessJoin.Inner).ToArray();
+            if (guards.Count != children.Length) throw new Refused("sql.page");
+            foreach (var child in children)
+            {
+                var matches = guards.Where(x => _guards.TryGetValue(x, out var node) && node == child.Node).ToArray();
+                if (matches.Length != 1) throw new Refused("sql.page");
+                var rows = matches[0].Left!.Subquery!;
+                var parts = Conjuncts(rows.Predicate).ToArray();
+                var nested = parts.Where(_guards.ContainsKey).ToList();
+                var own = parts.Where(x => !_guards.ContainsKey(x)).Select(x => Key(Relabel(x, -level, child.Node)));
+                if (rows.Object != child.Object || rows.Column != child.ChildColumn ||
+                    rows.Outer.Text != child.ParentColumn ||
+                    rows.Outer.Node != (level == 1 ? parent.Node : 1 - level) ||
+                    !own.Order(StringComparer.Ordinal).SequenceEqual(
+                        child.Conditions.SelectMany(Conjuncts).Select(Key).Order(StringComparer.Ordinal)))
+                    throw new Refused("sql.page");
+                MatchGuards(child, nested, level + 1);
+                _guards.Remove(matches[0]);
+            }
+        }
+
+        private static IEnumerable<AccessPredicate> Conjuncts(AccessPredicate? p) =>
+            p is null ? [] : p.Kind == "and" ? p.Children.SelectMany(Conjuncts) : [p];
+
+        private static string Key(AccessPredicate p) => JsonSerializer.Serialize(p);
+
+        private static AccessPredicate Relabel(AccessPredicate p, int from, int to)
+        {
+            AccessOperand? Operand(AccessOperand? o) =>
+                o is { Kind: "column" } && o.Node == from ? o with { Node = to } : o;
+            return new AccessPredicate(p.Kind, p.Children.Select(x => Relabel(x, from, to)).ToArray(),
+                Operand(p.Left), Operand(p.Right));
+        }
+
+        // A join on anything but the child's primary key can repeat the parent's row.
+        private bool Multiplies(Table table)
+        {
+            var binding = plan.Columns.FirstOrDefault(x => x.NodeId == table.Node && !x.IsCursor);
+            if (binding is null) return true;
+            var entity = owner.Metadata.GetEntity(binding.EntityId);
+            var key = entity.Columns.FirstOrDefault(x => x.Id == entity.PrimaryKey?.ColumnId);
+            return key?.EffectiveStorageName != table.ChildColumn;
+        }
+
+        // "(" is already read.
+        private void SkipGroup()
+        {
+            for (var open = 1; open > 0; _at++)
+            {
+                if (Peek.Kind == Kind.End) throw new Refused("sql.syntax");
+                if (Peek is { Kind: Kind.Symbol, Text: "(" }) open++;
+                else if (Peek is { Kind: Kind.Symbol, Text: ")" }) open--;
+            }
+        }
+
+        private bool Repeats(int start, int end) =>
+            _at + (end - start) < _tokens.Count &&
+            Enumerable.Range(0, end - start).All(i => _tokens[start + i] == _tokens[_at + i]);
 
         private void Join()
         {
@@ -266,6 +455,8 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
                 : throw new Refused("sql.where");
             // In WHERE, a condition on an optional table also removes parent rows.
             if (table.Join == AccessJoin.LeftOuter) throw new Refused("sql.where");
+            // What limits the page belongs inside its subquery.
+            if (_outside && table == _tables[0]) throw new Refused("sql.page");
             table.Conditions.Add(condition.Predicate);
         }
 
@@ -286,21 +477,30 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
             if (depth > MaxDepth) throw new Refused("sql.limit");
             if (TryWord("NOT"))
             {
+                if (TryWord("EXISTS"))
+                {
+                    var exists = Exists(depth);
+                    return new Condition(new AccessPredicate("not", [exists.Predicate]), exists.Aliases, null);
+                }
+
                 Symbol("(");
                 var inner = Or(depth + 1);
                 Symbol(")");
                 return new Condition(new AccessPredicate("not", [inner.Predicate]), inner.Aliases, null);
             }
 
-            if (TrySymbol("("))
+            if (TryWord("EXISTS")) return Exists(depth);
+
+            if (Peek is { Kind: Kind.Symbol, Text: "(" } && _tokens[_at + 1] is not { Kind: Kind.Word, Text: "SELECT" })
             {
+                _at++;
                 var inner = Or(depth + 1);
                 Symbol(")");
                 return inner;
             }
 
             var aliases = new HashSet<int>();
-            var left = Operand(aliases);
+            var left = TrySymbol("(") ? Scalar(aliases, depth) : Operand(aliases);
             if (TryWord("IS"))
             {
                 var negated = TryWord("NOT");
@@ -342,13 +542,103 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
         private static Condition Compare(string kind, AccessOperand left, AccessOperand right, HashSet<int> aliases) =>
             new(new AccessPredicate(kind, [], left, right), aliases, null);
 
+        private Condition Exists(int depth)
+        {
+            Symbol("(");
+            Word("SELECT");
+            Symbol("1");
+            var aliases = new HashSet<int>();
+            var rows = new AccessOperand("rows", 0, "", Subquery(aliases, depth, null, out var alias));
+            var exists = new AccessPredicate("exists", [], rows);
+            if (Numbered(alias, "g")) _guards.Add(exists, int.Parse(alias.AsSpan(1), CultureInfo.InvariantCulture));
+            return new Condition(exists, aliases, null);
+        }
+
+        // "(" is already read.
+        private AccessOperand Scalar(HashSet<int> aliases, int depth)
+        {
+            Word("SELECT");
+            if (TryWord("COUNT"))
+            {
+                Symbol("(");
+                Symbol("*");
+                Symbol(")");
+                return new AccessOperand("count", 0, "", Aggregated(aliases, depth, null));
+            }
+
+            var kind = TryWord("MIN") ? "min" : TryWord("MAX") ? "max" : throw new Refused("sql.syntax");
+            Symbol("(");
+            var alias = Name();
+            Symbol(".");
+            var column = Name();
+            Symbol(")");
+            return new AccessOperand(kind, 0, column, Aggregated(aliases, depth, alias));
+        }
+
+        private AccessSubquery Aggregated(HashSet<int> aliases, int depth, string? selected)
+        {
+            var rows = Subquery(aliases, depth, selected, out var alias);
+            return Numbered(alias, "g") ? throw new Refused("sql.syntax") : rows;
+        }
+
+        // FROM to the closing parenthesis. The first condition must tie these rows to the level above.
+        private AccessSubquery Subquery(HashSet<int> aliases, int depth, string? selected, out string alias)
+        {
+            if (depth >= MaxDepth) throw new Refused("sql.limit");
+            Word("FROM");
+            var name = ObjectName();
+            alias = Name();
+            if (!(IsSubqueryAlias(alias) || (_paged && !_outside && Numbered(alias, "g") && alias.Length < 6)) || _scopes.Contains(alias) || (selected is not null && selected != alias))
+                throw new Refused("sql.syntax");
+            _scopes.Add(alias);
+            _related.Add(name);
+
+            Word("WHERE");
+            var first = Reference();
+            Symbol("=");
+            var second = Reference();
+            var level = _scopes.Count;
+            var (inner, outer) = first.Level == level ? (first, second) : (second, first);
+            if (inner.Level != level || outer.Level != level - 1) throw new Refused("sql.subquery");
+            if (outer.Level == 0) aliases.Add(outer.Node);
+
+            var conditions = new List<AccessPredicate>();
+            while (TryWord("AND")) conditions.Add(Unary(depth + 1).Predicate);
+            Symbol(")");
+            _scopes.RemoveAt(_scopes.Count - 1);
+            return new AccessSubquery(name, new AccessOperand("column", outer.Node, outer.Column), inner.Column,
+                And(conditions));
+        }
+
+        private static bool IsSubqueryAlias(string name) =>
+            Numbered(name, "s") || Numbered(name, "a") ||
+            (name.EndsWith("_agg", StringComparison.Ordinal) && Numbered(name[..^4], "a"));
+
+        // A column of a table (level 0) or of a subquery in scope. Node is -level for the latter.
+        private (int Level, int Node, string Column) Reference()
+        {
+            var index = Peek.Kind == Kind.Name ? _scopes.IndexOf(Peek.Text) : -1;
+            if (index < 0)
+            {
+                var (alias, column) = Column();
+                Find(alias);
+                return (0, alias, column);
+            }
+
+            _at++;
+            Symbol(".");
+            return (index + 1, -(index + 1), Name());
+        }
+
         private AccessOperand Operand(HashSet<int> aliases)
         {
             if (Peek.Kind == Kind.Name)
             {
-                var (alias, column) = Column();
-                aliases.Add(alias);
-                return new AccessOperand("column", alias, column);
+                // Only the rows of the current level: a condition must not reach outward.
+                var reference = Reference();
+                if (reference.Level != _scopes.Count) throw new Refused("sql.subquery");
+                if (reference.Level == 0) aliases.Add(reference.Node);
+                return new AccessOperand("column", reference.Node, reference.Column);
             }
 
             var binding = Use(Next(Kind.Parameter));
@@ -408,7 +698,7 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
 
         // The provider maps each result name back to a field through the plan's bindings, so they must agree
         // with the text.
-        private AccessOutput[] Outputs(List<(int Alias, string Column, string Name)> selected)
+        private AccessOutput[] Outputs(List<Selected> selected)
         {
             if (plan.Columns.Count != selected.Count ||
                 selected.Select(x => x.Name).Distinct(StringComparer.Ordinal).Count() != selected.Count)
@@ -416,19 +706,34 @@ public sealed class SqlAccessInspector(IMetadataProvider metadata, SqlAccessDial
             var outputs = selected.Select(item =>
             {
                 var matches = plan.Columns.Where(x => x.ResultName == item.Name).ToArray();
-                if (matches.Length != 1 || matches[0].NodeId != item.Alias || matches[0].ColumnName != item.Column)
-                    throw new Refused("sql.projection");
+                if (matches.Length != 1 || matches[0].NodeId != item.Alias) throw new Refused("sql.projection");
+                if (item.Aggregate is { } aggregate) return AggregateOutput(item, aggregate, matches[0]);
+                if (matches[0].ColumnName != item.Column) throw new Refused("sql.projection");
                 var entity = owner.Metadata.GetEntity(matches[0].EntityId);
                 var field = entity.EffectiveFields.FirstOrDefault(x => x.Id == matches[0].FieldId);
                 var column = entity.Columns.FirstOrDefault(x => x.Id == field?.Column?.ColumnId);
                 if (column?.EffectiveStorageName != item.Column ||
                     Normalize(entity.EffectiveStorageName) != Find(item.Alias).Object)
                     throw new Refused("sql.projection");
-                return new AccessOutput(item.Name, item.Alias, item.Column);
+                return new AccessOutput(item.Name, item.Alias, item.Column, matches[0].IsCursor);
             }).ToArray();
             if (plan.Pagination?.CursorValues.Any(c => selected.All(x => x.Name != c.ResultName)) == true)
                 throw new Refused("sql.projection");
             return outputs;
+        }
+
+        // A computed column is only read as a cursor value, and its binding must name what it computes.
+        private AccessOutput AggregateOutput(Selected item, AccessOperand aggregate, SqlColumnBinding binding)
+        {
+            var name = aggregate.Kind switch { "count" => "Count", "min" => "Min", _ => "Max" };
+            var entity = owner.Metadata.GetEntity(binding.EntityId);
+            var field = entity.EffectiveFields.FirstOrDefault(x => x.Id == binding.FieldId);
+            var column = entity.Columns.FirstOrDefault(x => x.Id == field?.Column?.ColumnId);
+            if (!binding.IsCursor || !string.Equals(binding.ColumnName, name, StringComparison.OrdinalIgnoreCase) || field is null ||
+                Normalize(entity.EffectiveStorageName) != aggregate.Subquery!.Object ||
+                (aggregate.Kind != "count" && column?.EffectiveStorageName != aggregate.Text))
+                throw new Refused("sql.projection");
+            return new AccessOutput(item.Name, item.Alias, "", true, aggregate);
         }
 
         private static string Normalize(string storageName) => string.Join(".",

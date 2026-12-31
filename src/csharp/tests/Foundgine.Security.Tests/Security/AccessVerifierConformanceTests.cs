@@ -32,12 +32,12 @@ public sealed class AccessVerifierConformanceTests
         if (expected != "approved")
         {
             Assert.Equal(expected,
-                Assert.Throws<AccessRejectedException>(() => gate.Approve("test", Manifest(), artifact)).Code);
+                Assert.Throws<AccessRejectedException>(() => gate.Approve("test", Manifest(), artifact, Approved())).Code);
             return;
         }
 
-        var approval = gate.Approve("test", Manifest(), artifact);
-        gate.EnsureApproved(approval, Manifest(), artifact);
+        var approval = gate.Approve("test", Manifest(), artifact, Approved());
+        gate.EnsureApproved(approval, Manifest(), artifact, Approved());
     }
 
     public static TheoryData<string> DispatchCases()
@@ -50,7 +50,7 @@ public sealed class AccessVerifierConformanceTests
 
     [Theory]
     [MemberData(nameof(DispatchCases))]
-    public void Dispatch_compares_context_bound_paging(string name)
+    public void Dispatch_compares_the_context_bound_values(string name)
     {
         var item = Vectors.GetProperty("dispatch").EnumerateArray().First(x => Text(x, "name") == name);
         int? Page(string key) => item.GetProperty(key) is { ValueKind: JsonValueKind.Number } n ? n.GetInt32() : null;
@@ -62,7 +62,7 @@ public sealed class AccessVerifierConformanceTests
         var artifact = new Artifact(node.ToJsonString());
         var manifest = Manifest(limit: limit, offset: offset);
         var gate = Gate(Case("matching description"));
-        var approval = gate.Approve("test", manifest, artifact);
+        var approval = gate.Approve("test", manifest, artifact, Approved());
 
         var context = new Foundgine.Core.Execution.ExecutionContext(
             item.GetProperty("values").EnumerateObject().ToDictionary(x => x.Name, x => Value(x.Value)));
@@ -75,9 +75,47 @@ public sealed class AccessVerifierConformanceTests
         Code("access.page.mismatch", () => gate.EnsureApproved(approval, manifest, artifact));
     }
 
+    [Fact]
+    public void Approval_needs_every_context_value_the_artifact_binds()
+    {
+        var item = Case("matching description");
+        var artifact = new Artifact(item.GetProperty("description").GetRawText());
+        Code("access.context.missing", () => Gate(item).Approve("test", Manifest(), artifact));
+        Code("access.context.unsupported", () => Gate(item).Approve("test", Manifest(), artifact,
+            Tenant(new List<int> { 7 })));
+    }
+
+    [Fact]
+    public void The_returned_context_does_not_follow_the_callers_values()
+    {
+        var item = Case("matching description");
+        var gate = Gate(item);
+        var artifact = new Artifact(item.GetProperty("description").GetRawText());
+        var values = new Dictionary<string, object?> { ["context.TenantId"] = 7 };
+        var context = new Foundgine.Core.Execution.ExecutionContext(values);
+        var approval = gate.Approve("test", Manifest(), artifact, context);
+
+        var checkedContext = gate.EnsureApproved(approval, Manifest(), artifact, context);
+        values["context.TenantId"] = 8;
+
+        Assert.Equal(7, checkedContext.EffectiveValues["context.TenantId"]);
+        Assert.Throws<NotSupportedException>(() =>
+            ((IDictionary<string, object?>)checkedContext.EffectiveValues)["context.TenantId"] = 8);
+        Code("access.context.mismatch", () => gate.EnsureApproved(approval, Manifest(), artifact, context));
+    }
+
+    private static Foundgine.Core.Execution.ExecutionContext Tenant(object? id) =>
+        new(new Dictionary<string, object?> { ["context.TenantId"] = id });
+
+    private static Foundgine.Core.Execution.ExecutionContext Approved() =>
+        new(Vectors.GetProperty("approvalContext").EnumerateObject()
+            .ToDictionary(x => x.Name, x => Value(x.Value)));
+
     private static JsonObject Bound(string key) => new() { ["kind"] = "context", ["node"] = 0, ["text"] = key };
 
-    private static object? Value(JsonElement v) => v.ValueKind == JsonValueKind.String
+    private static object? Value(JsonElement v) => v.ValueKind == JsonValueKind.Null
+        ? null
+        : v.ValueKind == JsonValueKind.String
         ? v.GetString()
         : v.TryGetInt32(out var i) ? (object)i : v.GetDouble();
 
@@ -87,7 +125,7 @@ public sealed class AccessVerifierConformanceTests
         var item = Case("matching description");
         var gate = Gate(item);
         var artifact = new Artifact(item.GetProperty("description").GetRawText());
-        var approval = gate.Approve("test", Manifest(), artifact);
+        var approval = gate.Approve("test", Manifest(), artifact, Approved());
 
         // A provider that builds its own gate cannot get its approval past the host's.
         Code("access.approval.foreign", () => Gate(item).EnsureApproved(approval, Manifest(), artifact));
@@ -95,7 +133,8 @@ public sealed class AccessVerifierConformanceTests
         artifact.Text += " ";
         Code("access.approval.mismatch", () => gate.EnsureApproved(approval, Manifest(), artifact));
         Code("access.inspector.missing", () => gate.Approve("unregistered", Manifest(), artifact));
-        Code("access.unprovable", () => gate.Approve("test", Manifest(), new Artifact("not a description")));
+        Code("access.unprovable",
+            () => gate.Approve("test", Manifest(), new Artifact("not a description"), Approved()));
     }
 
     private static void Code(string expected, Action action) =>
