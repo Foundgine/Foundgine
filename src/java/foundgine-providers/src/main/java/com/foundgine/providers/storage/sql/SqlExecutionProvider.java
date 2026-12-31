@@ -20,6 +20,10 @@ public final class SqlExecutionProvider implements IExecutionProvider {
     private final Connection connection;
     private final Transaction transaction;
     private final boolean ownsTransaction;
+    private final int maxRows;
+
+    /** Default for the most rows one query may return. */
+    public static final int DEFAULT_MAX_ROWS = 10_000;
 
     /** Optional statement hook retained for compatibility with existing callers. */
     public interface Transaction {
@@ -46,9 +50,21 @@ public final class SqlExecutionProvider implements IExecutionProvider {
      */
     public SqlExecutionProvider(
             Connection connection, Transaction transaction, boolean ownsTransaction) {
+        this(connection, transaction, ownsTransaction, DEFAULT_MAX_ROWS);
+    }
+
+    private SqlExecutionProvider(
+            Connection connection, Transaction transaction, boolean ownsTransaction, int maxRows) {
+        if (maxRows <= 0) throw new IllegalArgumentException("maxRows must be positive.");
+        this.maxRows = maxRows;
         this.connection = Objects.requireNonNull(connection, "connection");
         this.transaction = transaction;
         this.ownsTransaction = ownsTransaction;
+    }
+
+    /** A copy of this provider that returns at most {@code maxRows} rows for one query. */
+    public SqlExecutionProvider withMaxRows(int maxRows) {
+        return new SqlExecutionProvider(connection, transaction, ownsTransaction, maxRows);
     }
 
     @Override
@@ -143,8 +159,9 @@ public final class SqlExecutionProvider implements IExecutionProvider {
                     validateResultShape(
                             sqlPlan.columns().stream().map(SqlColumnBinding::resultName).toList(),
                             actualNames);
-                    List<ExecutionRow> rows = readRows(rs, sqlPlan, token);
-                    ExecutionPageInfo pageInfo = buildPageInfo(rows, sqlPlan, context);
+                    var read = readRows(rs, sqlPlan, context, token);
+                    List<ExecutionRow> rows = read.rows();
+                    ExecutionPageInfo pageInfo = buildPageInfo(rows, sqlPlan, context, read.moreRoots());
                     token.throwIfCancellationRequested();
 
                     if (startedTransaction) connection.commit();
@@ -243,7 +260,9 @@ public final class SqlExecutionProvider implements IExecutionProvider {
         }
     }
 
-    private static List<ExecutionRow> readRows(ResultSet rs, SqlPlan plan, CancellationToken token)
+    private record ReadRows(List<ExecutionRow> rows, boolean moreRoots) {}
+
+    private ReadRows readRows(ResultSet rs, SqlPlan plan, ExecutionContext context, CancellationToken token)
             throws SQLException {
         List<ExecutionRow> rows = new ArrayList<>();
         Map<String, SqlColumnBinding> bindings = new HashMap<>();
@@ -264,28 +283,62 @@ public final class SqlExecutionProvider implements IExecutionProvider {
                 }
             }
             rows.add(new ExecutionRow(values, cells));
+
+            // Over the cap is allowed only for the lookahead root, which is not returned.
+            if (rows.size() > maxRows) {
+                var paging = plan.pagination();
+                if (paging != null
+                        && trimToPage(rows, paging.cursorValues(), pageSize(paging, context))
+                        && rows.size() <= maxRows) return new ReadRows(rows, true);
+                // Rows are never cut off: that would hand back a root without all of its children.
+                throw new IllegalStateException(
+                        "sql.rows.limit: the query returned more than " + maxRows + " rows.");
+            }
         }
-        return rows;
+        return new ReadRows(rows, false);
+    }
+
+    private static int pageSize(SqlPaginationPlan paging, ExecutionContext context) {
+        Object limit = context.effectiveValues().get(ExecutionContextKeys.PAGINATION_LIMIT);
+        return limit instanceof Number n ? n.intValue() : paging.first();
     }
 
     private static ExecutionPageInfo buildPageInfo(
-            List<ExecutionRow> rows, SqlPlan plan, ExecutionContext context) {
+            List<ExecutionRow> rows, SqlPlan plan, ExecutionContext context, boolean moreRoots) {
         if (plan.pagination() == null) return null;
         var paging = plan.pagination();
-        int first = paging.first();
-        Object limit = context.effectiveValues().get(ExecutionContextKeys.PAGINATION_LIMIT);
-        if (limit instanceof Number n) first = n.intValue();
+        int first = pageSize(paging, context);
         boolean hasCursor = paging.after() != null;
         Object cursor = context.effectiveValues().get(ExecutionContextKeys.PAGINATION_HAS_CURSOR);
         if (cursor instanceof Boolean b) hasCursor = b;
 
-        boolean hasNext = rows.size() > first;
-        if (hasNext) rows.remove(rows.size() - 1);
+        boolean hasNext = trimToPage(rows, paging.cursorValues(), first) || moreRoots;
         if (rows.isEmpty()) return new ExecutionPageInfo(null, null, hasNext, hasCursor);
 
         String start = encodeCursor(rows.get(0), paging.cursorValues());
         String end = encodeCursor(rows.get(rows.size() - 1), paging.cursorValues());
         return new ExecutionPageInfo(start, end, hasNext, hasCursor);
+    }
+
+    // A page counts root rows. Joined children repeat a root's cursor values on adjacent rows, and those
+    // values include its primary key, so a change in them starts the next root.
+    private static boolean trimToPage(List<ExecutionRow> rows, List<SqlCursorBinding> cursor, int first) {
+        int roots = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            var row = rows.get(i);
+            var previous = i == 0 ? null : rows.get(i - 1);
+            if (previous != null
+                    && cursor.stream()
+                            .allMatch(
+                                    c ->
+                                            Objects.deepEquals(
+                                                    previous.values().get(c.resultName()),
+                                                    row.values().get(c.resultName())))) continue;
+            if (++roots <= first) continue;
+            rows.subList(i, rows.size()).clear();
+            return true;
+        }
+        return false;
     }
 
     private static String encodeCursor(ExecutionRow row, List<SqlCursorBinding> bindings) {

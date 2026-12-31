@@ -43,8 +43,8 @@ class AccessKitTest {
                 var artifact = new DocumentAccessInspector.DocumentArtifact(item.get("artifact").toString());
                 verdict(name, item.get("expected").asText(), () -> {
                     if (section.equals("documentRead"))
-                        gate.approve("test", ExecutionManifest.from(read(null)), artifact);
-                    else gate.approveWrite("test", manifest(write(null)), artifact);
+                        gate.approve("test", ExecutionManifest.from(read(null)), artifact, CONTEXT);
+                    else gate.approveWrite("test", manifest(write(null)), artifact, CONTEXT);
                 });
             }
         }
@@ -66,8 +66,9 @@ class AccessKitTest {
                     : name.equals("faithful") || name.equals("optional relationship") ? null : name;
             verdict(item.get("operation").asText() + ": " + name, item.get("expected").asText(), () -> {
                 if (isRead)
-                    gate.approve("test", ExecutionManifest.from(read(authority)), new InMemoryPlan(read(artifact)));
-                else gate.approveWrite("test", manifest(write(authority)), write(artifact));
+                    gate.approve("test", ExecutionManifest.from(read(authority)), new InMemoryPlan(read(artifact)),
+                            CONTEXT);
+                else gate.approveWrite("test", manifest(write(authority)), write(artifact), CONTEXT);
             });
         }
     }
@@ -78,10 +79,10 @@ class AccessKitTest {
         var ir = read(null);
         var compiler = new InMemoryCompiler(MODEL, data());
         var plan = compiler.compile(ir);
-        var approval = gate.approve("test", ExecutionManifest.from(ir), plan);
+        var approval = gate.approve("test", ExecutionManifest.from(ir), plan, CONTEXT);
 
-        gate.ensureApproved(approval, ExecutionManifest.from(ir), plan);
-        var result = compiler.executeAsyncResult(plan, CONTEXT, CancellationToken.NONE);
+        var checkedContext = gate.ensureApproved(approval, ExecutionManifest.from(ir), plan, CONTEXT);
+        var result = compiler.executeAsyncResult(plan, checkedContext, CancellationToken.NONE);
 
         assertEquals(1, result.rows().size());
         var cells = result.rows().get(0).effectiveCells();
@@ -93,11 +94,11 @@ class AccessKitTest {
     void anApprovedWriteLeavesOtherTenantsAlone() {
         var gate = gate(new InMemoryAccessInspector(MODEL), memoryBinding(false));
         var ir = write(null);
-        var approval = gate.approveWrite("test", manifest(ir), ir);
+        var approval = gate.approveWrite("test", manifest(ir), ir, CONTEXT);
         var data = data();
 
-        gate.ensureApproved(approval, manifest(ir), ir);
-        new InMemoryMutationExecutionProvider(MODEL, data).executeBatch(ir, CONTEXT);
+        var checkedContext = gate.ensureApproved(approval, manifest(ir), ir, CONTEXT);
+        new InMemoryMutationExecutionProvider(MODEL, data).executeBatch(ir, checkedContext);
 
         assertEquals(List.of(10, 0),
                 data.get(new EntityId(1)).stream().map(x -> x.values().get(new FieldId(14))).toList());
@@ -107,7 +108,7 @@ class AccessKitTest {
     void aChangedArtifactLosesItsApproval() {
         var gate = gate(new InMemoryAccessInspector(MODEL), memoryBinding(false));
         var ir = write(null);
-        var approval = gate.approveWrite("test", manifest(ir), ir);
+        var approval = gate.approveWrite("test", manifest(ir), ir, CONTEXT);
 
         verdict("changed", "access.approval.mismatch",
                 () -> gate.ensureApproved(approval, manifest(ir), write("value changed")));

@@ -202,11 +202,15 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             }
         }
 
-        var sql = new StringBuilder();
-        sql.Append("SELECT ").Append(string.Join(", ", select));
-        sql.Append(" FROM ").Append(QuoteStorageName(rootEntity.EffectiveStorageName));
-        sql.Append(" ").Append(QuoteIdentifier(aliases[root.Node.Id]));
+        // A limit on joined rows is not a limit on root rows. Where a join can multiply them, the root is
+        // filtered, sorted and limited in a subquery and the children are joined to the result.
+        var pageRoots = (rootOptions?.Limit is not null || rootOptions?.Offset is not null) &&
+                        occurrences.Skip(1).Any(x => Multiplies(x.Node));
+        if (pageRoots && resolvedOrder.Any(x => x.Node.Id != root.Node.Id))
+            throw new NotSupportedException(
+                "A page with a collection relationship can be sorted by root fields and root aggregates only.");
 
+        var sql = new StringBuilder();
         foreach (var occurrence in occurrences.Skip(1))
         {
             if (occurrence.Node.ViaRelationship is null)
@@ -237,6 +241,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             }
         }
 
+        string? childWhere = null;
         var where = SemanticQuerySqlWriter.WriteWhere(
             rootOptions?.Filter,
             rootEntity,
@@ -262,9 +267,10 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
                 aliases[occurrence.Node.Id],
                 parameters);
 
-            where = string.IsNullOrWhiteSpace(where)
-                ? predicateSql
-                : $"({where}) AND ({predicateSql})";
+            if (pageRoots && occurrence.ParentId is not null)
+                childWhere = And(childWhere, predicateSql);
+            else
+                where = And(where, predicateSql);
         }
 
         if (hasCursor)
@@ -281,11 +287,20 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
                 cursorValues,
                 parameters);
 
-            where = string.IsNullOrWhiteSpace(where)
-                ? seek
-                : $"({where}) AND ({seek})";
+            where = And(where, seek);
         }
 
+        // An inner join drops a root without a visible child, so such a root must not take a place in the page.
+        if (pageRoots && !_options.OptionalChildRelationships)
+            foreach (var child in occurrences.Where(x => x.ParentId == root.Node.Id))
+            {
+                var guard = WriteChildGuard(child, root.Node, aliases[root.Node.Id], occurrences, parameters);
+                where = string.IsNullOrWhiteSpace(where) ? guard : $"({where}) AND {guard}";
+            }
+
+        var joins = sql.ToString();
+        var from = QuoteStorageName(rootEntity.EffectiveStorageName) + " " + QuoteIdentifier(aliases[root.Node.Id]);
+        sql.Clear();
         if (!string.IsNullOrWhiteSpace(where))
             sql.Append(" WHERE ").Append(where);
 
@@ -308,7 +323,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
                 sql.Append(" ").Append(order);
 
             if (rootOptions?.Offset is { } offset && rootOptions.Limit is null)
-                sql.Append(" LIMIT -1");
+                sql.Append(" LIMIT 9223372036854775807");
             else if (rootOptions?.Limit is not null)
             {
                 parameters.Add(new SqlParameterBinding(
@@ -328,6 +343,22 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             }
         }
 
+        var selection = "SELECT " + string.Join(", ", select) + " FROM ";
+        if (pageRoots)
+        {
+            var alias = QuoteIdentifier(aliases[root.Node.Id]);
+            sql.Insert(0, $"{selection}(SELECT {alias}.* FROM {from}")
+                .Append(") ").Append(alias).Append(joins);
+            if (!string.IsNullOrWhiteSpace(childWhere))
+                sql.Append(" WHERE ").Append(childWhere);
+            // Joining does not keep the subquery's order.
+            var order = WriteResolvedOrder(resolvedOrder);
+            if (order.Length > 0)
+                sql.Append(' ').Append(order);
+        }
+        else
+            sql.Insert(0, selection + from + joins);
+
         var compiledPlan = new SqlPlan(sql.ToString(), bindings, parameters, pagination, authorization, manifest)
             .AsCompiled();
         ExecutionIRBoundary.BindProviderPlan(ir, compiledPlan);
@@ -340,6 +371,37 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     ProviderPlan IProviderPlanCompiler.Compile(ExecutionIR ir) => Compile(ir);
 
     // Compatibility adapter for callers still holding the legacy plan.
+
+    private static string And(string? left, string right) =>
+        string.IsNullOrWhiteSpace(left) ? right : $"({left}) AND ({right})";
+
+    // A join on the child's primary key adds at most one row for each parent row.
+    private bool Multiplies(ExecutionIRNode child)
+    {
+        var relationship = _metadata.GetRelationship(child.ViaRelationship!.Value);
+        var key = relationship.TargetKey.EntityId == child.EntityId ? relationship.TargetKey : relationship.SourceKey;
+        return _metadata.GetEntity(child.EntityId).PrimaryKey?.ColumnId != key.ColumnId;
+    }
+
+    private string WriteChildGuard(
+        NodeOccurrence child,
+        ExecutionIRNode parent,
+        string parentAlias,
+        IReadOnlyList<NodeOccurrence> occurrences,
+        ICollection<SqlParameterBinding> parameters)
+    {
+        var relationship = _metadata.GetRelationship(child.Node.ViaRelationship!.Value);
+        var entity = _metadata.GetEntity(child.Node.EntityId);
+        var alias = "g" + child.Node.Id;
+        var names = new Dictionary<int, string> { [parent.Id] = parentAlias, [child.Node.Id] = alias };
+        var body = RenderJoinColumn(relationship.SourceKey, parent, child.Node, names) + " = " +
+                   RenderJoinColumn(relationship.TargetKey, child.Node, parent, names);
+        if (child.Node.Authorization is { } rule)
+            body += $" AND ({Query.SqlAuthorizationWriter.Write(rule, entity, alias, parameters)})";
+        foreach (var next in occurrences.Where(x => x.ParentId == child.Node.Id))
+            body += " AND " + WriteChildGuard(next, child.Node, alias, occurrences, parameters);
+        return $"EXISTS (SELECT 1 FROM {QuoteStorageName(entity.EffectiveStorageName)} {QuoteIdentifier(alias)} WHERE {body})";
+    }
 
     private static void AddFieldSelection(
         ExecutionIRNode node,

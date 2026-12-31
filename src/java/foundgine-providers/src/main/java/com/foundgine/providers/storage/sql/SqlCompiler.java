@@ -204,11 +204,17 @@ public final class SqlCompiler
                                 rootOptions.limit(), cursorBindings, rootOptions.after());
             }
         }
-        StringBuilder sql = new StringBuilder("SELECT ").append(String.join(", ", select));
-        sql.append(" FROM ")
-                .append(quoteStorageName(rootEntity.effectiveStorageName()))
-                .append(" ")
-                .append(quoteIdentifier(aliases.get(root.node().id())));
+        // A limit on joined rows is not a limit on root rows. Where a join can multiply them, the root is
+        // filtered, sorted and limited in a subquery and the children are joined to the result.
+        boolean pageRoots =
+                rootOptions != null
+                        && (rootOptions.limit() != null || rootOptions.offset() != null)
+                        && occurrences.stream().skip(1).anyMatch(x -> multiplies(x.node()));
+        if (pageRoots
+                && resolved.stream().anyMatch(x -> x.node().id() != root.node().id()))
+            throw new UnsupportedOperationException(
+                    "A page with a collection relationship can be sorted by root fields and root aggregates only.");
+        StringBuilder sql = new StringBuilder();
         for (var occurrence : occurrences.subList(1, occurrences.size())) {
             if (occurrence.node().viaRelationship() == null)
                 throw new IllegalStateException(
@@ -248,6 +254,7 @@ public final class SqlCompiler
                 sql.append(" AND (").append(childPredicate).append(")");
             }
         }
+        String childWhere = null;
         String where =
                 SemanticQuerySqlWriter.writeWhere(
                         rootOptions == null ? null : rootOptions.filter(),
@@ -268,7 +275,8 @@ public final class SqlCompiler
                             entity,
                             aliases.get(occurrence.node().id()),
                             parameters);
-            where = where == null || where.isBlank() ? p : "(" + where + ") AND (" + p + ")";
+            if (pageRoots && occurrence.parentId() != null) childWhere = and(childWhere, p);
+            else where = and(where, p);
         }
         if (hasCursor) {
             List<JsonNode> values = CursorCodec.decode(rootOptions.after());
@@ -280,8 +288,23 @@ public final class SqlCompiler
                                 + cursorOrder.size()
                                 + ".");
             String seek = buildSeekPredicate(resolved, values, parameters);
-            where = where == null || where.isBlank() ? seek : "(" + where + ") AND (" + seek + ")";
+            where = and(where, seek);
         }
+        // An inner join drops a root without a visible child, so such a root must not take a place in the page.
+        if (pageRoots && !options.optionalChildRelationships())
+            for (var child : occurrences) {
+                if (!Objects.equals(child.parentId(), root.node().id())) continue;
+                String guard =
+                        writeChildGuard(
+                                child, root.node(), aliases.get(root.node().id()), occurrences, parameters);
+                where = where == null || where.isBlank() ? guard : "(" + where + ") AND " + guard;
+            }
+        String joins = sql.toString();
+        String from =
+                quoteStorageName(rootEntity.effectiveStorageName())
+                        + " "
+                        + quoteIdentifier(aliases.get(root.node().id()));
+        sql.setLength(0);
         if (where != null && !where.isBlank()) sql.append(" WHERE ").append(where);
         String order = writeResolvedOrder(resolved);
         if (forward) {
@@ -293,7 +316,7 @@ public final class SqlCompiler
         } else {
             if (!order.isBlank()) sql.append(" ").append(order);
             if (rootOptions != null && rootOptions.offset() != null && rootOptions.limit() == null)
-                sql.append(" LIMIT -1");
+                sql.append(" LIMIT 9223372036854775807");
             else if (rootOptions != null && rootOptions.limit() != null) {
                 parameters.add(
                         new SqlParameterBinding(
@@ -315,12 +338,71 @@ public final class SqlCompiler
                 sql.append(" OFFSET @__fg_offset");
             }
         }
+        String selection = "SELECT " + String.join(", ", select) + " FROM ";
+        if (pageRoots) {
+            String alias = quoteIdentifier(aliases.get(root.node().id()));
+            sql.insert(0, selection + "(SELECT " + alias + ".* FROM " + from)
+                    .append(") ")
+                    .append(alias)
+                    .append(joins);
+            if (childWhere != null) sql.append(" WHERE ").append(childWhere);
+            // Joining does not keep the subquery's order.
+            if (!order.isBlank()) sql.append(" ").append(order);
+        } else sql.insert(0, selection + from + joins);
         SqlPlan plan = new SqlPlan(sql.toString(), bindings, parameters, pagination, authorization, manifest)
                 .markCompiled();
         ExecutionIRBoundary.bindProviderPlan(ir, plan);
         if (!ir.requiredSecurityInvariants().isEmpty())
             SqlSecurityConformance.ensureSatisfied(ir, plan);
         return plan;
+    }
+
+    private static String and(String left, String right) {
+        return left == null || left.isBlank() ? right : "(" + left + ") AND (" + right + ")";
+    }
+
+    // A join on the child's primary key adds at most one row for each parent row.
+    private boolean multiplies(ExecutionIRNode child) {
+        var relationship = metadata.getRelationship(child.viaRelationship());
+        var key =
+                relationship.targetKey().entityId().equals(child.entityId())
+                        ? relationship.targetKey()
+                        : relationship.sourceKey();
+        var primary = metadata.getEntity(child.entityId()).primaryKey();
+        return primary == null || !primary.columnId().equals(key.columnId());
+    }
+
+    private String writeChildGuard(
+            NodeOccurrence child,
+            ExecutionIRNode parent,
+            String parentAlias,
+            List<NodeOccurrence> occurrences,
+            List<SqlParameterBinding> parameters) {
+        var relationship = metadata.getRelationship(child.node().viaRelationship());
+        var entity = metadata.getEntity(child.node().entityId());
+        String alias = "g" + child.node().id();
+        Map<Integer, String> names = Map.of(parent.id(), parentAlias, child.node().id(), alias);
+        var body =
+                new StringBuilder(renderJoinColumn(relationship.sourceKey(), parent, child.node(), names))
+                        .append(" = ")
+                        .append(renderJoinColumn(relationship.targetKey(), child.node(), parent, names));
+        if (child.node().authorization() != null)
+            body.append(" AND (")
+                    .append(
+                            SqlAuthorizationWriter.write(
+                                    child.node().authorization(), entity, alias, parameters))
+                    .append(")");
+        for (var next : occurrences)
+            if (Objects.equals(next.parentId(), child.node().id()))
+                body.append(" AND ")
+                        .append(writeChildGuard(next, child.node(), alias, occurrences, parameters));
+        return "EXISTS (SELECT 1 FROM "
+                + quoteStorageName(entity.effectiveStorageName())
+                + " "
+                + quoteIdentifier(alias)
+                + " WHERE "
+                + body
+                + ")";
     }
 
     private static void addFieldSelection(

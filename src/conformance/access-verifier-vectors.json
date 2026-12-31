@@ -2816,12 +2816,16 @@
    ]
   }
  ],
+ "approvalContext": {
+  "context.TenantId": 7
+ },
  "dispatch": [
   {
    "name": "authorized limit",
    "limit": 10,
    "offset": null,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 10
    },
    "expected": "approved"
@@ -2831,6 +2835,7 @@
    "limit": 10,
    "offset": null,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 1000
    },
    "expected": "access.page.mismatch"
@@ -2840,6 +2845,7 @@
    "limit": 10,
    "offset": null,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 9
    },
    "expected": "access.page.mismatch"
@@ -2848,7 +2854,9 @@
    "name": "missing limit",
    "limit": 10,
    "offset": null,
-   "values": {},
+   "values": {
+    "context.TenantId": 7
+   },
    "expected": "access.page.mismatch"
   },
   {
@@ -2856,6 +2864,7 @@
    "limit": 10,
    "offset": null,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 10.4
    },
    "expected": "access.page.mismatch"
@@ -2865,6 +2874,7 @@
    "limit": 10,
    "offset": null,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": "10"
    },
    "expected": "access.page.mismatch"
@@ -2874,6 +2884,7 @@
    "limit": 10,
    "offset": 20,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 10,
     "foundgine.pagination.offset": 20
    },
@@ -2884,6 +2895,7 @@
    "limit": 10,
    "offset": 20,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 10,
     "foundgine.pagination.offset": 0
    },
@@ -2894,9 +2906,60 @@
    "limit": 10,
    "offset": 20,
    "values": {
+    "context.TenantId": 7,
     "foundgine.pagination.limit": 10
    },
    "expected": "access.page.mismatch"
+  },
+  {
+   "name": "other tenant",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "context.TenantId": 8
+   },
+   "expected": "access.context.mismatch"
+  },
+  {
+   "name": "missing tenant",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10
+   },
+   "expected": "access.context.mismatch"
+  },
+  {
+   "name": "tenant as text",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "context.TenantId": "7"
+   },
+   "expected": "access.context.mismatch"
+  },
+  {
+   "name": "null tenant",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "context.TenantId": null
+   },
+   "expected": "access.context.mismatch"
+  },
+  {
+   "name": "unrelated extra value",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "context.TenantId": 7,
+    "request.id": "abc"
+   },
+   "expected": "approved"
   }
  ]
 }

@@ -159,7 +159,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -171,6 +171,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -205,7 +209,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "hidden-cursor",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC",
    "parameters": [
     {
      "name": "p0",
@@ -217,6 +221,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -247,7 +255,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "hidden-cursor",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -259,6 +267,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -289,7 +301,7 @@
    "dialect": "sqlite",
    "optional": false,
    "authority": "offset-only",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT -1 OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT 9223372036854775807 OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
    "parameters": [
     {
      "name": "p0",
@@ -301,6 +313,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -326,12 +342,12 @@
    ]
   },
   {
-   "name": "postgres refuses a negative limit",
-   "expected": "access.unprovable",
+   "name": "postgres offset without a limit",
+   "expected": "approved",
    "dialect": "postgresql",
    "optional": false,
    "authority": "offset-only",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT -1 OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT 9223372036854775807 OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
    "parameters": [
     {
      "name": "p0",
@@ -343,6 +359,56 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "a negative limit is not read",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "offset-only",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT -1 OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -373,7 +439,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "hidden-cursor",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" DESC LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" DESC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -385,6 +451,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -415,7 +485,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC",
    "parameters": [
     {
      "name": "p0",
@@ -427,6 +497,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -461,7 +535,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" ASC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" ASC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" ASC",
    "parameters": [
     {
      "name": "p0",
@@ -473,6 +547,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -507,7 +585,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"id\" DESC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"id\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"id\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -519,6 +597,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -553,7 +635,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
    "parameters": [
     {
      "name": "p0",
@@ -565,6 +647,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -599,7 +685,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC OFFSET @__fg_offset",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -611,6 +697,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -641,7 +731,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "sorted",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
    "parameters": [
     {
      "name": "p0",
@@ -653,6 +743,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -683,7 +777,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "plain",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
    "parameters": [
     {
      "name": "p0",
@@ -695,6 +789,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -1844,7 +1942,7 @@
    "dialect": "postgresql",
    "optional": false,
    "authority": "plain",
-   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1))",
    "parameters": [
     {
      "name": "p0",
@@ -1856,6 +1954,10 @@
     },
     {
      "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
      "context": "context.TenantId"
     },
     {
@@ -2333,6 +2435,1203 @@
      "entity": 2,
      "field": 21,
      "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "limit on joined rows",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "page without its guard",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "guard without its row rule",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\") ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "guard on another column",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "negated guard",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND NOT EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "guard twice",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth8)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    },
+    {
+     "name": "auth8",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "guard alias of no join",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g3\" WHERE \"t1\".\"id\" = \"g3\".\"customer_id\" AND (((\"g3\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "guard after the join",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth8)))) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    },
+    {
+     "name": "auth8",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "root condition after the page",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) AND ((\"t1\".\"tenant_id\" = @auth8)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    },
+    {
+     "name": "auth8",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sorted another way after the join",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "limit after the join",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "subquery without a page",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "page of another table",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM (SELECT \"t1\".* FROM \"order\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "cursor value on a first page",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"__fg_cursor_1_Status\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_1_Status",
+     "node": 1,
+     "entity": 1,
+     "field": 13,
+     "column": "status",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "cursor value not marked as one",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"__fg_cursor_1_Status\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_1_Status",
+     "node": 1,
+     "entity": 1,
+     "field": 13,
+     "column": "status"
+    }
+   ]
+  },
+  {
+   "name": "cursor value without a page",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"__fg_cursor_1_Status\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_1_Status",
+     "node": 1,
+     "entity": 1,
+     "field": 13,
+     "column": "status",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "cursor value beside an offset",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"__fg_cursor_1_Status\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_1_Status",
+     "node": 1,
+     "entity": 1,
+     "field": 13,
+     "column": "status",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "cursor value that is not sorted by",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"amount\" AS \"__fg_cursor_1_Status\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_1_Status",
+     "node": 1,
+     "entity": 1,
+     "field": 14,
+     "column": "amount",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "first page by a count",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "top-count",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) AS \"__fg_cursor_agg_1_Id_Count\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth2",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_agg_1_Id_Count",
+     "node": 1,
+     "entity": 2,
+     "field": 21,
+     "column": "Count",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "returned count without its row rule",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "top-count",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\") AS \"__fg_cursor_agg_1_Id_Count\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth2",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_agg_1_Id_Count",
+     "node": 1,
+     "entity": 2,
+     "field": 21,
+     "column": "Count",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "returned count that differs from the sort",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "top-count",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth0))) AS \"__fg_cursor_agg_1_Id_Count\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth2",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_agg_1_Id_Count",
+     "node": 1,
+     "entity": 2,
+     "field": 21,
+     "column": "Count",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "count bound as another aggregate",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "top-count",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) AS \"__fg_cursor_agg_1_Id_Count\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth2",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_agg_1_Id_Count",
+     "node": 1,
+     "entity": 2,
+     "field": 21,
+     "column": "Max",
+     "cursor": true
+    }
+   ]
+  },
+  {
+   "name": "count not marked as a cursor value",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "top-count",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) AS \"__fg_cursor_agg_1_Id_Count\" FROM (SELECT \"t1\".* FROM \"sales\".\"customer\" \"t1\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND EXISTS (SELECT 1 FROM \"order\" \"g2\" WHERE \"t1\".\"id\" = \"g2\".\"customer_id\" AND (((\"g2\".\"tenant_id\" = @auth9)))) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit) \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY (SELECT COUNT(*) FROM \"order\" \"a1_agg\" WHERE \"a1_agg\".\"customer_id\" = \"t1\".\"id\" AND ((\"a1_agg\".\"tenant_id\" = @auth2))) DESC, \"t1\".\"id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth9",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth2",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "__fg_cursor_agg_1_Id_Count",
+     "node": 1,
+     "entity": 2,
+     "field": 21,
+     "column": "Count",
+     "cursor": false
     }
    ]
   }

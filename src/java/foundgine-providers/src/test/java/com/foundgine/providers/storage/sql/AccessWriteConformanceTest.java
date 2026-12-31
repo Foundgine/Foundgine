@@ -36,13 +36,22 @@ class AccessWriteConformanceTest {
 
             if (!expected.equals("approved")) {
                 var refused = assertThrows(RejectedException.class,
-                        () -> gate.approveWrite("test", manifest, artifact), name);
+                        () -> gate.approveWrite("test", manifest, artifact, tenant(7)), name);
                 assertEquals(expected, refused.code(), name);
                 continue;
             }
-            var approval = assertDoesNotThrow(() -> gate.approveWrite("test", manifest, artifact), name);
-            gate.ensureApproved(approval, manifest, artifact);
+            var approval = assertDoesNotThrow(
+                    () -> gate.approveWrite("test", manifest, artifact, tenant(7)), name);
+            gate.ensureApproved(approval, manifest, artifact, tenant(7));
+            code("access.context.mismatch",
+                    () -> gate.ensureApproved(approval, manifest, artifact, tenant(8)));
+            code("access.context.mismatch", () -> gate.ensureApproved(approval, manifest, artifact));
+            code("access.context.missing", () -> gate.approveWrite("test", manifest, artifact));
         }
+    }
+
+    private static com.foundgine.core.execution.ExecutionContext tenant(int id) {
+        return new com.foundgine.core.execution.ExecutionContext(java.util.Map.of("context.TenantId", id));
     }
 
     @Test
@@ -58,7 +67,7 @@ class AccessWriteConformanceTest {
         var gate = gate(vectors, item);
         var artifact = new Artifact(item.get("description").toString());
         var manifest = manifest(null, "test-authorization");
-        var approval = gate.approveWrite("test", manifest, artifact);
+        var approval = gate.approveWrite("test", manifest, artifact, tenant(7));
 
         code("access.approval.foreign", () -> gate(vectors, item).ensureApproved(approval, manifest, artifact));
         code("access.approval.mismatch",

@@ -162,9 +162,10 @@ public final class SqlSecurityConformance {
                 || !expected.containsAll(ordinaryColumns))
             violations.add("execution.manifest SQL projection contains missing, duplicate or unauthorized fields.");
 
-        // Cursor columns are compiler-generated hidden values, including the implicit primary-key
-        // tie-breaker. Keep them in the reserved internal alias namespace.
-        if (plan.columns().stream().filter(SqlColumnBinding::isCursor)
+        // Cursor columns outside the caller's projection, including the implicit primary-key tie-breaker, must
+        // use the reserved alias namespace. A requested field that also builds the cursor keeps its name.
+        if (plan.columns().stream().filter(x -> x.isCursor()
+                        && !expected.contains(x.nodeId() + "|" + x.entityId().value() + "|" + x.fieldId().value()))
                 .anyMatch(x -> !x.resultName().startsWith("__fg_cursor_")))
             violations.add("execution.manifest contains a cursor value exposed outside the reserved hidden-column namespace.");
     }

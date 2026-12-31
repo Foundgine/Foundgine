@@ -49,8 +49,8 @@ public sealed class AccessKitTests
 
         Verdict(item.GetProperty("expected").GetString()!, () =>
         {
-            if (operation == "read") gate.Approve("test", ExecutionManifest.From(Read(null)), artifact);
-            else gate.ApproveWrite("test", Manifest(Write(null)), artifact);
+            if (operation == "read") gate.Approve("test", ExecutionManifest.From(Read(null)), artifact, Context);
+            else gate.ApproveWrite("test", Manifest(Write(null)), artifact, Context);
         });
     }
 
@@ -73,8 +73,9 @@ public sealed class AccessKitTests
         Verdict(expected, () =>
         {
             if (operation == "read")
-                gate.Approve("test", ExecutionManifest.From(Read(authority)), new InMemoryPlan(Read(artifact)));
-            else gate.ApproveWrite("test", Manifest(Write(authority)), Write(artifact));
+                gate.Approve("test", ExecutionManifest.From(Read(authority)), new InMemoryPlan(Read(artifact)),
+                    Context);
+            else gate.ApproveWrite("test", Manifest(Write(authority)), Write(artifact), Context);
         });
     }
 
@@ -85,10 +86,10 @@ public sealed class AccessKitTests
         var ir = Read(null);
         var compiler = new InMemoryCompiler(Model, Data());
         var plan = compiler.Compile(ir);
-        var approval = gate.Approve("test", ExecutionManifest.From(ir), plan);
+        var approval = gate.Approve("test", ExecutionManifest.From(ir), plan, Context);
 
-        gate.EnsureApproved(approval, ExecutionManifest.From(ir), plan);
-        var result = await compiler.ExecuteAsync(plan, Context);
+        var checkedContext = gate.EnsureApproved(approval, ExecutionManifest.From(ir), plan, Context);
+        var result = await compiler.ExecuteAsync(plan, checkedContext);
 
         var row = Assert.Single(result.Rows);
         Assert.Equal(1, row.EffectiveCells[new ExecutionCellKey(1, new EntityId(1), new FieldId(11))]);
@@ -100,11 +101,11 @@ public sealed class AccessKitTests
     {
         var gate = Gate(new InMemoryAccessInspector(Model), MemoryBinding(false));
         var ir = Write(null);
-        var approval = gate.ApproveWrite("test", Manifest(ir), ir);
+        var approval = gate.ApproveWrite("test", Manifest(ir), ir, Context);
         var data = Data();
 
-        gate.EnsureApproved(approval, Manifest(ir), ir);
-        new InMemoryMutationExecutionProvider(Model, data).ExecuteBatch(ir, Context);
+        var checkedContext = gate.EnsureApproved(approval, Manifest(ir), ir, Context);
+        new InMemoryMutationExecutionProvider(Model, data).ExecuteBatch(ir, checkedContext);
 
         Assert.Equal(new[] { 10, 0 }, data.Rows(new EntityId(1)).Select(x => (int)x.Values[new FieldId(14)]!).ToArray());
     }
@@ -114,7 +115,7 @@ public sealed class AccessKitTests
     {
         var gate = Gate(new InMemoryAccessInspector(Model), MemoryBinding(false));
         var ir = Write(null);
-        var approval = gate.ApproveWrite("test", Manifest(ir), ir);
+        var approval = gate.ApproveWrite("test", Manifest(ir), ir, Context);
 
         Verdict("access.approval.mismatch",
             () => gate.EnsureApproved(approval, Manifest(ir), Write("value changed")));

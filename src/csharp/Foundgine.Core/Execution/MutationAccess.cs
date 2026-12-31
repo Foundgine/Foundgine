@@ -127,7 +127,8 @@ public interface IWriteArtifactInspector : IArtifactInspector
 public sealed partial class AccessGate
 {
     /// <summary>Approves one exact artifact for an authorized write.</summary>
-    public ExecutionApproval ApproveWrite(string provider, MutationManifest manifest, object artifact)
+    public ExecutionApproval ApproveWrite(string provider, MutationManifest manifest, object artifact,
+        ExecutionContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentNullException.ThrowIfNull(artifact);
@@ -152,19 +153,46 @@ public sealed partial class AccessGate
             throw new AccessRejectedException("access.unprovable", inspection.Reason ?? "no-reason");
 
         AccessVerifier.VerifyWrite(manifest, r, description);
+        var values = CaptureContext(context, AccessVerifier.ContextPaths(manifest, r, description));
         return new ExecutionApproval(this, provider, inspector.Dialect, digest, manifest.Fingerprint,
-            r.Binding.Fingerprint, manifest.AuthorizationFingerprint);
+            r.Binding.Fingerprint, manifest.AuthorizationFingerprint, values);
     }
 
-    public void EnsureApproved(ExecutionApproval approval, MutationManifest manifest, object artifact)
+    /// <summary>Returns the checked, read-only copy of the context to bind parameters from.</summary>
+    public ExecutionContext EnsureApproved(ExecutionApproval approval, MutationManifest manifest, object artifact,
+        ExecutionContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         EnsureCovers(approval, manifest.Fingerprint, manifest.AuthorizationFingerprint, artifact);
+        var snapshot = Snapshot(context);
+        EnsureContext(approval, snapshot);
+        return snapshot;
     }
 }
 
 internal static partial class AccessVerifier
 {
+    public static IReadOnlyCollection<string> ContextPaths(MutationManifest manifest, ProviderRegistration r,
+        WriteDescription d)
+    {
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var step in d.Steps)
+        {
+            Collect(step.Condition, paths);
+            Collect(step.NewValueRule, paths);
+            foreach (var assignment in step.Assignments.Concat(step.OnConflict)) Collect(assignment.Value, paths);
+        }
+
+        if (r.Capabilities[AccessGuarantee.Predicates] != CapabilityLevel.Verified)
+            foreach (var rules in manifest.Operations.Select(x => x.RowRules!))
+            {
+                Collect(rules.Target, paths, 0);
+                Collect(rules.Values, paths, 0);
+            }
+
+        return paths;
+    }
+
     public static void VerifyWrite(MutationManifest manifest, ProviderRegistration r, WriteDescription d)
     {
         CheckCapabilities(r);

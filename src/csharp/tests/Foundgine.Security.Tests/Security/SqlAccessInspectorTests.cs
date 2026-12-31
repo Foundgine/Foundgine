@@ -38,7 +38,8 @@ public sealed class SqlAccessInspectorTests
         var columns = item.GetProperty("columns").EnumerateArray().Select(x => new SqlColumnBinding(
             x.GetProperty("result").GetString()!, new EntityId(x.GetProperty("entity").GetUInt64()),
             new FieldId(x.GetProperty("field").GetUInt64()), x.GetProperty("column").GetString()!,
-            x.GetProperty("node").GetInt32())).ToArray();
+            x.GetProperty("node").GetInt32(),
+            x.TryGetProperty("cursor", out var k) && k.GetBoolean())).ToArray();
         var parameters = item.GetProperty("parameters").EnumerateArray().Select(x => new SqlParameterBinding(
             x.GetProperty("name").GetString()!,
             !x.TryGetProperty("value", out var v) ? null
@@ -58,7 +59,7 @@ public sealed class SqlAccessInspectorTests
     private static Foundgine.Core.Execution.ExecutionContext Page(ExecutionManifest manifest)
     {
         var root = manifest.Nodes.Single(x => x.ParentId is null);
-        var values = new Dictionary<string, object?>();
+        var values = new Dictionary<string, object?> { ["context.TenantId"] = 7 };
         if (root.Limit is { } limit) values[ExecutionContextKeys.PaginationLimit] = limit;
         if (root.Offset is { } offset) values[ExecutionContextKeys.PaginationOffset] = offset;
         return new Foundgine.Core.Execution.ExecutionContext(values);
@@ -70,7 +71,12 @@ public sealed class SqlAccessInspectorTests
         foreach (var shape in new[]
                  {
                      "plain", "optional", "page", "offset", "sorted", "in", "null", "not-null", "or", "rule-or", "rule-not",
-                     "comparisons", "single-table"
+                     "comparisons", "single-table",
+                     // Related rows: each is read by a subquery.
+                     "some", "none", "all", "count", "count-where", "min", "max", "any-of", "has-orders", "no-orders",
+                     "order-count", "order-max",
+                     // First pages that return hidden values to build the cursor.
+                     "hidden-cursor", "top-count", "top-max", "top-hidden-key"
                  })
             data.Add(shape);
         return data;
@@ -85,7 +91,8 @@ public sealed class SqlAccessInspectorTests
         foreach (var dialect in new[] { SqlAccessDialect.Postgres, SqlAccessDialect.Sqlite })
         {
             var gate = Gate(dialect, shape == "optional");
-            var approval = gate.Approve("test", ExecutionManifest.From(ir), plan);
+            var approval = gate.Approve("test", ExecutionManifest.From(ir), plan,
+                Page(ExecutionManifest.From(ir)));
             gate.EnsureApproved(approval, ExecutionManifest.From(ir), plan, Page(ExecutionManifest.From(ir)));
         }
     }
@@ -104,10 +111,16 @@ public sealed class SqlAccessInspectorTests
         var survivors = new List<string>();
         var tried = 0;
 
+        // Below a paged root only the children's rules are left in WHERE, so writing it as AND moves them into the
+        // inner join's ON clause, which reads the same rows.
+        var equivalent = plan.CommandText.Contains("FROM (SELECT", StringComparison.Ordinal)
+            ? Array.IndexOf(tokens, "WHERE", Array.LastIndexOf(tokens, "JOIN"))
+            : -1;
+
         for (var i = 0; i < tokens.Length; i++)
         foreach (var replacement in replacements.Append(null))
         {
-            if (replacement == tokens[i]) continue;
+            if (replacement == tokens[i] || (i == equivalent && replacement == "AND")) continue;
             var changed = tokens.ToList<string?>();
             changed[i] = replacement;
             var text = string.Join(" ", changed.Where(x => x is not null));
@@ -121,15 +134,74 @@ public sealed class SqlAccessInspectorTests
         Assert.Equal("", string.Join("\n", survivors));
     }
 
-    // Cursor paging returns the order column to build the cursor. The contract cannot yet say that a column is
-    // returned only for that, so an order field that was not requested is refused.
-    [Fact]
-    public void A_hidden_cursor_column_is_refused()
+    [Theory]
+    [InlineData("hidden-cursor")]
+    [InlineData("top-count")]
+    [InlineData("top-max")]
+    public void A_cursor_value_needs_the_host_to_allow_it(string shape)
     {
-        var (ir, plan) = Compile("hidden-cursor");
+        var (ir, plan) = Compile(shape);
 
         Assert.Equal("access.output.unauthorized",
-            Verdict(Gate(SqlAccessDialect.Postgres, false), ExecutionManifest.From(ir), plan));
+            Verdict(Gate(SqlAccessDialect.Postgres, false, cursor: false), ExecutionManifest.From(ir), plan));
+    }
+
+    [Theory]
+    [InlineData("page")]
+    [InlineData("hidden-cursor")]
+    [InlineData("top-count")]
+    [InlineData("top-max")]
+    [InlineData("top-hidden-key")]
+    public void A_page_compiles_when_the_plan_requires_invariants(string shape)
+    {
+        var ir = Read(shape);
+
+        new SqlCompiler(Model).Compile(new ExecutionIR(ir.Root,
+            [Foundgine.Core.Semantic.Security.SecurityInvariantIds.ParameterizedValues], ir.AuthorizationBinding));
+    }
+
+    // Only the returned copy of the sort loses its row rule; ORDER BY keeps it.
+    [Fact]
+    public void A_cursor_aggregate_must_keep_its_row_rule()
+    {
+        var (ir, plan) = Compile("top-count");
+        var rule = Regex.Match(plan.CommandText, "( AND \\(+\"a1_agg\"\\.\"tenant_id\" = @\\w+\\)+)\\) AS ");
+        Assert.True(rule.Success);
+        var forged = new SqlPlan(plan.CommandText.Remove(rule.Groups[1].Index, rule.Groups[1].Length),
+            plan.Columns, plan.EffectiveParameters, plan.Pagination);
+
+        Assert.Equal("access.output.unauthorized",
+            Verdict(Gate(SqlAccessDialect.Postgres, false), ExecutionManifest.From(ir), forged));
+    }
+
+    [Theory]
+    [InlineData("top-count")]
+    [InlineData("offset")]
+    public void A_column_marked_as_a_cursor_must_be_a_sort_of_a_first_page(string shape)
+    {
+        var (ir, plan) = Compile(shape);
+        var forged = new SqlPlan(
+            plan.CommandText.Replace(" FROM (SELECT", ", \"t1\".\"status\" AS \"__fg_cursor_x\" FROM (SELECT"),
+            [..plan.Columns, new SqlColumnBinding("__fg_cursor_x", new EntityId(1), new FieldId(13), "status", 1,
+                IsCursor: true)],
+            plan.EffectiveParameters, plan.Pagination);
+
+        Assert.Equal("access.output.unauthorized",
+            Verdict(Gate(SqlAccessDialect.Postgres, false), ExecutionManifest.From(ir), forged));
+    }
+
+    [Fact]
+    public void Changing_what_goes_into_the_cursor_ends_the_approval()
+    {
+        var (ir, plan) = Compile("top-count");
+        var manifest = ExecutionManifest.From(ir);
+        var gate = Gate(SqlAccessDialect.Postgres, false);
+        var approval = gate.Approve("test", manifest, plan, Page(manifest));
+        var changed = new SqlPlan(plan.CommandText, plan.Columns, plan.EffectiveParameters,
+            plan.Pagination! with { CursorValues = [plan.Pagination!.CursorValues[0]] });
+
+        Assert.Throws<AccessRejectedException>(() =>
+            gate.EnsureApproved(approval, manifest, changed, Page(manifest)));
     }
 
     [Fact]
@@ -152,11 +224,80 @@ public sealed class SqlAccessInspectorTests
         Assert.Contains("WHERE \"t1\".\"id\" = \"s0\".\"manager_id\"", sql);
     }
 
+    [Fact]
+    public void A_subquery_that_drops_its_row_rule_is_refused()
+    {
+        var (ir, plan) = Compile("some");
+        var rule = Regex.Match(plan.CommandText,
+            "(\"s0\"\\.\"customer_id\") AND \\(+\"s0\"\\.\"tenant_id\" = @(\\w+)\\)+");
+        Assert.True(rule.Success);
+        var forged = new SqlPlan(plan.CommandText.Replace(rule.Value, rule.Groups[1].Value), plan.Columns,
+            plan.EffectiveParameters.Where(x => x.Name != rule.Groups[2].Value).ToArray());
+
+        Assert.Equal("access.predicate.mismatch",
+            Verdict(Gate(SqlAccessDialect.Postgres, false), ExecutionManifest.From(ir), forged));
+    }
+
+    [Fact]
+    public void A_context_value_read_only_inside_a_subquery_is_captured()
+    {
+        var (ir, plan) = Compile("some");
+        var manifest = ExecutionManifest.From(ir);
+        var gate = Gate(SqlAccessDialect.Postgres, false);
+        var approval = gate.Approve("test", manifest, plan, Page(manifest));
+
+        var other = new Foundgine.Core.Execution.ExecutionContext(
+            new Dictionary<string, object?> { ["context.TenantId"] = 8 });
+
+        Assert.Throws<AccessRejectedException>(() => gate.EnsureApproved(approval, manifest, plan, other));
+    }
+
+    [Fact]
+    public void A_nested_subquery_must_stay_tied_to_the_one_around_it()
+    {
+        var reports = new RelationshipId(8);
+        var filter = new SemanticRelationshipFilter(reports, SemanticRelationshipQuantifier.Some,
+            new SemanticRelationshipFilter(reports, SemanticRelationshipQuantifier.None,
+                new SemanticFieldFilter(new FieldId(31), SemanticFilterOperator.Eq, 2)));
+        var options = new SemanticQueryOptions(filter)
+        {
+            RelatedAuthorization = [new RelatedRowAuthorization(reports, null)]
+        };
+        var ir = new ExecutionIR(new ExecutionIRNode(1, ExecutionOperation.Scan, new EntityId(3), [new FieldId(31)],
+            null, null, [], options), [], Authority);
+        var plan = new SqlCompiler(Model).Compile(ir);
+        var manifest = ExecutionManifest.From(ir);
+        var employee = Model.GetEntity(new EntityId(3));
+        var gate = new AccessGate(
+        [
+            new ProviderRegistration("test", new SqlAccessInspector(Model, SqlAccessDialect.Postgres),
+                Enum.GetValues<AccessGuarantee>().ToDictionary(x => x, _ => CapabilityLevel.Verified),
+                new StorageBinding(
+                    [new StorageEntity(employee.EntityId, "employee", [new StorageColumn(new FieldId(31), "Id", "id")])],
+                    [new StorageRelationship(reports, "id", "manager_id", false, employee.EntityId)]))
+        ]);
+
+        Assert.Equal("approved", Verdict(gate, manifest, plan));
+
+        // The inner rows now hang off the root instead of the rows around them.
+        const string tied = "\"s0\".\"id\" = \"s1\".\"manager_id\"";
+        Assert.Contains(tied, plan.CommandText);
+        var forged = new SqlPlan(plan.CommandText.Replace(tied, "\"t1\".\"id\" = \"s1\".\"manager_id\""),
+            plan.Columns, plan.EffectiveParameters);
+        Assert.Equal("access.unprovable", Verdict(gate, manifest, forged));
+    }
+
+    [Theory]
+    [InlineData("has-orders", "(EXISTS (SELECT 1 ")]
+    [InlineData("no-orders", "(NOT EXISTS (SELECT 1 ")]
+    public void A_count_written_as_existence_is_what_was_tested(string shape, string written) =>
+        Assert.Contains(written, Compile(shape).Item2.CommandText);
+
     private static string Verdict(AccessGate gate, ExecutionManifest manifest, SqlPlan plan)
     {
         try
         {
-            gate.Approve("test", manifest, plan);
+            gate.Approve("test", manifest, plan, Page(manifest));
             return "approved";
         }
         catch (AccessRejectedException e)
@@ -172,7 +313,7 @@ public sealed class SqlAccessInspectorTests
         return (ir, new SqlCompiler(Model, options).Compile(ir));
     }
 
-    private static AccessGate Gate(SqlAccessDialect dialect, bool optional) => new(
+    private static AccessGate Gate(SqlAccessDialect dialect, bool optional, bool cursor = true) => new(
     [
         new ProviderRegistration("test", new SqlAccessInspector(Model, dialect),
             Enum.GetValues<AccessGuarantee>().ToDictionary(x => x, _ => CapabilityLevel.Verified),
@@ -180,8 +321,9 @@ public sealed class SqlAccessInspectorTests
                 new ulong[] { 1, 2 }.Select(id => Model.GetEntity(new EntityId(id))).Select(e => new StorageEntity(
                     e.EntityId, e.EffectiveStorageName,
                     e.EffectiveFields.Select(f => new StorageColumn(f.Id, f.Name,
-                        e.Columns.First(c => c.Id == f.Column!.ColumnId).EffectiveStorageName)).ToArray(), "id")).ToArray(),
-                [new StorageRelationship(new RelationshipId(7), "id", "customer_id", optional)]))
+                        e.Columns.First(c => c.Id == f.Column!.ColumnId).EffectiveStorageName)).ToArray(), "id",
+                    cursor)).ToArray(),
+                [new StorageRelationship(new RelationshipId(7), "id", "customer_id", optional, new EntityId(2))]))
     ]);
 
     private static AuthorizationPredicate Column(string member) =>
@@ -208,6 +350,17 @@ public sealed class SqlAccessInspectorTests
                 F(14, SemanticFilterOperator.Gte, 1), F(14, SemanticFilterOperator.Lt, 9),
                 F(14, SemanticFilterOperator.Lte, 8), F(13, SemanticFilterOperator.Neq, "closed")
             ]),
+            "some" => Has(SemanticRelationshipQuantifier.Some),
+            "none" => Has(SemanticRelationshipQuantifier.None),
+            "all" => Has(SemanticRelationshipQuantifier.All),
+            "count" => Aggregate(SemanticFilterAggregate.Count, null, SemanticAggregateFilterOperator.Gt, 3),
+            "count-where" => Aggregate(SemanticFilterAggregate.Count, null, SemanticAggregateFilterOperator.Lte, 3,
+                F(21, SemanticFilterOperator.Gt, 100)),
+            "min" => Aggregate(SemanticFilterAggregate.Min, 21, SemanticAggregateFilterOperator.Gte, 4),
+            "max" => Aggregate(SemanticFilterAggregate.Max, 21, SemanticAggregateFilterOperator.Lt, 4),
+            "any-of" => new SemanticOrFilter([open, Has(SemanticRelationshipQuantifier.Some)]),
+            "has-orders" => Aggregate(SemanticFilterAggregate.Count, null, SemanticAggregateFilterOperator.Gt, 0),
+            "no-orders" => Aggregate(SemanticFilterAggregate.Count, null, SemanticAggregateFilterOperator.Eq, 0),
             _ => open
         };
         var rule = shape switch
@@ -218,18 +371,51 @@ public sealed class SqlAccessInspectorTests
                 AuthorizationPredicate.Equal(Column("Amount"), AuthorizationPredicate.Constant("5")))),
             _ => Tenant
         };
-        var paged = shape is "page" or "hidden-cursor" or "sorted";
-        var options = new SemanticQueryOptions(filter,
-            paged ? [new SemanticOrderTerm(new FieldId(13), SemanticSortDirection.Desc)] : null,
+        var paged = shape is "page" or "hidden-cursor" or "sorted" || shape.StartsWith("top-");
+        SemanticOrderTerm[]? order = shape switch
+        {
+            "order-count" or "top-count" or "top-hidden-key" =>
+                [Over(SemanticOrderAggregate.Count, SemanticSortDirection.Desc)],
+            "order-max" or "top-max" => [Over(SemanticOrderAggregate.Max, SemanticSortDirection.Asc)],
+            _ => paged ? [new SemanticOrderTerm(new FieldId(13), SemanticSortDirection.Desc)] : null
+        };
+        var options = new SemanticQueryOptions(filter, order,
             paged || shape == "offset" ? 10 : null,
-            shape is "offset" or "sorted" or "offset-only" ? 5 : null);
+            shape is "offset" or "sorted" or "offset-only" ? 5 : null)
+        {
+            RelatedAuthorization = [new RelatedRowAuthorization(new RelationshipId(7), Tenant)]
+        };
         var child = new ExecutionIRNode(2, ExecutionOperation.Traverse, new EntityId(2), [new FieldId(21)],
             new RelationshipId(7), null, [], null, Tenant);
         // "page" requests the order field; "hidden-cursor" orders by it without requesting it.
-        FieldId[] fields = shape == "page" ? [new FieldId(11), new FieldId(13)] : [new FieldId(11)];
+        // "top-hidden-key" requests neither sort value, so the key is hidden too.
+        FieldId[] fields = shape switch
+        {
+            "page" => [new FieldId(11), new FieldId(13)],
+            "top-hidden-key" => [new FieldId(13)],
+            _ => [new FieldId(11)]
+        };
         var root = new ExecutionIRNode(1, ExecutionOperation.Scan, new EntityId(1), fields, null, null,
-            shape == "single-table" ? [] : [child], options, rule);
+            shape == "single-table" ? [] : [child], options, rule,
+            shape switch
+            {
+                "has-orders" => AggregateExecutionStrategy.CountExistsShortCircuit,
+                "no-orders" => AggregateExecutionStrategy.CountEmptyShortCircuit,
+                _ => AggregateExecutionStrategy.Default
+            });
         return new ExecutionIR(root, [], Authority);
+
+        static SemanticFilterExpression Has(SemanticRelationshipQuantifier quantifier) =>
+            new SemanticRelationshipFilter(new RelationshipId(7), quantifier,
+                F(21, SemanticFilterOperator.Gt, 100));
+
+        static SemanticFilterExpression Aggregate(SemanticFilterAggregate aggregate, ulong? field,
+            SemanticAggregateFilterOperator op, object value, SemanticFilterExpression? predicate = null) =>
+            new SemanticAggregateFilter(new RelationshipId(7), aggregate,
+                field is { } id ? new FieldId(id) : null, op, value, predicate);
+
+        static SemanticOrderTerm Over(SemanticOrderAggregate aggregate, SemanticSortDirection direction) =>
+            new(new FieldId(21), direction, [new RelationshipId(7)], aggregate);
     }
 
     private sealed class Metadata : IMetadataProvider

@@ -33,12 +33,15 @@ public sealed class AccessWriteConformanceTests
 
         if (expected != "approved")
         {
-            Code(expected, () => gate.ApproveWrite("test", manifest, artifact));
+            Code(expected, () => gate.ApproveWrite("test", manifest, artifact, Tenant(7)));
             return;
         }
 
-        var approval = gate.ApproveWrite("test", manifest, artifact);
-        gate.EnsureApproved(approval, manifest, artifact);
+        var approval = gate.ApproveWrite("test", manifest, artifact, Tenant(7));
+        gate.EnsureApproved(approval, manifest, artifact, Tenant(7));
+        Code("access.context.mismatch", () => gate.EnsureApproved(approval, manifest, artifact, Tenant(8)));
+        Code("access.context.mismatch", () => gate.EnsureApproved(approval, manifest, artifact));
+        Code("access.context.missing", () => gate.ApproveWrite("test", manifest, artifact));
     }
 
     [Fact]
@@ -51,7 +54,7 @@ public sealed class AccessWriteConformanceTests
         var item = Case("matching description");
         var gate = Gate(item);
         var artifact = new Artifact(item.GetProperty("description").GetRawText());
-        var approval = gate.ApproveWrite("test", Manifest(), artifact);
+        var approval = gate.ApproveWrite("test", Manifest(), artifact, Tenant(7));
 
         Code("access.approval.foreign", () => Gate(item).EnsureApproved(approval, Manifest(), artifact));
         Code("access.approval.mismatch",
@@ -74,6 +77,9 @@ public sealed class AccessWriteConformanceTests
         Assert.Throws<InvalidOperationException>(() =>
             MutationManifest.From(ir with { Dependencies = [] }, binding));
     }
+
+    private static Foundgine.Core.Execution.ExecutionContext Tenant(int id) =>
+        new(new Dictionary<string, object?> { ["context.TenantId"] = id });
 
     private static void Code(string expected, Action action) =>
         Assert.Equal(expected, Assert.Throws<AccessRejectedException>(action).Code);
