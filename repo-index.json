@@ -30,7 +30,7 @@
  },
  "stats": {
   "fileCount": 5898,
-  "totalBytes": 184282709,
+  "totalBytes": 184283890,
   "largeFileThresholdBytes": 1048576,
   "filesByType": {
    "Java": 1816,
@@ -1328,7 +1328,7 @@
   {"path": "docs-site/foundgine-overview.html", "bytes": 456405},
   {"path": "docs-site/getting-started/index.html", "bytes": 30493},
   {"path": "docs-site/how-it-works/index.html", "bytes": 31322},
-  {"path": "docs-site/index.html", "bytes": 37020},
+  {"path": "docs-site/index.html", "bytes": 38201},
   {"path": "docs-site/llms-full.md", "bytes": 27080},
   {"path": "docs-site/llms.txt", "bytes": 14658},
   {"path": "docs-site/packages/index.html", "bytes": 36830},
