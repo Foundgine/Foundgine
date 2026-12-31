@@ -48,7 +48,9 @@ class PlanIntegrityPenetrationParityTest {
         }
 
         public ProviderPlan compile(ExecutionIR ir) {
-            return new Plan("pentest");
+            var compiledPlan = new Plan("pentest");
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
 
         public ProviderSecurityConformanceResult evaluate(ExecutionIR ir, ProviderPlan plan) {
@@ -67,7 +69,9 @@ class PlanIntegrityPenetrationParityTest {
         }
 
         public ProviderPlan compile(ExecutionIR ir) {
-            return new Plan("weak");
+            var compiledPlan = new Plan("weak");
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 

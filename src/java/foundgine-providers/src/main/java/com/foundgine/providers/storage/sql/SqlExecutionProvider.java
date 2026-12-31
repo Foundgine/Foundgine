@@ -61,6 +61,10 @@ public final class SqlExecutionProvider implements IExecutionProvider {
             return CompletableFuture.failedFuture(
                     new IllegalArgumentException("The SQL provider requires a SqlPlan."));
         }
+        if (sqlPlan.manifest() == null) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("The SQL provider refuses to execute a plan without an execution manifest."));
+        }
         if (sqlPlan.authorizationBinding() == null) {
             return CompletableFuture.failedFuture(
                     new IllegalStateException(

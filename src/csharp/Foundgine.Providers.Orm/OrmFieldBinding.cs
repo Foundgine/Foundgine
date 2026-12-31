@@ -23,6 +23,27 @@ public sealed class OrmFieldBinding<TEntity> where TEntity : class
         Func<object?, Expression<Func<TEntity, bool>>>? greaterThan = null,
         Func<object?, Expression<Func<TEntity, bool>>>? lessThan = null,
         Action<TEntity, object?>? set = null)
+        : this(name, clrType, isPrimaryKey, get, selector, equal, notEqual, isIn, orderBy, thenBy,
+            greaterThan, lessThan, set, null, null)
+    {
+    }
+
+    public OrmFieldBinding(
+        string name,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicConstructors)] Type clrType,
+        bool isPrimaryKey,
+        Func<TEntity, object?> get,
+        Expression<Func<TEntity, object?>> selector,
+        Func<object?, Expression<Func<TEntity, bool>>> equal,
+        Func<object?, Expression<Func<TEntity, bool>>> notEqual,
+        Func<IReadOnlyList<object?>, Expression<Func<TEntity, bool>>> isIn,
+        Func<IQueryable<TEntity>, bool, IOrderedQueryable<TEntity>> orderBy,
+        Func<IOrderedQueryable<TEntity>, bool, IOrderedQueryable<TEntity>> thenBy,
+        Func<object?, Expression<Func<TEntity, bool>>>? greaterThan,
+        Func<object?, Expression<Func<TEntity, bool>>>? lessThan,
+        Action<TEntity, object?>? set,
+        Func<object?, Expression<Func<TEntity, bool>>>? greaterThanOrEqual,
+        Func<object?, Expression<Func<TEntity, bool>>>? lessThanOrEqual)
     {
         Name = name;
         ClrType = clrType;
@@ -36,6 +57,8 @@ public sealed class OrmFieldBinding<TEntity> where TEntity : class
         ThenBy = thenBy;
         GreaterThan = greaterThan;
         LessThan = lessThan;
+        GreaterThanOrEqual = greaterThanOrEqual;
+        LessThanOrEqual = lessThanOrEqual;
         Set = set;
     }
 
@@ -63,6 +86,10 @@ public sealed class OrmFieldBinding<TEntity> where TEntity : class
 
     /// <summary>Keyset comparison (field &lt; value); null under the same conditions as <see cref="GreaterThan"/>.</summary>
     public Func<object?, Expression<Func<TEntity, bool>>>? LessThan { get; }
+
+    public Func<object?, Expression<Func<TEntity, bool>>>? GreaterThanOrEqual { get; }
+
+    public Func<object?, Expression<Func<TEntity, bool>>>? LessThanOrEqual { get; }
 
     /// <summary>Typed setter used by mutations; null for read-only (get-only / init-only) properties.</summary>
     public Action<TEntity, object?>? Set { get; }

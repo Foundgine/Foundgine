@@ -15,6 +15,7 @@ public final class SqlPlan extends ProviderPlan {
     private final List<SqlParameterBinding> parameters;
     private final SqlPaginationPlan pagination;
     private final List<SqlAuthorizationPredicate> authorization;
+    private final com.foundgine.core.execution.ExecutionManifest manifest;
     private final String integritySeal;
 
     public SqlPlan(
@@ -23,6 +24,16 @@ public final class SqlPlan extends ProviderPlan {
             List<SqlParameterBinding> parameters,
             SqlPaginationPlan pagination,
             List<SqlAuthorizationPredicate> authorization) {
+        this(commandText, columns, parameters, pagination, authorization, null);
+    }
+
+    public SqlPlan(
+            String commandText,
+            List<SqlColumnBinding> columns,
+            List<SqlParameterBinding> parameters,
+            SqlPaginationPlan pagination,
+            List<SqlAuthorizationPredicate> authorization,
+            com.foundgine.core.execution.ExecutionManifest manifest) {
         super("sql");
         if (commandText == null) throw new NullPointerException("commandText");
         if (columns == null) throw new NullPointerException("columns");
@@ -31,6 +42,7 @@ public final class SqlPlan extends ProviderPlan {
         this.parameters = parameters == null ? List.of() : List.copyOf(parameters);
         this.pagination = pagination;
         this.authorization = authorization == null ? List.of() : List.copyOf(authorization);
+        this.manifest = manifest;
         this.integritySeal = computeIntegritySeal();
     }
 
@@ -62,6 +74,10 @@ public final class SqlPlan extends ProviderPlan {
         return authorization;
     }
 
+    public com.foundgine.core.execution.ExecutionManifest manifest() {
+        return manifest;
+    }
+
     /** Rejects SQL or execution-metadata changes made after compilation. */
     public void ensureIntegrity() {
         if (!MessageDigest.isEqual(
@@ -74,7 +90,8 @@ public final class SqlPlan extends ProviderPlan {
 
     private String computeIntegritySeal() {
         StringBuilder canonical = new StringBuilder("foundgine-sql-plan-v1\n")
-                .append(commandText).append('\n');
+                .append(commandText).append('\n')
+                .append("MANIFEST|").append(manifest == null ? "<missing>" : manifest.fingerprint()).append('\n');
         for (var c : columns) {
             canonical.append("C|").append(c.resultName()).append('|').append(c.entityId().value())
                     .append('|').append(c.fieldId().value()).append('|').append(c.columnName())

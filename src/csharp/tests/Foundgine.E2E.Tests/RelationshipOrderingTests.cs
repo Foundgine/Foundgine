@@ -136,7 +136,7 @@ public sealed class RelationshipOrderingTests
         SemanticRequest request)
     {
         var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
-        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(resolved);
+        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(model.Freeze().CreateSnapshot(), resolved);
         return new SqlCompiler(metadata).Compile(new Planner().Plan(authorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")

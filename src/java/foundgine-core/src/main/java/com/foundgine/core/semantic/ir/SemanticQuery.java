@@ -84,6 +84,38 @@ public final class SemanticQuery {
         return whereNeq(fieldId(field), value);
     }
 
+    public SemanticQuery whereGt(FieldId field, Object value) {
+        return where(new SemanticFieldFilter(field, SemanticFilterOperator.GT, value));
+    }
+
+    public SemanticQuery whereGt(String field, Object value) {
+        return whereGt(fieldId(field), value);
+    }
+
+    public SemanticQuery whereGte(FieldId field, Object value) {
+        return where(new SemanticFieldFilter(field, SemanticFilterOperator.GTE, value));
+    }
+
+    public SemanticQuery whereGte(String field, Object value) {
+        return whereGte(fieldId(field), value);
+    }
+
+    public SemanticQuery whereLt(FieldId field, Object value) {
+        return where(new SemanticFieldFilter(field, SemanticFilterOperator.LT, value));
+    }
+
+    public SemanticQuery whereLt(String field, Object value) {
+        return whereLt(fieldId(field), value);
+    }
+
+    public SemanticQuery whereLte(FieldId field, Object value) {
+        return where(new SemanticFieldFilter(field, SemanticFilterOperator.LTE, value));
+    }
+
+    public SemanticQuery whereLte(String field, Object value) {
+        return whereLte(fieldId(field), value);
+    }
+
     public SemanticQuery whereIn(FieldId field, Object... values) {
         return where(new SemanticFieldFilter(field, SemanticFilterOperator.IN, java.util.Arrays.asList(values)));
     }

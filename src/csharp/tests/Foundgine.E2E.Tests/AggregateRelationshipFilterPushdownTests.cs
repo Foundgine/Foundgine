@@ -39,7 +39,7 @@ public sealed class AggregateRelationshipFilterPushdownTests
             new SemanticQueryOptions(Filter: filter));
 
         var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
-        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(resolved);
+        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(model.Freeze().CreateSnapshot(), resolved);
         var semanticPlan = new Planner().Plan(authorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")

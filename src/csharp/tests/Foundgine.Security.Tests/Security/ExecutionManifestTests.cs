@@ -40,8 +40,12 @@ public sealed class ExecutionManifestTests
         Assert.NotEqual(Expected, ExecutionManifest.From(Ir(useOr: true)).Fingerprint);
 
     [Fact]
-    public void A_value_with_no_shared_form_is_refused() =>
-        Assert.Throws<NotSupportedException>(() => ExecutionManifest.From(Ir(value: 1.5d)));
+    public void Floating_point_values_have_a_shared_canonical_form()
+    {
+        var baseline = ExecutionManifest.From(Ir()).Fingerprint;
+        Assert.NotEqual(baseline, ExecutionManifest.From(Ir(value: 1.5d)).Fingerprint);
+        Assert.NotEqual(baseline, ExecutionManifest.From(Ir(value: 1.5f)).Fingerprint);
+    }
 
     private static ExecutionIR Ir(bool recordRule = true, bool useOr = false, string tenantMember = "TenantId",
         object? value = null)

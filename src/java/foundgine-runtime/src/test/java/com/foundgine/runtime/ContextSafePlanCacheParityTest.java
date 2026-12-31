@@ -193,7 +193,9 @@ class ContextSafePlanCacheParityTest {
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
             count.incrementAndGet();
-            return new TestPlan();
+            var compiledPlan = new TestPlan();
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 

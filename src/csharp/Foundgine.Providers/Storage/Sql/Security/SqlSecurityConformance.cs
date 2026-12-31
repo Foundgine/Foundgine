@@ -40,6 +40,10 @@ public static class SqlSecurityConformance
             .ToArray();
         var satisfied = new List<string>();
         var violations = new List<string>();
+        var manifest = ExecutionManifest.From(ir);
+        if (plan.Manifest is null || !string.Equals(plan.Manifest.Fingerprint, manifest.Fingerprint, StringComparison.Ordinal))
+            violations.Add("execution.manifest is missing or does not match the authorized Execution IR.");
+        VerifyManifestProjection(manifest, plan, violations);
 
         foreach (var invariant in required)
         {
@@ -53,7 +57,7 @@ public static class SqlSecurityConformance
             {
                 case SecurityInvariantIds.AuthorizationRequired:
                 case SecurityInvariantIds.RuntimeAuthorization:
-                    VerifyAuthorization(invariant, ir, plan, satisfied, violations);
+                    VerifyAuthorization(invariant, manifest, plan, satisfied, violations);
                     break;
 
                 case SecurityInvariantIds.ParameterizedValues:
@@ -61,7 +65,7 @@ public static class SqlSecurityConformance
                     break;
 
                 case SecurityInvariantIds.FieldVisibility:
-                    VerifyFieldProjection(plan, satisfied, violations);
+                    VerifyFieldProjection(manifest, plan, satisfied, violations);
                     break;
 
                 case SecurityInvariantIds.RelationshipVisibility:
@@ -90,7 +94,7 @@ public static class SqlSecurityConformance
 
     private static void VerifyAuthorization(
         string invariant,
-        ExecutionIR ir,
+        ExecutionManifest manifest,
         SqlPlan plan,
         ICollection<string> satisfied,
         ICollection<string> violations)
@@ -109,8 +113,8 @@ public static class SqlSecurityConformance
 
         // Authorization metadata must be a lossless lowering of the IR, not
         // merely a non-empty list supplied by the provider compiler.
-        var expected = Flatten(ir.Root).Where(x => x.Authorization is not null)
-            .ToDictionary(x => x.Id, x => x.Authorization!);
+        var expected = manifest.Nodes.Where(x => x.RowRule is not null)
+            .ToDictionary(x => x.Id, x => x.RowRule!);
         var actual = plan.Authorization.ToDictionary(x => x.NodeId, x => x.Predicate);
         if (expected.Count != actual.Count || expected.Any(x =>
                 !actual.TryGetValue(x.Key, out var predicate) || predicate != x.Value))
@@ -162,6 +166,7 @@ public static class SqlSecurityConformance
     }
 
     private static void VerifyFieldProjection(
+        ExecutionManifest manifest,
         SqlPlan plan,
         ICollection<string> satisfied,
         ICollection<string> violations)
@@ -179,6 +184,32 @@ public static class SqlSecurityConformance
         }
 
         satisfied.Add(SecurityInvariantIds.FieldVisibility);
+    }
+
+    private static void VerifyManifestProjection(
+        ExecutionManifest manifest, SqlPlan plan, ICollection<string> violations)
+    {
+        var expected = manifest.Nodes
+            .SelectMany(node => node.Fields.Select(field => (node.Id, node.EntityId, Field: field)))
+            .ToHashSet();
+        var allColumns = plan.Columns
+            .Select(column => (column.NodeId, column.EntityId, Field: column.FieldId)).ToHashSet();
+        var ordinaryColumns = plan.Columns.Where(column => !column.IsCursor)
+            .Select(column => (column.NodeId, column.EntityId, Field: column.FieldId)).ToHashSet();
+        if (!expected.IsSubsetOf(allColumns) || !ordinaryColumns.IsSubsetOf(expected) ||
+            allColumns.Count != plan.Columns.Count)
+        {
+            violations.Add(
+                "execution.manifest SQL projection contains missing, duplicate or unauthorized fields.");
+            return;
+        }
+
+        // Cursor columns are compiler-generated hidden values (including the implicit primary-key
+        // tie-breaker, which is deliberately not part of the caller's projection). They must stay
+        // marked as internal cursor columns and use the reserved alias namespace.
+        if (plan.Columns.Where(x => x.IsCursor)
+            .Any(x => !x.ResultName.StartsWith("__fg_cursor_", StringComparison.Ordinal)))
+            violations.Add("execution.manifest contains a cursor value exposed outside the reserved hidden-column namespace.");
     }
 
     private static void VerifyRelationshipShape(

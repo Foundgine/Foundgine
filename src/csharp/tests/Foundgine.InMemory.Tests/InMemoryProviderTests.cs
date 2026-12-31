@@ -95,6 +95,45 @@ public sealed class InMemoryProviderTests
     }
 
     [Fact]
+    public async Task Numeric_range_operators_match_sql_ordering_semantics()
+    {
+        var account = new EntityId(3);
+        var id = new FieldId(1);
+        var balance = new FieldId(2);
+        var metadata = new MetadataRegistry();
+        metadata.Register(new EntityMetadata(
+            account, "Account",
+            [new ColumnMetadata(new ColumnId(31), "Id"), new ColumnMetadata(new ColumnId(32), "Balance")],
+            Fields: [
+                new FieldMetadata(id, "Id", typeof(int), new ColumnReference(account, new ColumnId(31))),
+                new FieldMetadata(balance, "Balance", typeof(long), new ColumnReference(account, new ColumnId(32)))
+            ],
+            PrimaryKey: new ColumnReference(account, new ColumnId(31))));
+        var data = new InMemoryDataSet()
+            .Add(new InMemoryRow(account, new Dictionary<FieldId, object?> { [id] = 1, [balance] = 100L }))
+            .Add(new InMemoryRow(account, new Dictionary<FieldId, object?> { [id] = 2, [balance] = 150L }))
+            .Add(new InMemoryRow(account, new Dictionary<FieldId, object?> { [id] = 3, [balance] = 200L }));
+        var provider = new InMemoryExecutionProvider(metadata, data);
+        var compiler = new InMemoryCompiler(metadata, data);
+
+        async Task<int[]> Matching(SemanticFilterOperator op)
+        {
+            var ir = new ExecutionIR(
+                new ExecutionIRNode(1, ExecutionOperation.Scan, account, [id, balance], null, null, [],
+                    new SemanticQueryOptions(new SemanticFieldFilter(balance, op, 150)), null),
+                [], new SemanticPlanAuthorizationBinding("test-contract", "test-authorization"));
+            var result = await provider.ExecuteAsync(compiler.Compile(ir), new ExecutionContext(new Dictionary<string, object?>()));
+            return result.Rows.Select(row => Convert.ToInt32(
+                row.EffectiveCells[new ExecutionCellKey(1, account, id)])).ToArray();
+        }
+
+        Assert.Equal(new[] { 3 }, await Matching(SemanticFilterOperator.Gt));
+        Assert.Equal(new[] { 2, 3 }, await Matching(SemanticFilterOperator.Gte));
+        Assert.Equal(new[] { 1 }, await Matching(SemanticFilterOperator.Lt));
+        Assert.Equal(new[] { 1, 2 }, await Matching(SemanticFilterOperator.Lte));
+    }
+
+    [Fact]
     public async Task A_missing_claim_never_matches_a_missing_value()
     {
         var customer = new EntityId(1);

@@ -84,6 +84,10 @@ public sealed class AggregateStrategyScopeTests
                 null,
                 null,
                 [],
-                new SemanticQueryOptions(Filter: filter)),
+                new SemanticQueryOptions(Filter: filter)
+                { RelatedAuthorization = [
+                    new RelatedRowAuthorization(BankingSemanticModel.CustomerAccounts, null),
+                    new RelatedRowAuthorization(BankingSemanticModel.AccountTransactions, null)
+                ] }),
             AuthorizationBinding: new SemanticPlanAuthorizationBinding("test-contract", "test-authorization"));
 }

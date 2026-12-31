@@ -56,7 +56,7 @@ class SqlContextIsolationTest {
 
     private SqlPlan with(String sql, List<SqlParameterBinding> parameters) {
         return new SqlPlan(
-                sql, plan.columns(), parameters, plan.pagination(), plan.authorization());
+                sql, plan.columns(), parameters, plan.pagination(), plan.authorization(), plan.manifest());
     }
 
     private void rejects(SqlPlan changed) {

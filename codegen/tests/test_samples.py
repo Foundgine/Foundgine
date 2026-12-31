@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -17,7 +18,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "codegen"))
-from foundgine_codegen import contracts_gen as gen, discovery, sums  # noqa: E402
+from foundgine_codegen import contracts_gen as gen, contract_sample, discovery, sums  # noqa: E402
 
 SAMPLES = discovery.discover()
 CONTRACTS = [s for s in SAMPLES if s.kind == discovery.CONTRACTS]
@@ -34,6 +35,24 @@ SKIP_PARTS = {
     "obj",
 }
 SKIP_FILES = {"CHANGELOG.md", "repo-index.json"}
+
+
+def setUpModule() -> None:
+    """Remove compiler output from generated workspaces before repository checks.
+
+    The generated C# projects are intentionally buildable in place. A local
+    `dotnet build` therefore creates SDK-owned `obj/` and `bin/` trees beside
+    the generated sources. Those files are not generator output and must not
+    participate in source, namespace, or checksum assertions.
+    """
+    for sample_output in OUTPUT.iterdir() if OUTPUT.is_dir() else ():
+        if not sample_output.is_dir():
+            continue
+        for path in sorted(sample_output.rglob("*"), reverse=True):
+            if path.is_dir() and path.name in contract_sample.BUILD_DIRS:
+                shutil.rmtree(path, ignore_errors=False)
+
+
 TEXT = {
     ".py",
     ".md",

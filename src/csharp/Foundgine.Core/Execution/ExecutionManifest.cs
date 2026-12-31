@@ -224,7 +224,7 @@ public sealed class ExecutionManifest
         }
     }
 
-    // A value with no agreed cross-language form is refused rather than written approximately.
+    // Values use explicit cross-language encodings; unsupported runtime-specific types are refused.
     private static void Value(StringBuilder b, object? value)
     {
         switch (value)
@@ -240,6 +240,20 @@ public sealed class ExecutionManifest
                 break;
             case decimal d:
                 b.Append("|d:").Append(d.ToString("0.############################", CultureInfo.InvariantCulture));
+                break;
+            case float f:
+                // Encode IEEE-754 bits so Java and .NET produce identical canonical text.
+                var singleBits = float.IsNaN(f)
+                    ? 0x7fc00000U
+                    : unchecked((uint)BitConverter.SingleToInt32Bits(f));
+                b.Append("|f32:").Append(singleBits.ToString("x8", CultureInfo.InvariantCulture));
+                break;
+            case double d:
+                // Bit representation preserves signed zero and avoids runtime-specific decimal formatting.
+                var doubleBits = double.IsNaN(d)
+                    ? 0x7ff8000000000000UL
+                    : unchecked((ulong)BitConverter.DoubleToInt64Bits(d));
+                b.Append("|f64:").Append(doubleBits.ToString("x16", CultureInfo.InvariantCulture));
                 break;
             case string s:
                 b.Append("|s");

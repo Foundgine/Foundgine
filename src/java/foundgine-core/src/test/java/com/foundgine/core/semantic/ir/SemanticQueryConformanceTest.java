@@ -85,6 +85,10 @@ class SemanticQueryConformanceTest {
                 }
                 case "whereEq" -> query.whereEq(step.get("field").asText(), value(step.get("value")));
                 case "whereNeq" -> query.whereNeq(step.get("field").asText(), value(step.get("value")));
+                case "whereGt" -> query.whereGt(step.get("field").asText(), value(step.get("value")));
+                case "whereGte" -> query.whereGte(step.get("field").asText(), value(step.get("value")));
+                case "whereLt" -> query.whereLt(step.get("field").asText(), value(step.get("value")));
+                case "whereLte" -> query.whereLte(step.get("field").asText(), value(step.get("value")));
                 case "whereIn" -> {
                     List<Object> values = new ArrayList<>();
                     step.get("values").forEach(v -> values.add(value(v)));
@@ -145,6 +149,10 @@ class SemanticQueryConformanceTest {
         return switch (f.operator()) {
             case EQ -> field + " eq " + scalar(f.value());
             case NEQ -> field + " neq " + scalar(f.value());
+            case GT -> field + " gt " + scalar(f.value());
+            case GTE -> field + " gte " + scalar(f.value());
+            case LT -> field + " lt " + scalar(f.value());
+            case LTE -> field + " lte " + scalar(f.value());
             case IN -> field + " in [" + join((Iterable<?>) f.value()) + "]";
             default -> throw new IllegalStateException(f.operator().toString());
         };

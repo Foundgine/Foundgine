@@ -33,6 +33,10 @@ public final class SqlSecurityConformance {
         List<String> required =
                 ir.requiredSecurityInvariants().stream().distinct().sorted().toList();
         List<String> satisfied = new ArrayList<>(), violations = new ArrayList<>();
+        ExecutionManifest manifest = ExecutionManifest.from(ir);
+        if (plan.manifest() == null || !plan.manifest().fingerprint().equals(manifest.fingerprint()))
+            violations.add("execution.manifest is missing or does not match the authorized Execution IR.");
+        verifyManifestProjection(manifest, plan, violations);
         for (String invariant : required) {
             if (!SecurityInvariantRegistry.contains(invariant)) {
                 violations.add("Unknown security invariant '" + invariant + "'.");
@@ -41,11 +45,11 @@ public final class SqlSecurityConformance {
             switch (invariant) {
                 case SecurityInvariantIds.AUTHORIZATION_REQUIRED,
                         SecurityInvariantIds.RUNTIME_AUTHORIZATION ->
-                        verifyAuthorization(invariant, ir, plan, satisfied, violations);
+                        verifyAuthorization(invariant, manifest, plan, satisfied, violations);
                 case SecurityInvariantIds.PARAMETERIZED_VALUES ->
                         verifyParameterized(plan, satisfied, violations);
                 case SecurityInvariantIds.FIELD_VISIBILITY ->
-                        verifyFields(plan, satisfied, violations);
+                        verifyFields(manifest, plan, satisfied, violations);
                 case SecurityInvariantIds.RELATIONSHIP_VISIBILITY ->
                         verifyRelationships(ir, plan, satisfied, violations);
                 case SecurityInvariantIds.PLAN_CACHE_CONTEXT_ISOLATION ->
@@ -66,7 +70,7 @@ public final class SqlSecurityConformance {
     }
 
     private static void verifyAuthorization(
-            String invariant, ExecutionIR ir, SqlPlan plan, List<String> s, List<String> v) {
+            String invariant, ExecutionManifest manifest, SqlPlan plan, List<String> s, List<String> v) {
         if (plan.authorization() == null || plan.authorization().isEmpty()) {
             v.add(invariant + " requires at least one compiled authorization predicate.");
             return;
@@ -77,7 +81,8 @@ public final class SqlSecurityConformance {
             return;
         }
         Map<Integer, com.foundgine.core.abstractions.AuthorizationPredicate> expected = new HashMap<>();
-        collectAuthorization(ir.root(), expected);
+        manifest.nodes().stream().filter(x -> x.rowRule() != null)
+                .forEach(x -> expected.put(x.id(), x.rowRule()));
         Map<Integer, com.foundgine.core.abstractions.AuthorizationPredicate> actual = new HashMap<>();
         plan.authorization().forEach(x -> actual.put(x.nodeId(), x.predicate()));
         if (!expected.equals(actual)) {
@@ -129,7 +134,7 @@ public final class SqlSecurityConformance {
         s.add(SecurityInvariantIds.PARAMETERIZED_VALUES);
     }
 
-    private static void verifyFields(SqlPlan p, List<String> s, List<String> v) {
+    private static void verifyFields(ExecutionManifest manifest, SqlPlan p, List<String> s, List<String> v) {
         if (p.columns().isEmpty()) {
             v.add("visibility.field requires an explicit SQL column projection.");
             return;
@@ -140,6 +145,27 @@ public final class SqlSecurityConformance {
             return;
         }
         s.add(SecurityInvariantIds.FIELD_VISIBILITY);
+    }
+
+    private static void verifyManifestProjection(ExecutionManifest manifest, SqlPlan plan, List<String> violations) {
+        Set<String> expected = new HashSet<>();
+        for (var node : manifest.nodes())
+            for (var field : node.fields()) expected.add(node.id() + "|" + node.entityId().value() + "|" + field.value());
+        Set<String> allColumns = new HashSet<>(), ordinaryColumns = new HashSet<>();
+        for (var column : plan.columns()) {
+            String key = column.nodeId() + "|" + column.entityId().value() + "|" + column.fieldId().value();
+            allColumns.add(key);
+            if (!column.isCursor()) ordinaryColumns.add(key);
+        }
+        if (allColumns.size() != plan.columns().size() || !allColumns.containsAll(expected)
+                || !expected.containsAll(ordinaryColumns))
+            violations.add("execution.manifest SQL projection contains missing, duplicate or unauthorized fields.");
+
+        // Cursor columns are compiler-generated hidden values, including the implicit primary-key
+        // tie-breaker. Keep them in the reserved internal alias namespace.
+        if (plan.columns().stream().filter(SqlColumnBinding::isCursor)
+                .anyMatch(x -> !x.resultName().startsWith("__fg_cursor_")))
+            violations.add("execution.manifest contains a cursor value exposed outside the reserved hidden-column namespace.");
     }
 
     private static void verifyRelationships(

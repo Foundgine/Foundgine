@@ -59,6 +59,10 @@ public sealed class SemanticQueryConformanceTests
                     break;
                 case "whereEq": query.WhereEq(Field(step), Value(step.GetProperty("value"))); break;
                 case "whereNeq": query.WhereNeq(Field(step), Value(step.GetProperty("value"))); break;
+                case "whereGt": query.WhereGt(Field(step), Value(step.GetProperty("value"))!); break;
+                case "whereGte": query.WhereGte(Field(step), Value(step.GetProperty("value"))!); break;
+                case "whereLt": query.WhereLt(Field(step), Value(step.GetProperty("value"))!); break;
+                case "whereLte": query.WhereLte(Field(step), Value(step.GetProperty("value"))!); break;
                 case "whereIn":
                     query.WhereIn(Field(step), step.GetProperty("values").EnumerateArray().Select(Value).ToArray());
                     break;
@@ -112,6 +116,10 @@ public sealed class SemanticQueryConformanceTests
         {
             SemanticFilterOperator.Eq => $"{names[f.Field]} eq {Scalar(f.Value)}",
             SemanticFilterOperator.Neq => $"{names[f.Field]} neq {Scalar(f.Value)}",
+            SemanticFilterOperator.Gt => $"{names[f.Field]} gt {Scalar(f.Value)}",
+            SemanticFilterOperator.Gte => $"{names[f.Field]} gte {Scalar(f.Value)}",
+            SemanticFilterOperator.Lt => $"{names[f.Field]} lt {Scalar(f.Value)}",
+            SemanticFilterOperator.Lte => $"{names[f.Field]} lte {Scalar(f.Value)}",
             SemanticFilterOperator.In =>
                 $"{names[f.Field]} in [{string.Join(", ", ((IEnumerable<object?>)f.Value!).Select(Scalar))}]",
             _ => throw new InvalidOperationException(f.Operator.ToString())

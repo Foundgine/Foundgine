@@ -865,6 +865,14 @@ public abstract class OrmEntityMap<[DynamicallyAccessedMembers(OrmEntityMembers.
                     SemanticFilterOperator.Eq => binding.Equal(f.Value),
                     SemanticFilterOperator.Neq => binding.NotEqual(f.Value),
                     SemanticFilterOperator.In => binding.In(ToList(f.Value)),
+                    SemanticFilterOperator.Gt => binding.GreaterThan?.Invoke(f.Value)
+                        ?? throw new NotSupportedException($"ORM field '{binding.Name}' does not support greater-than."),
+                    SemanticFilterOperator.Gte => binding.GreaterThanOrEqual?.Invoke(f.Value)
+                        ?? throw new NotSupportedException($"ORM field '{binding.Name}' does not support greater-than-or-equal."),
+                    SemanticFilterOperator.Lt => binding.LessThan?.Invoke(f.Value)
+                        ?? throw new NotSupportedException($"ORM field '{binding.Name}' does not support less-than."),
+                    SemanticFilterOperator.Lte => binding.LessThanOrEqual?.Invoke(f.Value)
+                        ?? throw new NotSupportedException($"ORM field '{binding.Name}' does not support less-than-or-equal."),
                     _ => throw new NotSupportedException($"Filter operator '{f.Operator}' is not supported.")
                 };
             }

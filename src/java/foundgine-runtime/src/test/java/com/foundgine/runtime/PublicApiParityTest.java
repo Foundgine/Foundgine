@@ -98,7 +98,9 @@ class PublicApiParityTest {
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
             compiledCount.incrementAndGet();
-            return new TestPlan();
+            var compiledPlan = new TestPlan();
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 

@@ -285,6 +285,10 @@ internal static class ExpressionFilterCompiler
             {
                 ExpressionType.Equal => SemanticFilterOperator.Eq,
                 ExpressionType.NotEqual => SemanticFilterOperator.Neq,
+                ExpressionType.GreaterThan => SemanticFilterOperator.Gt,
+                ExpressionType.GreaterThanOrEqual => SemanticFilterOperator.Gte,
+                ExpressionType.LessThan => SemanticFilterOperator.Lt,
+                ExpressionType.LessThanOrEqual => SemanticFilterOperator.Lte,
                 _ => throw new ArgumentException(
                     "Typed Where currently supports ==, !=, && and ||. Other operators belong in the semantic predicate algebra.")
             };

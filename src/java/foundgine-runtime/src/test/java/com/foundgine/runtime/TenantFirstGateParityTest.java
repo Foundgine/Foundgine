@@ -270,7 +270,9 @@ class TenantFirstGateParityTest {
                     ISecurityInvariantProviderCompiler {
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestPlan();
+            var compiledPlan = new TestPlan();
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
 
         @Override

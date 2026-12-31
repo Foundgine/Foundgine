@@ -36,6 +36,9 @@ internal static class SemanticFilterValidator
                     throw Invalid($"Field '{entity.Name}.{field.Field}' is not filterable.");
                 if (field.Operator == SemanticFilterOperator.In && field.Value is null)
                     throw Invalid($"IN filter on '{entity.Name}.{field.Field}' requires a value list.");
+                if ((field.Operator is SemanticFilterOperator.Gt or SemanticFilterOperator.Gte or
+                    SemanticFilterOperator.Lt or SemanticFilterOperator.Lte) && field.Value is null)
+                    throw Invalid($"Comparison filter '{field.Operator}' on '{entity.Name}.{field.Field}' requires a value.");
                 if (field.Value is not null && field.Field != entity.Identity.FieldId)
                     SemanticValueValidator.Validate(field.Value, GetField(entity, field.Field),
                         field.Operator.ToString());
