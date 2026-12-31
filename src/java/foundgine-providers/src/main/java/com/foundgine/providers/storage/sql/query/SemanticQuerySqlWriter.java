@@ -385,7 +385,8 @@ public final class SemanticQuerySqlWriter {
             String targetAlias) {
         return renderReference(sourceRef, source, sourceAlias, target, targetAlias)
                 + " = "
-                + renderReference(targetRef, source, sourceAlias, target, targetAlias);
+                // The target goes first for its own key, so a self-referencing relationship picks the target alias.
+                + renderReference(targetRef, target, targetAlias, source, sourceAlias);
     }
 
     private static String renderReference(

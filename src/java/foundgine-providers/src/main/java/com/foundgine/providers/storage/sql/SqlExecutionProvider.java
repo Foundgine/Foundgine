@@ -72,7 +72,7 @@ public final class SqlExecutionProvider implements IExecutionProvider {
                                     + " authorization provenance."));
         }
         try {
-            sqlPlan.ensureIntegrity();
+            sqlPlan.ensureCompilerProduced();
         } catch (RuntimeException integrityFailure) {
             return CompletableFuture.failedFuture(integrityFailure);
         }

@@ -1,0 +1,2902 @@
+{
+ "contract": "foundgine-access-verifier-v1",
+ "binding": {
+  "entities": [
+   {
+    "entity": 1,
+    "object": "customer",
+    "columns": [
+     [
+      11,
+      "Id",
+      "id"
+     ],
+     [
+      12,
+      "TenantId",
+      "tenant_id"
+     ],
+     [
+      13,
+      "Status",
+      "status"
+     ],
+     [
+      14,
+      "Amount",
+      "amount"
+     ]
+    ]
+   },
+   {
+    "entity": 2,
+    "object": "order",
+    "columns": [
+     [
+      21,
+      "Id",
+      "id"
+     ],
+     [
+      22,
+      "TenantId",
+      "tenant_id"
+     ]
+    ]
+   }
+  ],
+  "relationships": [
+   {
+    "relationship": 7,
+    "parentColumn": "id",
+    "childColumn": "customer_id",
+    "optional": true
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "matching description",
+   "expected": "approved",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "conditions reordered and flattened",
+   "expected": "approved",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "gt",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "amount"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "row rule removed",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        },
+        {
+         "kind": "gt",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "amount"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "child row rule removed",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": null,
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "and turned into or",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "or",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "negated row rule",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "not",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        }
+       ]
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "context value replaced by a literal",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "value",
+        "node": 0,
+        "text": "|i:7"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "condition moved to another node",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra object",
+   "expected": "access.object.undeclared",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order",
+     "secret"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "different object for a node",
+   "expected": "access.object.undeclared",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer_all",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "inner join instead of optional",
+   "expected": "access.join.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "inner",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "different join column",
+   "expected": "access.join.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "scope dropped",
+   "expected": "access.scope.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra output column",
+   "expected": "access.output.unauthorized",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     },
+     {
+      "name": "c_status",
+      "node": 1,
+      "column": "status"
+     }
+    ]
+   }
+  },
+  {
+   "name": "authorized field not returned",
+   "expected": "access.output.missing",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "ordered by an unauthorized column",
+   "expected": "access.order.unauthorized",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "tenant_id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "sort direction changed",
+   "expected": "access.order.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": true
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "sort removed",
+   "expected": "access.order.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": []
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "sort added on a child",
+   "expected": "access.order.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "unrequested limit",
+   "expected": "access.page.mismatch",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ],
+    "limit": {
+     "kind": "context",
+     "node": 0,
+     "text": "foundgine.pagination.limit"
+    }
+   }
+  },
+  {
+   "name": "function call",
+   "expected": "access.function.refused",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [
+     "pg_read_file"
+    ],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "write operation",
+   "expected": "access.operation",
+   "description": {
+    "operation": "delete",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   }
+  },
+  {
+   "name": "unsupported guarantee",
+   "expected": "access.capability.unsupported",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "unsupported"
+   }
+  },
+  {
+   "name": "delegation not accepted",
+   "expected": "access.capability.delegated",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "delegated"
+   }
+  },
+  {
+   "name": "delegation accepted by the host",
+   "expected": "approved",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": null,
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "delegated"
+   },
+   "accept": [
+    "predicates"
+   ]
+  },
+  {
+   "name": "objects cannot be delegated",
+   "expected": "access.capability.unsupported",
+   "description": {
+    "operation": "read",
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "scopes": [
+     {
+      "node": 1,
+      "parent": null,
+      "object": "customer",
+      "join": "root",
+      "predicate": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 1,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "and",
+         "children": [
+          {
+           "kind": "eq",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "status"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|s|4:open"
+           }
+          },
+          {
+           "kind": "gt",
+           "left": {
+            "kind": "column",
+            "node": 1,
+            "text": "amount"
+           },
+           "right": {
+            "kind": "value",
+            "node": 0,
+            "text": "|i:5"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "orderedBy": [
+       {
+        "column": "id",
+        "descending": false
+       }
+      ]
+     },
+     {
+      "node": 2,
+      "parent": 1,
+      "object": "order",
+      "join": "left-outer",
+      "parentColumn": "id",
+      "childColumn": "customer_id",
+      "predicate": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "orderedBy": []
+     }
+    ],
+    "outputs": [
+     {
+      "name": "c_id",
+      "node": 1,
+      "column": "id"
+     },
+     {
+      "name": "o_id",
+      "node": 2,
+      "column": "id"
+     }
+    ]
+   },
+   "capabilities": {
+    "objects": "delegated"
+   },
+   "accept": [
+    "objects"
+   ]
+  }
+ ],
+ "dispatch": [
+  {
+   "name": "authorized limit",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10
+   },
+   "expected": "approved"
+  },
+  {
+   "name": "larger limit",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 1000
+   },
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "smaller limit",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 9
+   },
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "missing limit",
+   "limit": 10,
+   "offset": null,
+   "values": {},
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "fractional limit",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": 10.4
+   },
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "text limit",
+   "limit": 10,
+   "offset": null,
+   "values": {
+    "foundgine.pagination.limit": "10"
+   },
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "authorized offset",
+   "limit": 10,
+   "offset": 20,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "foundgine.pagination.offset": 20
+   },
+   "expected": "approved"
+  },
+  {
+   "name": "changed offset",
+   "limit": 10,
+   "offset": 20,
+   "values": {
+    "foundgine.pagination.limit": 10,
+    "foundgine.pagination.offset": 0
+   },
+   "expected": "access.page.mismatch"
+  },
+  {
+   "name": "missing offset",
+   "limit": 10,
+   "offset": 20,
+   "values": {
+    "foundgine.pagination.limit": 10
+   },
+   "expected": "access.page.mismatch"
+  }
+ ]
+}

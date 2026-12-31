@@ -24,7 +24,11 @@ public sealed record ManifestNode(
     AuthorizationPredicate? RowRule,
     SemanticFilterExpression? Filter,
     IReadOnlyList<ManifestRead> Reads,
-    IReadOnlyList<RelatedRowAuthorization> RelatedRules);
+    IReadOnlyList<RelatedRowAuthorization> RelatedRules,
+    IReadOnlyList<SemanticOrderTerm> Order,
+    int? Limit,
+    int? Offset,
+    bool Continuation);
 
 /// <summary>
 /// The authority of one operation, derived only from the authorized Execution IR and independent of any provider
@@ -85,7 +89,8 @@ public sealed class ExecutionManifest
         nodes.Add(new ManifestNode(node.Id, parent, node.Operation, node.EntityId, node.ViaRelationship,
             node.ViaConnection, node.Fields.Distinct().OrderBy(x => x.Value).ToArray(), node.Authorization,
             options?.Filter, reads.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Value).ToArray(),
-            rules));
+            rules, (options?.EffectiveOrder ?? []).ToArray(), options?.Limit, options?.Offset,
+            options?.After is not null));
         foreach (var child in node.Children) Add(child, node.Id, nodes);
     }
 
@@ -127,7 +132,7 @@ public sealed class ExecutionManifest
     // Canonical text, mirrored line for line in ExecutionManifest.java. Enums are written as ordinals.
     private string ComputeFingerprint()
     {
-        var b = new StringBuilder("foundgine-execution-manifest-v1");
+        var b = new StringBuilder("foundgine-execution-manifest-v2");
         Text(b, ContractFingerprint);
         Text(b, AuthorizationFingerprint);
         foreach (var invariant in RequiredSecurityInvariants) Text(b, invariant);
@@ -150,6 +155,17 @@ public sealed class ExecutionManifest
                 b.Append(':').Append(read.Field is { } f ? Number(f.Value) : "-").Append(',');
             }
 
+            b.Append("|order:");
+            foreach (var term in n.Order)
+            {
+                foreach (var hop in term.EffectivePath) b.Append(Number(hop.Value)).Append('.');
+                b.Append(':').Append(Number(term.Field.Value)).Append(':').Append((int)term.Direction).Append(':')
+                    .Append((int)term.Aggregate).Append(',');
+            }
+
+            b.Append("|page:").Append(n.Limit?.ToString(CultureInfo.InvariantCulture) ?? "-").Append(',')
+                .Append(n.Offset?.ToString(CultureInfo.InvariantCulture) ?? "-").Append(',')
+                .Append(n.Continuation ? '1' : '0');
             b.Append("|related:");
             foreach (var related in n.RelatedRules)
             {
@@ -162,13 +178,13 @@ public sealed class ExecutionManifest
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(b.ToString()))).ToLowerInvariant();
     }
 
-    private static void Text(StringBuilder b, string? value)
+    internal static void Text(StringBuilder b, string? value)
     {
         if (value is null) b.Append("|-");
         else b.Append('|').Append(value.Length).Append(':').Append(value);
     }
 
-    private static void Predicate(StringBuilder b, AuthorizationPredicate? p)
+    internal static void Predicate(StringBuilder b, AuthorizationPredicate? p)
     {
         if (p is null)
         {
@@ -185,7 +201,7 @@ public sealed class ExecutionManifest
         b.Append(')');
     }
 
-    private static void Filter(StringBuilder b, SemanticFilterExpression? filter)
+    internal static void Filter(StringBuilder b, SemanticFilterExpression? filter)
     {
         switch (filter)
         {
@@ -222,6 +238,14 @@ public sealed class ExecutionManifest
             default:
                 throw new NotSupportedException($"Unknown filter '{filter.GetType().Name}'.");
         }
+    }
+
+    /// <summary>The canonical form of one value, shared with the access verifier.</summary>
+    internal static string EncodeValue(object? value)
+    {
+        var b = new StringBuilder();
+        Value(b, value);
+        return b.ToString();
     }
 
     // Values use explicit cross-language encodings; unsupported runtime-specific types are refused.

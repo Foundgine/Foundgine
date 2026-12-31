@@ -312,7 +312,8 @@ internal static class SemanticQuerySqlWriter
         string targetAlias)
     {
         return $"{RenderReference(sourceReference, source, sourceAlias, target, targetAlias)} = " +
-               $"{RenderReference(targetReference, source, sourceAlias, target, targetAlias)}";
+               // The target goes first for its own key, so a self-referencing relationship picks the target alias.
+               $"{RenderReference(targetReference, target, targetAlias, source, sourceAlias)}";
     }
 
     private static string RenderReference(

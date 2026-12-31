@@ -44,6 +44,8 @@ public static class SqlSecurityConformance
         if (plan.Manifest is null || !string.Equals(plan.Manifest.Fingerprint, manifest.Fingerprint, StringComparison.Ordinal))
             violations.Add("execution.manifest is missing or does not match the authorized Execution IR.");
         VerifyManifestProjection(manifest, plan, violations);
+        if (plan.OriginViolation() is { } origin)
+            violations.Add(origin);
 
         foreach (var invariant in required)
         {

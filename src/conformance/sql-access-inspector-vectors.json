@@ -1,0 +1,2340 @@
+{
+ "contract": "foundgine-sql-access-v1",
+ "cases": [
+  {
+   "name": "inner join",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "conditions in another order",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t2\".\"tenant_id\" = @auth1)) AND ((\"t1\".\"tenant_id\" = @auth0)) AND \"t1\".\"status\" = @p0",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "child rule in the inner join",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" AND ((\"t2\".\"tenant_id\" = @auth1)) WHERE (\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "optional join",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": true,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" LEFT JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" AND ((\"t2\".\"tenant_id\" = @auth0)) WHERE (\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sorted, limited and offset",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "page sorted with the key last",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "page sorted without the key",
+   "expected": "approved",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sqlite offset without a limit",
+   "expected": "approved",
+   "dialect": "sqlite",
+   "optional": false,
+   "authority": "offset-only",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT -1 OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "postgres refuses a negative limit",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "offset-only",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT -1 OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "key sorted descending",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "hidden-cursor",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" DESC LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "key added beside an offset",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC, \"t1\".\"id\" ASC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sort direction changed",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" ASC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sorted by another column",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"id\" DESC LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "sort removed",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "limit removed",
+   "expected": "access.page.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC OFFSET @__fg_offset",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_offset",
+     "context": "foundgine.pagination.offset"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "offset removed",
+   "expected": "access.page.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "sorted",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "unrequested limit",
+   "expected": "access.page.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "context": "foundgine.pagination.limit"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "unrequested sort",
+   "expected": "access.order.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"status\" DESC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "root rule removed",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE (\"t1\".\"status\" = @p0) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "child rule removed",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE (\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "no condition",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\"",
+   "parameters": [],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "and turned into or",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) OR ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "rule turned into or",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) OR ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "equality turned around",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" <> @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "negated rule",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND NOT ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "other column in a rule",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "column compared with itself",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = \"t1\".\"tenant_id\"))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "filter value changed",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "closed"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "tenant bound to a constant",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "value": 8
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "tenant read from another path",
+   "expected": "access.predicate.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.UserId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "filter value read from the context",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "unused parameter",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "p9",
+     "value": 1
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "parameter used twice",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth0))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "missing parameter",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "table that does not match its bindings",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"secrets\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "optional join where none is allowed",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" LEFT JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "inner join where an optional one is required",
+   "expected": "access.join.mismatch",
+   "dialect": "postgresql",
+   "optional": true,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "inner join below an optional one",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": true,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" LEFT JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" AND ((\"t2\".\"tenant_id\" = @auth0)) INNER JOIN \"order\" \"t3\" ON \"t2\".\"id\" = \"t3\".\"id\" WHERE (\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "condition on an optional table in where",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": true,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" LEFT JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" AND ((\"t2\".\"tenant_id\" = @auth0)) WHERE (\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth1)) AND ((\"t2\".\"id\" = @p1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "p1",
+     "value": 1
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "join on another column",
+   "expected": "access.join.mismatch",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "join reversed",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t2\".\"customer_id\" = \"t1\".\"id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "join that ignores the child",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t1\".\"id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "extra column",
+   "expected": "access.output.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"leak\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    },
+    {
+     "result": "leak",
+     "node": 1,
+     "entity": 1,
+     "field": 13,
+     "column": "status"
+    }
+   ]
+  },
+  {
+   "name": "extra column without a binding",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\", \"t1\".\"status\" AS \"leak\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "authorized column missing",
+   "expected": "access.output.missing",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "binding that names another field",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 12,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "ordered by an unread column",
+   "expected": "access.order.unauthorized",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) ORDER BY \"t1\".\"tenant_id\" ASC",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "limit bound to another value",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) LIMIT @__fg_limit",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "__fg_limit",
+     "value": 10
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "comment",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) -- x",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "block comment",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) /* x */",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "second statement",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)); DELETE FROM \"order\"",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "union",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) UNION SELECT \"t1\".\"id\" FROM \"order\" \"t1\"",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "literal",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) AND 1 = 1",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "tautology",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) OR @p0 = @p0",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "row lock",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) FOR UPDATE",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "grouping",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) GROUP BY \"t1\".\"id\"",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "subquery",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) AND EXISTS (SELECT 1 FROM \"order\" \"s0\")",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "function",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1)) AND PG_SLEEP(@p0)",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "unquoted identifier",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" INNER JOIN order \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  },
+  {
+   "name": "cross join",
+   "expected": "access.unprovable",
+   "dialect": "postgresql",
+   "optional": false,
+   "authority": "plain",
+   "sql": "SELECT \"t1\".\"id\" AS \"__fg_1_Id\", \"t2\".\"id\" AS \"__fg_2_Id\" FROM \"sales\".\"customer\" \"t1\" CROSS JOIN \"order\" \"t2\" ON \"t1\".\"id\" = \"t2\".\"customer_id\" WHERE ((\"t1\".\"status\" = @p0) AND ((\"t1\".\"tenant_id\" = @auth0))) AND ((\"t2\".\"tenant_id\" = @auth1))",
+   "parameters": [
+    {
+     "name": "p0",
+     "value": "open"
+    },
+    {
+     "name": "auth0",
+     "context": "context.TenantId"
+    },
+    {
+     "name": "auth1",
+     "context": "context.TenantId"
+    }
+   ],
+   "columns": [
+    {
+     "result": "__fg_1_Id",
+     "node": 1,
+     "entity": 1,
+     "field": 11,
+     "column": "id"
+    },
+    {
+     "result": "__fg_2_Id",
+     "node": 2,
+     "entity": 2,
+     "field": 21,
+     "column": "id"
+    }
+   ]
+  }
+ ]
+}

@@ -215,7 +215,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             var relationship = _metadata.GetRelationship(occurrence.Node.ViaRelationship.Value);
             var parentNode = occurrences.First(x => x.Node.Id == occurrence.ParentId).Node;
             var left = RenderJoinColumn(relationship.SourceKey, parentNode, occurrence.Node, aliases);
-            var right = RenderJoinColumn(relationship.TargetKey, parentNode, occurrence.Node, aliases);
+            // The child is offered first: when both ends are the same entity, the target key is the child's.
+            var right = RenderJoinColumn(relationship.TargetKey, occurrence.Node, parentNode, aliases);
 
             var childEntity = _metadata.GetEntity(occurrence.Node.EntityId);
             sql.Append(_options.OptionalChildRelationships ? " LEFT JOIN " : " INNER JOIN ")
@@ -327,7 +328,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             }
         }
 
-        var compiledPlan = new SqlPlan(sql.ToString(), bindings, parameters, pagination, authorization, manifest);
+        var compiledPlan = new SqlPlan(sql.ToString(), bindings, parameters, pagination, authorization, manifest)
+            .AsCompiled();
         ExecutionIRBoundary.BindProviderPlan(ir, compiledPlan);
         if (ir.RequiredSecurityInvariants.Count > 0)
             SqlSecurityConformance.EnsureSatisfied(ir, compiledPlan);

@@ -2,6 +2,7 @@ using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Metadata;
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Semantic.Query;
+using Foundgine.Providers.Storage.Sql.Mutation;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -37,6 +38,38 @@ public sealed record SqlPlan(
     public string IntegritySeal { get; init; } = ComputeIntegritySeal(
         CommandText, Columns, Parameters, Pagination, Authorization, Manifest);
 
+    /// <summary>
+    /// The seal as <see cref="SqlCompiler"/> produced it. Only this assembly can set it, so a plan built through the
+    /// public constructor never has one, and a copy changed with <c>with</c> no longer matches it.
+    /// </summary>
+    private string? CompilerSeal { get; init; }
+
+    /// <summary>Records that the Foundgine SQL compiler produced this plan. Only the compiler calls this.</summary>
+    internal SqlPlan AsCompiled() => this with { CompilerSeal = IntegritySeal };
+
+    /// <summary>
+    /// Returns null for a plan the Foundgine SQL compiler produced and nothing changed afterwards; otherwise the
+    /// reason, starting with a code from <see cref="SqlPlanRejectionCodes"/>. This shows where the plan came from.
+    /// It does not show that the compiler's SQL is correct.
+    /// </summary>
+    public string? OriginViolation()
+    {
+        if (CompilerSeal is null)
+            return SqlPlanRejectionCodes.NotCompiled +
+                   ": the SQL plan was not produced by the Foundgine SQL compiler.";
+        var actual = ComputeIntegritySeal(CommandText, Columns, Parameters, Pagination, Authorization, Manifest);
+        return string.Equals(CompilerSeal, actual, StringComparison.Ordinal)
+            ? null
+            : SqlPlanRejectionCodes.Altered + ": the SQL plan was changed after compilation.";
+    }
+
+    /// <summary>Refuses a plan that <see cref="OriginViolation"/> does not accept. Executors call this.</summary>
+    public void EnsureCompilerProduced()
+    {
+        if (OriginViolation() is { } violation)
+            throw new InvalidOperationException(violation);
+    }
+
     /// <summary>Rejects post-compilation changes to SQL or its execution metadata.</summary>
     public void EnsureIntegrity()
     {
@@ -64,7 +97,9 @@ public sealed record SqlPlan(
                 .Append(c.FieldId.Value).Append('|').Append(c.ColumnName).Append('|').Append(c.NodeId)
                 .Append('|').Append(c.IsCursor).Append('\n');
         foreach (var p in parameters ?? [])
-            canonical.Append("P|").Append(p.Name).Append('|').Append(Part(p.Value)).Append('|')
+            // The value is digested by content, so changing an element of a collection changes the seal.
+            canonical.Append("P|").Append(p.Name).Append('|')
+                .Append(MutationPlanSeal.Of(new object?[] { p.Value })).Append('|')
                 .Append(Part(p.Source)).Append('|').Append(Part(p.ContextPath)).Append('|')
                 .Append(Part(p.ClrType?.AssemblyQualifiedName)).Append('\n');
         if (pagination is not null)
@@ -79,6 +114,13 @@ public sealed record SqlPlan(
             canonical.Append("AUTH|").Append(a.NodeId).Append('|').Append(a.Predicate).Append('\n');
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
     }
+}
+
+/// <summary>Why a SQL read plan was refused. The Java provider uses the same codes.</summary>
+public static class SqlPlanRejectionCodes
+{
+    public const string NotCompiled = "sql.plan.not-compiled";
+    public const string Altered = "sql.plan.altered";
 }
 
 public sealed record SqlColumnBinding(
