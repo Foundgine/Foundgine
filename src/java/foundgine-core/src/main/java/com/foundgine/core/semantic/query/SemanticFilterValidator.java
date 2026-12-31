@@ -44,6 +44,13 @@ public final class SemanticFilterValidator {
                                 + "."
                                 + f.field()
                                 + "' requires a value list.");
+            if ((f.operator() == SemanticFilterOperator.GT
+                            || f.operator() == SemanticFilterOperator.GTE
+                            || f.operator() == SemanticFilterOperator.LT
+                            || f.operator() == SemanticFilterOperator.LTE)
+                    && f.value() == null)
+                throw invalid("Comparison filter '" + f.operator() + "' on '"
+                        + entity.name() + "." + f.field() + "' requires a value.");
             if (f.value() != null && !f.field().equals(entity.identity().fieldId()))
                 SemanticValueValidator.validate(
                         f.value(), field(entity, f.field()), f.operator().toString());

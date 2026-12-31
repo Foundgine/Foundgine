@@ -60,6 +60,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     public SqlPlan Compile(ExecutionIR ir)
     {
         ArgumentNullException.ThrowIfNull(ir);
+        var manifest = ExecutionManifest.From(ir);
 
         var occurrences = new List<NodeOccurrence>();
         Collect(ir.Root, occurrences);
@@ -326,7 +327,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             }
         }
 
-        var compiledPlan = new SqlPlan(sql.ToString(), bindings, parameters, pagination, authorization);
+        var compiledPlan = new SqlPlan(sql.ToString(), bindings, parameters, pagination, authorization, manifest);
         ExecutionIRBoundary.BindProviderPlan(ir, compiledPlan);
         if (ir.RequiredSecurityInvariants.Count > 0)
             SqlSecurityConformance.EnsureSatisfied(ir, compiledPlan);

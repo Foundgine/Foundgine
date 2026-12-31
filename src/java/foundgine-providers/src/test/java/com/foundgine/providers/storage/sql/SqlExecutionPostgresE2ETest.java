@@ -320,7 +320,8 @@ class SqlExecutionPostgresE2ETest {
                         List.of(new SemanticOrderTerm(CUSTOMER_ID, SemanticSortDirection.ASC)),
                         limit,
                         null,
-                        null);
+                        null,
+                        List.of(new RelatedRowAuthorization(ACCOUNTS, null)));
         SemanticPlanNode root =
                 new SemanticPlanNode(
                         1,

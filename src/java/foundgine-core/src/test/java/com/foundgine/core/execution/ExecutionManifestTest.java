@@ -57,10 +57,10 @@ class ExecutionManifestTest {
     }
 
     @Test
-    void aValueWithNoSharedFormIsRefused() {
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> ExecutionManifest.from(ir(true, false, "TenantId", 1.5d)));
+    void floatingPointValuesHaveASharedCanonicalForm() {
+        var baseline = ExecutionManifest.from(ir(true, false, "TenantId", "active")).fingerprint();
+        assertNotEquals(baseline, ExecutionManifest.from(ir(true, false, "TenantId", 1.5d)).fingerprint());
+        assertNotEquals(baseline, ExecutionManifest.from(ir(true, false, "TenantId", 1.5f)).fingerprint());
     }
 
     private static ExecutionIR ir(

@@ -100,7 +100,7 @@ internal static class SemanticQuerySqlWriter
 
                 var parameter = "p" + nextParameter++;
                 parameters.Add(new SqlParameterBinding(parameter, field.Value, ClrType: fieldMetadata.ClrType));
-                return reference + (field.Operator == SemanticFilterOperator.Neq ? " <> " : " = ") + "@" + parameter;
+                return reference + ComparisonOperatorSql(field.Operator) + "@" + parameter;
             }
 
             case SemanticRelationshipFilter relationshipFilter:
@@ -138,6 +138,18 @@ internal static class SemanticQuerySqlWriter
                 throw new NotSupportedException(expression.GetType().Name);
         }
     }
+
+
+    private static string ComparisonOperatorSql(SemanticFilterOperator op) => op switch
+    {
+        SemanticFilterOperator.Eq => " = ",
+        SemanticFilterOperator.Neq => " <> ",
+        SemanticFilterOperator.Gt => " > ",
+        SemanticFilterOperator.Gte => " >= ",
+        SemanticFilterOperator.Lt => " < ",
+        SemanticFilterOperator.Lte => " <= ",
+        _ => throw new NotSupportedException($"Filter operator '{op}' is not supported.")
+    };
 
     private static string WriteRelationshipFilter(
         SemanticRelationshipFilter filter,

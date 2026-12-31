@@ -289,10 +289,10 @@ public final class InMemoryCompiler
                 }
                 yield false;
             }
-            case GT -> compareNumeric(actual, expected) > 0;
-            case GTE -> compareNumeric(actual, expected) >= 0;
-            case LT -> compareNumeric(actual, expected) < 0;
-            case LTE -> compareNumeric(actual, expected) <= 0;
+            case GT -> actual != null && compareNumeric(actual, expected) > 0;
+            case GTE -> actual != null && compareNumeric(actual, expected) >= 0;
+            case LT -> actual != null && compareNumeric(actual, expected) < 0;
+            case LTE -> actual != null && compareNumeric(actual, expected) <= 0;
         };
     }
 

@@ -772,6 +772,10 @@ public sealed class HotChocolateSemanticAdapter
             "eq" => SemanticFilterOperator.Eq,
             "neq" => SemanticFilterOperator.Neq,
             "in" => SemanticFilterOperator.In,
+            "gt" => SemanticFilterOperator.Gt,
+            "gte" => SemanticFilterOperator.Gte,
+            "lt" => SemanticFilterOperator.Lt,
+            "lte" => SemanticFilterOperator.Lte,
             _ => throw new InvalidOperationException(
                 $"Filter operator '{value}' is not supported.")
         };

@@ -46,7 +46,9 @@ class SecurityProofRailsPenetrationParityTest {
         }
 
         public ProviderPlan compile(ExecutionIR i) {
-            return new Plan("p1");
+            var compiledPlan = new Plan("p1");
+            ExecutionIRBoundary.bindProviderPlan(i, compiledPlan);
+            return compiledPlan;
         }
 
         public ProviderSecurityConformanceResult evaluate(ExecutionIR i, ProviderPlan p) {
@@ -65,7 +67,9 @@ class SecurityProofRailsPenetrationParityTest {
         }
 
         public ProviderPlan compile(ExecutionIR i) {
-            return new Plan("weak");
+            var compiledPlan = new Plan("weak");
+            ExecutionIRBoundary.bindProviderPlan(i, compiledPlan);
+            return compiledPlan;
         }
     }
 

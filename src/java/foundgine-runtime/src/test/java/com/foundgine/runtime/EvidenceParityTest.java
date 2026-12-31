@@ -100,7 +100,9 @@ class EvidenceParityTest {
 
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestProviderPlan();
+            var compiledPlan = new TestProviderPlan();
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 

@@ -73,7 +73,8 @@ class SqlCompilerParityTest {
                         null,
                         null,
                         List.of(),
-                        new SemanticQueryOptions(filter, null, null, null, null),
+                        new SemanticQueryOptions(filter, null, null, null, null)
+                                .withRelatedAuthorization(List.of(new RelatedRowAuthorization(CUSTOMER_ACCOUNTS, null))),
                         null,
                         null,
                         null,
@@ -210,6 +211,8 @@ class SqlCompilerParityTest {
     }
 
     private static SqlPlan compile(SemanticQueryOptions options) {
+        options = options.withRelatedAuthorization(
+                List.of(new RelatedRowAuthorization(CUSTOMER_ACCOUNTS, null)));
         var node =
                 new SemanticPlanNode(
                         1,

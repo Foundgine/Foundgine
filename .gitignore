@@ -216,6 +216,8 @@ __pycache__/
 # Typed contracts generated from app YAML (codegen/generate_contracts.py) are source-controlled.
 !codegen/output/**/csharp/**
 !codegen/output/**/java/**
+/codegen/output/high-assurance-banking/**
+/codegen/output/high-assurance-banking/**
 
 # Scaffolder templates have Generated/ folders; `generated/` above would hide them on case-insensitive checkouts.
 !templates/projects/**/Generated/

@@ -283,7 +283,7 @@ public final class ExecutionManifest {
         }
     }
 
-    // A value with no agreed cross-language form is refused rather than written approximately.
+    // Values use explicit cross-language encodings; unsupported runtime-specific types are refused.
     private static void value(StringBuilder b, Object value) {
         if (value == null) {
             b.append("|-");
@@ -297,6 +297,12 @@ public final class ExecutionManifest {
         } else if (value instanceof BigDecimal d) {
             b.append("|d:")
                     .append(d.signum() == 0 ? "0" : d.stripTrailingZeros().toPlainString());
+        } else if (value instanceof Float f) {
+            // Encode IEEE-754 bits so Java and .NET produce identical canonical text.
+            b.append("|f32:").append(String.format(java.util.Locale.ROOT, "%08x", Float.floatToIntBits(f)));
+        } else if (value instanceof Double d) {
+            // Bit representation preserves signed zero and avoids runtime-specific decimal formatting.
+            b.append("|f64:").append(String.format(java.util.Locale.ROOT, "%016x", Double.doubleToLongBits(d)));
         } else if (value instanceof String s) {
             b.append("|s");
             text(b, s);

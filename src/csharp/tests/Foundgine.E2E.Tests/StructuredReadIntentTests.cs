@@ -48,7 +48,7 @@ public sealed class StructuredReadIntentTests
 
         var request = new ReadIntentCompiler(model).Compile(intent);
         var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
-        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(resolved);
+        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(model.Freeze().CreateSnapshot(), resolved);
         var plan = new Planner().Plan(authorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")

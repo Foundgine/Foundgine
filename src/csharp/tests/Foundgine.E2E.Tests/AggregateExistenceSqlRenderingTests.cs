@@ -117,6 +117,7 @@ public sealed class AggregateExistenceSqlRenderingTests
                 null,
                 null,
                 [],
-                new SemanticQueryOptions(Filter: filter)),
+                new SemanticQueryOptions(Filter: filter)
+                { RelatedAuthorization = [new RelatedRowAuthorization(BankingSemanticModel.CustomerAccounts, null)] }),
             AuthorizationBinding: new SemanticPlanAuthorizationBinding("test-contract", "test-authorization"));
 }

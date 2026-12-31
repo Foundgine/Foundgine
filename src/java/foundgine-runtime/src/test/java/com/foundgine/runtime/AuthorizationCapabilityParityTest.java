@@ -16,6 +16,7 @@ import com.foundgine.core.execution.ISecurityInvariantProviderCompiler;
 import com.foundgine.core.execution.ProviderPlan;
 import com.foundgine.core.execution.security.IProviderSecurityConformanceEvaluator;
 import com.foundgine.core.execution.security.ProviderSecurityConformanceResult;
+import com.foundgine.core.execution.ExecutionIRBoundary;
 import com.foundgine.core.semantic.SemanticModel;
 import com.foundgine.core.semantic.SemanticModelBuilder;
 import com.foundgine.runtime.authorization.AllowAllSemanticAuthorizationPolicy;
@@ -125,7 +126,9 @@ class AuthorizationCapabilityParityTest {
 
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestPlan();
+            var compiledPlan = new TestPlan();
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 

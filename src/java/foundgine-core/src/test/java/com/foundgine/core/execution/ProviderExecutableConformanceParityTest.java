@@ -160,7 +160,9 @@ class ProviderExecutableConformanceParityTest {
 
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestPlan("hostile-certified");
+            var compiledPlan = new TestPlan("hostile-certified");
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
 
         @Override
@@ -182,7 +184,9 @@ class ProviderExecutableConformanceParityTest {
 
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestPlan("weak");
+            var compiledPlan = new TestPlan("weak");
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
     }
 
@@ -197,7 +201,9 @@ class ProviderExecutableConformanceParityTest {
 
         @Override
         public ProviderPlan compile(ExecutionIR ir) {
-            return new TestPlan("honest");
+            var compiledPlan = new TestPlan("honest");
+            ExecutionIRBoundary.bindProviderPlan(ir, compiledPlan);
+            return compiledPlan;
         }
 
         @Override

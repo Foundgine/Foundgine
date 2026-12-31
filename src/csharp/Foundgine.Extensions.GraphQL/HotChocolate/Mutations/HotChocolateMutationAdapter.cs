@@ -725,6 +725,10 @@ public sealed class HotChocolateMutationAdapter
             "eq" => SemanticFilterOperator.Eq,
             "neq" => SemanticFilterOperator.Neq,
             "in" => SemanticFilterOperator.In,
+            "gt" => SemanticFilterOperator.Gt,
+            "gte" => SemanticFilterOperator.Gte,
+            "lt" => SemanticFilterOperator.Lt,
+            "lte" => SemanticFilterOperator.Lte,
             _ => throw new InvalidOperationException(
                 $"Mutation filter operator '{value}' is not supported.")
         };

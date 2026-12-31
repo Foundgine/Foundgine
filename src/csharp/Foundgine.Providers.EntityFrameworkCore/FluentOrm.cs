@@ -122,6 +122,16 @@ public sealed class FluentOrmMap<[DynamicallyAccessedMembers(OrmEntityMembers.Re
                 Expression.Call(typeof(string), nameof(string.Compare), null, l, r), Expression.Constant(0))
             : Expression.LessThan(l, r);
 
+        Expression Gte(Expression l, Expression r) => type == typeof(string)
+            ? Expression.GreaterThanOrEqual(
+                Expression.Call(typeof(string), nameof(string.Compare), null, l, r), Expression.Constant(0))
+            : Expression.GreaterThanOrEqual(l, r);
+
+        Expression Lte(Expression l, Expression r) => type == typeof(string)
+            ? Expression.LessThanOrEqual(
+                Expression.Call(typeof(string), nameof(string.Compare), null, l, r), Expression.Constant(0))
+            : Expression.LessThanOrEqual(l, r);
+
         Add(new OrmFieldBinding<T>(
             name, typeof(TProp), isKey,
             x => get(x),
@@ -141,6 +151,8 @@ public sealed class FluentOrmMap<[DynamicallyAccessedMembers(OrmEntityMembers.Re
             (q, desc) => desc ? Queryable.ThenByDescending(q, typed) : Queryable.ThenBy(q, typed),
             orderable ? v => Compare(v, Gt) : null,
             orderable ? v => Compare(v, Lt) : null,
-            null)); // ORM-map reads only; writes go through the repository / EF directly
+            null,
+            orderable ? v => Compare(v, Gte) : null,
+            orderable ? v => Compare(v, Lte) : null)); // ORM-map reads only; writes go through the repository / EF directly
     }
 }

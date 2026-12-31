@@ -256,8 +256,27 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
         SemanticFilterOperator.Neq => actual is not null && !SameScalar(actual, expected),
         SemanticFilterOperator.In => actual is not null && expected is System.Collections.IEnumerable values &&
                                      values.Cast<object?>().Any(x => SameScalar(actual, x)),
+        SemanticFilterOperator.Gt => actual is not null && CompareNumeric(actual, expected) > 0,
+        SemanticFilterOperator.Gte => actual is not null && CompareNumeric(actual, expected) >= 0,
+        SemanticFilterOperator.Lt => actual is not null && CompareNumeric(actual, expected) < 0,
+        SemanticFilterOperator.Lte => actual is not null && CompareNumeric(actual, expected) <= 0,
         _ => false
     };
+
+    private static int CompareNumeric(object? actual, object? expected)
+    {
+        if (!IsNumber(actual) || !IsNumber(expected))
+            throw new InvalidOperationException(
+                $"Comparison operators require numeric operands, got '{actual}' and '{expected}'.");
+        try
+        {
+            return Convert.ToDecimal(actual).CompareTo(Convert.ToDecimal(expected));
+        }
+        catch (OverflowException)
+        {
+            return Convert.ToDouble(actual).CompareTo(Convert.ToDouble(expected));
+        }
+    }
 
     internal static bool IsNumber(object? value) =>
         value is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal;

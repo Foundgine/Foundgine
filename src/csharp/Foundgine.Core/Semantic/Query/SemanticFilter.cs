@@ -57,7 +57,11 @@ public enum SemanticFilterOperator : byte
 {
     Eq,
     Neq,
-    In
+    In,
+    Gt,
+    Gte,
+    Lt,
+    Lte
 }
 
 public enum SemanticRelationshipQuantifier : byte

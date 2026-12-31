@@ -149,7 +149,8 @@ class AggregateExistenceSqlRenderingParityTest {
                         null,
                         null,
                         List.of(),
-                        new SemanticQueryOptions(filter, List.of(), null, null, null),
+                        new SemanticQueryOptions(filter, List.of(), null, null, null)
+                                .withRelatedAuthorization(List.of(new RelatedRowAuthorization(CUSTOMER_ACCOUNTS, null))),
                         null,
                         null,
                         null,

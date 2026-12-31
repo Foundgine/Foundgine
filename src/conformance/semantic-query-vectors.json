@@ -73,6 +73,54 @@
       "rendered": "#1 Warehouse(Id, Name, Region) where Region eq \"NZ\""
     },
     {
+      "name": "whereGt_numeric_comparison",
+      "entity": "InventoryLot",
+      "steps": [
+        {
+          "op": "whereGt",
+          "field": "OnHand",
+          "value": 10
+        }
+      ],
+      "rendered": "#1 InventoryLot(Id, Sku, OnHand) where OnHand gt 10"
+    },
+    {
+      "name": "whereGte_numeric_comparison",
+      "entity": "InventoryLot",
+      "steps": [
+        {
+          "op": "whereGte",
+          "field": "OnHand",
+          "value": 10
+        }
+      ],
+      "rendered": "#1 InventoryLot(Id, Sku, OnHand) where OnHand gte 10"
+    },
+    {
+      "name": "whereLt_numeric_comparison",
+      "entity": "InventoryLot",
+      "steps": [
+        {
+          "op": "whereLt",
+          "field": "OnHand",
+          "value": 10
+        }
+      ],
+      "rendered": "#1 InventoryLot(Id, Sku, OnHand) where OnHand lt 10"
+    },
+    {
+      "name": "whereLte_numeric_comparison",
+      "entity": "InventoryLot",
+      "steps": [
+        {
+          "op": "whereLte",
+          "field": "OnHand",
+          "value": 10
+        }
+      ],
+      "rendered": "#1 InventoryLot(Id, Sku, OnHand) where OnHand lte 10"
+    },
+    {
       "name": "several_conditions_are_anded",
       "entity": "Warehouse",
       "steps": [

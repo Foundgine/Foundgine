@@ -62,6 +62,26 @@ public sealed class SemanticQuery
 
     public SemanticQuery WhereNeq(string field, object? value) => WhereNeq(FieldIdOf(field), value);
 
+    public SemanticQuery WhereGt(FieldId field, object value) =>
+        Where(new SemanticFieldFilter(field, SemanticFilterOperator.Gt, value));
+
+    public SemanticQuery WhereGt(string field, object value) => WhereGt(FieldIdOf(field), value);
+
+    public SemanticQuery WhereGte(FieldId field, object value) =>
+        Where(new SemanticFieldFilter(field, SemanticFilterOperator.Gte, value));
+
+    public SemanticQuery WhereGte(string field, object value) => WhereGte(FieldIdOf(field), value);
+
+    public SemanticQuery WhereLt(FieldId field, object value) =>
+        Where(new SemanticFieldFilter(field, SemanticFilterOperator.Lt, value));
+
+    public SemanticQuery WhereLt(string field, object value) => WhereLt(FieldIdOf(field), value);
+
+    public SemanticQuery WhereLte(FieldId field, object value) =>
+        Where(new SemanticFieldFilter(field, SemanticFilterOperator.Lte, value));
+
+    public SemanticQuery WhereLte(string field, object value) => WhereLte(FieldIdOf(field), value);
+
     public SemanticQuery WhereIn(FieldId field, params object?[] values) =>
         Where(new SemanticFieldFilter(field, SemanticFilterOperator.In, values));
 

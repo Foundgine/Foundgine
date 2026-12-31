@@ -43,8 +43,10 @@ public sealed class CollectionOrderingTests
                 ],
                 Limit: 2));
 
-        var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
-        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(resolved);
+        var contract = model.Freeze().CreateSnapshot();
+        var resolved = new SemanticRequestResolver(contract).Resolve(request);
+        var authorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(contract, resolved);
+        Assert.Contains(authorized.Options!.RelatedAuthorization!, x => x.Relationship == CustomerAccounts);
         var plan = new SqlCompiler(metadata).Compile(new Planner().Plan(authorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")
@@ -78,8 +80,13 @@ public sealed class CollectionOrderingTests
                 Limit: 2,
                 After: result.PageInfo.EndCursor));
 
-        var nextResolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(nextRequest);
-        var nextAuthorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy()).Authorize(nextResolved);
+        var nextContract = model.Freeze().CreateSnapshot();
+        var nextResolved = new SemanticRequestResolver(nextContract).Resolve(nextRequest);
+        // Relationship ordering is a related-row read even when no row predicate is required.
+        // Keep the contract-aware authorization pass for cursor pages as for the first page.
+        var nextAuthorized = new SemanticAuthorizer(new AllowAllSemanticAuthorizationPolicy())
+            .Authorize(nextContract, nextResolved);
+        Assert.Contains(nextAuthorized.Options!.RelatedAuthorization!, x => x.Relationship == CustomerAccounts);
         var nextPlan = new SqlCompiler(metadata).Compile(new Planner().Plan(nextAuthorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")

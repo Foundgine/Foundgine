@@ -44,6 +44,24 @@ public sealed class SqlSecurityConformanceTests
     }
 
     [Fact]
+    public void SQL_projection_must_match_the_execution_manifest_exactly()
+    {
+        var ir = Foundgine.Testing.ExecutionIRTestFactory.Create(
+            new ExecutionIRNode(1, ExecutionOperation.Scan, new EntityId(1), [new FieldId(1)], null, null, [], null),
+            [SecurityInvariantIds.FieldVisibility]);
+        var plan = new SqlPlan("SELECT id, secret FROM customer",
+            [
+                new SqlColumnBinding("id", new EntityId(1), new FieldId(1), "id", 1),
+                new SqlColumnBinding("secret", new EntityId(1), new FieldId(2), "secret", 1)
+            ], null, null, null, ExecutionManifest.From(ir));
+
+        var result = SqlSecurityConformance.Verify(ir, plan);
+
+        Assert.False(result.IsSatisfied);
+        Assert.Contains(result.Violations, x => x.Contains("execution.manifest", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Explicit_projection_is_required_for_field_visibility()
     {
         var ir = Foundgine.Testing.ExecutionIRTestFactory.Create(

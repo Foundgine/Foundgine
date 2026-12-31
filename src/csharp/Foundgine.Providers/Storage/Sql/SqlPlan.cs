@@ -15,21 +15,32 @@ namespace Foundgine.Providers.Storage.Sql;
 public sealed record SqlPlan(
     string CommandText,
     IReadOnlyList<SqlColumnBinding> Columns,
-    IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding>? Parameters = null,
-    SqlPaginationPlan? Pagination = null,
-    IReadOnlyList<SqlAuthorizationPredicate>? Authorization = null) : ProviderPlan("sql")
+    IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding>? Parameters,
+    SqlPaginationPlan? Pagination,
+    IReadOnlyList<SqlAuthorizationPredicate>? Authorization,
+    ExecutionManifest? Manifest) : ProviderPlan("sql")
 {
+    public SqlPlan(
+        string commandText,
+        IReadOnlyList<SqlColumnBinding> columns,
+        IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding>? parameters = null,
+        SqlPaginationPlan? pagination = null,
+        IReadOnlyList<SqlAuthorizationPredicate>? authorization = null)
+        : this(commandText, columns, parameters, pagination, authorization, null)
+    {
+    }
+
     public IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding> EffectiveParameters =>
         Parameters ?? [];
 
     /// <summary>Seal of the complete physical plan, captured when the plan is created.</summary>
     public string IntegritySeal { get; init; } = ComputeIntegritySeal(
-        CommandText, Columns, Parameters, Pagination, Authorization);
+        CommandText, Columns, Parameters, Pagination, Authorization, Manifest);
 
     /// <summary>Rejects post-compilation changes to SQL or its execution metadata.</summary>
     public void EnsureIntegrity()
     {
-        var actual = ComputeIntegritySeal(CommandText, Columns, Parameters, Pagination, Authorization);
+        var actual = ComputeIntegritySeal(CommandText, Columns, Parameters, Pagination, Authorization, Manifest);
         if (!CryptographicOperations.FixedTimeEquals(
                 Encoding.ASCII.GetBytes(IntegritySeal), Encoding.ASCII.GetBytes(actual)))
             throw new InvalidOperationException(
@@ -41,11 +52,13 @@ public sealed record SqlPlan(
         IReadOnlyList<SqlColumnBinding> columns,
         IReadOnlyList<Foundgine.Providers.Storage.Sql.Query.SqlParameterBinding>? parameters,
         SqlPaginationPlan? pagination,
-        IReadOnlyList<SqlAuthorizationPredicate>? authorization)
+        IReadOnlyList<SqlAuthorizationPredicate>? authorization,
+        ExecutionManifest? manifest)
     {
         static string Part(object? value) => value is null ? "<null>" :
             Convert.ToString(value, CultureInfo.InvariantCulture) ?? "<null-string>";
         var canonical = new StringBuilder("foundgine-sql-plan-v1\n").Append(commandText).Append('\n');
+        canonical.Append("MANIFEST|").Append(manifest?.Fingerprint ?? "<missing>").Append('\n');
         foreach (var c in columns)
             canonical.Append("C|").Append(c.ResultName).Append('|').Append(c.EntityId.Value).Append('|')
                 .Append(c.FieldId.Value).Append('|').Append(c.ColumnName).Append('|').Append(c.NodeId)

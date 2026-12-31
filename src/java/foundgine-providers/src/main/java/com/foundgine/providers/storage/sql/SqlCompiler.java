@@ -58,6 +58,7 @@ public final class SqlCompiler
     @Override
     public SqlPlan compile(ExecutionIR ir) {
         Objects.requireNonNull(ir);
+        ExecutionManifest manifest = ExecutionManifest.from(ir);
         List<NodeOccurrence> occurrences = new ArrayList<>();
         collect(ir.root(), occurrences, null);
         Map<Integer, String> aliases = new LinkedHashMap<>();
@@ -314,7 +315,7 @@ public final class SqlCompiler
                 sql.append(" OFFSET @__fg_offset");
             }
         }
-        SqlPlan plan = new SqlPlan(sql.toString(), bindings, parameters, pagination, authorization);
+        SqlPlan plan = new SqlPlan(sql.toString(), bindings, parameters, pagination, authorization, manifest);
         ExecutionIRBoundary.bindProviderPlan(ir, plan);
         if (!ir.requiredSecurityInvariants().isEmpty())
             SqlSecurityConformance.ensureSatisfied(ir, plan);
