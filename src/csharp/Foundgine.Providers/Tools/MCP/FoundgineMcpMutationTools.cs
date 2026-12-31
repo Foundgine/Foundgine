@@ -223,7 +223,7 @@ public sealed class FoundgineMcpMutationTools
                                                           "Foundgine mutation execution is not configured. Configure FoundgineOptions.MutationSchema and MutationProvider.");
 }
 
-internal static class MutationJsonAdapter
+public static class MutationJsonAdapter
 {
     public static SemanticMutationRequest Parse(string json)
     {

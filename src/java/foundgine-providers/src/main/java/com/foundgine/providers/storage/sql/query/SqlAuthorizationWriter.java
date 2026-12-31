@@ -18,7 +18,10 @@ public final class SqlAuthorizationWriter {
             Collection<SqlParameterBinding> parameters) {
         if (predicate == null || resource == null || parameters == null)
             throw new NullPointerException();
-        int[] counter = {0};
+        // Numbering continues across calls: two rules must never share a placeholder name.
+        int[] counter = {
+            (int) parameters.stream().filter(p -> p.name().startsWith("auth")).count()
+        };
         return writeNode(predicate, resource, resourceAlias, parameters, counter);
     }
 

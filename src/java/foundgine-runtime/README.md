@@ -66,7 +66,10 @@ outcomes. Each protocol adapter maps those outcomes to its own response contract
 
 The handler interface does not bypass Foundgine's execution-time authorization. Capability discovery
 is descriptive; execution must still be authorized by the configured semantic policy and provider
-security gates.
+security gates. For mutable external authorization authorities, configure
+`executionAuthorizationAuthorityResolver` so the runtime can compare the evidence's authority version
+and fingerprint with current state immediately before dispatch. Versioned evidence fails closed when
+that current state is unavailable or no longer matches.
 
 
 ### Intent handler template

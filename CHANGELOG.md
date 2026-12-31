@@ -2,24 +2,88 @@
 
 ## Unreleased
 
-### Fixed
-- `GraphSimilarity` retrieval on Apache AGE: the query now quotes labels with backticks, is passed to `cypher()` as a constant with the reference identity bound as a parameter, projects the score before ordering, and runs on the same connection as `LOAD` and `search_path`. The test seed no longer uses one name for both a vertex and an edge label.
+### Security
+- C# and Java SQL providers now check values written by create, upsert and update against the entity's write rule before executing any statement. This prevents callers from creating rows for another tenant or moving their own rows to another tenant.
+- C# update, delete and upsert now apply entity and related-row rules. Java write-rule parity remains outstanding; see `CHECKPOINT-33.2.md`.
+- Row-restricted creates are refused by ORM, EF Core and custom mutation providers that do not apply row rules, consistent with other row-restricted writes.
+- Rows read only to filter or order (including relationship filters, aggregate filters and aggregate ordering) now obey the related entity's row rule in the C# and Java SQL providers. The authorizer records these rules in `SemanticQueryOptions.RelatedAuthorization`, and the SQL compiler refuses a related-row subquery without a recorded rule when the plan carries row rules.
+- C# and Java SQL authorization conformance now requires compiled authorization predicates to exactly match those attached to the authorized Execution IR, keyed by execution node ID. Missing, extra, structurally changed and duplicate-node predicates are rejected. This is a structural metadata guarantee; it does not prove that generated SQL text implements the predicates.
+- SQL mutation plans are sealed by the compiler. C# and Java SQL executors refuse plans that were not compiled by Foundgine or that changed afterwards. The seal is a consistency check, not a signature.
+- The single-operation SQL compiler refuses to return a plan whose applied row rules differ from the operation's.
+- SQL cache-context isolation checks in C# and Java now reject a context binding that carries a value or is unused in the SQL text, and an authorization context member with no binding. This is structural validation and does not parse SQL, so it cannot detect a literal written next to a placeholder that is also used.
+- C# and Java in-memory readers no longer allow a missing claim or value to satisfy a row rule, including `!=` and `NOT`; null join keys no longer match.
+- C# and Java semantic operation graphs now preserve nested query options when converting to and from canonical Semantic IR. Previously, child-node filters, ordering and pagination were discarded during graph construction, leaving graph fingerprints and authorization evidence incomplete for those nested options. Matching round-trip and fingerprint regression tests were added.
+- Execution-plan fingerprints now cover filter details. In C#, `System.Text.Json` previously serialized every filter as its base type, so mutation-plan, Execution IR and authorization fingerprints did not change with the field, operator or value. In Java, mutation-plan fingerprints did not distinguish `And` from `Or`.
+- C# and Java provider-plan cache keys now include page size, offset and cursor, so each page has its own cache entry.
+- Java cached provider plans now compare authorization bindings by value rather than reference, allowing reuse for identical requests.
+- Authorization provenance is now bound to the exact provider plan and Execution IR before the security certificate is issued. The execution boundary continues to reject plans without valid provenance.
+- Upgrade note: filtered mutations receive new plan fingerprints. Outstanding approvals for those mutations are refused, as are retries using an idempotency key recorded before the upgrade. Approve again, or reconcile the earlier execution before retrying with a new key.
 
 ### Added
-- Customer360 mutation test (`src/csharp/benchmarks/Customer360.Mutations`): typed and plain-English onboarding cases against an in-memory store, with a Java half (`java/MutationBench.java`) for the approaches that call no model and a C#/Java comparison report.
-- Customer360 read benchmark: `java/ReadBench.java` runs the `foundgine-java` and `web-api-deterministic-java` arms (JDK 21) over the same scenarios, authorization rules, scoring and domain hosts as C#. The agent arms remain .NET only.
-- Read benchmark report: median elapsed time per scenario and arm, wall-clock time per run and for the whole benchmark, and any scenario where C# and Java differ in status, verdict or customers returned.
-- Cost configuration: placeholder infrastructure rates for the two Java arms.
-- Read benchmark warm-up: the arms that call no model, in C# and Java, run one untimed pass before the timed one (`-Warmup` / `--warmup`), and the report shows the first call separately. The agent arms are not warmed up.
-- Mutation test: both reports show each approach's first call apart from the warmed-up timings, and the run scripts take `-Warmup` / `--warmup`.
+- `ExecutionManifest` in C# and Java Core: a provider-neutral record of what an authorized Execution IR may return, read and traverse, with a fingerprint shared by both languages. Providers do not verify against it and dispatch does not require it yet. It does not cover mutations.
+- In-memory write providers in C# and Java with the same row rules as SQL and atomic batches, running through the mutation engine.
+- Java tests comparing the in-memory, SQLite and PostgreSQL write providers, with a test-scope SQLite JDBC dependency.
+- `docs/AUTHORIZATION-OPERATION-GRAPH.md`, documenting recursive semantic authorization, provider-plan lowering constraints, dispatch-time freshness, structural versus business-definition ambiguity, and the remaining distributed dispatch race.
+- Semantic grounding evaluation now reports missed clarifications and explicit grounding-to-conversion occurrence mismatches separately from wrong commitments.
+- Customer360 mutation tests in `src/csharp/benchmarks/Customer360.Mutations`, covering typed and plain-English onboarding against an in-memory store, with a Java half (`java/MutationBench.java`) for approaches that call no model and a C#/Java comparison report.
+- Customer360 read benchmark Java arm (`java/ReadBench.java`), running `foundgine-java` and `web-api-deterministic-java` (JDK 21) over the same scenarios, authorization rules, scoring and domain hosts as C#. Agent arms remain .NET only.
+- Read benchmark reporting for median elapsed time per scenario and arm, wall-clock time per run and for the whole benchmark, and scenarios where C# and Java differ in status, verdict or customers returned.
+- Placeholder infrastructure cost rates for the two Java read-benchmark arms.
+- Warm-up support for model-free read and mutation benchmark arms in C# and Java (`-Warmup` / `--warmup`). Reports show the first call separately from warmed-up timings; agent arms are not warmed up.
+
+### Breaking
+- SQL mutation plans constructed by hand, rather than by a Foundgine compiler, are no longer executed.
+- Creates and upserts that omit a field read by the write rule (such as the tenant) are refused. The value is not filled from the caller's claim.
+- `MutationRowRules` has a new `Values` component.
+- In-memory reader rule comparisons now follow write-check rules (for example, `int` and `long` compare numerically). `!= value` and `IN` no longer select rows with a missing value.
 
 ### Fixed
-- C# federation domain host (`Foundgine.Federation.Cli serve`) listens on IPv4 and IPv6. It listened on IPv4 only, so a client that tried `::1` first for `localhost` could be delayed on its first connection. The host is now also reachable over IPv6.
+- C#: `Foundgine.Core` now compiles; `ExecutionIRFingerprint` had been defined twice.
+- C#: separate authorization predicates no longer reuse the same SQL parameter name.
+- C#: aggregate ordering now looks up the parent join column on the correct entity.
+- Java and C#: Apache AGE `GraphSimilarity` retrieval now quotes labels with backticks, passes the query to `cypher()` as a constant while binding reference identity as a parameter, projects the score before ordering, and uses the same connection for `LOAD` and `search_path`.
+- Apache AGE `search_path` is now set with `SET LOCAL` in a rolled-back scope, leaving pooled connections and a caller's open transaction unchanged. A live AGE test and a Java job in the Retrieval extensions workflow were added. The test seed no longer uses one name for both a vertex and an edge label.
+- C# federation domain host (`Foundgine.Federation.Cli serve`) now listens on IPv4 and IPv6, avoiding delays when clients try `::1` first for `localhost`.
+- C# mutation planner now writes the request fingerprint once, directly from step data, matching Java's canonical JSON.
 
 ### Changed
-- `run-customer360-benchmark.ps1` and `.sh` run the Java arms by default, which needs JDK 21 and Maven. Skip them with `-SkipJava` or `--skip-java`.
-- Mutation test, C# half: the store holds one lock across each apply and compensate, as Java does, and writes rows and snapshots in the same canonical form as Java.
-- C# mutation planner: the request fingerprint is written once, directly from the step data, and matches Java's canonical JSON.
+- `run-customer360-benchmark.ps1` and `.sh` run Java benchmark arms by default, requiring JDK 21 and Maven. Use `-SkipJava` or `--skip-java` to omit them.
+- C# mutation benchmark store now holds one lock across each apply and compensate, as Java does, and writes rows and snapshots in the same canonical form as Java.
+
+## 3.5.0 — December 28, 2026
+
+### Version alignment
+- All .NET, Java, TypeScript, Python and WebAssembly package versions, MCP manifests, adapter registry, generated outputs and release-facing pages are 3.5.0.
+- `enterprise-ci.yml` builds against the published `v3.4.11` tag.
+
+### Upgrade notes
+- Java advanced supply chain sample: approval now gates writes over HTTP, GraphQL and MCP. `mode: execute` is refused. `approve` and `execute_approved` need a named user (`X-Foundgine-User`, demo only), and the approver cannot execute. To migrate, approve as one user, then send `execute_approved` as another with the same tenant and role. The named approver is the recorded actor, so a customer can approve an order for their own account. The sample now signs a short-lived warrant for the executor, so the mutation engine checks self-approval itself instead of having that check switched off.
+- C# advanced supply chain sample: approval now gates writes over GraphQL and MCP. `execute`, including an omitted `mode`, is refused, and the approver cannot execute. To migrate, approve as one user, then send `execute_approved` as another with the same tenant and role. The mutation runs as the approver, so customers can still write their own orders. The sample now runs writes through `FoundgineMutationEngine` with approval required, so the engine itself refuses direct and self-approved execution.
+
+### Positioning
+- Package READMEs now open with an introduction to the repository, where to start and what Foundgine can do. The main README has a start-here table and a capability list.
+- The README, website home page, social preview image and site descriptions now say in plain words what Foundgine is for: AI or any caller can ask your business, and your data rules stay in control.
+
+### CI
+- The hash-locked code generator build uses `setuptools` 84.1.0 and `wheel` 0.46.3 (with `packaging` 26.4), fixing three Dependabot alerts.
+- A new `Retrieval extensions` workflow runs the C# `pg_search` and Apache AGE retrieval tests weekly or by hand, and fails if any selected test is skipped.
+- Publishing to NuGet now requires the federation database tests, the federation sync workflow and the federation Temporal end-to-end test to pass on the release tag. Maven Central runs the same database tests from the shared workflow.
+
+### Added
+- C#: `MutationApprovalHandleStore.TakeAsSecondPerson`, which takes an approval for someone other than its approver.
+
+### Fixed
+- C# and Java: an exception from an MCP audit sink is no longer discarded silently. The audited operation still succeeds. C# counts each failure on `foundgine.mcp.audit.sink_failures` (meter `Foundgine.Runtime`) and traces the first and every hundredth; Java logs the same sample through `System.Logger` (`com.foundgine.mcp.audit`).
+- CI: `MutationDatabaseTest` (Customer360 federation) never ran, because no workflow set `FOUNDGINE_TEST_JDBC`. A new `java-federation-postgres` job runs it, and publishing to Maven Central requires it.
+- CI: the federation test filter now names subpackages (`com.foundgine.federation.**.*Test`).
+
+### Changed
+- Website: the home page headline and opening paragraph now describe the same output as the README. The home page title, description, structured data and social preview image now match it.
+- Claims audit and the verified claims page: partial review of the 3.4.11 source. They now note that the Customer 360 cost report is not in the repository and that mutation approval is off by default.
+- `tools/build-verified-page.py` matches the published audit again.
+- The versioning rule in `docs/VERSIONING.md` is in force for releases after 3.4.11.
+- `foundgine-aot-generator` no longer carries its own copy of `FoundgineAotProcessor`; the processor comes from its `foundgine-providers` dependency. The module keeps the parity test.
+- README: the opening paragraph says what YAML generates today.
 
 ## 3.5.0 — December 28, 2026
 
@@ -1379,7 +1443,7 @@ The package version remained `2.3.1`, so these changes are recorded here as a ta
 - Added C# and Java domain-worker registration helpers, Temporal regression tests and implementation documentation.
 Domain-specific executors remain host implementations and are not fabricated by the generic adapter.
 
-## WIP19 — compiled semantic workflow execution
+## Semantic workflow execution
 
 - Added generated workflow input Evidence and model-field binding support, including compiler validation and Service/Workflow contract identity checks.
 - Bound the supplier risk review's input `supplierName` to the root Supplier.Name filter.

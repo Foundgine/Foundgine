@@ -116,6 +116,10 @@ public final class SqlCompiler
         List<SemanticOrderTerm> cursorOrder =
                 forward ? buildCursorOrder(rootEntity, requestedOrder) : List.of();
         List<ResolvedOrderTerm> resolved = new ArrayList<>();
+        var relatedRows =
+                RelatedRowFilter.of(
+                        rootOptions,
+                        occurrences.stream().anyMatch(x -> x.node().authorization() != null));
         List<SemanticOrderTerm> orderTerms = forward ? cursorOrder : requestedOrder;
         for (var term : orderTerms) {
             ExecutionIRNode orderNode;
@@ -155,9 +159,21 @@ public final class SqlCompiler
             if (term.isAggregate() && term.effectivePath().isEmpty())
                 throw new IllegalArgumentException(
                         "Aggregate ordering requires a collection relationship path.");
+            // Rendered once: SELECT, ORDER BY and the cursor predicate reuse the same text and
+            // therefore the same parameter bindings.
+            String aggregateSql =
+                    term.isAggregate()
+                            ? buildAggregateReference(
+                                    term, orderNode, field, aliases, relatedRows, parameters)
+                            : null;
             resolved.add(
                     new ResolvedOrderTerm(
-                            term, orderNode, orderEntity, aliases.get(orderNode.id()), field));
+                            term,
+                            orderNode,
+                            orderEntity,
+                            aliases.get(orderNode.id()),
+                            field,
+                            aggregateSql));
             if (forward) {
                 List<SqlCursorBinding> cursorBindings =
                         pagination == null
@@ -167,9 +183,8 @@ public final class SqlCompiler
                     addHiddenAggregateCursorSelection(
                             term,
                             orderNode,
-                            orderEntity,
                             field,
-                            aliases,
+                            aggregateSql,
                             select,
                             bindings,
                             cursorBindings);
@@ -239,7 +254,8 @@ public final class SqlCompiler
                         aliases.get(root.node().id()),
                         parameters,
                         metadata,
-                        root.node().aggregateExecutionStrategy());
+                        root.node().aggregateExecutionStrategy(),
+                        relatedRows);
         for (var occurrence : occurrences) {
             if (occurrence.node().authorization() == null) continue;
             // Already written into the child's ON clause above.
@@ -364,13 +380,11 @@ public final class SqlCompiler
     private void addHiddenAggregateCursorSelection(
             SemanticOrderTerm term,
             ExecutionIRNode node,
-            EntityMetadata entity,
             FieldMetadata field,
-            Map<Integer, String> aliases,
+            String expression,
             List<String> select,
             List<SqlColumnBinding> bindings,
             List<SqlCursorBinding> cursorBindings) {
-        String expression = buildAggregateReference(term, node, entity, field, aliases);
         String result =
                 "__fg_cursor_agg_" + node.id() + "_" + field.name() + "_" + term.aggregate();
         select.add(expression + " AS " + quoteIdentifier(result));
@@ -507,13 +521,7 @@ public final class SqlCompiler
     }
 
     private String buildOrderReference(ResolvedOrderTerm term) {
-        if (term.term().isAggregate())
-            return buildAggregateReference(
-                    term.term(),
-                    term.node(),
-                    term.entity(),
-                    term.field(),
-                    Map.of(term.node().id(), term.alias()));
+        if (term.term().isAggregate()) return term.aggregateSql();
         if (term.field().column() == null)
             throw new IllegalArgumentException(
                     "Order field '"
@@ -532,9 +540,10 @@ public final class SqlCompiler
     private String buildAggregateReference(
             SemanticOrderTerm term,
             ExecutionIRNode sourceNode,
-            EntityMetadata sourceEntity,
             FieldMetadata field,
-            Map<Integer, String> aliases) {
+            Map<Integer, String> aliases,
+            RelatedRowFilter relatedRows,
+            List<SqlParameterBinding> parameters) {
         if (term.effectivePath().isEmpty())
             throw new IllegalArgumentException("Aggregate ordering requires a relationship path.");
         if (term.effectivePath().size() != 1)
@@ -613,6 +622,8 @@ public final class SqlCompiler
                 + quoteIdentifier(targetAlias)
                 + " WHERE "
                 + correlation
+                + relatedRows.condition(
+                        term.effectivePath().get(0), target, targetAlias, parameters)
                 + ")";
     }
 
@@ -679,7 +690,8 @@ public final class SqlCompiler
             ExecutionIRNode node,
             EntityMetadata entity,
             String alias,
-            FieldMetadata field) {}
+            FieldMetadata field,
+            String aggregateSql) {}
 
     private record NodeOccurrence(ExecutionIRNode node, Integer parentId) {}
 

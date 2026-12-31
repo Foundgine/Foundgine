@@ -11,6 +11,12 @@ public sealed record SemanticQueryOptions(
     int? Offset = null,
     string? After = null)
 {
+    /// <summary>
+    /// Row rules for related rows, set by the semantic authorizer. Caller-supplied values are replaced.
+    /// Use <c>with</c> when rewriting options so these rules are kept.
+    /// </summary>
+    public IReadOnlyList<RelatedRowAuthorization>? RelatedAuthorization { get; init; }
+
     public IReadOnlyList<SemanticOrderTerm> EffectiveOrder => Order ?? [];
 
     public bool HasCursor => !string.IsNullOrWhiteSpace(After);

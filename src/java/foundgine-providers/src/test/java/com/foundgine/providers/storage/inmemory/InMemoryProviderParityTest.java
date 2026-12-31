@@ -3,6 +3,7 @@ package com.foundgine.providers.storage.inmemory;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.foundgine.core.abstractions.AuthorizationPredicate;
+import com.foundgine.core.abstractions.AuthorizationPredicateKind;
 import com.foundgine.core.abstractions.ColumnId;
 import com.foundgine.core.abstractions.EntityId;
 import com.foundgine.core.abstractions.FieldId;
@@ -188,6 +189,30 @@ class InMemoryProviderParityTest {
                                 ir(root),
                                 new ExecutionContext(Map.of("tenant.id", 2))));
         assertEquals("Bob", valueFor(row, CUSTOMER_NAME));
+    }
+
+    @Test
+    void a_missing_claim_never_matches_a_missing_value() {
+        var data = new InMemoryDataSet().add(new InMemoryRow(CUSTOMER, Map.of(CUSTOMER_ID, 1)));
+        var name =
+                AuthorizationPredicate.member(
+                        AuthorizationPredicate.resourceParameter("resource"), "Name");
+        var claim =
+                AuthorizationPredicate.member(
+                        AuthorizationPredicate.contextParameter("tenant"), "id");
+        var equal = AuthorizationPredicate.equal(name, claim);
+        for (var predicate :
+                List.of(
+                        equal,
+                        new AuthorizationPredicate(
+                                AuthorizationPredicateKind.NOT_EQUAL, null, null, name, claim),
+                        new AuthorizationPredicate(
+                                AuthorizationPredicateKind.NOT, null, null, equal, null))) {
+            var root = scan(CUSTOMER, List.of(CUSTOMER_ID), null, predicate);
+            var result =
+                    execute(customerMetadata(), data, ir(root), new ExecutionContext(Map.of()));
+            assertEquals(0, result.rows().size(), predicate.kind().toString());
+        }
     }
 
     @Test

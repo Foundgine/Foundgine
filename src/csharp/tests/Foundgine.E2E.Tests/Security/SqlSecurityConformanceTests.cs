@@ -75,6 +75,28 @@ public sealed class M175ProviderAttackTests
     }
 
     [Fact]
+    public void Provider_authorization_predicate_must_match_execution_ir_exactly()
+    {
+        var predicate = AuthorizationPredicate.Equal(
+            AuthorizationPredicate.Member(AuthorizationPredicate.Parameter("resource"), "tenantId"),
+            AuthorizationPredicate.ContextParameter("tenant.id"));
+        var ir = Foundgine.Testing.ExecutionIRTestFactory.Create(
+            new ExecutionIRNode(1, ExecutionOperation.Scan, new EntityId(1), [new FieldId(1)],
+                null, null, [], null, predicate),
+            [SecurityInvariantIds.AuthorizationRequired]);
+        var changed = AuthorizationPredicate.Equal(
+            AuthorizationPredicate.Member(AuthorizationPredicate.Parameter("resource"), "tenantId"),
+            AuthorizationPredicate.Constant("other-tenant"));
+        var plan = new SqlPlan("SELECT id FROM customer WHERE tenant_id = @auth0", [], [], null,
+            [new SqlAuthorizationPredicate(1, changed)]);
+
+        var result = SqlSecurityConformance.Verify(ir, plan);
+
+        Assert.False(result.IsSatisfied);
+        Assert.Contains(result.Violations, x => x.Contains("exactly match", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Provider_changing_parameter_semantics_is_rejected_when_binding_is_missing()
     {
         var ir = Foundgine.Testing.ExecutionIRTestFactory.Create(

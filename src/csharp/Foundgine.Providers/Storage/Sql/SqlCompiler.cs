@@ -113,6 +113,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         SqlPaginationPlan? pagination = null;
         IReadOnlyList<SemanticOrderTerm> effectiveCursorOrder = Array.Empty<SemanticOrderTerm>();
         var resolvedOrder = new List<ResolvedOrderTerm>();
+        var relatedRows = Query.RelatedRowFilter.Of(
+            rootOptions, occurrences.Any(x => x.Node.Authorization is not null));
 
         if (hasForwardPagination)
         {
@@ -153,7 +155,13 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             if (term.IsAggregate && term.EffectivePath.Count == 0)
                 throw new InvalidOperationException("Aggregate ordering requires a collection relationship path.");
 
-            var resolved = new ResolvedOrderTerm(term, orderNode, orderEntity, aliases[orderNode.Id], field);
+            // Rendered once: SELECT, ORDER BY and the cursor predicate reuse the same text and
+            // therefore the same parameter bindings.
+            var aggregateSql = term.IsAggregate
+                ? BuildAggregateReference(term, orderNode, field, aliases, relatedRows, parameters)
+                : null;
+            var resolved = new ResolvedOrderTerm(
+                term, orderNode, orderEntity, aliases[orderNode.Id], field, aggregateSql);
             resolvedOrder.Add(resolved);
 
             if (hasForwardPagination)
@@ -167,9 +175,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
                     AddHiddenAggregateCursorSelection(
                         term,
                         orderNode,
-                        orderEntity,
                         field,
-                        aliases,
+                        aggregateSql!,
                         select,
                         bindings,
                         cursorBindings);
@@ -234,7 +241,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
             aliases[root.Node.Id],
             parameters,
             _metadata,
-            root.Node.AggregateExecutionStrategy);
+            root.Node.AggregateExecutionStrategy,
+            relatedRows);
 
         foreach (var occurrence in occurrences)
         {
@@ -365,14 +373,12 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     private void AddHiddenAggregateCursorSelection(
         SemanticOrderTerm term,
         ExecutionIRNode node,
-        EntityMetadata entity,
         FieldMetadata field,
-        IReadOnlyDictionary<int, string> aliases,
+        string expression,
         ICollection<string> select,
         ICollection<SqlColumnBinding> bindings,
         ICollection<SqlCursorBinding> cursorBindings)
     {
-        var expression = BuildAggregateReference(term, node, entity, field, aliases);
         var resultName = $"__fg_cursor_agg_{node.Id}_{field.Name}_{term.Aggregate}";
 
         select.Add($"{expression} AS {QuoteIdentifier(resultName)}");
@@ -515,8 +521,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     private string BuildOrderReference(ResolvedOrderTerm term)
     {
         if (term.Term.IsAggregate)
-            return BuildAggregateReference(term.Term, term.Node, term.Entity, term.Field,
-                new Dictionary<int, string> { [term.Node.Id] = term.Alias });
+            return term.AggregateSql!;
 
         var field = term.Field;
         if (field.Column is null)
@@ -533,9 +538,10 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
     private string BuildAggregateReference(
         SemanticOrderTerm term,
         ExecutionIRNode sourceNode,
-        EntityMetadata sourceEntity,
         FieldMetadata field,
-        IReadOnlyDictionary<int, string> aliases)
+        IReadOnlyDictionary<int, string> aliases,
+        Query.RelatedRowFilter relatedRows,
+        ICollection<SqlParameterBinding> parameters)
     {
         if (term.EffectivePath.Count == 0)
             throw new InvalidOperationException("Aggregate ordering requires a relationship path.");
@@ -543,6 +549,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         if (term.EffectivePath.Count != 1)
             throw new NotSupportedException("Collection aggregation currently supports one relationship hop.");
 
+        // The join column belongs to the parent node's entity, not to the aggregated one.
+        var sourceEntity = _metadata.GetEntity(sourceNode.EntityId);
         var relationshipId = term.EffectivePath[0];
         var relationship = _metadata.GetRelationship(relationshipId);
         var targetEntity = _metadata.GetEntity(relationship.Target);
@@ -580,7 +588,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         }
 
         return
-            $"(SELECT {aggregate} FROM {QuoteStorageName(targetEntity.EffectiveStorageName)} {QuoteIdentifier(targetAlias)} WHERE {correlation})";
+            $"(SELECT {aggregate} FROM {QuoteStorageName(targetEntity.EffectiveStorageName)} {QuoteIdentifier(targetAlias)} WHERE {correlation}{relatedRows.Condition(relationshipId, targetEntity, targetAlias, parameters)})";
     }
 
     private static string AddCursorParameter(
@@ -603,13 +611,7 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         {
             if (term.Term.IsAggregate)
             {
-                var expression = BuildAggregateReference(
-                    term.Term,
-                    term.Node,
-                    term.Entity,
-                    term.Field,
-                    new Dictionary<int, string> { [term.Node.Id] = term.Alias });
-                return $"{expression} " + (term.Term.Direction == SemanticSortDirection.Desc ? "DESC" : "ASC");
+                return $"{term.AggregateSql} " + (term.Term.Direction == SemanticSortDirection.Desc ? "DESC" : "ASC");
             }
 
             if (term.Field.Column is null)
@@ -660,7 +662,8 @@ public sealed class SqlCompiler : IProviderPlanCompiler, ISecurityInvariantProvi
         ExecutionIRNode Node,
         EntityMetadata Entity,
         string Alias,
-        FieldMetadata Field);
+        FieldMetadata Field,
+        string? AggregateSql);
 
     private static void Collect(ExecutionIRNode node, ICollection<NodeOccurrence> result, int? parentId = null)
     {

@@ -35,9 +35,9 @@ public final class SemanticPlanFingerprint {
     }
 
     /**
-     * Creates a cache key for the static query shape. Pagination values are deliberately excluded
-     * because the SQL provider binds LIMIT/OFFSET at execution time. Filters, ordering and
-     * authorization remain part of the key so unrelated query shapes do not share a provider plan.
+     * Fingerprint of the static query shape, without pagination values. Filters, ordering and
+     * authorization remain part of it. Do not use it to key compiled provider plans: a plan holds
+     * its page size and cursor.
      */
     public static String createShapeKey(SemanticPlan plan) {
         Objects.requireNonNull(plan, "plan");
@@ -138,6 +138,14 @@ public final class SemanticPlanFingerprint {
 
         builder.append("]|");
         appendFilter(builder, options.filter());
+        if (options.relatedAuthorization() != null) {
+            builder.append("related[");
+            for (var related : options.relatedAuthorization()) {
+                builder.append(related.relationship().value()).append(':');
+                appendPredicate(builder, related.predicate());
+            }
+            builder.append(']');
+        }
         builder.append(']');
     }
 

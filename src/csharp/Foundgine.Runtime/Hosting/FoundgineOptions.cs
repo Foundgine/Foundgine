@@ -183,7 +183,11 @@ public sealed class FoundgineOptions
     /// <summary>Optional trusted authority consulted immediately before provider execution.</summary>
     public IExecutionAuthorizationRevalidator? ExecutionAuthorizationRevalidator { get; set; }
 
-    /// <summary>Optional current authorization authority state resolver used for execution-time revalidation.</summary>
+    /// <summary>
+    /// Resolves the current trusted authority state immediately before provider dispatch.
+    /// Required whenever authorization evidence carries an authority version or authority fingerprint;
+    /// returning null (or omitting this resolver) for versioned evidence fails closed.
+    /// </summary>
     public Func<SemanticAuthorizationEvidence, CancellationToken, ValueTask<ExecutionAuthorizationAuthorityState?>>?
         ExecutionAuthorizationAuthorityResolver { get; set; }
 

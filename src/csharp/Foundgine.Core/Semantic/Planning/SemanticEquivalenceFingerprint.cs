@@ -85,6 +85,9 @@ public static class SemanticEquivalenceFingerprint
 
         builder.Append("]|");
         AppendFilter(builder, options.Filter);
+        foreach (var related in options.RelatedAuthorization ?? [])
+            builder.Append("related[").Append(related.Relationship.Value).Append(':')
+                .Append(related.Predicate?.ToString() ?? "-").Append(']');
         builder.Append("]|");
     }
 

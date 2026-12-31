@@ -47,7 +47,7 @@ public sealed class SqlMutationCompiler
             throw new NotSupportedException("A mutation plan must contain exactly one operation.");
 
         var operation = plan.Operations[0];
-        return operation.Kind switch
+        var compiled = operation.Kind switch
         {
             MutationKind.Upsert => CompileUpsert(operation),
             MutationKind.Create => CompileCreate(operation),
@@ -55,7 +55,13 @@ public sealed class SqlMutationCompiler
             MutationKind.Delete => CompileDelete(operation),
             _ => throw new NotSupportedException($"Unsupported mutation kind '{operation.Kind}'.")
         };
+        MutationAuthority.Require(operation, compiled.Enforced);
+        return compiled.Sealed();
     }
+
+    private static MutationAuthority Authority(MutationOperation op, AuthorizationPredicate? target,
+        IReadOnlyList<NewValueCheck> checks) =>
+        new(op.Entity.Id, op.Kind, target, checks.Count == 0 ? null : checks[0].Rule);
 
     private SqlMutationPlan CompileUpsert(MutationOperation op)
     {
@@ -92,6 +98,8 @@ public sealed class SqlMutationCompiler
             .ToArray();
 
         string? fallbackCommandText = null;
+        // DO NOTHING overwrites no row, so its target rule holds without any SQL.
+        var enforcedTarget = updates.Length == 0 ? op.RowRules?.Target : null;
 
         if (updates.Length == 0)
         {
@@ -135,6 +143,15 @@ public sealed class SqlMutationCompiler
                     .Append(Q(column));
             }
 
+            // An upsert must not overwrite an existing row the caller may not change.
+            var rowRule = TargetRule(op, entity, parameters);
+            if (rowRule is not null) enforcedTarget = op.RowRules!.Target;
+            if (rowRule is not null)
+            {
+                var guardStart = sb.ToString().LastIndexOf(" WHERE ", StringComparison.Ordinal) + " WHERE ".Length;
+                sb.Insert(guardStart, '(').Append(") AND (").Append(rowRule).Append(')');
+            }
+
             if (canFallback)
             {
                 var fallback = new StringBuilder();
@@ -167,14 +184,35 @@ public sealed class SqlMutationCompiler
                         .Append(conflictParameters[i].FieldIndex);
                 }
 
+                // The no-change read must not return a row the caller may not see.
+                if (rowRule is not null) fallback.Append(" AND (").Append(rowRule).Append(')');
+
                 fallback.Append(" LIMIT 1");
                 fallbackCommandText = fallback.ToString();
             }
         }
 
         AppendReturning(sb, entity, op.ReturnFields, out var returns);
-        return new SqlMutationPlan(sb.ToString(), parameters, returns, fallbackCommandText);
+        var checks = NewValueCheck.Of(op, entity);
+        return new SqlMutationPlan(sb.ToString(), parameters, returns, fallbackCommandText)
+        {
+            NewValueChecks = checks,
+            Enforced = Authority(op, enforcedTarget, checks)
+        };
     }
+
+    private string Restrict(string where, MutationOperation op, EntityMetadata entity, string alias,
+        List<SqlParameterBinding> parameters)
+    {
+        if (op.RowRules?.Target is not { } rule) return where;
+        return $"({where}) AND ({SqlAuthorizationWriter.Write(rule, entity, alias, parameters)})";
+    }
+
+    private string? TargetRule(MutationOperation op, EntityMetadata entity, List<SqlParameterBinding> parameters) =>
+        op.RowRules?.Target is { } rule
+            ? SqlAuthorizationWriter.Write(rule, entity, "t0", parameters)
+                .Replace("\"t0\".", Table(entity.EffectiveStorageName) + ".", StringComparison.Ordinal)
+            : null;
 
     private SqlMutationPlan CompileCreate(MutationOperation op)
     {
@@ -197,7 +235,12 @@ public sealed class SqlMutationCompiler
 
         sb.Append(')');
         AppendReturning(sb, entity, op.ReturnFields, out var returns);
-        return new SqlMutationPlan(sb.ToString(), parameters, returns);
+        var checks = NewValueCheck.Of(op, entity);
+        return new SqlMutationPlan(sb.ToString(), parameters, returns)
+        {
+            NewValueChecks = checks,
+            Enforced = Authority(op, target: null, checks)
+        };
     }
 
     private SqlMutationPlan CompileUpdate(MutationOperation op)
@@ -219,13 +262,22 @@ public sealed class SqlMutationCompiler
 
         var alias = "t0";
         sb.Append(" WHERE ");
-        var where = SemanticQuerySqlWriter.WriteWhere(op.Filter, entity, alias, parameters, _metadata)
+        var where = SemanticQuerySqlWriter.WriteWhere(op.Filter, entity, alias, parameters, _metadata,
+                        relatedRows: RelatedRowFilter.Of(op.RowRules))
                     ?? throw new InvalidOperationException("Update filter produced no SQL.");
+        var unrestricted = where;
+        where = Restrict(where, op, entity, alias, parameters);
+        var enforcedTarget = ReferenceEquals(where, unrestricted) ? null : op.RowRules!.Target;
         // SQLite accepts the table without an alias here; compile the filter against the table name.
         where = where.Replace("\"t0\".", Table(entity.EffectiveStorageName) + ".", StringComparison.Ordinal);
         sb.Append(where);
         AppendReturning(sb, entity, op.ReturnFields, out var returns);
-        return new SqlMutationPlan(sb.ToString(), parameters, returns);
+        var checks = NewValueCheck.Of(op, entity);
+        return new SqlMutationPlan(sb.ToString(), parameters, returns)
+        {
+            NewValueChecks = checks,
+            Enforced = Authority(op, enforcedTarget, checks)
+        };
     }
 
     private SqlMutationPlan CompileDelete(MutationOperation op)
@@ -233,11 +285,18 @@ public sealed class SqlMutationCompiler
         if (op.Filter is null) throw new InvalidOperationException("Delete requires a filter.");
         var entity = _metadata.GetEntity(op.Entity.Id);
         var parameters = new List<SqlParameterBinding>();
-        var where = SemanticQuerySqlWriter.WriteWhere(op.Filter, entity, "t0", parameters, _metadata)
+        var where = SemanticQuerySqlWriter.WriteWhere(op.Filter, entity, "t0", parameters, _metadata,
+                        relatedRows: RelatedRowFilter.Of(op.RowRules))
                     ?? throw new InvalidOperationException("Delete filter produced no SQL.");
+        var unrestricted = where;
+        where = Restrict(where, op, entity, "t0", parameters);
+        var enforcedTarget = ReferenceEquals(where, unrestricted) ? null : op.RowRules!.Target;
         where = where.Replace("\"t0\".", Table(entity.EffectiveStorageName) + ".", StringComparison.Ordinal);
         var sql = $"DELETE FROM {Table(entity.EffectiveStorageName)} WHERE {where}";
-        return new SqlMutationPlan(sql, parameters, []);
+        return new SqlMutationPlan(sql, parameters, [])
+        {
+            Enforced = Authority(op, enforcedTarget, [])
+        };
     }
 
     private void AppendReturning(

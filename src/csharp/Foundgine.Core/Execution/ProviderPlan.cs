@@ -20,12 +20,17 @@ public abstract record ProviderPlan(string Provider)
     /// </summary>
     public SemanticPlanAuthorizationBinding? AuthorizationBinding { get; internal set; }
 
-    internal void BindAuthorization(SemanticPlanAuthorizationBinding binding)
+    internal string? ExecutionIrFingerprint { get; private set; }
+
+    internal void BindAuthorization(SemanticPlanAuthorizationBinding binding, string executionIrFingerprint)
     {
         ArgumentNullException.ThrowIfNull(binding);
         if (AuthorizationBinding is not null && AuthorizationBinding != binding)
             throw new InvalidOperationException(
                 "Provider plan authorization provenance cannot be replaced once established.");
+        if (ExecutionIrFingerprint is not null && !string.Equals(ExecutionIrFingerprint, executionIrFingerprint, StringComparison.Ordinal))
+            throw new InvalidOperationException("Provider plan execution provenance cannot be replaced once established.");
         AuthorizationBinding = binding;
+        ExecutionIrFingerprint = executionIrFingerprint;
     }
 }

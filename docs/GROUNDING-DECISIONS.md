@@ -51,10 +51,9 @@ ambiguous. It separates two situations that look identical at the level of
 
 1. **Different evidence for the same meaning.** Two retrieval sources (say,
    a fuzzy/BM25 index and a `pgvector` index) both proposed the same
-   relationship, or the graph search found two different bridging routes to
-   the same field. The _meaning_ is identical; only the supporting evidence
-   or the mechanical route differs. This is retrieval noise, not ambiguity,
-   and should not block execution.
+   relationship. The _meaning_ is identical; only the supporting evidence
+   differs. This is retrieval noise, not ambiguity, and should not block
+   execution.
 2. **Different meanings.** Two candidates map the same token onto a
    different field, value, relationship, or root entity. `active` resolving
    to `Customer.AccountEnabled` in one candidate and to
@@ -64,9 +63,10 @@ ambiguous. It separates two situations that look identical at the level of
    behalf.
 
 `Ground` tells these apart with a **signature**: the token-by-token mapping
-onto the contract (kind, entity, field, relationship, value), independent of
-score and independent of which bridging path the graph search happened to
-use to get there. Paths with the same signature are the same interpretation
+onto the contract (kind, entity, field, relationship, value) plus the bridging route
+to it, independent of score. Two equally short routes, such as
+`ShippingAddress.City` and `BillingAddress.City`, are competing meanings.
+Only the shortest routes are considered. Paths with the same signature are the same interpretation
 and are collapsed into one, keeping the strongest evidence. Paths with
 different signatures are competing interpretations, and only get collapsed
 into a single answer when one clearly dominates on confidence.

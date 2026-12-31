@@ -7,6 +7,7 @@ import com.foundgine.core.semantic.planning.ExecutionOperation;
 import com.foundgine.core.semantic.planning.SemanticPlan;
 import com.foundgine.core.semantic.planning.SemanticPlanAuthorizationBinding;
 import com.foundgine.core.semantic.planning.SemanticPlanNode;
+import com.foundgine.core.semantic.query.SemanticQueryOptions;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,22 @@ class ExecutionIRBoundaryTests {
                         List.of());
         var plan = new SemanticPlan(node);
         assertThrows(IllegalStateException.class, () -> ExecutionIRCompiler.compile(plan));
+    }
+
+    @Test
+    void executionIrFingerprintIncludesNestedQueryOptions() {
+        var entity = EntityId.create("Customer");
+        var plain = new ExecutionIRNode(
+                2, ExecutionOperation.TRAVERSE, entity, List.of(), null, null, List.of(),
+                new SemanticQueryOptions(null, List.of(), 10, 0, null), null, null);
+        var paged = new ExecutionIRNode(
+                2, ExecutionOperation.TRAVERSE, entity, List.of(), null, null, List.of(),
+                new SemanticQueryOptions(null, List.of(), 20, 0, null), null, null);
+        var binding = new SemanticPlanAuthorizationBinding("contract", "authorization");
+        var first = new ExecutionIR(plain, List.of(), binding);
+        var second = new ExecutionIR(paged, List.of(), binding);
+
+        assertNotEquals(ExecutionIRFingerprint.create(first), ExecutionIRFingerprint.create(second));
     }
 
     @Test

@@ -1,6 +1,7 @@
 using Foundgine.Core.Abstractions;
 using Foundgine.Core.Execution;
 using Foundgine.Core.Semantic.Planning;
+using Foundgine.Core.Semantic.Query;
 using Xunit;
 
 namespace Foundgine.E2E.Tests;
@@ -40,6 +41,21 @@ public sealed class ExecutionIRTests
         Assert.Equal(2, irChild.Id);
         Assert.Equal(new EntityId(2), irChild.EntityId);
         Assert.Equal(new RelationshipId(7), irChild.ViaRelationship);
+    }
+
+    [Fact]
+    public void ExecutionIR_fingerprint_includes_nested_query_options()
+    {
+        var binding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization");
+        var firstNode = new ExecutionIRNode(
+            2, ExecutionOperation.Traverse, new EntityId(2), Array.Empty<FieldId>(),
+            new RelationshipId(7), null, Array.Empty<ExecutionIRNode>(),
+            new SemanticQueryOptions(Limit: 10));
+        var secondNode = firstNode with { QueryOptions = new SemanticQueryOptions(Limit: 20) };
+        var first = new ExecutionIR(firstNode, Array.Empty<string>(), binding);
+        var second = new ExecutionIR(secondNode, Array.Empty<string>(), binding);
+
+        Assert.NotEqual(ExecutionIRFingerprint.Create(first), ExecutionIRFingerprint.Create(second));
     }
 
     [Fact]

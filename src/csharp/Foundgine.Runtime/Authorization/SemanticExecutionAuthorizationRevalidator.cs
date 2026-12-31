@@ -20,6 +20,13 @@ public sealed class SemanticExecutionAuthorizationRevalidator : IExecutionAuthor
 
         evidence.EnsureMatches(contract);
 
+        if (currentAuthority is null &&
+            (evidence.AuthorizationVersion is not null ||
+             !string.IsNullOrWhiteSpace(evidence.AuthorizationAuthorityFingerprint)))
+            throw new InvalidOperationException(
+                "Versioned authorization evidence requires a current authority resolver at execution; " +
+                "the authority state is unavailable, so execution fails closed.");
+
         if (currentAuthority is not null)
         {
             if (!currentAuthority.Allowed)

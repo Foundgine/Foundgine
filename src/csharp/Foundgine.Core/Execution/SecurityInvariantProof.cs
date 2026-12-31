@@ -138,6 +138,13 @@ public static class SecurityInvariantProofGate
         ArgumentNullException.ThrowIfNull(ir);
         ArgumentNullException.ThrowIfNull(compiler);
 
+        // Authorization provenance is an execution-boundary invariant, not an
+        // optional responsibility of each provider compiler. Bind the exact
+        // compiled plan to the exact IR before issuing its security proof.
+        // Existing provider-side bindings are accepted only when identical;
+        // BindProviderPlan rejects attempts to replace established provenance.
+        ExecutionIRBoundary.BindProviderPlan(ir, plan);
+
         var required = ir.RequiredSecurityInvariants;
         if (required.Count == 0)
             throw new InvalidOperationException(
@@ -204,16 +211,5 @@ public static class SecurityInvariantProofGate
         proof.EnsureSatisfied();
         certifiedPlan.SecurityProof = proof;
         return certifiedPlan;
-    }
-}
-
-internal static class ExecutionIRFingerprint
-{
-    public static string Create(ExecutionIR ir)
-    {
-        ArgumentNullException.ThrowIfNull(ir);
-        var json = System.Text.Json.JsonSerializer.Serialize(ir);
-        var bytes = System.Text.Encoding.UTF8.GetBytes(json);
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
     }
 }

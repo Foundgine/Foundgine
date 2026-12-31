@@ -11,6 +11,8 @@ namespace Foundgine.Core.Semantic.Resolution;
 /// </summary>
 public sealed class SemanticLexicalResolver
 {
+    private const int MaxRetrievalAttempts = 4;
+
     private readonly SemanticContractSnapshot _contract;
     private readonly ISemanticLexicalCandidateSource _source;
     private readonly int _candidateLimit;
@@ -159,7 +161,7 @@ public sealed class SemanticLexicalResolver
     /// Grounds an expression against the semantic contract and returns every
     /// structurally valid, semantically distinct interpretation — not just the
     /// top-ranked one. Interpretations that reach the same relationship, field,
-    /// or value via different bridging routes are treated as one meaning.
+    /// or value via different bridging routes are different meanings.
     /// </summary>
     public GroundingDecision Ground(string expression) =>
         Ground(expression, CancellationToken.None);
@@ -517,12 +519,14 @@ public sealed class SemanticLexicalResolver
         string.Join(
             "|",
             steps.Select(s =>
+                string.Concat(s.BridgingPath.Select(h => $"via {h.RelationshipId}:")) +
                 $"{MeaningKind(s.Candidate.Kind)}:" +
                 $"{s.Candidate.CanonicalName}:" +
                 $"{s.Candidate.EntityId}:" +
                 $"{s.Candidate.FieldId}:" +
                 $"{s.Candidate.RelationshipId}:" +
-                $"{s.Candidate.Value}"));
+                $"{s.Candidate.Value}" +
+                TraversalSource(s.Candidate)));
 
     private static string SemanticIdentityKey(
         SemanticLexicalCandidate candidate) =>
@@ -531,7 +535,14 @@ public sealed class SemanticLexicalResolver
         $"{candidate.EntityId}:" +
         $"{candidate.FieldId}:" +
         $"{candidate.RelationshipId}:" +
-        $"{candidate.Value}";
+        $"{candidate.Value}" +
+        TraversalSource(candidate);
+
+    /// <summary>Traversals have no ids, so the source tells same-named ones apart.</summary>
+    private static string TraversalSource(SemanticLexicalCandidate candidate) =>
+        candidate.Kind == SemanticLexicalCandidateKind.Traversal
+            ? $":{candidate.SourceEntityId}"
+            : string.Empty;
 
     private static int CandidateKindPreference(
         SemanticLexicalCandidateKind kind) =>
@@ -606,44 +617,67 @@ public sealed class SemanticLexicalResolver
 			if (cancellationToken.IsCancellationRequested)
 				throw new OperationCanceledException(cancellationToken);
 
-            // Retrieve one additional candidate as a bounded cutoff probe.
-            // The extra candidate is diagnostic only and is never retained for
-            // graph search. This allows the resolver to detect the important
-            // case where the first excluded candidate is still within the
-            // ambiguity margin of the lowest retained candidate.
-            var retrievalLimit = checked(_candidateLimit + 1);
+            // Ask for one hit beyond the limit as a bounded cutoff probe. Sources may return
+            // the same meaning more than once, so widen the request until that many distinct
+            // meanings have been seen.
+            var requested = checked(_candidateLimit + 1);
+            IReadOnlyList<SemanticLexicalCandidate> candidates;
 
-            var candidates = _source.Retrieve(
-                new SemanticLexicalRequest(
-                    token,
-                    Limit: retrievalLimit),
-                cancellationToken);
-
-            if (stopwatch.Elapsed >= _retrievalTimeout)
+            for (var attempt = 1; ; attempt++)
             {
-                throw new GroundingRetrievalTimeoutException(
-                    token,
-                    stopwatch.Elapsed);
-            }
+                var hits = _source.Retrieve(
+                    new SemanticLexicalRequest(
+                        token,
+                        Limit: requested),
+                    cancellationToken);
 
-            candidates = candidates
-                .Where(x => x.Score >= 0)
-                .GroupBy(SemanticIdentityKey)
-                .Select(g =>
-                    g.OrderByDescending(x => x.Score)
-                        .ThenBy(
-                            x => CandidateKindPreference(x.Kind))
-                        .ThenBy(
-                            x => x.CanonicalName,
-                            StringComparer.OrdinalIgnoreCase)
-                        .First())
-                .OrderByDescending(x => x.Score)
-                .ThenBy(
-                    x => CandidateKindPreference(x.Kind))
-                .ThenBy(
-                    x => x.CanonicalName,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+                if (stopwatch.Elapsed >= _retrievalTimeout)
+                {
+                    throw new GroundingRetrievalTimeoutException(
+                        token,
+                        stopwatch.Elapsed);
+                }
+
+                candidates = hits
+                    .Where(x => x.Score >= 0)
+                    .GroupBy(SemanticIdentityKey)
+                    .Select(g =>
+                        g.OrderByDescending(x => x.Score)
+                            .ThenBy(
+                                x => CandidateKindPreference(x.Kind))
+                            .ThenBy(
+                                x => x.CanonicalName,
+                                StringComparer.OrdinalIgnoreCase)
+                            .First())
+                    .OrderByDescending(x => x.Score)
+                    .ThenBy(
+                        x => CandidateKindPreference(x.Kind))
+                    .ThenBy(
+                        x => x.CanonicalName,
+                        StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                if (candidates.Count > _candidateLimit || hits.Count < requested)
+                    break;
+
+                if (attempt == MaxRetrievalAttempts)
+                {
+                    // Still full of duplicates: an unseen meaning may score up to the last hit.
+                    if (truncations is not null && candidates.Count > 0)
+                    {
+                        truncations[token] = new CandidateTruncation(
+                            token,
+                            RetainedCount: candidates.Count,
+                            TruncatedCount: 1,
+                            LowestRetainedScore: candidates[^1].Score,
+                            HighestTruncatedScore: hits.Min(x => x.Score));
+                    }
+
+                    break;
+                }
+
+                requested *= 4;
+            }
 
             // Record truncation BEFORE applying the retention limit.
             //
@@ -775,74 +809,33 @@ public sealed class SemanticLexicalResolver
                 new(
                     candidate.EntityId.Value,
                     candidate.EntityId.Value,
-                    [
-                        new SemanticLexicalStep(
-                            token,
-                            candidate,
-                            candidate.Score,
-                            [])
-                    ],
-                    candidate.Score),
+                    [new SemanticLexicalStep(token, candidate, candidate.Score, [])],
+                    candidate.Score,
+                    [candidate.EntityId.Value]),
 
-            SemanticLexicalCandidateKind.Relationship
+            SemanticLexicalCandidateKind.Relationship or
+                SemanticLexicalCandidateKind.Traversal
                 when candidate.SourceEntityId is not null &&
                      candidate.TargetEntityId is not null &&
-                     _contract.TryGet(
-                         candidate.SourceEntityId.Value,
-                         out _) &&
-                     _contract.TryGet(
-                         candidate.TargetEntityId.Value,
-                         out _) =>
+                     _contract.TryGet(candidate.SourceEntityId.Value, out _) &&
+                     _contract.TryGet(candidate.TargetEntityId.Value, out _) =>
                 new(
                     candidate.SourceEntityId.Value,
                     candidate.TargetEntityId.Value,
-                    [
-                        new SemanticLexicalStep(
-                            token,
-                            candidate,
-                            candidate.Score,
-                            [])
-                    ],
-                    candidate.Score),
-
-            SemanticLexicalCandidateKind.Traversal
-                when candidate.SourceEntityId is not null &&
-                     candidate.TargetEntityId is not null &&
-                     _contract.TryGet(
-                         candidate.SourceEntityId.Value,
-                         out _) &&
-                     _contract.TryGet(
-                         candidate.TargetEntityId.Value,
-                         out _) =>
-                new(
-                    candidate.SourceEntityId.Value,
-                    candidate.TargetEntityId.Value,
-                    [
-                        new SemanticLexicalStep(
-                            token,
-                            candidate,
-                            candidate.Score,
-                            [])
-                    ],
-                    candidate.Score),
+                    [new SemanticLexicalStep(token, candidate, candidate.Score, [])],
+                    candidate.Score,
+                    [candidate.SourceEntityId.Value, candidate.TargetEntityId.Value]),
 
             SemanticLexicalCandidateKind.Field or
                 SemanticLexicalCandidateKind.Value
                 when candidate.EntityId is not null &&
-                     _contract.TryGet(
-                         candidate.EntityId.Value,
-                         out _) =>
+                     _contract.TryGet(candidate.EntityId.Value, out _) =>
                 new(
                     candidate.EntityId.Value,
                     candidate.EntityId.Value,
-                    [
-                        new SemanticLexicalStep(
-                            token,
-                            candidate,
-                            candidate.Score,
-                            [])
-                    ],
-                    candidate.Score),
+                    [new SemanticLexicalStep(token, candidate, candidate.Score, [])],
+                    candidate.Score,
+                    [candidate.EntityId.Value]),
 
             _ => null
         };
@@ -876,70 +869,79 @@ public sealed class SemanticLexicalResolver
         if (owner.Value == state.CurrentEntity)
             return [new(1.0d, [])];
 
-        var path = FindPath(
-            state.CurrentEntity,
-            owner.Value,
-            _maxBridgeHops,
-            budget);
+        var forward = FindShortestPaths(
+                state.CurrentEntity,
+                owner.Value,
+                _maxBridgeHops,
+                budget)
+            .Select(path => new Transition(Math.Pow(0.90d, path.Count), path))
+            .ToArray();
 
-        if (path.Count == 0)
-            return [];
+        // A later named relationship may open a sibling branch from an ancestor
+        // already traversed (e.g. Shipping City, then Billing City).
+        if (forward.Length == 0 &&
+            (candidate.Kind is SemanticLexicalCandidateKind.Relationship or SemanticLexicalCandidateKind.Traversal) &&
+            state.Route.Contains(owner.Value))
+            return [new(1.0d, [])];
 
-        var factor = Math.Pow(0.90d, path.Count);
-
-        return [new(factor, path)];
+        return forward;
     }
 
-    private IReadOnlyList<SemanticLexicalCandidate> FindPath(
+    /// <summary>Every shortest route, so that equally short relationships remain competing meanings.</summary>
+    private IReadOnlyList<IReadOnlyList<SemanticLexicalCandidate>> FindShortestPaths(
         EntityId source,
         EntityId target,
         int maxHops,
         SearchBudget budget)
     {
-        if (source == target)
-            return [];
-
-        var queue =
-            new Queue<(EntityId Entity, List<SemanticLexicalCandidate> Path)>();
-
+        var frontier = new List<(EntityId Entity, List<SemanticLexicalCandidate> Path)> { (source, []) };
         var visited = new HashSet<EntityId> { source };
 
-        queue.Enqueue((source, []));
-
-        while (queue.Count > 0)
+        for (var depth = 0; depth < maxHops && frontier.Count > 0; depth++)
         {
-            if (budget.Tick())
-                return [];
+            var next = new List<(EntityId Entity, List<SemanticLexicalCandidate> Path)>();
+            var found = new List<IReadOnlyList<SemanticLexicalCandidate>>();
 
-            var (entityId, path) = queue.Dequeue();
-
-            if (path.Count >= maxHops)
-                continue;
-
-            var entity = _contract.Get(entityId);
-
-            foreach (var relationship in entity.Relationships)
+            foreach (var (entityId, path) in frontier)
             {
-                var targetEntity =
-                    _contract.Get(relationship.Target);
+                if (budget.Tick())
+                    return [];
 
-                var hop = new SemanticLexicalCandidate(
-                    relationship.Name,
-                    SemanticLexicalCandidateKind.Relationship,
-                    relationship.Name,
-                    1,
-                    RelationshipId: relationship.Id,
-                    SourceEntityId: entity.Id,
-                    TargetEntityId: targetEntity.Id);
+                var entity = _contract.Get(entityId);
 
-                var nextPath = path.Concat([hop]).ToList();
+                foreach (var relationship in entity.Relationships)
+                {
+                    if (visited.Contains(relationship.Target))
+                        continue;
 
-                if (targetEntity.Id == target)
-                    return nextPath;
+                    if (budget.Tick())
+                        return [];
 
-                if (visited.Add(targetEntity.Id))
-                    queue.Enqueue((targetEntity.Id, nextPath));
+                    var hop = new SemanticLexicalCandidate(
+                        relationship.Name,
+                        SemanticLexicalCandidateKind.Relationship,
+                        relationship.Name,
+                        1,
+                        RelationshipId: relationship.Id,
+                        SourceEntityId: entity.Id,
+                        TargetEntityId: relationship.Target);
+
+                    var nextPath = path.Concat([hop]).ToList();
+
+                    if (relationship.Target == target)
+                        found.Add(nextPath);
+                    else
+                        next.Add((relationship.Target, nextPath));
+                }
             }
+
+            if (found.Count > 0)
+                return found;
+
+            foreach (var node in next)
+                visited.Add(node.Entity);
+
+            frontier = next;
         }
 
         return [];
@@ -975,16 +977,30 @@ public sealed class SemanticLexicalResolver
         EntityId RootEntity,
         EntityId CurrentEntity,
         IReadOnlyList<SemanticLexicalStep> Steps,
-        double GraphFactor)
+        double GraphFactor,
+        IReadOnlyList<EntityId> Route)
     {
-        public SearchState Add(
-            SemanticLexicalStep step,
-            double factor) =>
-            new(
-                RootEntity,
-                ResolveCurrent(step.Candidate),
-                Steps.Append(step).ToArray(),
-                GraphFactor * factor);
+
+        public SearchState Add(SemanticLexicalStep step, double factor)
+        {
+            var route = Route.ToList();
+            route.AddRange(step.BridgingPath.Select(x => x.TargetEntityId!.Value));
+
+            var candidate = step.Candidate;
+            if (candidate.Kind is SemanticLexicalCandidateKind.Relationship or SemanticLexicalCandidateKind.Traversal)
+            {
+                var sourceIndex = route.LastIndexOf(candidate.SourceEntityId!.Value);
+                if (sourceIndex >= 0)
+                    route.RemoveRange(sourceIndex + 1, route.Count - sourceIndex - 1);
+            }
+
+            var current = ResolveCurrent(candidate);
+            if (route.Count == 0 || route[^1] != current)
+                route.Add(current);
+
+            return new SearchState(
+                RootEntity, current, Steps.Append(step).ToArray(), GraphFactor * factor, route);
+        }
 
         private static EntityId ResolveCurrent(
             SemanticLexicalCandidate candidate) =>

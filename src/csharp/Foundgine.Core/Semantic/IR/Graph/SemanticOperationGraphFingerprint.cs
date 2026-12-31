@@ -58,6 +58,8 @@ public static class SemanticOperationGraphFingerprint
             Append(builder, "order", order.Field.Value, (byte)order.Direction, (byte)order.Aggregate,
                 string.Join('.', order.EffectivePath.Select(x => x.Value)));
         AppendFilter(builder, options.Filter);
+        foreach (var related in options.RelatedAuthorization ?? [])
+            Append(builder, "related", related.Relationship.Value, related.Predicate?.ToString() ?? "-");
     }
 
     private static void AppendFilter(StringBuilder builder, SemanticFilterExpression? filter)

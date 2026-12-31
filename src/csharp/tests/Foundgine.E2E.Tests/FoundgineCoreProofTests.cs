@@ -12,6 +12,7 @@ using Xunit;
 using ExecutionContext = Foundgine.Core.Execution.ExecutionContext;
 using BankingModel = Foundgine.E2E.Tests.Banking.BankingSemanticModel;
 using Foundgine.E2E.Tests.Banking;
+using Foundgine.Runtime.Authorization;
 
 namespace Foundgine.E2E.Tests;
 
@@ -51,12 +52,15 @@ public sealed class FoundgineCoreProofTests
                             SemanticFilterOperator.Eq,
                             15000m)))));
 
-        var resolved = new SemanticRequestResolver(model.Freeze().CreateSnapshot()).Resolve(request);
+        var contract = model.Freeze().CreateSnapshot();
+        var resolved = new SemanticRequestResolver(contract).Resolve(request);
 
-        // Policy is attached after resolution, preserving the resolved
-        // collection traversal and query options.
-        var sourceRoot = resolved.Nodes.Single(x => x.ParentId is null);
-        var authorized = resolved.WithAuthorization(sourceRoot.Id, tenantPolicy);
+        // Authorize the complete query against the semantic contract. This
+        // records explicit allow decisions for both related-row traversals,
+        // while applying the tenant predicate to the root Customer rows.
+        var authorized = new SemanticAuthorizer(new TenantScopedBankingPolicy(tenantPolicy))
+            .Authorize(contract, resolved);
+        var sourceRoot = authorized.Nodes.Single(x => x.ParentId is null);
         var plan = new Planner().Plan(authorized) with
         {
             AuthorizationBinding = new SemanticPlanAuthorizationBinding("test-contract", "test-authorization")
@@ -88,6 +92,17 @@ public sealed class FoundgineCoreProofTests
         Assert.Equal(1, evidence.RowsReturned);
         Assert.False(string.IsNullOrWhiteSpace(evidence.PlanFingerprint));
         Assert.False(string.IsNullOrWhiteSpace(evidence.ProviderOperationFingerprint));
+    }
+
+    private sealed class TenantScopedBankingPolicy(AuthorizationPredicate tenantPredicate)
+        : AllowAllSemanticAuthorizationPolicy
+    {
+        public override AuthorizationPredicate? GetPredicate(
+            EntityId entityId,
+            AuthorizationOperation operation) =>
+            operation == AuthorizationOperation.Read && entityId == BankingModel.Customer
+                ? tenantPredicate
+                : null;
     }
 
     private static async Task SeedAsync(SqliteConnection connection)

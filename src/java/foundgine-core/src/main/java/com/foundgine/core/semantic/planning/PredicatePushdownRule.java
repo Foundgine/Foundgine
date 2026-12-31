@@ -71,12 +71,7 @@ public final class PredicatePushdownRule implements IPlanRewriteRule {
             var rewritten = pushOnce(options.filter());
             if (rewritten != options.filter()) {
                 options =
-                        new SemanticQueryOptions(
-                                rewritten,
-                                options.order(),
-                                options.limit(),
-                                options.offset(),
-                                options.after());
+                        options.withFilter(rewritten);
                 changed[0] = true;
             }
         }

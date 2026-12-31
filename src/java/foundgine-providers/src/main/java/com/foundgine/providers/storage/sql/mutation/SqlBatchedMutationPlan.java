@@ -31,6 +31,8 @@ public final class SqlBatchedMutationPlan extends ProviderMutationBatchPlan {
     private final List<RowKey> rowKeys;
     private final int operationCount;
     private final List<MutationDependency> dependencies;
+    private final List<NewValueCheck> newValueChecks;
+    private String seal;
 
     public SqlBatchedMutationPlan(
             String sql,
@@ -40,6 +42,18 @@ public final class SqlBatchedMutationPlan extends ProviderMutationBatchPlan {
             int operationCount,
             List<SqlMutationPlan> operations,
             List<MutationDependency> dependencies) {
+        this(sql, parameters, groups, rowKeys, operationCount, operations, dependencies, List.of());
+    }
+
+    public SqlBatchedMutationPlan(
+            String sql,
+            List<SqlParameterBinding> parameters,
+            List<GroupMeta> groups,
+            List<RowKey> rowKeys,
+            int operationCount,
+            List<SqlMutationPlan> operations,
+            List<MutationDependency> dependencies,
+            List<NewValueCheck> newValueChecks) {
         super(new ArrayList<>(operations));
         this.commandText = Objects.requireNonNull(sql);
         this.parameters = List.copyOf(parameters);
@@ -47,6 +61,7 @@ public final class SqlBatchedMutationPlan extends ProviderMutationBatchPlan {
         this.rowKeys = List.copyOf(rowKeys);
         this.operationCount = operationCount;
         this.dependencies = List.copyOf(dependencies);
+        this.newValueChecks = List.copyOf(newValueChecks);
     }
 
     /** Compatibility constructor for callers that do not need dependency metadata. */
@@ -58,6 +73,26 @@ public final class SqlBatchedMutationPlan extends ProviderMutationBatchPlan {
             int operationCount,
             List<SqlMutationPlan> operations) {
         this(sql, parameters, groups, rowKeys, operationCount, operations, List.of());
+    }
+
+    /** Used by the compiler. A plan that was not sealed this way is not executed. */
+    SqlBatchedMutationPlan seal() {
+        seal = digest();
+        return this;
+    }
+
+    /** Refuses a plan that was not compiled, or whose content changed afterwards. */
+    public void ensureIntegrity() {
+        MutationPlanSeal.require(seal, digest());
+    }
+
+    private String digest() {
+        return MutationPlanSeal.of(
+                commandText, parameters, groups, rowKeys, dependencies, newValueChecks);
+    }
+
+    public List<NewValueCheck> newValueChecks() {
+        return newValueChecks;
     }
 
     public String commandText() {

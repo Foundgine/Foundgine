@@ -10,6 +10,7 @@ import com.foundgine.core.execution.ExecutionContextKeys;
 import com.foundgine.core.execution.ExecutionEvidence;
 import com.foundgine.core.execution.ExecutionEvidenceFactory;
 import com.foundgine.core.execution.ExecutionIR;
+import com.foundgine.core.execution.ExecutionIRBoundary;
 import com.foundgine.core.execution.ExecutionIRCompiler;
 import com.foundgine.core.execution.ExecutionReceipt;
 import com.foundgine.core.execution.ExecutionReceiptFactory;
@@ -584,7 +585,9 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
     }
 
     private String buildProviderPlanCacheKey(SemanticPlan plan, SecurityExecutionContext security) {
-        String shape = SemanticPlanFingerprint.createShapeKey(plan);
+        // Paging values are part of the key: a compiled plan holds its page size and cursor, and is bound to
+        // the Execution IR it was compiled from. The shape key, which leaves them out, is not enough here.
+        String shape = SemanticPlanFingerprint.create(plan);
 
         // Security-bearing requests are partitioned by the exact warrant digest.
         // The compiled provider plan may be semantically identical across callers,
@@ -822,6 +825,8 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
                                 authorizationEvidence, cancellationToken);
         executionAuthorizationRevalidator.validate(
                 contract, authorizationEvidence, currentAuthority, cancellationToken);
+
+        ExecutionIRBoundary.ensureProviderPlan(contract, executionIr, providerPlan, authorizationEvidence);
 
         context.ensureWithinDeadline();
         Instant startedAt = Instant.now();

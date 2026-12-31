@@ -13,14 +13,19 @@ import java.util.Objects;
 public final class InMemoryDataSet {
     private final Map<EntityId, List<InMemoryRow>> rows = new LinkedHashMap<>();
 
-    public InMemoryDataSet add(InMemoryRow row) {
+    public synchronized InMemoryDataSet add(InMemoryRow row) {
         Objects.requireNonNull(row, "row");
         rows.computeIfAbsent(row.entityId(), ignored -> new ArrayList<>()).add(row);
         return this;
     }
 
-    public List<InMemoryRow> get(EntityId entityId) {
+    public synchronized List<InMemoryRow> get(EntityId entityId) {
         var result = rows.get(entityId);
         return result == null ? List.of() : Collections.unmodifiableList(result);
+    }
+
+    // The list is swapped, never edited, so a concurrent read keeps a consistent view.
+    synchronized void replace(EntityId entityId, List<InMemoryRow> replacement) {
+        rows.put(entityId, replacement);
     }
 }

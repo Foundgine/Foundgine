@@ -20,14 +20,24 @@ public sealed class InMemoryDataSet
 
     public InMemoryDataSet Add(InMemoryRow row)
     {
-        if (!_rows.TryGetValue(row.EntityId, out var rows))
-            _rows[row.EntityId] = rows = [];
-        rows.Add(row);
+        // Under the writers' lock, so that a batch being applied cannot publish over this row.
+        lock (SyncRoot)
+            _rows[row.EntityId] = _rows.TryGetValue(row.EntityId, out var rows) ? [.. rows, row] : [row];
         return this;
     }
 
-    internal IReadOnlyList<InMemoryRow> Get(EntityId entityId) =>
-        _rows.TryGetValue(entityId, out var rows) ? rows : [];
+    internal object SyncRoot { get; } = new();
+
+    internal IReadOnlyList<InMemoryRow> Get(EntityId entityId)
+    {
+        lock (SyncRoot) return _rows.TryGetValue(entityId, out var rows) ? rows : [];
+    }
+
+    /// <summary>The current rows of an entity.</summary>
+    public IReadOnlyList<InMemoryRow> Rows(EntityId entityId) => Get(entityId).ToArray();
+
+    // The list is swapped, never edited, so a concurrent read keeps a consistent view.
+    internal void Replace(EntityId entityId, List<InMemoryRow> rows) => _rows[entityId] = rows;
 }
 
 public sealed record InMemoryPlan(ExecutionIR IR) : ProviderPlan("in-memory");
@@ -192,7 +202,8 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
         var parentValue = parent.Values.TryGetValue(sourceField, out var value) ? value : null;
 
         return data.Get(child.EntityId).Where(row =>
-            row.Values.TryGetValue(targetField, out var childValue) && Equals(parentValue, childValue));
+            parentValue is not null && row.Values.TryGetValue(targetField, out var childValue) &&
+            Equals(parentValue, childValue));
     }
 
     private IEnumerable<InMemoryRow> ApplyQueryOptions(
@@ -228,7 +239,7 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
         return rows;
     }
 
-    private static bool EvaluateFilter(SemanticFilterExpression filter, InMemoryRow row, EntityId entityId) =>
+    internal static bool EvaluateFilter(SemanticFilterExpression filter, InMemoryRow row, EntityId entityId) =>
         filter switch
         {
             SemanticFieldFilter f => CompareValue(row.Values.TryGetValue(f.Field, out var v) ? v : null, f.Operator,
@@ -240,78 +251,50 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
 
     private static bool CompareValue(object? actual, SemanticFilterOperator op, object? expected) => op switch
     {
-        SemanticFilterOperator.Eq => Equals(actual, expected),
-        SemanticFilterOperator.Neq => !Equals(actual, expected),
-        SemanticFilterOperator.In => expected is System.Collections.IEnumerable values &&
-                                     values.Cast<object?>().Any(x => Equals(actual, x)),
+        SemanticFilterOperator.Eq => SameScalar(actual, expected),
+        // As in SQL: only "<> null" (IS NOT NULL) can select a row whose value is missing.
+        SemanticFilterOperator.Neq => actual is not null && !SameScalar(actual, expected),
+        SemanticFilterOperator.In => actual is not null && expected is System.Collections.IEnumerable values &&
+                                     values.Cast<object?>().Any(x => SameScalar(actual, x)),
         _ => false
     };
 
+    internal static bool IsNumber(object? value) =>
+        value is sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal;
+
+    // Numbers compare by value, as in SQL: a long filter value matches an int column.
+    internal static bool SameScalar(object? left, object? right)
+    {
+        if (!IsNumber(left) || !IsNumber(right)) return Equals(left, right);
+        try
+        {
+            return Convert.ToDecimal(left) == Convert.ToDecimal(right);
+        }
+        catch (OverflowException)
+        {
+            return Equals(left, right);
+        }
+    }
+
     private bool EvaluateAuthorization(AuthorizationPredicate predicate, InMemoryRow row, ExecutionContext context) =>
-        predicate.Kind switch
-        {
-            AuthorizationPredicateKind.Equal => AuthorizationValuesEqual(
-                EvaluateValue(predicate.Left!, row, context), EvaluateValue(predicate.Right!, row, context)),
-            AuthorizationPredicateKind.NotEqual => !AuthorizationValuesEqual(
-                EvaluateValue(predicate.Left!, row, context), EvaluateValue(predicate.Right!, row, context)),
-            AuthorizationPredicateKind.And => EvaluateAuthorization(predicate.Left!, row, context) &&
-                                              EvaluateAuthorization(predicate.Right!, row, context),
-            AuthorizationPredicateKind.Or => EvaluateAuthorization(predicate.Left!, row, context) ||
-                                             EvaluateAuthorization(predicate.Right!, row, context),
-            AuthorizationPredicateKind.Not => !EvaluateAuthorization(predicate.Left!, row, context),
-            _ => Convert.ToBoolean(EvaluateValue(predicate, row, context))
-        };
+        RowRuleEvaluator.Evaluate(predicate,
+            name => Unwrap(ReadResource(name, row)),
+            path => context.TryGetValue(path, out var value) ? Unwrap(value) : null) == true;
 
-    private static bool AuthorizationValuesEqual(object? left, object? right)
+    // Claim-scope constants use the underlying scalar wire value. Compare it with the Value member of a strongly
+    // typed domain ID.
+    private static object? Unwrap(object? value) => value?.GetType().GetProperty("Value")?.GetValue(value)
+        ?? value?.GetType().GetField("Value")?.GetValue(value) ?? value;
+
+    private object? ReadResource(string name, InMemoryRow row)
     {
-        if (Equals(left, right)) return true;
-        // Claim-scope constants use the underlying scalar wire value. Compare it
-        // with the Value member of a strongly typed domain ID.
-        static object? Unwrap(object? value) => value?.GetType().GetProperty("Value")?.GetValue(value)
-            ?? value?.GetType().GetField("Value")?.GetValue(value) ?? value;
-        return Equals(Unwrap(left), Unwrap(right));
-    }
-
-    private object? EvaluateValue(AuthorizationPredicate node, InMemoryRow row, ExecutionContext context)
-    {
-        return node.Kind switch
-        {
-            AuthorizationPredicateKind.Constant => ParseConstant(node.Value),
-            AuthorizationPredicateKind.ResourceParameter => row,
-            AuthorizationPredicateKind.ContextParameter => context.TryGetValue(node.Name ?? "", out var value)
-                ? value
-                : null,
-            AuthorizationPredicateKind.MemberAccess => ReadMember(node, row, context),
-            _ when node.Kind is AuthorizationPredicateKind.Equal or AuthorizationPredicateKind.NotEqual
-                or AuthorizationPredicateKind.And or AuthorizationPredicateKind.Or
-                or AuthorizationPredicateKind.Not => EvaluateAuthorization(node, row, context),
-            _ => throw new NotSupportedException($"Authorization node '{node.Kind}' is not implemented.")
-        };
-    }
-
-    private object? ReadMember(AuthorizationPredicate node, InMemoryRow row, ExecutionContext context)
-    {
-        var target = node.Left ?? throw new InvalidOperationException("Member access has no target.");
-        if (target.Kind == AuthorizationPredicateKind.ResourceParameter)
-        {
-            var name = node.Name ?? throw new InvalidOperationException("Resource member has no name.");
-            var entity =
-                (_metadata ?? throw new InvalidOperationException("InMemoryCompiler requires metadata for execution."))
-                .GetEntity(row.EntityId);
-            var field = entity.EffectiveFields.FirstOrDefault(x => x.Name == name)
-                        ?? throw new InvalidOperationException(
-                            $"Authorization resource member '{entity.Name}.{name}' has no field mapping.");
-            return row.Values.TryGetValue(field.Id, out var value) ? value : null;
-        }
-
-        if (target.Kind == AuthorizationPredicateKind.ContextParameter)
-        {
-            var path = (target.Name ?? "") + "." + (node.Name ?? "");
-            return context.TryGetValue(path, out var value) ? value : null;
-        }
-
-        throw new NotSupportedException(
-            "Only context and resource member authorization is supported by this minimal provider.");
+        var entity =
+            (_metadata ?? throw new InvalidOperationException("InMemoryCompiler requires metadata for execution."))
+            .GetEntity(row.EntityId);
+        var field = entity.EffectiveFields.FirstOrDefault(x => x.Name == name)
+                    ?? throw new InvalidOperationException(
+                        $"Authorization resource member '{entity.Name}.{name}' has no field mapping.");
+        return row.Values.TryGetValue(field.Id, out var value) ? value : null;
     }
 
     private ExecutionRow ToExecutionRow(ExecutionIRNode node, InMemoryRow row) =>
@@ -353,17 +336,6 @@ public sealed class InMemoryCompiler : IProviderPlanCompiler, ISecurityInvariant
         if (left is IComparable comparable) return comparable.CompareTo(right);
         return string.CompareOrdinal(left.ToString(), right.ToString());
     }
-
-    private static object? ParseConstant(string? value) => value switch
-    {
-        null or "null" => null,
-        "true" => true,
-        "false" => false,
-        _ when int.TryParse(value, out var i) => i,
-        _ when long.TryParse(value, out var l) => l,
-        _ when decimal.TryParse(value, out var d) => d,
-        _ => value
-    };
 
     private FieldId FieldForColumn(EntityId entityId, ColumnId columnId)
     {

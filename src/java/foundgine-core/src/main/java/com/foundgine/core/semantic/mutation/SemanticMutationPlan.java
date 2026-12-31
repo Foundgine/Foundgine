@@ -1,5 +1,6 @@
 package com.foundgine.core.semantic.mutation;
 
+import com.foundgine.core.semantic.query.MutationRowRules;
 import com.foundgine.core.abstractions.*;
 import com.foundgine.core.semantic.query.SemanticFilterExpression;
 
@@ -33,7 +34,20 @@ public record SemanticMutationPlan(
             SemanticFilterExpression filter,
             List<FieldId> conflictFields,
             List<FieldId> returnFields,
-            List<SemanticMutationEffect> effects) {
+            List<SemanticMutationEffect> effects,
+            MutationRowRules rowRules) {
+        public SemanticMutationOperationPlan(
+                String operationId,
+                EntityId entity,
+                SemanticMutationKind kind,
+                List<SemanticMutationField> fields,
+                SemanticFilterExpression filter,
+                List<FieldId> conflictFields,
+                List<FieldId> returnFields,
+                List<SemanticMutationEffect> effects) {
+            this(operationId, entity, kind, fields, filter, conflictFields, returnFields, effects, null);
+        }
+
         public SemanticMutationOperationPlan {
             fields = List.copyOf(fields);
             conflictFields = List.copyOf(conflictFields);

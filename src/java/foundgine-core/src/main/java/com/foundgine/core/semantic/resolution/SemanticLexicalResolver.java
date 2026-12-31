@@ -18,6 +18,7 @@ public final class SemanticLexicalResolver {
     private final long timeoutNanos, retrievalTimeoutNanos;
     private final Integer minimumAliasWeight;
 
+    private static final int MAX_RETRIEVAL_ATTEMPTS = 4;
     public SemanticLexicalResolver(
             SemanticContractSnapshot contract, ISemanticLexicalCandidateSource source) {
         this(contract, source, 20, 4, .03, 32, 5000, 250, 2000, null);
@@ -347,24 +348,48 @@ public final class SemanticLexicalResolver {
         var out = new LinkedHashMap<String, List<SemanticLexicalCandidate>>();
         for (String token : tokens) {
             checkRetrieval(token, start, cancellation);
-            List<SemanticLexicalCandidate> cs =
-                    source.retrieve(
-                            new SemanticLexicalRequest(token, null, null, candidateLimit + 1),
-                            cancellation);
-            checkRetrieval(token, start, cancellation);
-            cs =
-                    cs.stream()
-                            .filter(x -> x.score() >= 0)
-                            .collect(
-                                    java.util.stream.Collectors.toMap(
-                                            this::identityKey,
-                                            x -> x,
-                                            (a, b) -> better(a, b),
-                                            LinkedHashMap::new))
-                            .values()
-                            .stream()
-                            .sorted(candidateComparator())
-                            .toList();
+            // Ask for one hit beyond the limit. Sources may return the same meaning more than
+            // once, so widen the request until that many distinct meanings have been seen.
+            List<SemanticLexicalCandidate> cs;
+            int requested = candidateLimit + 1;
+            for (int attempt = 1; ; attempt++) {
+                var hits =
+                        source.retrieve(
+                                new SemanticLexicalRequest(token, null, null, requested),
+                                cancellation);
+                checkRetrieval(token, start, cancellation);
+                cs =
+                        hits.stream()
+                                .filter(x -> x.score() >= 0)
+                                .collect(
+                                        java.util.stream.Collectors.toMap(
+                                                this::identityKey,
+                                                x -> x,
+                                                (a, b) -> better(a, b),
+                                                LinkedHashMap::new))
+                                .values()
+                                .stream()
+                                .sorted(candidateComparator())
+                                .toList();
+                if (cs.size() > candidateLimit || hits.size() < requested) break;
+                if (attempt == MAX_RETRIEVAL_ATTEMPTS) {
+                    // Still full of duplicates: an unseen meaning may score up to the last hit.
+                    if (!cs.isEmpty())
+                        trunc.put(
+                                token,
+                                new CandidateTruncation(
+                                        token,
+                                        cs.size(),
+                                        1,
+                                        cs.get(cs.size() - 1).score(),
+                                        hits.stream()
+                                                .mapToDouble(SemanticLexicalCandidate::score)
+                                                .min()
+                                                .orElse(0)));
+                    break;
+                }
+                requested *= 4;
+            }
             if (cs.size() > candidateLimit)
                 trunc.put(
                         token,
@@ -475,11 +500,15 @@ public final class SemanticLexicalResolver {
         } catch (Exception e) {
             return null;
         }
+        var route = new ArrayList<EntityId>();
+        route.add(root);
+        if (!current.equals(root)) route.add(current);
         return new SearchState(
                 root,
                 current,
                 List.of(new SemanticLexicalStep(token, c, c.score(), List.of())),
-                c.score());
+                c.score(),
+                List.copyOf(route));
     }
 
     private List<Transition> resolveTransition(
@@ -492,42 +521,54 @@ public final class SemanticLexicalResolver {
                 };
         if (owner == null) return List.of();
         if (owner.equals(state.currentEntity)) return List.of(new Transition(1, List.of()));
-        var path = findPath(state.currentEntity, owner, maxBridgeHops, budget);
-        return path.isEmpty()
-                ? List.of()
-                : List.of(new Transition(Math.pow(.9, path.size()), path));
+        var forward = findShortestPaths(state.currentEntity, owner, maxBridgeHops, budget).stream()
+                .map(p -> new Transition(Math.pow(.9, p.size()), p))
+                .toList();
+        if (forward.isEmpty()
+                && (c.kind() == SemanticLexicalCandidateKind.RELATIONSHIP
+                    || c.kind() == SemanticLexicalCandidateKind.TRAVERSAL)
+                && state.route.contains(owner))
+            return List.of(new Transition(1, List.of()));
+        return forward;
     }
 
-    private List<SemanticLexicalCandidate> findPath(
+    /** Every shortest route, so that equally short relationships remain competing meanings. */
+    private List<List<SemanticLexicalCandidate>> findShortestPaths(
             EntityId sourceId, EntityId targetId, int maxHops, SearchBudget budget) {
-        if (sourceId.equals(targetId)) return List.of();
-        var q = new ArrayDeque<PathNode>();
-        q.add(new PathNode(sourceId, List.of()));
+        var frontier = new ArrayList<PathNode>();
+        frontier.add(new PathNode(sourceId, List.of()));
         var visited = new HashSet<EntityId>();
         visited.add(sourceId);
-        while (!q.isEmpty()) {
-            if (budget.tick()) return List.of();
-            var n = q.remove();
-            if (n.path.size() >= maxHops) continue;
-            for (var r : contract.get(n.entity).relationships()) {
-                var hop =
-                        new SemanticLexicalCandidate(
-                                r.name(),
-                                SemanticLexicalCandidateKind.RELATIONSHIP,
-                                r.name(),
-                                1,
-                                null,
-                                r.id(),
-                                null,
-                                n.entity,
-                                r.target(),
-                                null,
-                                List.of());
-                var p = new ArrayList<>(n.path);
-                p.add(hop);
-                if (r.target().equals(targetId)) return p;
-                if (visited.add(r.target())) q.add(new PathNode(r.target(), p));
+        for (int depth = 0; depth < maxHops && !frontier.isEmpty(); depth++) {
+            var next = new ArrayList<PathNode>();
+            var found = new ArrayList<List<SemanticLexicalCandidate>>();
+            for (var n : frontier) {
+                if (budget.tick()) return List.of();
+                for (var r : contract.get(n.entity).relationships()) {
+                    if (visited.contains(r.target())) continue;
+                    if (budget.tick()) return List.of();
+                    var hop =
+                            new SemanticLexicalCandidate(
+                                    r.name(),
+                                    SemanticLexicalCandidateKind.RELATIONSHIP,
+                                    r.name(),
+                                    1,
+                                    null,
+                                    r.id(),
+                                    null,
+                                    n.entity,
+                                    r.target(),
+                                    null,
+                                    List.of());
+                    var p = new ArrayList<>(n.path);
+                    p.add(hop);
+                    if (r.target().equals(targetId)) found.add(p);
+                    else next.add(new PathNode(r.target(), p));
+                }
             }
+            if (!found.isEmpty()) return found;
+            for (var n : next) visited.add(n.entity);
+            frontier = next;
         }
         return List.of();
     }
@@ -568,7 +609,10 @@ public final class SemanticLexicalResolver {
         return steps.stream()
                 .map(
                         x ->
-                                meaningKind(x.candidate().kind())
+                                x.bridgingPath().stream()
+                                                .map(h -> "via " + h.relationshipId() + ":")
+                                                .collect(java.util.stream.Collectors.joining())
+                                        + meaningKind(x.candidate().kind())
                                         + ":"
                                         + x.candidate().canonicalName()
                                         + ":"
@@ -578,7 +622,8 @@ public final class SemanticLexicalResolver {
                                         + ":"
                                         + x.candidate().relationshipId()
                                         + ":"
-                                        + x.candidate().value())
+                                        + x.candidate().value()
+                                        + traversalSource(x.candidate()))
                 .collect(java.util.stream.Collectors.joining("|"));
     }
 
@@ -593,7 +638,15 @@ public final class SemanticLexicalResolver {
                 + ":"
                 + c.relationshipId()
                 + ":"
-                + c.value();
+                + c.value()
+                + traversalSource(c);
+    }
+
+    /** Traversals have no ids, so the source tells same-named ones apart. */
+    private static String traversalSource(SemanticLexicalCandidate c) {
+        return c.kind() == SemanticLexicalCandidateKind.TRAVERSAL
+                ? ":" + c.sourceEntityId()
+                : "";
     }
 
     private static SemanticLexicalCandidate better(
@@ -650,17 +703,26 @@ public final class SemanticLexicalResolver {
             EntityId rootEntity,
             EntityId currentEntity,
             List<SemanticLexicalStep> steps,
-            double graphFactor) {
+            double graphFactor,
+            List<EntityId> route) {
         SearchState add(SemanticLexicalStep s, double f) {
-            var current =
-                    s.candidate().targetEntityId() != null
-                            ? s.candidate().targetEntityId()
-                            : s.candidate().entityId() != null
-                                    ? s.candidate().entityId()
-                                    : s.candidate().sourceEntityId();
+            var nextRoute = new ArrayList<>(route);
+            for (var hop : s.bridgingPath()) nextRoute.add(hop.targetEntityId());
+            var c = s.candidate();
+            if (c.kind() == SemanticLexicalCandidateKind.RELATIONSHIP
+                    || c.kind() == SemanticLexicalCandidateKind.TRAVERSAL) {
+                int sourceIndex = nextRoute.lastIndexOf(c.sourceEntityId());
+                if (sourceIndex >= 0)
+                    nextRoute.subList(sourceIndex + 1, nextRoute.size()).clear();
+            }
+            var current = c.targetEntityId() != null
+                    ? c.targetEntityId()
+                    : c.entityId() != null ? c.entityId() : c.sourceEntityId();
+            if (nextRoute.isEmpty() || !nextRoute.get(nextRoute.size() - 1).equals(current))
+                nextRoute.add(current);
             var ns = new ArrayList<>(steps);
             ns.add(s);
-            return new SearchState(rootEntity, current, List.copyOf(ns), graphFactor * f);
+            return new SearchState(rootEntity, current, List.copyOf(ns), graphFactor * f, List.copyOf(nextRoute));
         }
     }
 

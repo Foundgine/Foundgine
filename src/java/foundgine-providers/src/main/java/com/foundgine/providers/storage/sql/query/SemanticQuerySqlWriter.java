@@ -21,10 +21,36 @@ public final class SemanticQuerySqlWriter {
             Collection<SqlParameterBinding> parameters,
             IMetadataProvider metadata,
             AggregateExecutionStrategy aggregateStrategy) {
+        return writeWhere(
+                filter,
+                entity,
+                alias,
+                parameters,
+                metadata,
+                aggregateStrategy,
+                RelatedRowFilter.none());
+    }
+
+    public static String writeWhere(
+            SemanticFilterExpression filter,
+            EntityMetadata entity,
+            String alias,
+            Collection<SqlParameterBinding> parameters,
+            IMetadataProvider metadata,
+            AggregateExecutionStrategy aggregateStrategy,
+            RelatedRowFilter relatedRows) {
         if (filter == null) return null;
         int[] counters = {parameters.size(), 0};
         return writeFilter(
-                filter, entity, alias, parameters, metadata, aggregateStrategy, true, counters);
+                filter,
+                entity,
+                alias,
+                parameters,
+                metadata,
+                aggregateStrategy,
+                true,
+                counters,
+                relatedRows);
     }
 
     public static String writeOrder(
@@ -62,7 +88,8 @@ public final class SemanticQuerySqlWriter {
             IMetadataProvider metadata,
             AggregateExecutionStrategy aggregateStrategy,
             boolean allowAggregateStrategy,
-            int[] counters) {
+            int[] counters,
+            RelatedRowFilter relatedRows) {
         if (expression instanceof SemanticFieldFilter field) {
             FieldMetadata fm =
                     entity.effectiveFields().stream()
@@ -102,7 +129,7 @@ public final class SemanticQuerySqlWriter {
         }
         if (expression instanceof SemanticRelationshipFilter rf)
             return writeRelationshipFilter(
-                    rf, entity, alias, parameters, metadata, aggregateStrategy, counters);
+                    rf, entity, alias, parameters, metadata, aggregateStrategy, counters, relatedRows);
         if (expression instanceof SemanticAggregateFilter af)
             return writeAggregateFilter(
                     af,
@@ -112,7 +139,7 @@ public final class SemanticQuerySqlWriter {
                     metadata,
                     aggregateStrategy,
                     allowAggregateStrategy,
-                    counters);
+                    counters, relatedRows);
         if (expression instanceof SemanticAndFilter and)
             return join(
                     and.expressions(),
@@ -123,7 +150,7 @@ public final class SemanticQuerySqlWriter {
                     metadata,
                     aggregateStrategy,
                     allowAggregateStrategy,
-                    counters);
+                    counters, relatedRows);
         if (expression instanceof SemanticOrFilter or)
             return join(
                     or.expressions(),
@@ -134,7 +161,7 @@ public final class SemanticQuerySqlWriter {
                     metadata,
                     aggregateStrategy,
                     allowAggregateStrategy,
-                    counters);
+                    counters, relatedRows);
         throw new UnsupportedOperationException(expression.getClass().getSimpleName());
     }
 
@@ -145,7 +172,8 @@ public final class SemanticQuerySqlWriter {
             Collection<SqlParameterBinding> parameters,
             IMetadataProvider metadata,
             AggregateExecutionStrategy strategy,
-            int[] counters) {
+            int[] counters,
+            RelatedRowFilter relatedRows) {
         RelationshipMetadata relationship = metadata.getRelationship(filter.relationship());
         if (!relationship.source().equals(source.entityId()))
             throw new IllegalArgumentException(
@@ -163,7 +191,9 @@ public final class SemanticQuerySqlWriter {
                         source,
                         sourceAlias,
                         target,
-                        targetAlias);
+                        targetAlias)
+                        + relatedRows.condition(
+                                filter.relationship(), target, targetAlias, parameters);
         String predicate =
                 writeFilter(
                         filter.predicate(),
@@ -173,7 +203,7 @@ public final class SemanticQuerySqlWriter {
                         metadata,
                         strategy,
                         false,
-                        counters);
+                        counters, relatedRows);
         String exists =
                 "EXISTS (SELECT 1 FROM "
                         + SqlCompiler.quoteStorageName(target.effectiveStorageName())
@@ -208,7 +238,8 @@ public final class SemanticQuerySqlWriter {
             IMetadataProvider metadata,
             AggregateExecutionStrategy strategy,
             boolean allowStrategy,
-            int[] counters) {
+            int[] counters,
+            RelatedRowFilter relatedRows) {
         RelationshipMetadata relationship = metadata.getRelationship(filter.relationship());
         if (!relationship.source().equals(source.entityId()))
             throw new IllegalArgumentException(
@@ -226,7 +257,9 @@ public final class SemanticQuerySqlWriter {
                         source,
                         sourceAlias,
                         target,
-                        targetAlias);
+                        targetAlias)
+                        + relatedRows.condition(
+                                filter.relationship(), target, targetAlias, parameters);
         if (allowStrategy && AggregateExecutionStrategyResolver.isEligibleFor(filter, strategy)) {
             String exists =
                     "EXISTS (SELECT 1 FROM "
@@ -251,7 +284,7 @@ public final class SemanticQuerySqlWriter {
                                 metadata,
                                 strategy,
                                 false,
-                                counters);
+                                counters, relatedRows);
         String where = predicate == null ? join : join + " AND " + predicate;
         String expression;
         switch (filter.aggregate()) {
@@ -398,7 +431,8 @@ public final class SemanticQuerySqlWriter {
             IMetadataProvider metadata,
             AggregateExecutionStrategy strategy,
             boolean allowStrategy,
-            int[] counters) {
+            int[] counters,
+            RelatedRowFilter relatedRows) {
         if (expressions.isEmpty())
             throw new IllegalArgumentException("Filter group cannot be empty.");
         List<String> parts = new ArrayList<>();
@@ -412,7 +446,7 @@ public final class SemanticQuerySqlWriter {
                             metadata,
                             strategy,
                             allowStrategy,
-                            counters));
+                            counters, relatedRows));
         return "(" + String.join(" " + op + " ", parts) + ")";
     }
 

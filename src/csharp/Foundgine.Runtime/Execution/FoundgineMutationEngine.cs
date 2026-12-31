@@ -247,6 +247,10 @@ public sealed class FoundgineMutationEngine : IFoundgineMutations
         var planFingerprint = Fingerprint(plan);
         var ir = new SemanticMutationExecutionLowerer(_schema).Lower(plan);
         var executionContext = context ?? new ExecutionContext();
+        if (_provider is not IMutationRowRuleProvider && ir.Operations.Any(x => x.RowRules?.Restricts == true))
+            throw new InvalidOperationException(
+                $"Mutation provider '{_provider.GetType().Name}' cannot apply row rules, so this row-restricted " +
+                "mutation was not executed.");
         executionContext.EnsureWithinDeadline();
         var deadlineCts = executionContext.CreateDeadlineCancellationSource(cancellationToken);
 

@@ -105,7 +105,8 @@ public final class SemanticMutationExecutionLowerer {
                             fields,
                             operation.filter(),
                             conflicts,
-                            operation.returnFields()));
+                            operation.returnFields(),
+                            operation.rowRules()));
         }
 
         // Semantic dependencies are the single source of truth. At this boundary

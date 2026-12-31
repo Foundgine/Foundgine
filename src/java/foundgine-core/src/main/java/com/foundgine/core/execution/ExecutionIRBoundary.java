@@ -34,7 +34,7 @@ public final class ExecutionIRBoundary {
         var binding = ir.authorizationBinding();
         if (binding == null)
             throw new IllegalStateException("Execution IR is missing authorization provenance.");
-        providerPlan.bindAuthorization(binding);
+        providerPlan.bindAuthorization(binding, ExecutionIRFingerprint.create(ir));
     }
 
     public static void ensureProviderPlan(
@@ -46,9 +46,13 @@ public final class ExecutionIRBoundary {
         Objects.requireNonNull(providerPlan, "providerPlan");
         if (providerPlan.authorizationBinding() == null)
             throw new IllegalStateException("Provider plan is missing authorization provenance.");
-        if (providerPlan.authorizationBinding() != ir.authorizationBinding())
+        // Value equality: a cached plan was bound by an earlier, equal binding object.
+        if (!providerPlan.authorizationBinding().equals(ir.authorizationBinding()))
             throw new IllegalStateException(
                     "Provider plan authorization provenance does not match the execution IR.");
         providerPlan.authorizationBinding().ensureMatches(contract, evidence);
+        if (!ExecutionIRFingerprint.create(ir).equals(providerPlan.executionIrFingerprint()))
+            throw new IllegalStateException(
+                    "Provider plan was compiled from a different execution IR.");
     }
 }

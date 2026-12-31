@@ -26,7 +26,11 @@ public sealed record SemanticMutationOperationPlan(
     SemanticFilterExpression? Filter,
     IReadOnlyList<FieldId> ConflictFields,
     IReadOnlyList<FieldId> ReturnFields,
-    IReadOnlyList<SemanticMutationEffect> Effects);
+    IReadOnlyList<SemanticMutationEffect> Effects)
+{
+    /// <summary>Row rules attached by the mutation authorizer.</summary>
+    public MutationRowRules? RowRules { get; init; }
+}
 
 public sealed record SemanticMutationDependencyPlan(
     string FromOperationId,

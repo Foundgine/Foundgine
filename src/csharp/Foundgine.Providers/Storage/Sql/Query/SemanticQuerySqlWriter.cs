@@ -15,7 +15,8 @@ internal static class SemanticQuerySqlWriter
         string alias,
         ICollection<SqlParameterBinding> parameters,
         IMetadataProvider metadata,
-        AggregateExecutionStrategy aggregateStrategy = AggregateExecutionStrategy.Default)
+        AggregateExecutionStrategy aggregateStrategy = AggregateExecutionStrategy.Default,
+        RelatedRowFilter? relatedRows = null)
     {
         if (filter is null) return null;
 
@@ -32,7 +33,7 @@ internal static class SemanticQuerySqlWriter
         var nextParameter = parameters.Count;
         var nextAlias = 0;
         return WriteFilter(filter, entity, alias, parameters, metadata, aggregateStrategy, true, ref nextParameter,
-            ref nextAlias);
+            ref nextAlias, relatedRows ?? RelatedRowFilter.None);
     }
 
     public static string? WriteOrder(
@@ -64,7 +65,8 @@ internal static class SemanticQuerySqlWriter
         AggregateExecutionStrategy aggregateStrategy,
         bool allowAggregateStrategy,
         ref int nextParameter,
-        ref int nextAlias)
+        ref int nextAlias,
+        RelatedRowFilter relatedRows)
     {
         switch (expression)
         {
@@ -110,7 +112,7 @@ internal static class SemanticQuerySqlWriter
                     metadata,
                     aggregateStrategy,
                     ref nextParameter,
-                    ref nextAlias);
+                    ref nextAlias, relatedRows);
 
             case SemanticAggregateFilter aggregateFilter:
                 return WriteAggregateFilter(
@@ -122,15 +124,15 @@ internal static class SemanticQuerySqlWriter
                     aggregateStrategy,
                     allowAggregateStrategy,
                     ref nextParameter,
-                    ref nextAlias);
+                    ref nextAlias, relatedRows);
 
             case SemanticAndFilter andFilter:
                 return Join(andFilter.Expressions, "AND", entity, alias, parameters, metadata, aggregateStrategy,
-                    allowAggregateStrategy, ref nextParameter, ref nextAlias);
+                    allowAggregateStrategy, ref nextParameter, ref nextAlias, relatedRows);
 
             case SemanticOrFilter orFilter:
                 return Join(orFilter.Expressions, "OR", entity, alias, parameters, metadata, aggregateStrategy,
-                    allowAggregateStrategy, ref nextParameter, ref nextAlias);
+                    allowAggregateStrategy, ref nextParameter, ref nextAlias, relatedRows);
 
             default:
                 throw new NotSupportedException(expression.GetType().Name);
@@ -145,7 +147,8 @@ internal static class SemanticQuerySqlWriter
         IMetadataProvider metadata,
         AggregateExecutionStrategy aggregateStrategy,
         ref int nextParameter,
-        ref int nextAlias)
+        ref int nextAlias,
+        RelatedRowFilter relatedRows)
     {
         var relationship = metadata.GetRelationship(filter.Relationship);
         if (relationship.Source != source.EntityId)
@@ -154,7 +157,7 @@ internal static class SemanticQuerySqlWriter
         var target = metadata.GetEntity(relationship.Target);
         var targetAlias = "s" + nextAlias++;
         var join = RenderJoinCondition(relationship.SourceKey, relationship.TargetKey, source, sourceAlias, target,
-            targetAlias);
+            targetAlias) + relatedRows.Condition(filter.Relationship, target, targetAlias, parameters);
         var predicate = WriteFilter(
             filter.Predicate,
             target,
@@ -164,7 +167,7 @@ internal static class SemanticQuerySqlWriter
             aggregateStrategy,
             false,
             ref nextParameter,
-            ref nextAlias);
+            ref nextAlias, relatedRows);
 
         var body = $"{join} AND {predicate}";
         var exists =
@@ -189,7 +192,8 @@ internal static class SemanticQuerySqlWriter
         AggregateExecutionStrategy aggregateStrategy,
         bool allowAggregateStrategy,
         ref int nextParameter,
-        ref int nextAlias)
+        ref int nextAlias,
+        RelatedRowFilter relatedRows)
     {
         var relationship = metadata.GetRelationship(filter.Relationship);
         if (relationship.Source != source.EntityId)
@@ -198,7 +202,7 @@ internal static class SemanticQuerySqlWriter
         var target = metadata.GetEntity(relationship.Target);
         var targetAlias = "a" + nextAlias++;
         var join = RenderJoinCondition(relationship.SourceKey, relationship.TargetKey, source, sourceAlias, target,
-            targetAlias);
+            targetAlias) + relatedRows.Condition(filter.Relationship, target, targetAlias, parameters);
 
         // The planner-level AggregateCardinalityOptimizationRule hint proves this bare COUNT
         // comparison depends only on whether the related collection is empty, not on the
@@ -217,7 +221,7 @@ internal static class SemanticQuerySqlWriter
         var aggregatePredicate = filter.Predicate is null
             ? null
             : WriteFilter(filter.Predicate, target, targetAlias, parameters, metadata, aggregateStrategy, false,
-                ref nextParameter, ref nextAlias);
+                ref nextParameter, ref nextAlias, relatedRows);
         var where = aggregatePredicate is null ? join : $"{join} AND {aggregatePredicate}";
 
         string expression;
@@ -326,13 +330,14 @@ internal static class SemanticQuerySqlWriter
         AggregateExecutionStrategy aggregateStrategy,
         bool allowAggregateStrategy,
         ref int nextParameter,
-        ref int nextAlias)
+        ref int nextAlias,
+        RelatedRowFilter relatedRows)
     {
         if (expressions.Count == 0) throw new InvalidOperationException("Filter group cannot be empty.");
         var parts = new List<string>(expressions.Count);
         foreach (var expression in expressions)
             parts.Add(WriteFilter(expression, entity, alias, parameters, metadata, aggregateStrategy,
-                allowAggregateStrategy, ref nextParameter, ref nextAlias));
+                allowAggregateStrategy, ref nextParameter, ref nextAlias, relatedRows));
         return "(" + string.Join(" " + op + " ", parts) + ")";
     }
 

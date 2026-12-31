@@ -95,6 +95,35 @@ public sealed class InMemoryProviderTests
     }
 
     [Fact]
+    public async Task A_missing_claim_never_matches_a_missing_value()
+    {
+        var customer = new EntityId(1);
+        var id = new FieldId(1);
+        var name = new FieldId(2);
+        var metadata = new MetadataRegistry();
+        metadata.Register(Entity(customer, "Customer", id, name, 11, 12));
+        var data = new InMemoryDataSet()
+            .Add(new InMemoryRow(customer, new Dictionary<FieldId, object?> { [id] = 1 }));
+
+        var member = AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("resource"), "Value");
+        var claim = AuthorizationPredicate.Member(AuthorizationPredicate.ContextParameter("tenant"), "id");
+        var equal = AuthorizationPredicate.Equal(member, claim);
+        foreach (var predicate in new[]
+                 {
+                     equal, AuthorizationPredicate.NotEqual(member, claim), AuthorizationPredicate.Not(equal)
+                 })
+        {
+            var plan = new SemanticPlan(
+                new SemanticPlanNode(0, ExecutionOperation.Scan, customer, [id], null, null, [], Authorization: predicate),
+                AuthorizationBinding: new SemanticPlanAuthorizationBinding("test-contract", "test-authorization"));
+            var result = await new InMemoryExecutionProvider(metadata, data).ExecuteAsync(
+                new InMemoryCompiler().Compile(ExecutionIRCompiler.Compile(plan)),
+                new ExecutionContext(new Dictionary<string, object?>()));
+            Assert.Empty(result.Rows);
+        }
+    }
+
+    [Fact]
     public void Provider_plan_is_not_a_sql_plan()
     {
         var plan = new SemanticPlan(

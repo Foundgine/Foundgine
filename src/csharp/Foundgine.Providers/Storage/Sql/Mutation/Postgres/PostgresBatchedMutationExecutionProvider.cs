@@ -18,7 +18,7 @@ namespace Foundgine.Providers.Storage.Sql.Mutation.Postgres;
 /// PostgreSQL connection. The provider never inspects the runtime connection
 /// type to decide whether PostgreSQL is available.
 /// </summary>
-public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExecutionProvider,
+public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExecutionProvider, IMutationRowRuleProvider,
     IMutationSecurityConformanceEvaluator
 {
     public MutationSecurityConformanceResult Evaluate(ExecutionMutationIR ir)
@@ -160,6 +160,9 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
     private MutationBatchResult ExecuteBatchedPlan(SqlBatchedMutationPlan plan,
         ExecutionContext context, CancellationToken cancellationToken = default)
     {
+        plan.EnsureIntegrity();
+        NewValueCheck.RequireAll(plan.NewValueChecks, context);
+
         if (_connection.State != ConnectionState.Open)
             _connection.Open();
         if (context.HasVersionFence)
@@ -173,7 +176,11 @@ public sealed class PostgresBatchedMutationExecutionProvider : IMutationBatchExe
         {
             var parameter = command.CreateParameter();
             parameter.ParameterName = "@" + binding.Name;
-            parameter.Value = binding.Value ?? DBNull.Value;
+            var value = binding.Value;
+            if (binding.ContextPath is { } path && !context.TryGetValue(path, out value))
+                throw new InvalidOperationException(
+                    $"Execution context does not contain authorization value '{path}'.");
+            parameter.Value = value ?? DBNull.Value;
             ApplyClrType(parameter, binding.ClrType);
             command.Parameters.Add(parameter);
         }

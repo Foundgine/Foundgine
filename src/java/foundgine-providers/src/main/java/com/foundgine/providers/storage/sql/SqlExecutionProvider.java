@@ -67,6 +67,11 @@ public final class SqlExecutionProvider implements IExecutionProvider {
                             "The SQL provider refuses to execute a provider plan without"
                                     + " authorization provenance."));
         }
+        try {
+            sqlPlan.ensureIntegrity();
+        } catch (RuntimeException integrityFailure) {
+            return CompletableFuture.failedFuture(integrityFailure);
+        }
 
         try {
             token.throwIfCancellationRequested();
@@ -105,8 +110,8 @@ public final class SqlExecutionProvider implements IExecutionProvider {
             boolean startedTransaction,
             boolean originalAutoCommit)
             throws Exception {
-        String jdbcSql = JdbcSqlPlaceholderRewriter.rewrite(sqlPlan.commandText());
-        try (PreparedStatement statement = connection.prepareStatement(jdbcSql)) {
+        var jdbc = JdbcSqlPlaceholderRewriter.rewriteOrdered(sqlPlan.commandText());
+        try (PreparedStatement statement = connection.prepareStatement(jdbc.sql())) {
             if (transaction != null) transaction.apply(statement);
 
             AutoCloseable cancellationRegistration =
@@ -121,9 +126,19 @@ public final class SqlExecutionProvider implements IExecutionProvider {
                             });
 
             try (cancellationRegistration) {
-                bindParameters(statement, sqlPlan, context, token);
+                bindParameters(statement, jdbc.placeholderNames(), sqlPlan, context, token);
                 token.throwIfCancellationRequested();
                 try (ResultSet rs = statement.executeQuery()) {
+                    ResultSetMetaData metadata = rs.getMetaData();
+                    List<String> actualNames = new ArrayList<>();
+                    for (int i = 1; i <= metadata.getColumnCount(); i++) {
+                        String name = metadata.getColumnLabel(i);
+                        if (name == null || name.isEmpty()) name = metadata.getColumnName(i);
+                        actualNames.add(name);
+                    }
+                    validateResultShape(
+                            sqlPlan.columns().stream().map(SqlColumnBinding::resultName).toList(),
+                            actualNames);
                     List<ExecutionRow> rows = readRows(rs, sqlPlan, token);
                     ExecutionPageInfo pageInfo = buildPageInfo(rows, sqlPlan, context);
                     token.throwIfCancellationRequested();
@@ -158,15 +173,51 @@ public final class SqlExecutionProvider implements IExecutionProvider {
         }
     }
 
+    /** Enforces the declared projection before any JDBC row is materialized. */
+    static void validateResultShape(List<String> expectedNames, List<String> actualNames) {
+        if (expectedNames.stream().anyMatch(n -> n == null || n.isBlank())
+                || actualNames.stream().anyMatch(n -> n == null || n.isBlank())) {
+            throw new IllegalStateException("SQL result columns must have non-empty aliases.");
+        }
+        if (new HashSet<>(expectedNames).size() != expectedNames.size()) {
+            throw new IllegalStateException("The authorized SQL projection contains duplicate result aliases.");
+        }
+        if (new HashSet<>(actualNames).size() != actualNames.size()) {
+            throw new IllegalStateException("The SQL result contains duplicate column aliases; materialization was rejected.");
+        }
+        Set<String> expected = new LinkedHashSet<>(expectedNames);
+        Set<String> actual = new LinkedHashSet<>(actualNames);
+        if (!expected.equals(actual)) {
+            Set<String> unexpected = new LinkedHashSet<>(actual);
+            unexpected.removeAll(expected);
+            Set<String> missing = new LinkedHashSet<>(expected);
+            missing.removeAll(actual);
+            throw new IllegalStateException(
+                    "SQL result shape does not match the authorized projection. Unexpected="
+                            + unexpected + "; Missing=" + missing + ".");
+        }
+    }
+
     private static void bindParameters(
             PreparedStatement statement,
+            List<String> placeholderNames,
             SqlPlan plan,
             ExecutionContext context,
             CancellationToken token)
             throws SQLException {
         int index = 1;
+        Map<String, SqlParameterBinding> byName = new HashMap<>();
         for (SqlParameterBinding binding : plan.effectiveParameters()) {
+            if (byName.put(binding.name(), binding) != null)
+                throw new IllegalStateException(
+                        "Duplicate SQL parameter '" + binding.name() + "'; dispatch was rejected.");
+        }
+        // Bind by placeholder name in the order the marks appear: list order can differ from it.
+        for (String name : placeholderNames) {
             token.throwIfCancellationRequested();
+            SqlParameterBinding binding = byName.get(name);
+            if (binding == null)
+                throw new IllegalStateException("No binding for SQL parameter '" + name + "'.");
             Object value = binding.value();
             if (binding.contextPath() != null) {
                 if (!context.effectiveValues().containsKey(binding.contextPath())) {

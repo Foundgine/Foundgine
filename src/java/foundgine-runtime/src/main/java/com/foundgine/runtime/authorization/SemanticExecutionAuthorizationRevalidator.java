@@ -22,6 +22,14 @@ public final class SemanticExecutionAuthorizationRevalidator
         Objects.requireNonNull(cancellationToken, "cancellationToken");
         cancellationToken.throwIfCancellationRequested();
         evidence.ensureMatches(contract);
+        if (currentAuthority == null
+                && (evidence.authorizationVersion() != null
+                        || (evidence.authorizationAuthorityFingerprint() != null
+                                && !evidence.authorizationAuthorityFingerprint().isBlank())))
+            throw new IllegalStateException(
+                    "Versioned authorization evidence requires a current authority resolver at"
+                            + " execution; the authority state is unavailable, so execution fails"
+                            + " closed.");
         if (currentAuthority == null) return;
         if (!currentAuthority.allowed())
             throw new SecurityException(

@@ -316,7 +316,7 @@ once, and retrieval score alone cannot break that tie in a principled way.
 
 `SemanticLexicalResolver.Ground` inserts one more decision between
 "canonical semantic interpretation" and authorization: it groups candidate
-paths by what they actually mean (ignoring score and bridging route), and
+paths by what they actually mean (including the bridging route, ignoring score), and
 only commits automatically when either one meaning dominates or the
 remaining candidates all agree on that meaning. When two or more distinct
 meanings remain within confidence range of each other, it returns

@@ -27,7 +27,10 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
     /// It does NOT check the filter or ordering carried in <c>graph.Options</c>; they are copied through unchanged.
     /// Use <see cref="Authorize(SemanticContractSnapshot, SemanticGraph)"/> for requests that can carry filters or ordering.
     /// </summary>
-    public SemanticGraph Authorize(SemanticGraph graph) => AuthorizeGraph(null, graph);
+    public SemanticGraph Authorize(SemanticGraph graph) =>
+        // No contract, so related-row rules cannot be established; never keep supplied ones.
+        AuthorizeGraph(null, graph,
+            graph?.Options is null ? null : graph.Options with { RelatedAuthorization = null }, []);
 
     /// <summary>
     /// Authorizes a resolved graph, including the filter and ordering in <c>graph.Options</c>. Filtering and ordering
@@ -38,17 +41,24 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentNullException.ThrowIfNull(graph);
+        var options = graph.Options;
+        var rootRules = new List<AuthorizationDecision>();
         if (graph.Options is not null && graph.Nodes.Count > 0)
         {
             var root = graph.Nodes.FirstOrDefault(node => node.ParentId is null)
                        ?? throw new InvalidOperationException("Semantic graph has query options but no root node.");
             AuthorizeQueryOptions(contract, root.EntityId, graph.Options);
+            options = RestrictRelatedRows(contract, root.EntityId, root.Fields, graph.Options, rootRules);
         }
 
-        return AuthorizeGraph(contract, graph);
+        return AuthorizeGraph(contract, graph, options, rootRules);
     }
 
-    private SemanticGraph AuthorizeGraph(SemanticContractSnapshot? contract, SemanticGraph graph)
+    private SemanticGraph AuthorizeGraph(
+        SemanticContractSnapshot? contract,
+        SemanticGraph graph,
+        SemanticQueryOptions? options,
+        IReadOnlyList<AuthorizationDecision> rootRules)
     {
         ArgumentNullException.ThrowIfNull(graph);
 
@@ -56,7 +66,7 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
             return graph;
 
         var authorized = new SemanticGraph();
-        authorized.Options = graph.Options;
+        authorized.Options = options;
         var sourceToAuthorized = new Dictionary<int, SemanticGraphNode>();
 
         foreach (var sourceNode in graph.Nodes)
@@ -120,6 +130,10 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
 
                 authorization = AuthorizationDecision.Combine(authorization, relationshipDecision);
             }
+
+            if (sourceNode.ParentId is null)
+                foreach (var rule in rootRules)
+                    authorization = And(authorization, rule);
 
             var sourcePredicate = sourceNode.Authorization;
             if (sourcePredicate is not null && authorization.Predicate != sourcePredicate)
@@ -275,6 +289,15 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
         // Refuse rather than ignore: an ignored filter would return rows the caller meant to exclude.
         AuthorizeQueryOptions(contract, node);
 
+        var queryOptions = node.QueryOptions;
+        if (queryOptions is not null)
+        {
+            var rules = new List<AuthorizationDecision>();
+            queryOptions = RestrictRelatedRows(contract, node.EntityId, node.Fields, queryOptions, rules);
+            foreach (var rule in rules)
+                effective = And(effective, rule);
+        }
+
         var fieldDecisions = node.Fields
             .Distinct()
             .Select(fieldId => (
@@ -343,6 +366,7 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
         {
             Fields = fields.ToArray(),
             Children = children,
+            QueryOptions = queryOptions,
             Authorization = effective.Predicate
         };
     }
@@ -424,6 +448,142 @@ public sealed class SemanticAuthorizer : ISemanticAuthorizer
         if (!_policy.GetEntityAccess(target, AuthorizationOperation.Read).IsAllowed)
             throw new SemanticAuthorizationException($"Access denied for entity '{target}'.");
         return target;
+    }
+
+    /// <summary>
+    /// A filter or aggregate ordering that crosses a relationship reads rows that are not execution
+    /// nodes, so their row rules are attached to the query options. Row rules of conditionally
+    /// readable fields used only for filtering or ordering are collected the same way.
+    /// </summary>
+    private SemanticQueryOptions RestrictRelatedRows(
+        SemanticContractSnapshot? contract,
+        EntityId root,
+        IEnumerable<FieldId> selectedFields,
+        SemanticQueryOptions options,
+        List<AuthorizationDecision> rootRules)
+    {
+        var selected = selectedFields.ToHashSet();
+        var related = new SortedDictionary<long, (RelationshipId Id, AuthorizationDecision Decision)>();
+
+        if (options.Filter is not null)
+            CollectRules(contract, root, null, selected, options.Filter, related, rootRules);
+
+        foreach (var term in options.EffectiveOrder)
+        {
+            var entity = root;
+            RelationshipId? via = null;
+            foreach (var hop in term.EffectivePath)
+            {
+                entity = RelatedRule(contract, entity, hop, related);
+                via = hop;
+            }
+
+            FieldRule(entity, via, selected, term.Field, related, rootRules);
+        }
+
+        // No related rows are read: leave nothing recorded (and drop anything caller-supplied).
+        return options with
+        {
+            RelatedAuthorization = related.Count == 0
+                ? null
+                : related.Values.Select(x => new RelatedRowAuthorization(x.Id, x.Decision.Predicate)).ToArray()
+        };
+    }
+
+    private void CollectRules(
+        SemanticContractSnapshot? contract,
+        EntityId entity,
+        RelationshipId? via,
+        HashSet<FieldId> selected,
+        SemanticFilterExpression filter,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationDecision Decision)> related,
+        List<AuthorizationDecision> rootRules)
+    {
+        switch (filter)
+        {
+            case SemanticFieldFilter field:
+                FieldRule(entity, via, selected, field.Field, related, rootRules);
+                break;
+            case SemanticAndFilter and:
+                foreach (var e in and.Expressions)
+                    CollectRules(contract, entity, via, selected, e, related, rootRules);
+                break;
+            case SemanticOrFilter or:
+                foreach (var e in or.Expressions)
+                    CollectRules(contract, entity, via, selected, e, related, rootRules);
+                break;
+            case SemanticRelationshipFilter relationship:
+            {
+                var target = RelatedRule(contract, entity, relationship.Relationship, related);
+                CollectRules(contract, target, relationship.Relationship, selected, relationship.Predicate,
+                    related, rootRules);
+                break;
+            }
+            case SemanticAggregateFilter aggregate:
+            {
+                var target = RelatedRule(contract, entity, aggregate.Relationship, related);
+                if (aggregate.Field is { } aggregateField)
+                    FieldRule(target, aggregate.Relationship, selected, aggregateField, related, rootRules);
+                if (aggregate.Predicate is not null)
+                    CollectRules(contract, target, aggregate.Relationship, selected, aggregate.Predicate,
+                        related, rootRules);
+                break;
+            }
+        }
+    }
+
+    private EntityId RelatedRule(
+        SemanticContractSnapshot? contract,
+        EntityId from,
+        RelationshipId relationship,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationDecision Decision)> related)
+    {
+        var target = Traverse(contract, from, relationship);
+        var predicate = _policy.GetPredicate(target, AuthorizationOperation.Read);
+        var decision = And(
+            And(
+                _policy.GetRelationshipAccess(from, relationship, AuthorizationOperation.Read),
+                _policy.GetEntityAccess(target, AuthorizationOperation.Read)),
+            AuthorizationDecisionFromPredicate(predicate));
+        Merge(related, relationship, decision);
+        return target;
+    }
+
+    private void FieldRule(
+        EntityId entity,
+        RelationshipId? via,
+        HashSet<FieldId> selected,
+        FieldId field,
+        SortedDictionary<long, (RelationshipId Id, AuthorizationDecision Decision)> related,
+        List<AuthorizationDecision> rootRules)
+    {
+        var decision = _policy.GetFieldAccess(entity, field, AuthorizationOperation.Read);
+        if (decision.Predicate is null) return;
+        if (via is { } relationship) Merge(related, relationship, decision);
+        // Selected root fields already contribute their rule to the root node.
+        else if (!selected.Contains(field)) rootRules.Add(decision);
+    }
+
+    private static void Merge(
+        SortedDictionary<long, (RelationshipId Id, AuthorizationDecision Decision)> related,
+        RelationshipId relationship,
+        AuthorizationDecision decision) =>
+        related[(long)relationship.Value] = related.TryGetValue((long)relationship.Value, out var existing)
+            ? (relationship, And(existing.Decision, decision))
+            : (relationship, decision);
+
+    private static AuthorizationDecision And(AuthorizationDecision left, AuthorizationDecision right)
+    {
+        if (left.IsAllowed && right.IsAllowed)
+        {
+            if (right.Predicate is null || right.Predicate == left.Predicate) return left;
+            if (left.Predicate is null) return right;
+        }
+
+        var combined = AuthorizationDecision.Combine(left, right);
+        if (!combined.IsAllowed)
+            throw new SemanticAuthorizationException("Access denied for related rows.");
+        return combined;
     }
 
     private static AuthorizationDecision AuthorizationDecisionFromPredicate(AuthorizationPredicate? predicate) =>

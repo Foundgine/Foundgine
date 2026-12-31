@@ -63,6 +63,12 @@
       <version>2.5.252</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+      <version>3.44.1.0</version>
+      <scope>test</scope>
+    </dependency>
     <!-- Spring integration is included in this jar; framework dependencies stay optional. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

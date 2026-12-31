@@ -329,6 +329,7 @@ public final class EntityResolver {
 
     private static int levenshtein(String a, String b) {
         int[] previous = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) previous[j] = j;
         for (int i = 1; i <= a.length(); i++) {
             int[] current = new int[b.length() + 1];
             current[0] = i;

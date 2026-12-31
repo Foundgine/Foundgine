@@ -564,7 +564,7 @@ public final class FoundgineAuthorizationModel {
             }
 
             @Override public AuthorizationPredicate getPredicate(EntityId id, AuthorizationOperation operation) {
-                if (operation != AuthorizationOperation.READ) return null;
+                // One entity grant covers reads and writes, so its row rule and claim scopes restrict both.
                 AuthorizationIdentity identity = identityAccessor.get();
                 AuthorizationPredicate combined = null;
                 for (AuthorizationRule rule : rules(id)) {

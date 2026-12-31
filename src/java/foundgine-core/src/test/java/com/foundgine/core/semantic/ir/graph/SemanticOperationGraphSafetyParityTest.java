@@ -7,6 +7,7 @@ import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.abstractions.RelationshipId;
 import com.foundgine.core.semantic.ir.SemanticOperation;
 import com.foundgine.core.semantic.ir.SemanticReadNode;
+import com.foundgine.core.semantic.query.SemanticQueryOptions;
 import com.foundgine.core.semantic.security.execution.SecurityResourceLimits;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,34 @@ import java.util.List;
 
 /** Mirrors the C# graph resource-boundary tests. */
 class SemanticOperationGraphSafetyParityTest {
+    @Test
+    void preservesNestedQueryOptionsAndIncludesThemInFingerprint() {
+        var options = new SemanticQueryOptions(null, List.of(), 7, 2, null);
+        var child =
+                new SemanticReadNode(
+                        2, new EntityId(2), List.of(new FieldId(21)),
+                        new RelationshipId(12), null, List.of(), options, null);
+        var root =
+                new SemanticReadNode(
+                        1, new EntityId(1), List.of(new FieldId(11)),
+                        null, null, List.of(child), null, null);
+        var graph = SemanticOperationGraph.create(new SemanticOperation(root));
+        var roundTrip = graph.toOperation();
+
+        assertEquals(options, graph.getNode(2).queryOptions());
+        assertEquals(options, roundTrip.root().children().get(0).queryOptions());
+
+        var changedChild = new SemanticReadNode(
+                2, new EntityId(2), List.of(new FieldId(21)),
+                new RelationshipId(12), null, List.of(),
+                new SemanticQueryOptions(null, List.of(), 8, 2, null), null);
+        var changed = SemanticOperationGraph.create(
+                new SemanticOperation(new SemanticReadNode(
+                        1, new EntityId(1), List.of(new FieldId(11)),
+                        null, null, List.of(changedChild), null, null)));
+        assertNotEquals(graph.fingerprint(), changed.fingerprint());
+    }
+
     @Test
     void rejectsExcessiveDepth() {
         var leaf =

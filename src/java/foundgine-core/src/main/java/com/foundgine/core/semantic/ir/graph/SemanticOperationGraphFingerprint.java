@@ -57,6 +57,8 @@ public final class SemanticOperationGraphFingerprint {
                             .reduce((a, c) -> a + "." + c)
                             .orElse(""));
         appendFilter(b, o.filter());
+        if (o.relatedAuthorization() != null)
+            append(b, "related", o.relatedAuthorization().toString());
     }
 
     private static void appendFilter(StringBuilder b, SemanticFilterExpression f) {
