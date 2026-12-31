@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Security
+- **Breaking:** the C# and Java SQL read executors now run only plans that the Foundgine `SqlCompiler` produced and that have not changed since. A plan built through the public `SqlPlan` constructor previously received a valid seal and could be executed with any SQL text. A custom compiler that returns its own `SqlPlan` is now refused with `sql.plan.not-compiled`; a changed plan is refused with `sql.plan.altered`. `SqlSecurityConformance` reports the same codes. Parameter values that are arrays or collections are now sealed by content. This shows where a plan came from, not that the compiler's SQL is correct, and does not defend against hostile code in the same process (Checkpoint 34a.1).
 - C# and Java SQL providers now check values written by create, upsert and update against the entity's write rule before executing any statement. This prevents callers from creating rows for another tenant or moving their own rows to another tenant.
 - C# update, delete and upsert now apply entity and related-row rules. Java write-rule parity remains outstanding; see `CHECKPOINT-33.2.md`.
 - Row-restricted creates are refused by ORM, EF Core and custom mutation providers that do not apply row rules, consistent with other row-restricted writes.
@@ -21,6 +22,10 @@
 - Upgrade note: filtered mutations receive new plan fingerprints. Outstanding approvals for those mutations are refused, as are retries using an idempotency key recorded before the upgrade. Approve again, or reconcile the earlier execution before retrying with a new key.
 
 ### Added
+- SQL read access inspector for PostgreSQL and SQLite in C# and Java (Checkpoint 34b, part 1). It covers single and joined reads; subqueries and cursor continuation are refused. No executor calls it yet.
+- The neutral access verifier in C# and Java now compares root sort order, limit and offset with the manifest (Checkpoint 34b, part 2). `EnsureApproved` takes the dispatch context and refuses a context-bound limit or offset that is missing or differs from the authorized value (part 3).
+- Fixed: the C# and Java SQL compilers joined a self-referencing relationship to the parent alias on both sides.
+- Neutral access verification contract in C# and Java Core (Checkpoint 34a.2): `AccessDescription`, host-built `AccessGate`, inspectors, capabilities and `ExecutionApproval`, with shared cases in `src/conformance/access-verifier-vectors.json`. No provider has an inspector yet and no executor calls the gate, so it does not change what runs.
 - `ExecutionManifest` in C# and Java Core: a provider-neutral record of what an authorized Execution IR may return, read and traverse, with a fingerprint shared by both languages. SQL providers now verify their compiled projection and authorization metadata against it. It does not cover mutations.
 - In-memory write providers in C# and Java with the same row rules as SQL and atomic batches, running through the mutation engine.
 - Java tests comparing the in-memory, SQLite and PostgreSQL write providers, with a test-scope SQLite JDBC dependency.

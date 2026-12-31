@@ -1,0 +1,2716 @@
+{
+ "contract": "foundgine-access-kit-v1",
+ "documentRead": [
+  {
+   "name": "faithful pipeline",
+   "expected": "approved",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "row rule removed",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "status": {
+        "$eq": "open"
+       }
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "child row rule removed",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": []
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "and turned into or",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$or": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "not equal that also matches missing fields",
+   "expected": "access.unprovable",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$ne": "closed"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "negation that also matches missing fields",
+   "expected": "access.unprovable",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$nor": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "server-side script",
+   "expected": "access.function.refused",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$match": {
+       "$where": "true"
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "another collection joined",
+   "expected": "access.object.undeclared",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "secrets",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "inner join instead of optional",
+   "expected": "access.join.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": false
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "different join field",
+   "expected": "access.join.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "_id",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "id returned implicitly",
+   "expected": "access.unprovable",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra field returned",
+   "expected": "access.output.unauthorized",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id",
+       "leak": "$status"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "authorized field not returned",
+   "expected": "access.output.missing",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "sorted by an unauthorized field",
+   "expected": "access.order.unauthorized",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$sort": {
+       "tenantId": 1
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "unrequested limit",
+   "expected": "access.page.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$limit": 1
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "unrequested skip",
+   "expected": "access.page.mismatch",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$skip": 1
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "results written to a collection",
+   "expected": "access.unprovable",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     },
+     {
+      "$out": "copy"
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown stage",
+   "expected": "access.unprovable",
+   "artifact": {
+    "aggregate": "customer",
+    "node": 1,
+    "pipeline": [
+     {
+      "$unionWith": "secrets"
+     },
+     {
+      "$match": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$lookup": {
+       "from": "order",
+       "localField": "_id",
+       "foreignField": "customerId",
+       "as": "n2",
+       "pipeline": [
+        {
+         "$match": {
+          "tenantId": {
+           "$eq": {
+            "$context": "context.TenantId"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "$unwind": {
+       "path": "$n2",
+       "preserveNullAndEmptyArrays": true
+      }
+     },
+     {
+      "$project": {
+       "_id": 0,
+       "c_id": "$_id",
+       "o_id": "$n2._id"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "documentWrite": [
+  {
+   "name": "faithful operations",
+   "expected": "approved",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "update without its row rule",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "status": {
+        "$eq": "open"
+       }
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "delete without a filter",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order"
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "validator removed",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "value changed",
+   "expected": "access.assignment.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 11
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "tenant moved on update",
+   "expected": "access.assignment.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10,
+        "tenantId": 8
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert changes another field",
+   "expected": "access.assignment.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 8,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert overwrites any document",
+   "expected": "access.predicate.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "operator the inspector does not know",
+   "expected": "access.unprovable",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       },
+       "$inc": {
+        "amount": 1
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "option the inspector does not know",
+   "expected": "access.unprovable",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ],
+      "upsert": true
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra operation",
+   "expected": "access.scope.mismatch",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "batch outside a transaction",
+   "expected": "access.atomicity",
+   "artifact": {
+    "transaction": false,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "write to another collection",
+   "expected": "access.object.undeclared",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "audit",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra field returned",
+   "expected": "access.output.unauthorized",
+   "artifact": {
+    "transaction": true,
+    "operations": [
+     {
+      "updateMany": "customer",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "status": {
+          "$eq": "open"
+         }
+        }
+       ]
+      },
+      "update": {
+       "$set": {
+        "amount": 10
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "returning": [
+       "_id",
+       "status"
+      ]
+     },
+     {
+      "insertOne": "order",
+      "document": {
+       "customerId": {
+        "$result": [
+         0,
+         "_id"
+        ]
+       },
+       "tenantId": 7
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     },
+     {
+      "deleteMany": "order",
+      "filter": {
+       "$and": [
+        {
+         "tenantId": {
+          "$eq": {
+           "$context": "context.TenantId"
+          }
+         }
+        },
+        {
+         "_id": {
+          "$eq": 5
+         }
+        }
+       ]
+      }
+     },
+     {
+      "upsertOne": "customer",
+      "key": [
+       "_id"
+      ],
+      "insert": {
+       "_id": 1,
+       "tenantId": 7,
+       "status": "open"
+      },
+      "onMatch": {
+       "$set": {
+        "tenantId": 7,
+        "status": "open"
+       }
+      },
+      "onMatchFilter": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      },
+      "validator": {
+       "tenantId": {
+        "$eq": {
+         "$context": "context.TenantId"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "memory": [
+  {
+   "name": "faithful",
+   "operation": "read",
+   "expected": "approved"
+  },
+  {
+   "name": "row rule removed",
+   "operation": "read",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "child row rule removed",
+   "operation": "read",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "filter removed",
+   "operation": "read",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "extra field returned",
+   "operation": "read",
+   "expected": "access.output.unauthorized"
+  },
+  {
+   "name": "optional relationship",
+   "operation": "read",
+   "expected": "access.join.mismatch"
+  },
+  {
+   "name": "filter on a child",
+   "operation": "read",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "relationship filter",
+   "operation": "read",
+   "expected": "access.unprovable"
+  },
+  {
+   "name": "faithful",
+   "operation": "write",
+   "expected": "approved"
+  },
+  {
+   "name": "delete row rule removed",
+   "operation": "write",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "update row rule removed",
+   "operation": "write",
+   "expected": "access.unprovable"
+  },
+  {
+   "name": "value changed",
+   "operation": "write",
+   "expected": "access.assignment.mismatch"
+  },
+  {
+   "name": "extra operation",
+   "operation": "write",
+   "expected": "access.scope.mismatch"
+  },
+  {
+   "name": "upsert with a filter",
+   "operation": "write",
+   "expected": "access.predicate.mismatch"
+  },
+  {
+   "name": "new-value rule the engine would skip",
+   "operation": "write",
+   "expected": "access.unprovable"
+  },
+  {
+   "name": "relationship filter",
+   "operation": "write",
+   "expected": "access.unprovable"
+  }
+ ]
+}

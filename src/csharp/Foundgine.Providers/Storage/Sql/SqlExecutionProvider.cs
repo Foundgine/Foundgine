@@ -34,7 +34,7 @@ public sealed class SqlExecutionProvider : IExecutionProvider
         if (sqlPlan.AuthorizationBinding is null)
             throw new InvalidOperationException(
                 "The SQL provider refuses to execute a provider plan without authorization provenance.");
-        sqlPlan.EnsureIntegrity();
+        sqlPlan.EnsureCompilerProduced();
 
         var stopwatch = Stopwatch.StartNew();
 

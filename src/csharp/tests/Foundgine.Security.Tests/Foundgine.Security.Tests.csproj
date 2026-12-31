@@ -5,6 +5,10 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../../conformance/access-verifier-vectors.json" Link="Conformance/access-verifier-vectors.json" LogicalName="Foundgine.Security.Tests.access-verifier-vectors.json" />
+    <EmbeddedResource Include="../../../conformance/access-write-vectors.json" Link="Conformance/access-write-vectors.json" LogicalName="Foundgine.Security.Tests.access-write-vectors.json" />
+    <EmbeddedResource Include="../../../conformance/access-kit-scenarios.json" Link="Conformance/access-kit-scenarios.json" LogicalName="Foundgine.Security.Tests.access-kit-scenarios.json" />
+    <EmbeddedResource Include="../../../conformance/sql-access-inspector-vectors.json" Link="Conformance/sql-access-inspector-vectors.json" LogicalName="Foundgine.Security.Tests.sql-access-inspector-vectors.json" />
     <EmbeddedResource Include="../../../conformance/mutation-ledger-journal.jsonl" Link="Conformance/mutation-ledger-journal.jsonl" LogicalName="Foundgine.Security.Tests.mutation-ledger-journal.jsonl" />
     <EmbeddedResource Include="../../../conformance/mutation-ledger-scenarios.json" Link="Conformance/mutation-ledger-scenarios.json" LogicalName="Foundgine.Security.Tests.mutation-ledger-scenarios.json" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
@@ -12,6 +16,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
     <ProjectReference Include="../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../Foundgine.Providers/Foundgine.Providers.csproj" />
 
     <ProjectReference Include="../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
     <ProjectReference

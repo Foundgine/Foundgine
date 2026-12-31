@@ -50,7 +50,8 @@ public sealed class SqlContextIsolationTests
     }
 
     private static void Rejects(ExecutionIR ir, SqlPlan plan) =>
-        Assert.False(SqlSecurityConformance.Verify(ir, plan).IsSatisfied);
+        Assert.Contains(SqlSecurityConformance.Verify(ir, plan).Violations,
+            x => x.Contains("cache-context-isolation", StringComparison.Ordinal));
 
     private static (ExecutionIR, SqlPlan) Compile()
     {

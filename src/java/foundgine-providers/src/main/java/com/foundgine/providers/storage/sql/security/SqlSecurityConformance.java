@@ -37,6 +37,7 @@ public final class SqlSecurityConformance {
         if (plan.manifest() == null || !plan.manifest().fingerprint().equals(manifest.fingerprint()))
             violations.add("execution.manifest is missing or does not match the authorized Execution IR.");
         verifyManifestProjection(manifest, plan, violations);
+        plan.originViolation().ifPresent(violations::add);
         for (String invariant : required) {
             if (!SecurityInvariantRegistry.contains(invariant)) {
                 violations.add("Unknown security invariant '" + invariant + "'.");

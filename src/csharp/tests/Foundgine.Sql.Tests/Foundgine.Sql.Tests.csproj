@@ -7,6 +7,9 @@
   <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
 </PropertyGroup>
 <ItemGroup>
+    <EmbeddedResource Include="../../../conformance/sql-forged-plan-vectors.json" Link="Conformance/sql-forged-plan-vectors.json" LogicalName="Foundgine.Sql.Tests.sql-forged-plan-vectors.json" />
+  </ItemGroup>
+  <ItemGroup>
   <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
   <PackageReference Include="xunit" Version="2.9.3" />
   <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />

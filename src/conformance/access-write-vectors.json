@@ -1,0 +1,9199 @@
+{
+ "contract": "foundgine-access-write-v1",
+ "manifestFingerprint": "6da42efd75aa303c17f482dd8fd806dc10916ebf6bf548da27f618c4524132ab",
+ "binding": {
+  "entities": [
+   {
+    "entity": 1,
+    "object": "customer",
+    "columns": [
+     [
+      11,
+      "Id",
+      "id"
+     ],
+     [
+      12,
+      "TenantId",
+      "tenant_id"
+     ],
+     [
+      13,
+      "Status",
+      "status"
+     ],
+     [
+      14,
+      "Amount",
+      "amount"
+     ]
+    ]
+   },
+   {
+    "entity": 2,
+    "object": "order",
+    "columns": [
+     [
+      21,
+      "Id",
+      "id"
+     ],
+     [
+      22,
+      "TenantId",
+      "tenant_id"
+     ],
+     [
+      23,
+      "CustomerId",
+      "customer_id"
+     ]
+    ]
+   }
+  ],
+  "relationships": []
+ },
+ "cases": [
+  {
+   "name": "matching description",
+   "expected": "approved",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "conditions reordered",
+   "expected": "approved",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "assignments reordered",
+   "expected": "approved",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "row rule removed from update",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "status"
+       },
+       "right": {
+        "kind": "value",
+        "node": 0,
+        "text": "|s|4:open"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "row rule removed from delete",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 3,
+        "text": "id"
+       },
+       "right": {
+        "kind": "value",
+        "node": 0,
+        "text": "|i:5"
+       }
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "delete condition removed",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert overwrites any row",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "condition widened to or",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "or",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "new-value rule removed",
+   "expected": "access.predicate.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "assigned value changed",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:8"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra assignment",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:8"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "assignment dropped",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "assignment repeated",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "earlier result replaced by a literal",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "another column of an earlier result",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "tenant_id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert changes another column of an existing row",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:8"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert writes another value to an existing row",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|6:closed"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "upsert leaves an existing row unchanged",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "on-conflict change on a create",
+   "expected": "access.assignment.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "update turned into delete",
+   "expected": "access.operation",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "write to another object",
+   "expected": "access.object.undeclared",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer_all",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra object",
+   "expected": "access.object.undeclared",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order",
+     "audit"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "step dropped",
+   "expected": "access.scope.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra step",
+   "expected": "access.scope.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "batch not atomic",
+   "expected": "access.atomicity",
+   "description": {
+    "atomic": false,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "conflict columns changed",
+   "expected": "access.conflict.mismatch",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "status"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "extra returned column",
+   "expected": "access.output.unauthorized",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id",
+       "status"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "returned column dropped",
+   "expected": "access.output.unauthorized",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "function call",
+   "expected": "access.function.refused",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [
+     "pg_read_file"
+    ],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "update without a filter",
+   "expected": "access.manifest.unsupported",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "batch": "unfiltered update"
+  },
+  {
+   "name": "upsert without conflict columns",
+   "expected": "access.manifest.unsupported",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "batch": "upsert without conflict"
+  },
+  {
+   "name": "related-row rule",
+   "expected": "access.manifest.unsupported",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "batch": "related rule"
+  },
+  {
+   "name": "unsupported guarantee",
+   "expected": "access.capability.unsupported",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "unsupported"
+   }
+  },
+  {
+   "name": "projection cannot be delegated",
+   "expected": "access.capability.unsupported",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "capabilities": {
+    "projection": "delegated"
+   },
+   "accept": [
+    "projection"
+   ]
+  },
+  {
+   "name": "delegation not accepted",
+   "expected": "access.capability.delegated",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 2,
+          "text": "status"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|s|4:open"
+         }
+        }
+       ]
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "delegated"
+   }
+  },
+  {
+   "name": "delegation accepted by the host",
+   "expected": "approved",
+   "description": {
+    "atomic": true,
+    "objects": [
+     "customer",
+     "order"
+    ],
+    "functions": [],
+    "steps": [
+     {
+      "kind": "create",
+      "object": "customer",
+      "assignments": [
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 0,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": [
+       "id"
+      ]
+     },
+     {
+      "kind": "create",
+      "object": "order",
+      "assignments": [
+       [
+        "customer_id",
+        {
+         "kind": "result",
+         "node": 0,
+         "text": "id"
+        }
+       ],
+       [
+        "tenant_id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:7"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 1,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "update",
+      "object": "customer",
+      "assignments": [
+       [
+        "amount",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:10"
+        }
+       ]
+      ],
+      "onConflict": [],
+      "condition": null,
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 2,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "delete",
+      "object": "order",
+      "assignments": [],
+      "onConflict": [],
+      "condition": {
+       "kind": "and",
+       "children": [
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "tenant_id"
+         },
+         "right": {
+          "kind": "context",
+          "node": 0,
+          "text": "context.TenantId"
+         }
+        },
+        {
+         "kind": "eq",
+         "left": {
+          "kind": "column",
+          "node": 3,
+          "text": "id"
+         },
+         "right": {
+          "kind": "value",
+          "node": 0,
+          "text": "|i:5"
+         }
+        }
+       ]
+      },
+      "newValueRule": null,
+      "conflictColumns": [],
+      "returning": []
+     },
+     {
+      "kind": "upsert",
+      "object": "customer",
+      "assignments": [
+       [
+        "id",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|i:1"
+        }
+       ],
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "onConflict": [
+       [
+        "status",
+        {
+         "kind": "value",
+         "node": 0,
+         "text": "|s|4:open"
+        }
+       ]
+      ],
+      "condition": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "newValueRule": {
+       "kind": "eq",
+       "left": {
+        "kind": "column",
+        "node": 4,
+        "text": "tenant_id"
+       },
+       "right": {
+        "kind": "context",
+        "node": 0,
+        "text": "context.TenantId"
+       }
+      },
+      "conflictColumns": [
+       "id"
+      ],
+      "returning": []
+     }
+    ]
+   },
+   "capabilities": {
+    "predicates": "delegated"
+   },
+   "accept": [
+    "predicates"
+   ]
+  }
+ ]
+}

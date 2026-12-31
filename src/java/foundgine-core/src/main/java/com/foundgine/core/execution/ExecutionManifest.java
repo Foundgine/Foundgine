@@ -39,7 +39,11 @@ public final class ExecutionManifest {
             AuthorizationPredicate rowRule,
             SemanticFilterExpression filter,
             List<Read> reads,
-            List<RelatedRowAuthorization> relatedRules) {}
+            List<RelatedRowAuthorization> relatedRules,
+            List<SemanticOrderTerm> order,
+            Integer limit,
+            Integer offset,
+            boolean continuation) {}
 
     private final List<Node> nodes;
     private final List<String> requiredSecurityInvariants;
@@ -131,7 +135,11 @@ public final class ExecutionManifest {
                         node.authorization(),
                         filter,
                         List.copyOf(reads.values()),
-                        List.copyOf(rules)));
+                        List.copyOf(rules),
+                        options == null ? List.of() : options.order(),
+                        options == null ? null : options.limit(),
+                        options == null ? null : options.offset(),
+                        options != null && options.after() != null));
         for (var child : node.children()) add(child, node.id(), nodes);
     }
 
@@ -173,7 +181,7 @@ public final class ExecutionManifest {
 
     // Canonical text, mirrored line for line in ExecutionManifest.cs. Enums are written as ordinals.
     private String computeFingerprint() {
-        var b = new StringBuilder("foundgine-execution-manifest-v1");
+        var b = new StringBuilder("foundgine-execution-manifest-v2");
         text(b, contractFingerprint);
         text(b, authorizationFingerprint);
         requiredSecurityInvariants.forEach(x -> text(b, x));
@@ -206,6 +214,15 @@ public final class ExecutionManifest {
                 else b.append(read.field().value());
                 b.append(',');
             }
+            b.append("|order:");
+            for (var term : n.order()) {
+                if (term.path() != null) term.path().forEach(hop -> b.append(hop.value()).append('.'));
+                b.append(':').append(term.field().value()).append(':').append(term.direction().ordinal())
+                        .append(':').append(term.aggregate().ordinal()).append(',');
+            }
+            b.append("|page:").append(n.limit() == null ? "-" : n.limit().toString()).append(',')
+                    .append(n.offset() == null ? "-" : n.offset().toString()).append(',')
+                    .append(n.continuation() ? '1' : '0');
             b.append("|related:");
             for (var related : n.relatedRules()) {
                 b.append(related.relationship().value()).append('=');
@@ -223,12 +240,12 @@ public final class ExecutionManifest {
         }
     }
 
-    private static void text(StringBuilder b, String value) {
+    static void text(StringBuilder b, String value) {
         if (value == null) b.append("|-");
         else b.append('|').append(value.length()).append(':').append(value);
     }
 
-    private static void predicate(StringBuilder b, AuthorizationPredicate p) {
+    static void predicate(StringBuilder b, AuthorizationPredicate p) {
         if (p == null) {
             b.append('-');
             return;
@@ -242,7 +259,7 @@ public final class ExecutionManifest {
         b.append(')');
     }
 
-    private static void filter(StringBuilder b, SemanticFilterExpression filter) {
+    static void filter(StringBuilder b, SemanticFilterExpression filter) {
         if (filter == null) {
             b.append('-');
         } else if (filter instanceof SemanticFieldFilter f) {
@@ -281,6 +298,13 @@ public final class ExecutionManifest {
             throw new UnsupportedOperationException(
                     "Unknown filter '" + filter.getClass().getSimpleName() + "'.");
         }
+    }
+
+    /** The canonical form of one value, shared with the access verifier. */
+    static String encodeValue(Object value) {
+        var b = new StringBuilder();
+        value(b, value);
+        return b.toString();
     }
 
     // Values use explicit cross-language encodings; unsupported runtime-specific types are refused.

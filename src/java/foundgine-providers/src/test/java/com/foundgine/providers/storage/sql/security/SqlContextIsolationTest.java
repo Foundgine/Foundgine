@@ -60,7 +60,9 @@ class SqlContextIsolationTest {
     }
 
     private void rejects(SqlPlan changed) {
-        assertFalse(SqlSecurityConformance.verify(ir, changed).isSatisfied());
+        assertTrue(
+                SqlSecurityConformance.verify(ir, changed).violations().stream()
+                        .anyMatch(x -> x.contains("cache-context-isolation")));
     }
 
     private static ExecutionIR ir() {

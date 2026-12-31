@@ -15,12 +15,26 @@ import java.util.stream.Collectors;
 
 /** Mirrors ExecutionManifestTests.cs, including the expected fingerprint. */
 class ExecutionManifestTest {
-    private static final String EXPECTED = "fbcc9a63b6ae252d66efd0d219b498a15694d0c73cfdbb1e377175c3415da53e";
+    private static final String EXPECTED = "c623afde68a77007c8efb0c4668d394595edb0917dd8e235b57d2768a767d77a";
+    private static final String EXPECTED_PAGED = "10274e4bb3958e55cb4b40b591ff7cae6f05a3d3d10641106f8c9c0c37f5f9fd";
     private static final RelationshipId ORDERS = new RelationshipId(7);
 
     @Test
     void fingerprintMatchesTheSharedValue() {
         assertEquals(EXPECTED, ExecutionManifest.from(ir(true, false, "TenantId", "active")).fingerprint());
+    }
+
+    @Test
+    void sortedAndPagedFingerprintMatchesTheSharedValue() {
+        assertEquals(EXPECTED_PAGED, ExecutionManifest.from(paged(false, 10, 5, null)).fingerprint());
+    }
+
+    @Test
+    void sortDirectionLimitOffsetAndCursorChangeTheFingerprint() {
+        assertNotEquals(EXPECTED_PAGED, ExecutionManifest.from(paged(true, 10, 5, null)).fingerprint());
+        assertNotEquals(EXPECTED_PAGED, ExecutionManifest.from(paged(false, 11, 5, null)).fingerprint());
+        assertNotEquals(EXPECTED_PAGED, ExecutionManifest.from(paged(false, 10, 6, null)).fingerprint());
+        assertNotEquals(EXPECTED_PAGED, ExecutionManifest.from(paged(false, 10, 5, "cursor")).fingerprint());
     }
 
     @Test
@@ -61,6 +75,29 @@ class ExecutionManifestTest {
         var baseline = ExecutionManifest.from(ir(true, false, "TenantId", "active")).fingerprint();
         assertNotEquals(baseline, ExecutionManifest.from(ir(true, false, "TenantId", 1.5d)).fingerprint());
         assertNotEquals(baseline, ExecutionManifest.from(ir(true, false, "TenantId", 1.5f)).fingerprint());
+    }
+
+    private static ExecutionIR paged(boolean ascending, int limit, int offset, String after) {
+        var ir = ir(true, false, "TenantId", "active");
+        var root = ir.root();
+        var options = root.queryOptions();
+        var sorted = new SemanticQueryOptions(
+                options.filter(),
+                List.of(
+                        new SemanticOrderTerm(
+                                new FieldId(2),
+                                ascending ? SemanticSortDirection.ASC : SemanticSortDirection.DESC),
+                        new SemanticOrderTerm(new FieldId(1), SemanticSortDirection.ASC)),
+                limit,
+                offset,
+                after,
+                options.relatedAuthorization());
+        return new ExecutionIR(
+                new ExecutionIRNode(
+                        root.id(), root.operation(), root.entityId(), root.fields(), root.viaRelationship(),
+                        root.viaConnection(), root.children(), sorted, root.authorization(), null),
+                ir.requiredSecurityInvariants(),
+                ir.authorizationBinding());
     }
 
     private static ExecutionIR ir(

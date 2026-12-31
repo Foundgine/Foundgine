@@ -1,0 +1,11 @@
+{
+  "contract": "foundgine-sql-forged-plan-v1",
+  "cases": [
+    { "name": "compiled plan", "change": "none", "expected": "accepted" },
+    { "name": "hand-built copy of a compiled plan", "change": "rebuild", "expected": "sql.plan.not-compiled" },
+    { "name": "hand-built plan with altered SQL", "change": "command-text", "expected": "sql.plan.not-compiled" },
+    { "name": "hand-built plan without its authorization predicates", "change": "drop-authorization", "expected": "sql.plan.not-compiled" },
+    { "name": "hand-built plan with an added parameter", "change": "add-parameter", "expected": "sql.plan.not-compiled" },
+    { "name": "collection value changed inside a compiled plan", "change": "mutate-collection-value", "expected": "sql.plan.altered" }
+  ]
+}

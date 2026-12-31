@@ -226,7 +226,7 @@ public final class SqlCompiler
                                     relationship.sourceKey(), parent, occurrence.node(), aliases),
                     right =
                             renderJoinColumn(
-                                    relationship.targetKey(), parent, occurrence.node(), aliases);
+                                    relationship.targetKey(), occurrence.node(), parent, aliases);
             var childEntity = metadata.getEntity(occurrence.node().entityId());
             sql.append(options.optionalChildRelationships() ? " LEFT JOIN " : " INNER JOIN ")
                     .append(quoteStorageName(childEntity.effectiveStorageName()))
@@ -315,7 +315,8 @@ public final class SqlCompiler
                 sql.append(" OFFSET @__fg_offset");
             }
         }
-        SqlPlan plan = new SqlPlan(sql.toString(), bindings, parameters, pagination, authorization, manifest);
+        SqlPlan plan = new SqlPlan(sql.toString(), bindings, parameters, pagination, authorization, manifest)
+                .markCompiled();
         ExecutionIRBoundary.bindProviderPlan(ir, plan);
         if (!ir.requiredSecurityInvariants().isEmpty())
             SqlSecurityConformance.ensureSatisfied(ir, plan);

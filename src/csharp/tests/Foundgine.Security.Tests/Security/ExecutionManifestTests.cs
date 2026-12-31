@@ -10,13 +10,28 @@ namespace Foundgine.Security.Tests.Security;
 /// <summary>Mirrored by ExecutionManifestTest.java, including the expected fingerprint.</summary>
 public sealed class ExecutionManifestTests
 {
-    private const string Expected = "fbcc9a63b6ae252d66efd0d219b498a15694d0c73cfdbb1e377175c3415da53e";
+    private const string Expected = "c623afde68a77007c8efb0c4668d394595edb0917dd8e235b57d2768a767d77a";
+
+    private const string ExpectedPaged = "10274e4bb3958e55cb4b40b591ff7cae6f05a3d3d10641106f8c9c0c37f5f9fd";
 
     private static readonly RelationshipId Orders = new(7);
 
     [Fact]
     public void Fingerprint_matches_the_shared_value() =>
         Assert.Equal(Expected, ExecutionManifest.From(Ir()).Fingerprint);
+
+    [Fact]
+    public void Sorted_and_paged_fingerprint_matches_the_shared_value() =>
+        Assert.Equal(ExpectedPaged, ExecutionManifest.From(Ir(paged: true)).Fingerprint);
+
+    [Fact]
+    public void Sort_direction_limit_offset_and_cursor_change_the_fingerprint()
+    {
+        Assert.NotEqual(ExpectedPaged, ExecutionManifest.From(Ir(paged: true, ascending: true)).Fingerprint);
+        Assert.NotEqual(ExpectedPaged, ExecutionManifest.From(Ir(paged: true, limit: 11)).Fingerprint);
+        Assert.NotEqual(ExpectedPaged, ExecutionManifest.From(Ir(paged: true, offset: 6)).Fingerprint);
+        Assert.NotEqual(ExpectedPaged, ExecutionManifest.From(Ir(paged: true, after: "cursor")).Fingerprint);
+    }
 
     [Fact]
     public void Reads_through_relationships_are_listed()
@@ -48,7 +63,8 @@ public sealed class ExecutionManifestTests
     }
 
     private static ExecutionIR Ir(bool recordRule = true, bool useOr = false, string tenantMember = "TenantId",
-        object? value = null)
+        object? value = null, bool paged = false, bool ascending = false, int limit = 10, int offset = 5,
+        string? after = null)
     {
         var rule = AuthorizationPredicate.Equal(
             AuthorizationPredicate.Member(AuthorizationPredicate.ResourceParameter("row"), "TenantId"),
@@ -64,6 +80,19 @@ public sealed class ExecutionManifestTests
         {
             RelatedAuthorization = recordRule ? [new RelatedRowAuthorization(Orders, rule)] : null
         };
+        if (paged)
+            options = options with
+            {
+                Order =
+                [
+                    new SemanticOrderTerm(new FieldId(2),
+                        ascending ? SemanticSortDirection.Asc : SemanticSortDirection.Desc),
+                    new SemanticOrderTerm(new FieldId(1), SemanticSortDirection.Asc)
+                ],
+                Limit = limit,
+                Offset = offset,
+                After = after
+            };
         var child = new ExecutionIRNode(2, ExecutionOperation.Traverse, new EntityId(2), [new FieldId(4)],
             Orders, null, [], null, rule);
         var root = new ExecutionIRNode(1, ExecutionOperation.Scan, new EntityId(1), [new FieldId(2), new FieldId(1)],

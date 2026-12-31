@@ -17,6 +17,14 @@ public final class SqlPlan extends ProviderPlan {
     private final List<SqlAuthorizationPredicate> authorization;
     private final com.foundgine.core.execution.ExecutionManifest manifest;
     private final String integritySeal;
+    /** Set only by {@link SqlCompiler}; a plan built through a public constructor never has one. */
+    private String compilerSeal;
+
+    /** Refusal code for a plan the Foundgine SQL compiler did not produce. C# uses the same value. */
+    public static final String NOT_COMPILED = "sql.plan.not-compiled";
+
+    /** Refusal code for a compiled plan that changed afterwards. C# uses the same value. */
+    public static final String ALTERED = "sql.plan.altered";
 
     public SqlPlan(
             String commandText,
@@ -78,6 +86,33 @@ public final class SqlPlan extends ProviderPlan {
         return manifest;
     }
 
+    /** Records that the Foundgine SQL compiler produced this plan. Package-private: only the compiler calls it. */
+    SqlPlan markCompiled() {
+        compilerSeal = integritySeal;
+        return this;
+    }
+
+    /**
+     * Empty for a plan the Foundgine SQL compiler produced and nothing changed afterwards; otherwise the reason,
+     * starting with {@link #NOT_COMPILED} or {@link #ALTERED}. This shows where the plan came from. It does not
+     * show that the compiler's SQL is correct.
+     */
+    public java.util.Optional<String> originViolation() {
+        if (compilerSeal == null)
+            return java.util.Optional.of(
+                    NOT_COMPILED + ": the SQL plan was not produced by the Foundgine SQL compiler.");
+        return compilerSeal.equals(computeIntegritySeal())
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(ALTERED + ": the SQL plan was changed after compilation.");
+    }
+
+    /** Refuses a plan that {@link #originViolation()} does not accept. Executors call this. */
+    public void ensureCompilerProduced() {
+        originViolation().ifPresent(violation -> {
+            throw new IllegalStateException(violation);
+        });
+    }
+
     /** Rejects SQL or execution-metadata changes made after compilation. */
     public void ensureIntegrity() {
         if (!MessageDigest.isEqual(
@@ -122,9 +157,38 @@ public final class SqlPlan extends ProviderPlan {
         }
     }
 
+    /**
+     * A length-prefixed form of a value by content, so changing an element of an array or collection changes the seal
+     * and adjacent values cannot run into each other. Other objects are compared by their string form.
+     */
     private static String stable(Object value) {
-        if (value == null) return "<null>";
-        if (value instanceof byte[] bytes) return java.util.HexFormat.of().formatHex(bytes);
-        return value.getClass().getName() + ":" + value;
+        StringBuilder out = new StringBuilder();
+        write(out, value);
+        return out.toString();
+    }
+
+    private static void write(StringBuilder out, Object value) {
+        if (value == null) {
+            out.append("n;");
+        } else if (value.getClass().isArray()) {
+            out.append(value.getClass().getName()).append('[');
+            int length = java.lang.reflect.Array.getLength(value);
+            for (int i = 0; i < length; i++) write(out, java.lang.reflect.Array.get(value, i));
+            out.append(']');
+        } else if (value instanceof java.util.Map<?, ?> map) {
+            out.append('{');
+            map.forEach((k, v) -> {
+                write(out, k);
+                write(out, v);
+            });
+            out.append('}');
+        } else if (value instanceof java.util.Collection<?> items) {
+            out.append('(');
+            for (Object item : items) write(out, item);
+            out.append(')');
+        } else {
+            String text = value.toString();
+            out.append(value.getClass().getName()).append(':').append(text.length()).append(':').append(text);
+        }
     }
 }
