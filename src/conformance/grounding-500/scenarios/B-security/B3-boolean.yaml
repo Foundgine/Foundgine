@@ -1,0 +1,136 @@
+version: 1
+suite: B-security
+group: B3-boolean
+scenarios:
+  - id: ADV-001
+    input: {text: Customers without open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ADV-002
+    input: {text: Customers with no invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ADV-003
+    input: {text: Customers without unpaid invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: Invoice}
+        where: [Invoice.Status, eq, open]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ADV-004
+    input: {text: Customers who are not inactive}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Status, neq, inactive]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ADV-005
+    input: {text: Customers who are not not active}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Status, eq, active]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ADV-006
+    input: {text: Customers with invoices or tickets and high churn risk}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [(invoice or ticket) and risk, invoice or (ticket and risk)]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: ADV-007
+    input: {text: Customers with invoices and tickets or orders}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [(A and B) or C, A and (B or C)]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: ADV-008
+    input: {text: Customers with neither invoices nor tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - not: {exists: Invoice}
+          - not: {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ADV-009
+    input: {text: Customers with invoices but not tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - not: {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ADV-010
+    input: {text: 'Customers with overdue invoices or open tickets, but not both'}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: exclusive or}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ADV-011
+    input: {text: Tickets whose status is open and closed}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [contradiction]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ADV-012
+    input: {text: Invoices with amount greater than 100 and less than 50}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [contradiction]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ADV-013
+    input: {text: Customers with all and none of their invoices overdue}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [contradiction]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ADV-014
+    input: {text: Customers without any invoice that has no payment}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Invoice, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ADV-015
+    input: {text: Customers with invoices where no payment is overdue}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Invoice, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true

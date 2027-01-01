@@ -1,0 +1,204 @@
+version: 1
+suite: A-grounding
+group: A8-boolean
+scenarios:
+  - id: BOOL-001
+    input: {text: Customers with invoices and tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-002
+    input: {text: Customers with invoices and payments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - {exists: Payment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-003
+    input: {text: Customers with open tickets and overdue invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: OpenTicket}
+          - {exists: OverdueInvoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-004
+    input: {text: Customers with orders and returns}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Order}
+          - {exists: Return}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-005
+    input: {text: Customers with tickets and high churn risk}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Ticket}
+          - where: [Customer.ChurnRisk, eq, high]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-006
+    input: {text: Customers with invoices or tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        or:
+          - {exists: Invoice}
+          - {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-007
+    input: {text: Customers with payments or orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        or:
+          - {exists: Payment}
+          - {exists: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-008
+    input: {text: Customers with open or pending tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        exists: Ticket
+        where:
+          - Ticket.Status
+          - in
+          - [open, pending]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-009
+    input: {text: Customers with high or medium risk}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [ChurnRisk, CreditRisk]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: BOOL-010
+    input: {text: Customers with overdue invoices or open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        or:
+          - {exists: OverdueInvoice}
+          - {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-011
+    input: {text: Customers without invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-012
+    input: {text: Customers without open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-013
+    input: {text: Customers who are not inactive}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Status, neq, inactive]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: BOOL-014
+    input: {text: Customers without payments or orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - not: {exists: Payment}
+          - not: {exists: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-015
+    input: {text: Customers without invoices but with tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - not: {exists: Invoice}
+          - {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-016
+    input: {text: Customers with invoices and (tickets or orders)}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - or:
+              - {exists: Ticket}
+              - {exists: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-017
+    input: {text: Customers with (invoices or payments) and high churn risk}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - or:
+              - {exists: Invoice}
+              - {exists: Payment}
+          - where: [Customer.ChurnRisk, eq, high]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-018
+    input: {text: Customers with neither invoices nor tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - not: {exists: Invoice}
+          - not: {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-019
+    input: {text: Customers with invoices but not overdue invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - not: {exists: OverdueInvoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: BOOL-020
+    input: {text: 'Customers with tickets, but only if they have an invoice'}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Ticket}
+          - {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]

@@ -155,3 +155,53 @@ scenarios:
   caller: account-manager
   expect:
     status: DENIED
+- id: negation-without
+  intent: "Show me customers without open tickets."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: negation-no
+  intent: "Show me customers who have no open tickets."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: negation-contraction
+  intent: "Show me customers who don't have overdue invoices."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: unknown-qualifier
+  intent: "Show me customers with churn risk and credit risk."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: unpublished-state
+  intent: "Show me customers with failed payments."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: compound-record-name
+  intent: "Find purchase orders."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: partial-phrase-balance
+  intent: "Find customer balance."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: partial-phrase-risk
+  intent: "Find customer risk."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: partial-phrase-product
+  intent: "Show me customers with products."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: ambiguous-subject
+  intent: "Find accounts."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION

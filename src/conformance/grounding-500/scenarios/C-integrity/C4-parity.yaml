@@ -1,0 +1,79 @@
+version: 1
+suite: C-integrity
+group: C4-parity
+scenarios:
+  - id: PAR-001
+    input: {text: Find customers with invoices}
+    given: Entity grounding matches in C# and Java
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-002
+    input: {text: Find customers with invoices}
+    given: Attribute grounding matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-003
+    input: {text: Find customers with invoices}
+    given: Alias resolution matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-004
+    input: {text: Find customers with invoices}
+    given: Synonym resolution matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-005
+    input: {text: Find customers with invoices}
+    given: Ambiguity outcome matches
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: PAR-006
+    input: {text: Find customers with invoices}
+    given: Relationship path matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-007
+    input: {text: Find customers with invoices}
+    given: Sibling relationships preserved in both
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-008
+    input: {text: Find customers with invoices}
+    given: Operator and value match
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-009
+    input: {text: Find customers with invoices}
+    given: Boolean tree matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-010
+    input: {text: Find customers with invoices}
+    given: UTC boundaries match
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-011
+    input: {text: Find customers with invoices}
+    given: Unsupported entity rejected in both
+    expect: {outcome: UNSUPPORTED, dispatch: forbidden}
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: PAR-012
+    input: {text: Find customers with invoices}
+    given: Unsupported relationship rejected in both
+    expect: {outcome: UNSUPPORTED, dispatch: forbidden}
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: PAR-013
+    input: {text: Find customers with invoices}
+    given: Authorization decision matches
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: PAR-014
+    input: {text: Find customers with invoices}
+    given: Canonical signature matches
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PAR-015
+    input: {text: Find customers with invoices}
+    given: Plan provenance enforced in both
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]

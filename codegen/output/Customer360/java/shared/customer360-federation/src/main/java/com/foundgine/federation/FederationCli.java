@@ -85,7 +85,7 @@ public final class FederationCli {
 
     @SuppressWarnings("unchecked")
     static int conformance(Definitions.Federation federation, String summaryPath) throws Exception {
-        var doc = (Map<String, Object>) Yaml.parse(Files.readString(federation.root().resolve("scenarios.yaml"), StandardCharsets.UTF_8));
+        var doc = (Map<String, Object>) Yaml.parse(Files.readString(federation.root().resolve("Scenarios.yml"), StandardCharsets.UTF_8));
         var asOf = (String) doc.get("asOf");
         // scenarios.yaml names what is specific to this federation: the row's identity field and the boundary probe.
         var identityField = (String) doc.get("identityField");

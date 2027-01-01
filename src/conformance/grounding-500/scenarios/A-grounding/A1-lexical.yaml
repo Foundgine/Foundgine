@@ -1,0 +1,317 @@
+version: 1
+suite: A-grounding
+group: A1-lexical
+scenarios:
+  - id: LEX-001
+    input: {text: Find customers}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-002
+    input: {text: Find customer}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-003
+    input: {text: Find customer records}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-004
+    input: {text: Find clients}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-005
+    input: {text: Find CRM clients}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: crm}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-006
+    input: {text: Find cust}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-007
+    input: {text: Find cust.}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-008
+    input: {text: Find customer profiles}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: CustomerProfile}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: LEX-009
+    input: {text: Find custmers}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-010
+    input: {text: Find cutomers}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-011
+    input: {text: Find invoics}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Invoice]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-012
+    input: {text: Find suport tickets}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Ticket]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-013
+    input: {text: Find paymnts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Payment]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-014
+    input: {text: Find customres}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-015
+    input: {text: Find ordres}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Order]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-016
+    input: {text: Find shippments}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Shipment]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: LEX-017
+    input: {text: Find customer and customers}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-018
+    input: {text: Find invoice and invoices}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-019
+    input: {text: Find payment and payments}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Payment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-020
+    input: {text: Find ticket and tickets}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-021
+    input: {text: Find CUSTOMER}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-022
+    input: {text: find customer}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-023
+    input: {text: Find Customer}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-024
+    input: {text: Find customer-record}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: LEX-025
+    input: {text: Find customer record}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-026
+    input: {text: Find records for customers}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-027
+    input: {text: Find customers records}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: LEX-028
+    input: {text: Find customer-related records}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer, Invoice, Order, Ticket]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: LEX-029
+    input: {text: Find cust_id}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: cust_id}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: LEX-030
+    input: {text: Find customer360}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: customer360}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: LEX-031
+    input: {text: Find customer information}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: LEX-032
+    input: {text: Find customer details}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: LEX-033
+    input: {text: Find accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer, BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: LEX-034
+    input: {text: Find cases}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: LEX-035
+    input: {text: Find orders}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-036
+    input: {text: Find purchases}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-037
+    input: {text: Find support requests}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: support request}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: LEX-038
+    input: {text: Find complaints}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: complaint}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: LEX-039
+    input: {text: Find customer data in CRM}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: crm}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: LEX-040
+    input: {text: Find customer data in Finance}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: BillingAccount, domain: finance}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true

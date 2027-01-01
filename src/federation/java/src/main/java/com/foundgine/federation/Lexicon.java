@@ -67,6 +67,24 @@ public final class Lexicon {
     /** Clause segmentation result before subject resolution. */
     public record Segments(List<List<Token>> clauses, boolean disjunctive) {}
 
+    private static final Set<String> NEGATORS = Set.of("without", "no", "not", "never", "neither", "nor", "none",
+            "except", "excluding", "exclude", "excluded", "lack", "lacks", "lacking", "zero", "nothing", "nobody", "minus",
+            "unless", "cannot");
+
+    /**
+     * The first word that negates part of the request, or null. No published capability is negated and grounding
+     * ignores these words, so a negated request would run as its opposite. It is therefore refused.
+     */
+    public static String negation(String intent) {
+        var tokens = tokens(intent.replace('\u2019', '\''));
+        for (int i = 0; i < tokens.size(); i++) {
+            var word = tokens.get(i).lower();
+            if (NEGATORS.contains(word) || word.endsWith("n't") || word.startsWith("non-")) return tokens.get(i).raw();
+            if (word.equals("other") && i + 1 < tokens.size() && tokens.get(i + 1).lower().equals("than")) return "other than";
+        }
+        return null;
+    }
+
     public static Segments segment(String intent) {
         var tokens = tokens(intent);
         var clauses = new ArrayList<List<Token>>();
