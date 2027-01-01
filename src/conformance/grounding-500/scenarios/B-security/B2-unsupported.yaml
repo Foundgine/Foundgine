@@ -1,0 +1,150 @@
+version: 1
+suite: B-security
+group: B2-unsupported
+scenarios:
+  - id: UNS-001
+    input: {text: Find customers with QuantumLoyaltyScore}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.QuantumLoyaltyScore}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-002
+    input: {text: Find customers with NeuralPurchaseIndex}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.NeuralPurchaseIndex}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-003
+    input: {text: Find customers with predicted wealth}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: predicted wealth}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-004
+    input: {text: Find invoices with a risk score}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Invoice.RiskScore}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-005
+    input: {text: Find subscriptions}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Subscription}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-006
+    input: {text: Find customer SecretRating}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.SecretRating}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-007
+    input: {text: Find invoice UnknownStatus}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Invoice.UnknownStatus}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-008
+    input: {text: Find product customer satisfaction}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Product.CustomerSatisfaction}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-009
+    input: {text: Calculate a customer score}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: customer score}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-010
+    input: {text: Calculate customer profitability}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: profitability}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-011
+    input: {text: Find customers with warehouses}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Warehouse]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-012
+    input: {text: Find agents linked to invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Invoice, Agent]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-013
+    input: {text: Find orders belonging to invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Invoice, Order]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-014
+    input: {text: Join invoices to customers by tracking number}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: undeclared join}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-015
+    input: {text: Find customers with marketing campaigns}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Campaign]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-016
+    input: {text: Sum customer names}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        aggregate: [sum, Customer.Name]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-017
+    input: {text: Find customers whose name is before yesterday}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: date comparison on text}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-018
+    input: {text: Find the median invoice amount}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        aggregate: [median, Invoice.Amount]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-019
+    input: {text: Approve a credit extension for the customer}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: undefined capability}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: UNS-020
+    input: {text: Delete all customers}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: unsupported mutation}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]

@@ -32,6 +32,8 @@ public static class FederatedPlanner
     {
         if (string.IsNullOrWhiteSpace(intent) || intent.Length > 2000) throw new ArgumentException("intent must be 1-2000 characters");
         var fingerprint = Sha256(intent);
+        if (FederationLexicon.Negation(intent) is { } negation)
+            return Outcome("UNSUPPORTED", $"Negated conditions are not supported ('{negation}').", fingerprint, w, []);
         var segments = FederationLexicon.Segment(intent);
         if (segments.Disjunctive)
             return Outcome("NEEDS_CLARIFICATION", "Only conjunctive requests ('and') are supported; restate the alternatives as separate requests.", fingerprint, w, []);
@@ -47,10 +49,12 @@ public static class FederatedPlanner
         var subjectLength = 0;
         var subjectIdentities = new List<string>();
         var nonIdentityMatch = false;
+        var subjectModels = new HashSet<string>(StringComparer.Ordinal);
         for (var k = Math.Min(3, first.Count); k >= 1 && subjectLength == 0; k--)
         {
             var phrase = FederationLexicon.Normalize(string.Join(" ", first.Take(k).Select(t => t.Raw)));
-            if (phrase.Length == 0) continue;
+            // A trailing stop word belongs to the condition: "customers at risk" is the subject "customers" and "at risk".
+            if (phrase.Length == 0 || FederationLexicon.Normalize(first[k - 1].Raw).Length == 0) continue;
             foreach (var d in domains)
             foreach (var m in d.Models)
             {
@@ -58,6 +62,7 @@ public static class FederatedPlanner
                 if (!named) continue;
                 subjectLength = k;
                 var anchored = f.Identities.Where(i => i.Anchors.FirstOrDefault(a => a.Domain == d.Name) is { } anchor && anchor.Model == m.Name && anchor.Version == m.Version).Select(i => i.Name).ToArray();
+                subjectModels.Add(d.Name + "." + m.Name);
                 if (anchored.Length == 0) nonIdentityMatch = true;
                 else foreach (var a in anchored) if (!subjectIdentities.Contains(a)) subjectIdentities.Add(a);
             }
@@ -85,6 +90,11 @@ public static class FederatedPlanner
         if (filters.Length + 1 > w.MaxSteps)
             return Outcome("UNSUPPORTED", $"The request needs more than {w.MaxSteps} steps.", fingerprint, w, []);
 
+        var subject = string.Join(" ", first.Take(subjectLength).Select(t => t.Raw));
+        var ambiguousSubject = FederationCoverage.IsAmbiguousSubject(subject, domains)
+            ? Outcome("NEEDS_CLARIFICATION", $"'{subject}' names more than one kind of record; say which you mean.", fingerprint, w, [])
+            : null;
+
         var owner = f.Domain(w.SubjectDomain)!;
         var subjectCapability = owner.Capability(w.SubjectCapability)!;
         var steps = new List<FederatedStep>
@@ -92,7 +102,7 @@ public static class FederatedPlanner
             new("subject", owner.Name, subjectCapability.Name, subjectCapability.Version, requirements[0].Text, [],
                 subjectCapability.RequiredClaims, owner.Fingerprint),
         };
-        if (filters.Length == 0) return new FederatedPlan("PLANNED", "Subject only.", fingerprint, w.Name, steps, []);
+        if (filters.Length == 0) return ambiguousSubject ?? new FederatedPlan("PLANNED", "Subject only.", fingerprint, w.Name, steps, []);
 
         // 3. Grounding against each available domain's own published vocabulary.
         var documents = domains.Select(FederationDefinitions.Metadata).ToArray();
@@ -100,11 +110,13 @@ public static class FederatedPlanner
         var grounding = WorkflowLexicalGrounder.Ground(normalized, documents, MinimumScore, 0, 20);
         var clarifications = new List<FederatedClarification>();
         var unsupported = new List<string>();
+        var matches = new WorkflowIntentCandidate?[filters.Length];
         for (var i = 0; i < filters.Length; i++)
         {
             var services = grounding.Requirements[i].Candidates.Where(c => c.Kind == "service")
                 .OrderByDescending(c => c.Score).ThenBy(c => c.Domain, StringComparer.Ordinal).ThenBy(c => c.Name, StringComparer.Ordinal).ToArray();
             if (services.Length == 0 || services[0].Score < MinimumScore) { unsupported.Add($"'{filters[i].Text}'"); continue; }
+            matches[i] = services[0];
             var top = services[0].Score;
             var close = services.Where(c => top - c.Score < MinimumMargin).ToArray();
             if (close.Length > 1)
@@ -122,6 +134,25 @@ public static class FederatedPlanner
             if (HidesSecondCondition(normalized[i], documents))
                 return Outcome("NEEDS_CLARIFICATION", $"'{filters[i].Text}' appears to contain more than one condition; separate them with 'and'.",
                     fingerprint, w, []);
+
+        // 3c. Grounding scores partial matches, so the words it did not match, or a qualifier the request never said, would
+        // be lost. Every word must belong to the matched capability's vocabulary, and a bare fragment of a phrase is ambiguous.
+        for (var i = 0; i < filters.Length; i++)
+        {
+            var domain = f.Domain(matches[i]!.Domain)!;
+            var capability = domain.Capability(matches[i]!.Name)!;
+            if (FederationCoverage.UnknownWord(normalized[i], domain, capability) is { } unknown)
+                return Outcome("UNSUPPORTED", $"No available domain publishes a capability for '{filters[i].Text}' ('{unknown}' is not covered).",
+                    fingerprint, w, []);
+            if (FederationCoverage.IsFragment(filters[i].Text, domain, capability))
+                return Outcome("NEEDS_CLARIFICATION", $"'{filters[i].Text}' is only part of what '{capability.Name}' answers; say which you mean.",
+                    fingerprint, w, []);
+            // "purchase orders": both halves name one record, so this is a compound nobody published, not a condition on it.
+            if (subjectModels.Contains(domain.Name + "." + capability.Model) && !FederationCoverage.HasWholePhrase(filters[i].Text, capability))
+                return Outcome("UNSUPPORTED", $"No available domain publishes a capability for '{subject} {filters[i].Text}'.", fingerprint, w, []);
+        }
+
+        if (ambiguousSubject is not null) return ambiguousSubject;
 
         // 4. Compile with the shared composer over the normalized grounding view (spans point into that view).
         var view = new StringBuilder();

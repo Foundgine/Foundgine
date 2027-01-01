@@ -1,0 +1,276 @@
+version: 1
+suite: A-grounding
+group: A5-attributes
+scenarios:
+  - id: ATT-001
+    input: {text: Customer name}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Customer.Name}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-002
+    input: {text: Customer identifier}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Customer.CustomerNumber}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-003
+    input: {text: Customer status}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.Status}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-004
+    input: {text: Customer churn risk}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-005
+    input: {text: Customer lifetime value}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.LifetimeValue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-006
+    input: {text: Customer since}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.CustomerSince}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-007
+    input: {text: Last customer activity}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.LastActivityDate}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-008
+    input: {text: Customer acquisition date}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.AcquisitionDate}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-009
+    input: {text: Customer revenue}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: CustomerRevenue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-010
+    input: {text: Customer purchase count}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        field: Customer.Name
+        count: [Order, all, 0]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: ATT-011
+    input: {text: Invoice amount}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Invoice.Amount}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-012
+    input: {text: Invoice due date}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Invoice.DueDate}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-013
+    input: {text: Invoice status}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Invoice.Status}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-014
+    input: {text: Outstanding invoice amount}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        field: Invoice.Amount
+        where: [Invoice.Status, eq, open]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-015
+    input: {text: Invoice creation date}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Invoice.CreatedDate}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-016
+    input: {text: Payment amount}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Payment.Amount}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-017
+    input: {text: Payment date}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Payment.PaidDate}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-018
+    input: {text: Payment reference}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Payment.Reference}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-019
+    input: {text: Account balance}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: BillingAccount.Balance}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-020
+    input: {text: Account identifier}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [BillingAccount.Id, Customer.CustomerNumber]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ATT-021
+    input: {text: Order date}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Order.OrderDate}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-022
+    input: {text: Order status}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Order.Status}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-023
+    input: {text: Product category}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Product.Category}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-024
+    input: {text: Product identifier}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Product.ProductId}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-025
+    input: {text: Shipment date}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Shipment.ShipmentDate}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-026
+    input: {text: Return reason}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Return.Reason}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-027
+    input: {text: Ticket priority}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Ticket.Priority}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-028
+    input: {text: Ticket severity}
+    expect:
+      outcome: RESOLVED
+      semantics: {field: Ticket.Severity}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-029
+    input: {text: Ticket created date}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Ticket.CreatedDate}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-030
+    input: {text: Ticket assigned agent}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Ticket, Agent]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-031
+    input: {text: Customer interaction date}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Interaction.Date}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-032
+    input: {text: Number of customer tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        count: [Ticket, all, 0]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-033
+    input: {text: Average invoice amount}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        aggregate: [average, Invoice.Amount]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ATT-034
+    input: {text: Days since last interaction}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Interaction.Date}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ATT-035
+    input: {text: Undefined customer score}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: customer score}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]

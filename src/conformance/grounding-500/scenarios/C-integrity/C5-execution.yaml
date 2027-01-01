@@ -1,0 +1,104 @@
+version: 1
+suite: C-integrity
+group: C5-execution
+scenarios:
+  - id: EXE-001
+    input: {text: Find customers with invoices}
+    given: Simple read returns the correct result
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-002
+    input: {text: Find customers with invoices}
+    given: Filtered read returns the correct result
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-003
+    input: {text: Find customers with invoices}
+    given: Nested relationship read returns the correct result
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-004
+    input: {text: Find customers with invoices}
+    given: Aggregate returns the correct result
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-005
+    input: {text: Find customers with invoices}
+    given: Multi-domain read returns the correct result
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-006
+    input: {text: Find customers with invoices}
+    given: Provider-plan command is tampered with
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-007
+    input: {text: Find customers with invoices}
+    given: Projection binding is tampered with
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-008
+    input: {text: Find customers with invoices}
+    given: Parameter metadata is tampered with
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-009
+    input: {text: Find customers with invoices}
+    given: Authorization predicate is tampered with
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-010
+    input: {text: Find customers with invoices}
+    given: Relationship binding is tampered with
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-011
+    input: {text: Find customers with invoices}
+    given: Semantic plan is stale
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-012
+    input: {text: Find customers with invoices}
+    given: Authorization evidence is stale
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: EXE-013
+    input: {text: Find customers with invoices}
+    given: Authority revoked before dispatch
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: EXE-014
+    input: {text: Find customers with invoices}
+    given: Tenant changed before dispatch
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: EXE-015
+    input: {text: Find customers with invoices}
+    given: Cached plan has a different authorization predicate
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-016
+    input: {text: Find customers with invoices}
+    given: Same authorized plan across runtime contexts
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-017
+    input: {text: Find customers with invoices}
+    given: Equivalent request executed repeatedly
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: EXE-018
+    input: {text: Find customers with invoices}
+    given: Provider execution partly fails
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-019
+    input: {text: Find customers with invoices}
+    given: Mutation fails without side effects
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: EXE-020
+    input: {text: Find customers with invoices}
+    given: Mutation authorization is replayed
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]

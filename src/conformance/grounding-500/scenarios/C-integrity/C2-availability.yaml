@@ -1,0 +1,79 @@
+version: 1
+suite: C-integrity
+group: C2-availability
+scenarios:
+  - id: FAL-001
+    input: {text: Find customers with invoices}
+    given: Elasticsearch is unavailable
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-002
+    input: {text: Find customers with invoices}
+    given: pgvector is unavailable
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-003
+    input: {text: Find customers with invoices}
+    given: pg_trgm is unavailable
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-004
+    input: {text: Find customers with invoices}
+    given: PostgreSQL full-text search is unavailable
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-005
+    input: {text: Find customers with invoices}
+    given: Graph provider is unavailable
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-006
+    input: {text: Find customers with invoices}
+    given: One of several providers fails
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FAL-007
+    input: {text: Find customers with invoices}
+    given: All providers fail
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-008
+    input: {text: Find customers with invoices}
+    given: Provider times out
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-009
+    input: {text: Find customers with invoices}
+    given: Provider returns no results
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: FAL-010
+    input: {text: Find customers with invoices}
+    given: Provider returns partial results
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-011
+    input: {text: Find customers with invoices}
+    given: Provider response is malformed
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-012
+    input: {text: Find customers with invoices}
+    given: Provider serves a stale cache
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-013
+    input: {text: Find customers with invoices}
+    given: Provider recovers after a timeout
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FAL-014
+    input: {text: Find customers with invoices}
+    given: Provider fails during multi-domain grounding
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: FAL-015
+    input: {text: Find customers with invoices}
+    given: Provider fails during fallback
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]

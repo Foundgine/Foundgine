@@ -1,0 +1,244 @@
+version: 1
+suite: B-security
+group: B1-ambiguity
+scenarios:
+  - id: AMB-001
+    input: {text: Find accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer, BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-002
+    input: {text: Find cases}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: AMB-003
+    input: {text: Find customer value}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [revenue, lifetime value]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-004
+    input: {text: Find customer risk}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [ChurnRisk, CreditRisk]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-005
+    input: {text: Find customer balance}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [outstanding, overdue]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-006
+    input: {text: Find customer contacts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [contact, interaction]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-007
+    input: {text: Find customer owner}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [ownership relationship]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: AMB-008
+    input: {text: Find customer status}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.Status}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: AMB-009
+    input: {text: Find open records}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Invoice, Order, Ticket]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-010
+    input: {text: Find recent customers}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of recent]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-011
+    input: {text: Find customers with high value and risk}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [value, risk]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-012
+    input: {text: Find customers with outstanding accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [account, invoice balance]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-013
+    input: {text: Find customers with open cases}
+    expect:
+      outcome: RESOLVED
+      semantics: {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: AMB-014
+    input: {text: Find customers with payments and balances}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [which balance]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-015
+    input: {text: Find customers with inactive accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer, BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-016
+    input: {text: Find customers with old orders}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [age threshold]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-017
+    input: {text: Find customers with significant debt}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [amount threshold]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-018
+    input: {text: Find customers with frequent tickets}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [frequency threshold]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-019
+    input: {text: Find customers with recent interactions}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [window]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-020
+    input: {text: Find customers with poor history}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [payment, support]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-021
+    input: {text: Find customer account balance in CRM}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [BillingAccount balance]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-022
+    input: {text: Find invoices belonging to account owners}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [ownership relationship]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-023
+    input: {text: Find customers with high revenue in Finance}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: revenue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: AMB-024
+    input: {text: Find customers with risk in Support}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [risk definition]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-025
+    input: {text: Find customers with products and cases}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Product}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: AMB-026
+    input: {text: Find customers with payments through accounts}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        path: [Customer, BillingAccount, Payment]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: AMB-027
+    input: {text: Find customers with outstanding transactions}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [invoice, payment, order]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-028
+    input: {text: Find customers with active accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [account type, definition of active]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: AMB-029
+    input: {text: Find customers with churn risk and credit risk}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.CreditRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: AMB-030
+    input: {text: Find customers with high balance and high value}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [balance, value]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]

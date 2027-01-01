@@ -1,0 +1,313 @@
+version: 1
+suite: A-grounding
+group: A9-cross-domain
+scenarios:
+  - id: FED-001
+    input: {text: Customers with outstanding invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        exists: Invoice
+        where: [Invoice.Status, eq, open]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-002
+    input: {text: Customers with payments}
+    expect:
+      outcome: RESOLVED
+      semantics: {exists: Payment}
+      dispatch: required
+      result:
+        identities: [CUST-1001, CUST-1002, CUST-1003]
+        source: Scenarios.yml#finance-payments
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-003
+    input: {text: Customers with overdue balances}
+    expect:
+      outcome: RESOLVED
+      semantics: {exists: OverdueInvoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-004
+    input: {text: Customers with failed payments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        exists: Payment
+        where: [Payment.Status, eq, failed]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: FED-005
+    input: {text: Customers with unpaid invoices and open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Invoice}
+          - {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-006
+    input: {text: Customers with high churn risk and overdue invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - where: [Customer.ChurnRisk, eq, high]
+          - {exists: OverdueInvoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-007
+    input: {text: Customers with high churn risk and open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - where: [Customer.ChurnRisk, eq, high]
+          - {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-008
+    input: {text: Customers with high lifetime value and many returns}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.LifetimeValue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-009
+    input: {text: Customers with recent orders and open tickets}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of recent]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: FED-010
+    input: {text: Customers with returned orders and unpaid invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Return}
+          - {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-011
+    input: {text: Products purchased by high-value customers}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Product, Order, Customer]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-012
+    input: {text: Customers with invoices paid late}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Invoice, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-013
+    input: {text: Customers with frequent purchases and overdue invoices}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [frequency threshold]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: FED-014
+    input: {text: Customers with multiple billing accounts}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        count: [BillingAccount, gt, 1]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-015
+    input: {text: Customers with no purchases but open tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - not: {exists: Order}
+          - {exists: OpenTicket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-016
+    input: {text: Customers with payments but no orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Payment}
+          - not: {exists: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-017
+    input: {text: Customers with orders but no invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - {exists: Order}
+          - not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-018
+    input: {text: Customers with tickets handled by agent Kim}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Ticket, Agent]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-019
+    input: {text: Customers with recent support interactions and high churn risk}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Interaction]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-020
+    input: {text: Customers with returned products and high churn risk}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Return, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-021
+    input: {text: Customer revenue and outstanding balance}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: CustomerRevenue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-022
+    input: {text: Customer lifetime value and total purchases}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.LifetimeValue}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-023
+    input: {text: Customer support volume and payment history}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of payment history]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: FED-024
+    input: {text: Customers with overdue invoices across billing accounts}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        exists: OverdueInvoice
+        path: [Customer, BillingAccount, Invoice]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: FED-025
+    input: {text: Customers with products shipped late}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: late shipment}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-026
+    input: {text: Customers with payments linked to invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Invoice, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-027
+    input: {text: Customers with invoices and support interactions in December 2026}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Interaction]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-028
+    input: {text: Customers with orders and shipments in different statuses}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [which statuses are compared]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: FED-029
+    input: {text: Customers whose tickets relate to returned products}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Ticket, Return, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-030
+    input: {text: Customers with a particular product and outstanding invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Order, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-031
+    input: {text: Customers whose organisation has overdue invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Organisation]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-032
+    input: {text: Customers with support tickets and billing disputes}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: dispute}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: FED-033
+    input: {text: Customers with suppliers who have late shipments}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: supplier}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: FED-034
+    input: {text: Customers with account problems}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [ChurnRisk, OverdueInvoice, OpenTicket]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: FED-035
+    input: {text: Customers with overdue invoices}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics: {exists: OverdueInvoice}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]

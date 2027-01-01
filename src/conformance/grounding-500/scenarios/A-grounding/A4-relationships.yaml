@@ -1,0 +1,416 @@
+version: 1
+suite: A-grounding
+group: A4-relationships
+scenarios:
+  - id: REL-001
+    input: {text: Customers with invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Invoice]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-002
+    input: {text: Customers with payments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Payment]
+      dispatch: required
+      result:
+        identities: [CUST-1001, CUST-1002, CUST-1003]
+        source: Scenarios.yml#finance-payments
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-003
+    input: {text: Customers with orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Order]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-004
+    input: {text: Customers with tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Requester, Ticket]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-005
+    input: {text: Customers with interactions}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Interaction]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-006
+    input: {text: Customers with billing accounts}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, BillingAccount]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-007
+    input: {text: Customers with products purchased}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Order, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-008
+    input: {text: Customers with shipments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Order, Shipment]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-009
+    input: {text: Customers with returns}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Order, Return]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-010
+    input: {text: Customers with agents handling tickets}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Ticket, Agent]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-011
+    input: {text: Invoices belonging to customers}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Invoice
+        path: [Invoice, BillingAccount, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-012
+    input: {text: Payments belonging to customers}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Payment
+        path: [Payment, BillingAccount, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-013
+    input: {text: Orders belonging to customers}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Order
+        path: [Order, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-014
+    input: {text: Tickets belonging to customers}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Ticket
+        path: [Ticket, Requester, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-015
+    input: {text: Products purchased by customers}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Product, Order, Customer]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-016
+    input: {text: Shipments for customer orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Shipment
+        path: [Shipment, Order, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-017
+    input: {text: Returns for customer orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Return
+        path: [Return, Order, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-018
+    input: {text: Agents handling customer tickets}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Agent, Ticket, Customer]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-019
+    input: {text: Interactions for customers}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Interaction, Customer]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-020
+    input: {text: Billing accounts belonging to customers}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: BillingAccount
+        path: [BillingAccount, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-021
+    input: {text: Customers with payments for invoices}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Payment, Invoice]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-022
+    input: {text: Customers with invoices and payments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        and:
+          - {exists: Invoice}
+          - {exists: Payment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-023
+    input: {text: Customers with orders containing products}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Order, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-024
+    input: {text: Customers with returned products}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Order, Return, Product]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-025
+    input: {text: Customers with tickets assigned to agents}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Ticket, Agent]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-026
+    input: {text: Customers with multiple invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        count: [Invoice, gt, 1]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-027
+    input: {text: Customers with multiple orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        count: [Order, gt, 1]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-028
+    input: {text: Customers with multiple support tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        count: [Ticket, gt, 1]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-029
+    input: {text: Customers with optional billing accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [with or without BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: REL-030
+    input: {text: Customers without invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-031
+    input: {text: Customers without tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        not: {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-032
+    input: {text: Customers with invoices but no payments}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        and:
+          - {exists: Invoice}
+          - not: {exists: Payment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-033
+    input: {text: Customers with payments but no invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        and:
+          - {exists: Payment}
+          - not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-034
+    input: {text: Customers with invoices and tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        and:
+          - {exists: Invoice}
+          - {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-035
+    input: {text: Customers with invoices or tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        or:
+          - {exists: Invoice}
+          - {exists: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: REL-036
+    input: {text: Customers with billing and shipping addresses}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: address}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-037
+    input: {text: Customers with billing city}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: billing city}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-038
+    input: {text: Customers with shipping city}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: shipping city}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-039
+    input: {text: Customers with billing and shipping cities}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: city}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-040
+    input: {text: Customers with invoice payments and order returns}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Customer, Invoice, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: REL-041
+    input: {text: Customers with subscriptions}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: Subscription}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: REL-042
+    input: {text: Customers with an ambiguous relationship path}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [requires fixture with two paths]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: REL-043
+    input: {text: Customers with invoices}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics:
+        root: Customer
+        path: [Customer, Invoice]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: REL-044
+    input: {text: Invoices belonging to tickets}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        path: [Invoice, Ticket]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+  - id: REL-045
+    input: {text: Find the single invoice of each customer}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Invoice is a collection]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
