@@ -37,7 +37,7 @@ public final class DomainHttpHost {
                 return;
             }
             var prefix = "/capabilities/";
-            var suffix = "/execute";
+            var suffix = path.endsWith("/query") ? "/query" : "/execute";
             if (exchange.getRequestMethod().equals("POST") && path.startsWith(prefix) && path.endsWith(suffix)) {
                 var capability = java.net.URLDecoder.decode(path.substring(prefix.length(), path.length() - suffix.length()), StandardCharsets.UTF_8);
                 @SuppressWarnings("unchecked") var request = (Map<String, Object>) Json.parse(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -45,7 +45,11 @@ public final class DomainHttpHost {
                 var asOf = (String) request.get("asOf");
                 var authorization = exchange.getRequestHeaders().getFirst("Authorization");
                 var token = authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7) ? authorization.substring(7).trim() : null;
-                var response = provider.execute(capability, identities, asOf, callerResolver.resolve(token));
+                var limit = request.get("limit") == null ? null : ((Number) request.get("limit")).intValue();
+                var filters = request.get("filters") == null ? List.<RecordFilters.FieldFilter>of() : ((List<?>) request.get("filters")).stream()
+                        .map(x -> (Map<?, ?>) x).map(x -> new RecordFilters.FieldFilter((String) x.get("field"), (String) x.get("op"),
+                                x.get("values") == null ? null : ((List<?>) x.get("values")).stream().map(v -> (String) v).toList())).toList();
+                var response = provider.execute(capability, identities, asOf, callerResolver.resolve(token), (String) request.get("after"), limit, filters);
                 var rows = new ArrayList<Map<String, Object>>();
                 for (var row : response.rows()) rows.add(Map.of("identity", row.identity(), "values", row.values()));
                 write(exchange, 200, Map.of("domain", response.domain(), "capability", response.capability(), "fingerprint", response.fingerprint(), "rows", rows));

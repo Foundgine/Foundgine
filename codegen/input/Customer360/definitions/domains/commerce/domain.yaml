@@ -51,3 +51,55 @@ capabilities:
   measures:
   - { name: ReturnCount, count: true }
   - { name: ReturnStatuses, collect: Status }
+- name: FindOrders
+  version: v1
+  kind: filter
+  model: Order
+  description: Customers with any order, whatever its status.
+  aliases:
+  - { value: orders, weight: 1.0 }
+  - { value: purchases, weight: 0.9 }
+  requiredClaims: [commerce.read]
+  identity: CustomerNumber
+  measures:
+  - { name: OrderCount, count: true }
+- name: ListOrders
+  version: v1
+  kind: records
+  model: Order
+  description: Every Order record and its fields.
+  requiredClaims: [commerce.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: OrderNumber, value: OrderNumber }
+  - { name: CustomerNumber, value: CustomerNumber }
+  - { name: OrderDate, value: OrderDate }
+  - { name: Status, value: Status }
+  - { name: TotalAmount, value: TotalAmount }
+- name: ListShipments
+  version: v1
+  kind: records
+  model: Shipment
+  description: Every Shipment record and its fields.
+  requiredClaims: [commerce.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: OrderId, value: OrderId }
+  - { name: CustomerNumber, value: CustomerNumber }
+  - { name: TrackingNumber, value: TrackingNumber }
+  - { name: Status, value: Status }
+- name: ListReturns
+  version: v1
+  kind: records
+  model: Return
+  description: Every Return record and its fields.
+  requiredClaims: [commerce.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: OrderId, value: OrderId }
+  - { name: CustomerNumber, value: CustomerNumber }
+  - { name: Reason, value: Reason }
+  - { name: Status, value: Status }

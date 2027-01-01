@@ -36,7 +36,7 @@
   </scm>
 
   <properties>
-    <revision>3.5.0</revision>
+    <revision>3.5.1</revision>
     <maven.compiler.release>27</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -79,6 +79,8 @@
     <!-- Compile-time metadata generator (Java implementation for Foundgine.Providers.Aot.Generator). -->
     <module>foundgine-aot-generator</module>
     <module>../federation/java</module>
+    <!-- Java runner for the grounding-500 scenarios (verification only, never published). -->
+    <module>../conformance/grounding-500/java-runner</module>
     <module>foundgine-workflow-runtime</module>
     <module>foundgine-extensions</module>
     <!-- Optional executable host; the core workflow and extensions remain SDK-independent. -->
@@ -348,6 +350,7 @@
                 <excludeArtifact>foundgine-parent</excludeArtifact>
                 <excludeArtifact>foundgine-aot-generator</excludeArtifact>
                 <excludeArtifact>foundgine-redteam</excludeArtifact>
+                <excludeArtifact>foundgine-grounding-500</excludeArtifact>
                 <excludeArtifact>foundgine-sample-supply-chain</excludeArtifact>
                 <excludeArtifact>foundgine-sample-supply-chain-advanced</excludeArtifact>
                 <excludeArtifact>foundgine-sample-supply-chain-advanced-yaml</excludeArtifact>

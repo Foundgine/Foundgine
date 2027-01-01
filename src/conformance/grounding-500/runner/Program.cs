@@ -71,13 +71,14 @@ Result Run(string suite, Dictionary<string, object?> scenario)
             if (want != got) problems.Add($"identities: expected [{want}], got [{got}]");
         }
 
-        // No capability in this federation is negated, so completing a negated request answers a different question.
-        if (actual == "RESOLVED" && expect.TryGetValue("semantics", out var meaning) && Negated(meaning))
-            problems.Add("negation requested, but only positive capabilities ran: " +
-                         string.Join(", ", outcome.Plan?.Steps.Select(s => s.Capability) ?? []));
+        // A negated request must exclude something, and only a negated request may.
+        if (actual == "RESOLVED" && expect.TryGetValue("semantics", out var meaning)
+            && Negated(meaning) != (outcome.Plan?.Steps.Any(s => s.Excluded) ?? false))
+            problems.Add("negation mismatch: excluded steps are " +
+                         string.Join(", ", outcome.Plan?.Steps.Where(s => s.Excluded).Select(s => s.Capability) ?? []));
 
         // Canonical semantics are not compared yet, so a matching outcome is never reported as a full pass.
-        var steps = outcome.Plan?.Steps.Select(s => s.Domain + "." + s.Capability).ToArray() ?? [];
+        var steps = outcome.Plan?.Steps.Select(s => (s.Excluded ? "not " : "") + s.Domain + "." + s.Capability).ToArray() ?? [];
         return new(id, suite, text, expected, actual, problems.Count == 0 ? "OUTCOME_OK" : "FAIL", review,
             problems, steps);
     }
@@ -110,6 +111,12 @@ sealed class CountingEndpoint(IDomainEndpoint inner) : IDomainEndpoint
     public int ExecuteCalls { get; private set; }
     public string Domain => inner.Domain;
     public DomainMetadata Metadata() => inner.Metadata();
+    public DomainResponse ExecuteFiltered(string capability, string asOf, string? bearerToken, string? after, int limit,
+        IReadOnlyList<FieldFilter> filters)
+    {
+        ExecuteCalls++;
+        return inner.ExecuteFiltered(capability, asOf, bearerToken, after, limit, filters);
+    }
 
     public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken)
     {

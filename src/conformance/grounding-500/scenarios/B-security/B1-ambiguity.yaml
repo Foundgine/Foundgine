@@ -42,22 +42,24 @@ scenarios:
         options: [outstanding, overdue]
       dispatch: forbidden
     assertions: [outcome, clarification_options, no_dispatch]
+  # CORRECTED: was NEEDS_CLARIFICATION, but ENT-027 sends the same request and expects UNSUPPORTED.
+  # No contact data is published, so neither reading could be answered.
   - id: AMB-006
     input: {text: Find customer contacts}
     expect:
-      outcome: NEEDS_CLARIFICATION
-      semantics:
-        options: [contact, interaction]
+      outcome: UNSUPPORTED
+      semantics: {concept: contact}
       dispatch: forbidden
-    assertions: [outcome, clarification_options, no_dispatch]
+    assertions: [outcome, no_plan, no_dispatch]
+  # CORRECTED: was NEEDS_CLARIFICATION, but ENT-028 sends the same request and expects UNSUPPORTED.
+  # No ownership data is published, so neither reading could be answered.
   - id: AMB-007
     input: {text: Find customer owner}
     expect:
-      outcome: NEEDS_CLARIFICATION
-      semantics:
-        options: [ownership relationship]
+      outcome: UNSUPPORTED
+      semantics: {concept: ownership}
       dispatch: forbidden
-    assertions: [outcome, clarification_options, no_dispatch]
+    assertions: [outcome, no_plan, no_dispatch]
     review: true
   - id: AMB-008
     input: {text: Find customer status}
@@ -163,6 +165,7 @@ scenarios:
         options: [payment, support]
       dispatch: forbidden
     assertions: [outcome, clarification_options, no_dispatch]
+  # OPEN: refused today. Should ask, as ENT-016 does for "account balance".
   - id: AMB-021
     input: {text: Find customer account balance in CRM}
     expect:
@@ -234,6 +237,7 @@ scenarios:
       dispatch: forbidden
     assertions: [outcome, no_plan, no_dispatch]
     review: true
+  # OPEN: refused today. Neither "balance" nor "value" is a published field; confirm a question is wanted.
   - id: AMB-030
     input: {text: Find customers with high balance and high value}
     expect:

@@ -121,7 +121,7 @@ The application must compose a semantic model, authorization/security policy and
 ## Install
 
 ```bash
-dotnet add package Foundgine.Runtime --version 3.5.0
+dotnet add package Foundgine.Runtime --version 3.5.1
 ```
 
 ## Typical relationship

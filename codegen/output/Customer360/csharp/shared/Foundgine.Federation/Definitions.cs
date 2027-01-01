@@ -17,7 +17,7 @@ public sealed record FederationModel(string Name, string Version, string? Descri
 }
 
 public sealed record FederationPredicate(string Property, string Op, string? Value, IReadOnlyList<string> Values);
-public sealed record FederationMeasure(string Name, string Kind, string? Property);
+public sealed record FederationMeasure(string Name, string Kind, string? Property, IReadOnlyList<string> RequiredClaims);
 
 public sealed record FederationCapability(string Name, string Version, string Kind, string Model, string? Description,
     IReadOnlyList<FederationAlias> Aliases, IReadOnlyList<string> IntentExamples, IReadOnlyList<string> RequiredClaims,
@@ -125,7 +125,7 @@ public static class FederationDefinitions
             {
                 var kind = m.ContainsKey("value") ? "value" : m.ContainsKey("sum") ? "sum" : m.ContainsKey("count") ? "count"
                     : m.ContainsKey("collect") ? "collect" : throw Invalid($"measure '{Str(m, "name")}' needs value, sum, count or collect");
-                measures.Add(new FederationMeasure(Req(m, "name"), kind, kind == "count" ? null : Req(m, kind)));
+                measures.Add(new FederationMeasure(Req(m, "name"), kind, kind == "count" ? null : Req(m, kind), Strings(m.GetValueOrDefault("requiredClaims"))));
             }
             caps.Add(new FederationCapability(Req(c, "name"), Req(c, "version"), Req(c, "kind"), Req(c, "model"), Str(c, "description"),
                 Aliases(c.GetValueOrDefault("aliases")), Strings(c.GetValueOrDefault("intentExamples")), Strings(c.GetValueOrDefault("requiredClaims")),
@@ -168,7 +168,7 @@ public static class FederationDefinitions
             {
                 var where = d.Name + "." + c.Name;
                 if (!capNames.Add(c.Name)) throw Invalid("duplicate capability " + where);
-                if (c.Kind is not ("entity" or "filter")) throw Invalid(where + ": kind must be entity or filter");
+                if (c.Kind is not ("entity" or "filter" or "records")) throw Invalid(where + ": kind must be entity, filter or records");
                 var model = d.Model(c.Model) ?? throw Invalid(where + ": unknown model " + c.Model);
                 foreach (var p in c.Where)
                 {
@@ -182,6 +182,12 @@ public static class FederationDefinitions
                     if (!measureNames.Add(m.Name)) throw Invalid(where + ": duplicate measure " + m.Name);
                     if (m.Property is not null && model.Property(m.Property) is null) throw Invalid(where + ": unknown property " + m.Property);
                 }
+                if (c.Kind == "records" && (c.Where.Count > 0 || model.Property(c.Identity) is null || c.Measures.Any(m => m.Kind != "value")
+                        || d.Capabilities.Count(x => x.Kind == "records" && x.Model == c.Model) > 1))
+                    throw Invalid(where + ": a records capability is the only one for its model, has no predicate, is keyed by its own property and has only value measures");
+                // Only a listing leaves fields out, and never the key that identifies and pages its rows.
+                if (c.Measures.Any(m => m.RequiredClaims.Count > 0 && (c.Kind != "records" || m.Property == c.Identity)))
+                    throw Invalid(where + ": only a records capability can restrict a field, and not its key");
                 if (c.Kind == "filter" && c.Aliases.Count == 0) throw Invalid(where + ": filter capabilities need aliases");
                 ResolveIdentityTarget(d, model, c.Identity, where);
             }
@@ -216,7 +222,7 @@ public static class FederationDefinitions
             {
                 var d = f.Domain(dn) ?? throw Invalid($"{w.Name}: unknown domain {dn}");
                 var anchor = identity.Anchors.FirstOrDefault(a => a.Domain == dn) ?? throw Invalid($"{w.Name}: domain {dn} has no anchor for {identity.Name}");
-                foreach (var c in d.Capabilities)
+                foreach (var c in d.Capabilities.Where(x => x.Kind != "records"))
                 {
                     var target = ResolveIdentityTarget(d, d.Model(c.Model)!, c.Identity, dn + "." + c.Name);
                     if (target != anchor.Model + "." + anchor.Property)
@@ -233,7 +239,7 @@ public static class FederationDefinitions
                 if (o.From == "identity") continue;
                 var parts = o.From.Split('.');
                 var c = parts.Length == 3 ? f.Domain(parts[0])?.Capability(parts[1]) : null;
-                if (c is null || !w.Domains.Contains(parts[0]) || c.Measures.All(m => m.Name != parts[2]))
+                if (c is null || c.Kind == "records" || !w.Domains.Contains(parts[0]) || c.Measures.All(m => m.Name != parts[2]))
                     throw Invalid($"{w.Name}: output {o.Name} source {o.From} does not resolve");
             }
             if (w.MaxSteps is < 2 or > 32) throw Invalid($"{w.Name}: maxSteps must be in [2,32]");
@@ -262,7 +268,7 @@ public static class FederationDefinitions
             m.Relationships.Select(r => new IntentRelationshipMetadata(r.Name, r.Target, r.Cardinality, [])).ToArray(), ["memory"])).ToArray();
         var services = new List<IntentServiceMetadata>();
         var subworkflows = new List<IntentSubworkflowMetadata>();
-        foreach (var c in d.Capabilities)
+        foreach (var c in d.Capabilities.Where(x => x.Kind != "records"))
         {
             string[] caps = [d.Name + "." + c.Name];
             var model = d.Model(c.Model)!;

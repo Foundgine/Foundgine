@@ -27,7 +27,8 @@ switch (args[0])
         var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         using var clients = new HttpEndpointSet(federation);
         var outcome = GeneratedFederationCatalog.CreateOrchestrator(federation, clients.Endpoints, DomainEndpoints.ForDevelopmentCallers(federation))
-            .Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf);
+            .Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf,
+            int.TryParse(Option(args, "--limit"), out var httpSize) ? httpSize : null, Option(args, "--cursor"));
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
         return outcome.Status == "COMPLETED" ? 0 : 1;
     }
@@ -39,7 +40,8 @@ switch (args[0])
         var caller = federation.CallerByName(Required(args, "--caller")) ?? throw new ArgumentException("unknown caller");
         var asOf = Option(args, "--as-of") ?? DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var unavailable = Option(args, "--unavailable")?.Split(',') ?? [];
-        var outcome = InProcess(federation, unavailable).Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf);
+        var outcome = InProcess(federation, unavailable).Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf,
+            int.TryParse(Option(args, "--limit"), out var size) ? size : null, Option(args, "--cursor"));
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
         return 0;
     }
@@ -162,7 +164,7 @@ static string Summarize(string id, FederationOutcome o)
 {
     var rows = o.Rows.Select(row => string.Join(";", row.Fields.Select(f =>
         f.Key + "=" + (f.Value is IEnumerable<string> l ? string.Join("/", l) : f.Value is null ? "null" : f.Value.ToString())))).ToArray();
-    var steps = o.Plan is null ? [] : o.Plan.Steps.Select(s => s.Id + ":" + s.Domain + "." + s.Capability).ToArray();
+    var steps = o.Plan is null ? [] : o.Plan.Steps.Select(s => s.Id + ":" + (s.Excluded ? "not " : s.Alternative ? "or " : "") + s.Domain + "." + s.Capability).ToArray();
     return id + "|" + o.Status + "|" + string.Join(",", steps) + "|" + string.Join(",", Options(o)) + "|" + string.Join(" || ", rows);
 }
 
@@ -188,6 +190,7 @@ static Dictionary<string, object?> ToJson(FederationOutcome o)
         ["message"] = o.Message,
         ["diagnostics"] = o.Diagnostics,
     };
+    if (o.NextCursor is not null) json["nextCursor"] = o.NextCursor;
     if (o.Plan is not null)
     {
         json["intentFingerprint"] = o.Plan.IntentFingerprint;
@@ -236,6 +239,12 @@ sealed class CountingEndpoint(IDomainEndpoint inner) : IDomainEndpoint
     public int ExecuteCalls { get; private set; }
     public string Domain => inner.Domain;
     public DomainMetadata Metadata() => inner.Metadata();
+    public DomainResponse ExecuteFiltered(string capability, string asOf, string? bearerToken, string? after, int limit,
+        IReadOnlyList<FieldFilter> filters)
+    {
+        ExecuteCalls++;
+        return inner.ExecuteFiltered(capability, asOf, bearerToken, after, limit, filters);
+    }
     public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken)
     {
         ExecuteCalls++;

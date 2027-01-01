@@ -3,7 +3,7 @@ message: "If you use Foundgine, please cite it using these metadata."
 title: "Foundgine"
 abstract: "The Governed Execution Layer for Enterprise Applications and AI. One controlled boundary for business operations across applications, services and AI agents. Open source, for .NET 10 and Java 27."
 type: software
-version: "3.5.0"
+version: "3.5.1"
 license: Apache-2.0
 authors:
   - name: "Foundgine"

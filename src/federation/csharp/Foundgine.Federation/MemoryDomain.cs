@@ -28,7 +28,8 @@ public sealed partial class MemoryDomain(FederationDomain domain)
         domain.Capabilities.OrderBy(c => c.Name, StringComparer.Ordinal).ToDictionary(
             c => c.Name, c => (IReadOnlyList<string>)c.RequiredClaims.Order(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal));
 
-    public DomainResponse Execute(string capabilityName, IReadOnlyList<string>? identities, string? asOf, CallerContext? caller)
+    public DomainResponse Execute(string capabilityName, IReadOnlyList<string>? identities, string? asOf, CallerContext? caller,
+        string? after = null, int? limit = null, IReadOnlyList<FieldFilter>? filters = null)
     {
         var capability = domain.Capability(capabilityName)
             ?? throw new ArgumentException($"Unknown capability {domain.Name}.{capabilityName}");
@@ -40,20 +41,37 @@ public sealed partial class MemoryDomain(FederationDomain domain)
         var data = domain.DataFor(caller.Tenant);
         if (asOf is null || !IsoDate().IsMatch(asOf)) throw new ArgumentException("asOf must be an ISO date");
         var model = domain.Model(capability.Model)!;
+        // Filtering on a field reveals it, so a filter needs the same claims as reading the field.
+        var conditions = (filters ?? []).Select(x =>
+        {
+            var measure = capability.Kind == "records" ? capability.Measures.FirstOrDefault(m => m.Name == x.Field) : null;
+            if (measure is null) throw new ArgumentException($"{domain.Name}.{capability.Name} cannot filter on '{x.Field}'");
+            if (!measure.RequiredClaims.All(caller.Claims.Contains))
+                throw new DeniedException($"Caller lacks the claims required to filter on '{x.Field}'.");
+            var property = model.Property(measure.Property!)!;
+            RecordFilters.Validate(x, property.Type, asOf);
+            return (Filter: x, Property: property);
+        }).ToArray();
         var filter = identities is null ? null : new HashSet<string>(identities, StringComparer.Ordinal);
         var groups = new SortedDictionary<string, List<IReadOnlyDictionary<string, string?>>>(StringComparer.Ordinal);
         if (data.TryGetValue(model.Name, out var source))
             foreach (var row in source)
             {
                 if (!capability.Where.All(p => Matches(p, row.GetValueOrDefault(p.Property), asOf))) continue;
+                if (!conditions.All(c => RecordFilters.Matches(c.Filter, c.Property.Type, row.GetValueOrDefault(c.Property.Name), asOf))) continue;
                 var identity = Identity(model, data, row, capability.Identity);
                 if (identity is null || (filter is not null && !filter.Contains(identity))) continue;
                 if (!groups.TryGetValue(identity, out var list)) groups[identity] = list = [];
                 list.Add(row);
             }
         var rows = new List<DomainRow>();
-        foreach (var (identity, grouped) in groups)
-            rows.Add(new DomainRow(identity, capability.Measures.Select(m => KeyValuePair.Create(m.Name, Measure(m, grouped))).ToArray()));
+        // A selected field narrows the row to it and the ID, so nothing else leaves the domain.
+        var selected = conditions.Where(c => c.Filter.Op == "select").Select(c => c.Filter.Field).ToHashSet(StringComparer.Ordinal);
+        var fields = capability.Measures.Where(m => m.RequiredClaims.All(caller.Claims.Contains)
+            && (selected.Count == 0 || m.Name == "Id" || selected.Contains(m.Name))).ToArray();
+        var page = groups.Where(g => after is null || string.CompareOrdinal(g.Key, after) > 0).Take(limit ?? int.MaxValue);
+        foreach (var (identity, grouped) in page)
+            rows.Add(new DomainRow(identity, fields.Select(m => KeyValuePair.Create(m.Name, Measure(m, grouped))).ToArray()));
         return new DomainResponse(domain.Name, capability.Name, domain.Fingerprint, rows);
     }
 

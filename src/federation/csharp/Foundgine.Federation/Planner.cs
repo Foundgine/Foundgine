@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 using System.Text;
 using Foundgine.Runtime.Configuration;
@@ -6,11 +7,13 @@ using Foundgine.Workflow;
 namespace Foundgine.Federation;
 
 public sealed record FederatedStep(string Id, string Domain, string Capability, string Version, string Requirement,
-    IReadOnlyList<string> DependsOn, IReadOnlyList<string> RequiredClaims, string MetadataFingerprint);
+    IReadOnlyList<string> DependsOn, IReadOnlyList<string> RequiredClaims, string MetadataFingerprint, bool Excluded = false, bool Alternative = false);
 public sealed record FederatedOption(string Domain, string Capability, string? Description, double Score);
 public sealed record FederatedClarification(string RequirementId, string Text, IReadOnlyList<FederatedOption> Options);
+/// <summary>Keeps only subjects whose number from one step compares as asked; with <c>Per</c>, the number is Measure / Per.</summary>
+public sealed record ThresholdCondition(string StepId, string Measure, string Op, decimal Number, string? Per = null);
 public sealed record FederatedPlan(string Status, string Message, string IntentFingerprint, string Workflow,
-    IReadOnlyList<FederatedStep> Steps, IReadOnlyList<FederatedClarification> Clarifications)
+    IReadOnlyList<FederatedStep> Steps, IReadOnlyList<FederatedClarification> Clarifications, bool Any = false, bool Records = false, IReadOnlyList<FieldFilter>? Filters = null, ThresholdCondition? Threshold = null)
 {
     public bool Planned => Status == "PLANNED";
 }
@@ -30,13 +33,150 @@ public static class FederatedPlanner
 
     public static FederatedPlan Plan(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
     {
+        if (Counted(f, w, intent, availableDomains) is { } counted) return counted;
+        if (Absent(f, w, intent, availableDomains) is { } absent) return absent;
+        if (Amounts(f, w, intent, availableDomains) is { } amounts) return amounts;
+        if (EitherValue(f, w, intent, availableDomains) is { } either) return either;
+        if (Grouped(f, w, intent, availableDomains) is { } grouped) return grouped;
+        var result = PlanRequest(f, w, intent, availableDomains);
+        // "high or medium risk": when an alternative is not published by itself, the "or" may join values, so ask.
+        if (result.Status == "UNSUPPORTED" && FederationLexicon.Negation(intent) is null && FederationLexicon.Segment(intent).Disjunctive)
+            return Outcome("NEEDS_CLARIFICATION", "Not every alternative ('or') is a published condition; restate them as separate requests.",
+                result.IntentFingerprint, w, []);
+        // A refused request with a word that has no published meaning is asked about. Asking runs nothing.
+        if (result.Status == "UNSUPPORTED" && FederationLexicon.Negation(intent) is null && Question(intent) is { } question)
+            return Outcome("NEEDS_CLARIFICATION", question, result.IntentFingerprint, w, []);
+        return result;
+    }
+
+    // "fewer than" and "at most" are left out: a customer with none is absent from the lookup and would be missed.
+    private static FederatedPlan? Counted(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (intent.Length > 2000) return null;
+        var match = Regex.Match(intent.Trim().ToLowerInvariant(), @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<q>at least|more than|exactly|multiple) ?(?<n>[0-9]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten)? (?<what>invoice|order|support ticket|ticket|payment)s?[.?!]?$");
+        if (!match.Success) return null;
+        var (quantifier, number) = (match.Groups["q"].Value, match.Groups["n"].Value);
+        if ((quantifier == "multiple") != (number.Length == 0)) return null;
+        string[] words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+        var n = quantifier == "multiple" ? 1 : Array.IndexOf(words, number) is var i and >= 0 ? i + 1 : int.Parse(number);
+        var op = quantifier switch { "at least" => "gte", "exactly" => "eq", _ => "gt" };
+        if (n == 0 && op != "gt") return null;
+        var plan = PlanRequest(f, w, "customers with " + match.Groups["what"].Value + "s", availableDomains);
+        if (!plan.Planned || plan.Any || plan.Records || plan.Steps.Count != 2 || plan.Steps[1].Excluded) return null;
+        // "at least one" is plain "with": no count to apply, so durable runs can still execute it.
+        if ((op == "gte" && n == 1) || (op == "gt" && n == 0)) return plan with { IntentFingerprint = Sha256(intent) };
+        var capability = f.Domain(plan.Steps[1].Domain)!.Capability(plan.Steps[1].Capability)!;
+        var count = capability.Where.Count == 0 ? capability.Measures.FirstOrDefault(m => m.Kind == "count") : null;
+        return count is null ? null : plan with { IntentFingerprint = Sha256(intent), Threshold = new(plan.Steps[1].Id, count.Name, op, n) };
+    }
+
+    // Two fixed ways of saying "customers without x"; the fingerprint stays that of the caller's own words.
+    private static FederatedPlan? Absent(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (intent.Length > 2000) return null;
+        var match = Regex.Match(intent.Trim().ToLowerInvariant(), @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:where no (?<what>invoice|order|payment|ticket) exists|who (?:have )?never (?<bought>purchased|ordered))[.?!]?$");
+        if (!match.Success) return null;
+        var records = match.Groups["bought"].Success ? "orders" : match.Groups["what"].Value + "s";
+        var plan = PlanRequest(f, w, "customers without " + records, availableDomains);
+        return plan.Planned ? plan with { IntentFingerprint = Sha256(intent) } : null;
+    }
+
+    // Only "more than": a customer with no records is absent from the lookup, so "less than" would miss them.
+    private static FederatedPlan? Amounts(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (intent.Length > 2000) return null;
+        var text = intent.Trim().ToLowerInvariant();
+        var average = Regex.Match(text, @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers whose average invoice(?: amount)? (?:exceeds|is over|is more than) (?<n>[0-9]{1,12}(?:\.[0-9]{1,2})?)[.?!]?$");
+        var match = average.Success ? average : Regex.Match(text, @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers whose total (?:settled )?payments (?:exceed|are over|are more than) (?<n>[0-9]{1,12}(?:\.[0-9]{1,2})?)[.?!]?$");
+        if (!match.Success) return null;
+        var plan = PlanRequest(f, w, "customers with " + (average.Success ? "invoices" : "settled payments"), availableDomains);
+        if (!plan.Planned || plan.Any || plan.Records || plan.Steps.Count != 2 || plan.Steps[1].Excluded) return null;
+        var capability = f.Domain(plan.Steps[1].Domain)!.Capability(plan.Steps[1].Capability)!;
+        var sum = capability.Measures.FirstOrDefault(m => m.Kind == "sum");
+        var per = average.Success ? capability.Measures.FirstOrDefault(m => m.Kind == "count") : null;
+        if (sum is null || (average.Success && per is null)) return null;
+        var number = decimal.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return plan with { IntentFingerprint = Sha256(intent), Threshold = new(plan.Steps[1].Id, sum.Name, "gt", number, per?.Name) };
+    }
+
+    // "open or pending tickets" is answered only by a capability whose one predicate is exactly that set of values.
+    private static FederatedPlan? EitherValue(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (intent.Length > 2000) return null;
+        var match = Regex.Match(intent.Trim().ToLowerInvariant(), @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<a>[a-z]+) or (?<b>[a-z]+) (?<record>[a-z]+)[.?!]?$");
+        if (!match.Success) return null;
+        string[] values = [match.Groups["a"].Value, match.Groups["b"].Value];
+        var record = WholeName(match.Groups["record"].Value);
+        var found = w.Domains.Where(availableDomains.Contains).Select(d => f.Domain(d)!)
+            .SelectMany(d => d.Capabilities.Where(c => c.Kind == "filter" && c.Where.Count == 1 && c.Where[0].Op == "in"
+                && values[0] != values[1] && c.Where[0].Values.Count == 2 && values.All(c.Where[0].Values.Contains)
+                && d.Models.Any(m => m.Name == c.Model && m.Aliases.Any(a => WholeName(a.Value) == record)))
+                .Select(c => (Domain: d, Capability: c))).ToArray();
+        if (found.Length != 1) return null;
+        var plan = PlanRequest(f, w, "customers", availableDomains);
+        if (!plan.Planned || plan.Steps.Count != 1) return null;
+        var (domain, capability) = found[0];
+        var step = new FederatedStep("r1", domain.Name, capability.Name, capability.Version, $"{values[0]} or {values[1]} {record}",
+            ["subject"], capability.RequiredClaims, domain.Fingerprint);
+        return plan with { Message = "One capability covers both values.", IntentFingerprint = Sha256(intent), Steps = [.. plan.Steps, step] };
+    }
+
+    // Brackets say how "and" and "or" group, so the two parts are planned separately and joined.
+    private static FederatedPlan? Grouped(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (intent.Length > 2000) return null;
+        var text = intent.Trim().ToLowerInvariant();
+        var match = Regex.Match(text, @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) \((?<group>[a-z ]+ or [a-z ]+)\) and (?<rest>[a-z ]+)[.?!]?$");
+        if (!match.Success) match = Regex.Match(text, @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<rest>[a-z ]+) and \((?<group>[a-z ]+ or [a-z ]+)\)[.?!]?$");
+        if (!match.Success) return null;
+        var all = PlanRequest(f, w, "customers with " + match.Groups["rest"].Value, availableDomains);
+        var any = PlanRequest(f, w, "customers with " + match.Groups["group"].Value, availableDomains);
+        if (!all.Planned || all.Any || all.Records || all.Steps.Count < 2) return null;
+        if (!any.Planned || !any.Any || any.Records || any.Steps.Any(s => s.Excluded)) return null;
+        var steps = all.Steps.Concat(any.Steps.Skip(1).Select(s => s with { Alternative = true })).ToArray();
+        if (steps.Length > w.MaxSteps || steps.Select(s => s.Domain + "." + s.Capability).Distinct().Count() != steps.Length) return null;
+        steps = steps.Select((s, i) => i == 0 ? s : s with { Id = "r" + i }).ToArray();
+        return all with { IntentFingerprint = Sha256(intent), Steps = steps };
+    }
+
+    private static readonly (string Pattern, string Question)[] Undefined =
+    [
+        (@"\bstop(ped)? buying\b", "Do you mean no purchases for some period (say how long), or a high churn risk?"),
+        (@"\bpoor history\b", "Do you mean payment history or support history?"),
+        (@"\baccount problems\b", "Do you mean churn risk, overdue invoices or open tickets?"),
+        (@"\bsupport volume\b", "Say what to measure (count, amount or status) and over what period."),
+        (@"\bdifferent statuses\b", "Say which statuses should differ."),
+        (@"\bopen (records|status)\b", "Do you mean invoices, orders or tickets?"),
+        (@"\boutstanding transactions\b", "Do you mean invoices, payments or orders?"),
+        (@"\binvoice balance\b", "No balance field is published. Do you mean invoice amounts, and for which invoices?"),
+        (@"\b(customer|active|inactive|outstanding) accounts?\b", "Do you mean customers or billing accounts, and what should be true of them?"),
+        (@"\baccount identifier\b", "Do you mean the billing account ID or the customer number?"),
+        (@"\bcustomer-related records\b", "Which records: customers, invoices, orders or tickets?"),
+        (@"\b(recent|recently)\b", "Say what period counts as recent, such as the last 30 days."),
+        (@"\bpreviously active\b", "Say what counts as active, and over what period."),
+        (@"\b(frequent|frequently|many)\b", "Say how many, and over what period."),
+        (@"\b(high|significant) (debt|payment volume)\b", "Say what amount counts."),
+        (@"\bold (orders|invoices|tickets)\b", "Say how old, such as older than 90 days."),
+    ];
+
+    private static string? Question(string intent)
+    {
+        var text = intent.ToLowerInvariant();
+        if (!Regex.IsMatch(text, @"\b(customers?|accounts?|invoices?|tickets?|orders?|open)\b") || Regex.IsMatch(text, @"\b(revenue|lifetime value|credit|profit|account balance|products?|interactions?|value)\b")) return null;
+        var found = Undefined.FirstOrDefault(u => Regex.IsMatch(text, u.Pattern)).Question;
+        return found is null ? null : found + " Not every definition can be run yet.";
+    }
+
+    private static FederatedPlan PlanRequest(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
         if (string.IsNullOrWhiteSpace(intent) || intent.Length > 2000) throw new ArgumentException("intent must be 1-2000 characters");
         var fingerprint = Sha256(intent);
-        if (FederationLexicon.Negation(intent) is { } negation)
-            return Outcome("UNSUPPORTED", $"Negated conditions are not supported ('{negation}').", fingerprint, w, []);
-        var segments = FederationLexicon.Segment(intent);
-        if (segments.Disjunctive)
-            return Outcome("NEEDS_CLARIFICATION", "Only conjunctive requests ('and') are supported; restate the alternatives as separate requests.", fingerprint, w, []);
+        // "amount no more than 100" is a comparison, not an exclusion, so a fully understood record filter is read first.
+        if (FilteredListing(f, w, intent, fingerprint, availableDomains) is { } filtered) return filtered;
+        var exclusions = FederationLexicon.Negation(intent) is null ? null : FederationLexicon.Exclusions(intent);
+        if (exclusions is { Status: { } refused }) return Outcome(refused, exclusions.Message, fingerprint, w, []);
+        var segments = exclusions?.Segments ?? FederationLexicon.Segment(intent);
+        var excluded = exclusions?.Excluded ?? new HashSet<int>();
         if (segments.Clauses.Count == 0) return Outcome("UNSUPPORTED", "No subject was found in the request.", fingerprint, w, []);
 
         var domains = w.Domains.Where(availableDomains.Contains).Select(d => f.Domain(d)!).ToArray();
@@ -44,8 +184,12 @@ public static class FederatedPlanner
         if (!availableDomains.Contains(w.SubjectDomain))
             return Outcome("UNSUPPORTED", $"The {identity.Name} owner domain '{w.SubjectDomain}' is not available.", fingerprint, w, []);
 
+        // 0. A request that only names one kind of record lists those records, when its domain publishes a listing.
+        if (exclusions is null && RecordListing(f, w, intent, segments.Clauses, domains) is { } listing)
+            return new FederatedPlan("PLANNED", "Record listing.", fingerprint, w.Name, [listing], [], Records: true);
+
         // 1. Subject: longest leading phrase of the first clause that names a model anchored to the workflow identity.
-        var first = segments.Clauses[0];
+        var first = FederationCoverage.WithoutRecordPrefix(segments.Clauses[0]);
         var subjectLength = 0;
         var subjectIdentities = new List<string>();
         var nonIdentityMatch = false;
@@ -68,6 +212,14 @@ public static class FederatedPlanner
             }
         }
         if (subjectLength == 0)
+        {
+            // A near-miss is asked about, never corrected: nothing runs on a guessed word.
+            // An underscore marks an identifier ("cust_id"), not a slip of the keyboard.
+            var suggestion = intent.Contains('_') ? null : FederationCoverage.Suggestion(first, domains);
+            if (suggestion is not null)
+                return Outcome("NEEDS_CLARIFICATION", $"Did you mean '{suggestion}'?", fingerprint, w, []);
+        }
+        if (subjectLength == 0)
             return Outcome("UNSUPPORTED", $"The request does not name a {identity.Name} in any available domain vocabulary.", fingerprint, w, []);
         if (subjectIdentities.Count > 1)
             return Outcome("NEEDS_CLARIFICATION", $"The subject names more than one shared identity: [{string.Join(", ", subjectIdentities)}].", fingerprint, w, []);
@@ -83,15 +235,33 @@ public static class FederatedPlanner
         var filterClauses = new List<IReadOnlyList<FederationLexicon.Token>>();
         if (first.Count > subjectLength) filterClauses.Add(first.Skip(subjectLength).ToArray());
         filterClauses.AddRange(segments.Clauses.Skip(1));
+        // "customer records" and "customers and customers" add no condition to the subject.
+        var subjectNoun = FederationLexicon.Normalize(string.Join(" ", first.Take(subjectLength).Select(t => t.Raw)));
+        filterClauses.RemoveAll(clause => FederationCoverage.AddsNothing(clause, subjectNoun));
+        // An excluded condition that was dropped above would run the request without its negation.
+        if (!excluded.All(start => filterClauses.Any(clause => clause[0].Start == start)))
+            return Outcome("UNSUPPORTED", "A negated condition names nothing that can be excluded.", fingerprint, w, []);
         for (var i = 0; i < filterClauses.Count; i++)
             requirements.Add(FederationLexicon.Requirement("r" + (i + 1), intent, filterClauses[i], ["subject"]));
+        // "a or b or c" is supported. Mixing "or" with "and" or commas has two readings, so it is asked about.
+        var any = segments.Disjunctive;
+        if (any && !FederationLexicon.OnlyAlternatives(intent, filterClauses))
+            return Outcome("NEEDS_CLARIFICATION", "Alternatives ('or') cannot be combined with other conditions; restate them as separate requests.", fingerprint, w, []);
         WorkflowIntentComposer.Validate(new WorkflowIntentComposer.Proposal(intent, requirements));
         var filters = requirements.Skip(1).ToArray();
         if (filters.Length + 1 > w.MaxSteps)
             return Outcome("UNSUPPORTED", $"The request needs more than {w.MaxSteps} steps.", fingerprint, w, []);
 
         var subject = string.Join(" ", first.Take(subjectLength).Select(t => t.Raw));
-        var ambiguousSubject = FederationCoverage.IsAmbiguousSubject(subject, domains)
+        // "orders with returns" names orders and "customer invoices" may mean either, so neither is answered with customers.
+        var customer = f.Domain(w.SubjectDomain)!.Name + "." + f.Domain(w.SubjectDomain)!.Capability(w.SubjectCapability)!.Model;
+        var rest = WholeName(string.Join(" ", first.Skip(subjectLength).Select(t => t.Raw)));
+        var otherRecord = !subjectModels.Contains(customer) ? subject : rest.Length > 0 && domains.Any(d => d.Models.Any(m =>
+            d.Name + "." + m.Name != customer && m.Aliases.Any(a => WholeName(a.Value) == rest))) ? string.Join(" ", first.Select(t => t.Raw)) : null;
+        var ambiguousSubject = otherRecord is not null
+            ? Outcome("NEEDS_CLARIFICATION", $"Do you want the '{otherRecord}' records or the customers? Ask for the records by name alone "
+                + "(they cannot be filtered yet), or start with 'customers with'.", fingerprint, w, [])
+            : FederationCoverage.IsAmbiguousSubject(subject, domains)
             ? Outcome("NEEDS_CLARIFICATION", $"'{subject}' names more than one kind of record; say which you mean.", fingerprint, w, [])
             : null;
 
@@ -119,6 +289,13 @@ public static class FederatedPlanner
             matches[i] = services[0];
             var top = services[0].Score;
             var close = services.Where(c => top - c.Score < MinimumMargin).ToArray();
+            // Do not ask which capability was meant when none of them covers what was said.
+            var words = normalized[i];
+            if (close.Length > 1 && close.All(c => FederationCoverage.UnknownWord(words, f.Domain(c.Domain)!, f.Domain(c.Domain)!.Capability(c.Name)!) is not null))
+            {
+                unsupported.Add($"'{filters[i].Text}'");
+                continue;
+            }
             if (close.Length > 1)
                 clarifications.Add(new FederatedClarification(filters[i].Id, filters[i].Text, close.Select(c =>
                     new FederatedOption(c.Domain, c.Name, f.Domain(c.Domain)!.Capability(c.Name)!.Description, c.Score)).ToArray()));
@@ -148,7 +325,10 @@ public static class FederatedPlanner
                 return Outcome("NEEDS_CLARIFICATION", $"'{filters[i].Text}' is only part of what '{capability.Name}' answers; say which you mean.",
                     fingerprint, w, []);
             // "purchase orders": both halves name one record, so this is a compound nobody published, not a condition on it.
-            if (subjectModels.Contains(domain.Name + "." + capability.Model) && !FederationCoverage.HasWholePhrase(filters[i].Text, capability))
+            // The same goes for a record's own name straight after the subject ("purchase" + "orders").
+            var adjacent = i == 0 && first.Count > subjectLength;
+            if (subjectModels.Contains(domain.Name + "." + capability.Model)
+                && (!FederationCoverage.HasWholePhrase(filters[i].Text, capability) || (adjacent && capability.Where.Count == 0)))
                 return Outcome("UNSUPPORTED", $"No available domain publishes a capability for '{subject} {filters[i].Text}'.", fingerprint, w, []);
         }
 
@@ -167,16 +347,86 @@ public static class FederatedPlanner
         var composed = WorkflowIntentComposer.Compose(new WorkflowIntentComposer.Proposal(view.ToString(), viewRequirements), documents,
             MinimumScore, MinimumMargin);
         if (!composed.Executable) return Outcome(composed.Status, composed.Message, fingerprint, w, []);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var s in composed.Plan!.Steps)
         {
             var capability = s.BusinessService!;
-            if (!seen.Add(s.Domain + "." + capability)) continue; // two phrasings of the same capability run once
-            var text = filters.First(r => r.Id == s.Id).Text;
-            steps.Add(new FederatedStep(s.Id, s.Domain, capability, s.Version, text, ["subject"], s.RequiredClaims, s.MetadataFingerprint));
+            var filter = filters.First(r => r.Id == s.Id);
+            var exclude = excluded.Contains(filter.SourceStart);
+            if (seen.TryGetValue(s.Domain + "." + capability, out var earlier))
+            {
+                if (earlier != exclude)
+                    return Outcome("NEEDS_CLARIFICATION", $"'{filter.Text}' is both required and excluded.", fingerprint, w, []);
+                continue; // two phrasings of the same capability run once
+            }
+            seen.Add(s.Domain + "." + capability, exclude);
+            var text = filter.Text;
+            steps.Add(new FederatedStep(s.Id, s.Domain, capability, s.Version, text, ["subject"], s.RequiredClaims, s.MetadataFingerprint, exclude));
         }
-        return new FederatedPlan("PLANNED", "Every requirement grounds to exactly one domain capability.", fingerprint, w.Name, steps, []);
+        return new FederatedPlan("PLANNED", "Every requirement grounds to exactly one domain capability.", fingerprint, w.Name, steps, [], any);
     }
+
+    /// <summary>
+    /// The listing step when every clause is a name of the same single model. A name shared by two models, or by the
+    /// workflow's subject, is left to the subject rules so that it is still asked about or answered as before.
+    /// </summary>
+    private static FederatedStep? RecordListing(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent,
+        IReadOnlyList<IReadOnlyList<FederationLexicon.Token>> clauses, FederationDomain[] domains)
+    {
+        var named = new HashSet<(FederationDomain Domain, string Model)>();
+        foreach (var clause in clauses)
+        {
+            var phrase = WholeName(string.Join(" ", clause.Select(t => t.Raw)));
+            var matches = domains.SelectMany(d => d.Models.Where(m => phrase.Length > 0 && (WholeName(m.Name) == phrase
+                || m.Aliases.Any(a => WholeName(a.Value) == phrase))).Select(m => (d, m.Name))).ToArray();
+            // "customer tickets" are tickets: a leading name of the workflow's subject only says whose records these are.
+            var owner = f.Domain(w.SubjectDomain)!.Capability(w.SubjectCapability)!.Model;
+            for (var k = 1; matches.Length == 0 && k < clause.Count; k++)
+            {
+                var prefix = WholeName(string.Join(" ", clause.Take(k).Select(t => t.Raw)));
+                var rest = WholeName(string.Join(" ", clause.Skip(k).Select(t => t.Raw)));
+                if (!f.Domain(w.SubjectDomain)!.Models.Any(m => m.Name == owner && m.Aliases.Any(a => WholeName(a.Value) == prefix))) continue;
+                matches = domains.SelectMany(d => d.Models.Where(m => m.Aliases.Any(a => WholeName(a.Value) == rest)).Select(m => (d, m.Name))).ToArray();
+            }
+            if (matches.Length != 1) return null;
+            named.Add(matches[0]);
+        }
+        if (named.Count != 1) return null;
+        var (domain, model) = named.Single();
+        var subject = f.Domain(w.SubjectDomain)!.Capability(w.SubjectCapability)!;
+        if (domain.Name == w.SubjectDomain && model == subject.Model) return null;
+        var capability = domain.Capabilities.SingleOrDefault(c => c.Kind == "records" && c.Model == model);
+        return capability is null ? null : new FederatedStep("records", domain.Name, capability.Name, capability.Version, intent, [],
+            capability.RequiredClaims, domain.Fingerprint);
+    }
+
+    private static FederatedPlan? FilteredListing(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, string fingerprint,
+        IReadOnlySet<string> availableDomains)
+    {
+        if (!availableDomains.Contains(w.SubjectDomain)) return null;
+        var words = intent.Trim().TrimEnd('.', '?', '!').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .SkipWhile(x => FederationLexicon.Filler.Contains(x.ToLowerInvariant())).ToArray();
+        var domains = w.Domains.Where(availableDomains.Contains).Select(d => f.Domain(d)!).ToArray();
+        // Longest record name first, so "billing account" wins over a shorter name inside it.
+        for (var k = words.Length - 1; k > 0; k--)
+        {
+            var name = string.Join(" ", words.Take(k));
+            if (RecordListing(f, w, name, [FederationLexicon.Tokens(name)], domains) is not { } step) continue;
+            var domain = f.Domain(step.Domain)!;
+            var capability = domain.Capability(step.Capability)!;
+            var filters = RecordFilters.Parse(string.Join(" ", words.Skip(k)), domain.Model(capability.Model)!, capability);
+            if (filters is null) continue;
+            return RecordFilters.Contradicts(filters)
+                ? Outcome("NEEDS_CLARIFICATION", "No record can meet all of those conditions; say which you mean.", fingerprint, w, [])
+                : new FederatedPlan("PLANNED", "Filtered record listing.", fingerprint, w.Name, [step with { Requirement = intent }], [],
+                    Records: true, Filters: filters);
+        }
+        return null;
+    }
+
+    // Unlike Normalize this drops no words: "product return" must not become "product".
+    private static string WholeName(string text) =>
+        string.Join(" ", FederationLexicon.Tokens(text).Select(t => FederationLexicon.Singular(t.Lower)));
 
     private static bool HidesSecondCondition(string normalized, IReadOnlyList<IntentDomainMetadata> documents)
     {

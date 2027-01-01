@@ -40,7 +40,29 @@ public final class HttpDomainEndpoint implements DomainEndpoint {
         var body = new LinkedHashMap<String, Object>();
         body.put("identities", identities);
         body.put("asOf", asOf);
-        var builder = HttpRequest.newBuilder(resolve("/capabilities/" + encodePath(capability) + "/execute"))
+        return send(capability, body, bearerToken);
+    }
+
+    @Override public MemoryDomain.Response executePage(String capability, String asOf, String bearerToken, String after, int limit) {
+        var body = new LinkedHashMap<String, Object>();
+        body.put("asOf", asOf);
+        body.put("after", after);
+        body.put("limit", limit);
+        return send(capability, body, bearerToken);
+    }
+
+    @Override public MemoryDomain.Response executeFiltered(String capability, String asOf, String bearerToken, String after, int limit,
+                                                           List<RecordFilters.FieldFilter> filters) {
+        var body = new LinkedHashMap<String, Object>();
+        body.put("asOf", asOf);
+        body.put("after", after);
+        body.put("limit", limit);
+        body.put("filters", filters.stream().map(f -> Map.of("field", f.field(), "op", f.op(), "values", f.values())).toList());
+        return send(capability, body, bearerToken);
+    }
+
+    private MemoryDomain.Response send(String capability, Map<String, Object> body, String bearerToken) {
+        var builder = HttpRequest.newBuilder(resolve("/capabilities/" + encodePath(capability) + (body.containsKey("filters") ? "/query" : "/execute")))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(Json.canonical(body), StandardCharsets.UTF_8));
         if (bearerToken != null && !bearerToken.isBlank()) builder.header("Authorization", "Bearer " + bearerToken);

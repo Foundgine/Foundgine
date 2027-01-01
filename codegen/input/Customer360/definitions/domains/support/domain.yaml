@@ -45,3 +45,40 @@ capabilities:
   identity: requester.AccountNumber
   measures:
   - { name: SeriousTicketCount, count: true }
+- name: FindTickets
+  version: v1
+  kind: filter
+  model: Ticket
+  description: Requesters with any ticket, whatever its status.
+  aliases:
+  - { value: tickets, weight: 1.0 }
+  - { value: support tickets, weight: 1.0 }
+  - { value: cases, weight: 1.0 }
+  - { value: support cases, weight: 1.0 }
+  requiredClaims: [support.read]
+  identity: requester.AccountNumber
+  measures:
+  - { name: TicketCount, count: true }
+- name: ListRequesters
+  version: v1
+  kind: records
+  model: Requester
+  description: Every Requester record and its fields.
+  requiredClaims: [support.read]
+  identity: AccountNumber
+  measures:
+  - { name: AccountNumber, value: AccountNumber }
+  - { name: DisplayName, value: DisplayName }
+- name: ListTickets
+  version: v1
+  kind: records
+  model: Ticket
+  description: Every Ticket record and its fields.
+  requiredClaims: [support.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: RequesterAccount, value: RequesterAccount }
+  - { name: Severity, value: Severity }
+  - { name: Status, value: Status }
+  - { name: Subject, value: Subject }

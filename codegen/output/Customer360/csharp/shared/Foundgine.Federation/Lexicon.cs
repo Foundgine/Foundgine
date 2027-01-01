@@ -70,7 +70,9 @@ public static partial class FederationLexicon
         return null;
     }
 
-    public static Segments Segment(string intent)
+    public static Segments Segment(string intent) => Segment(intent, new HashSet<string>());
+
+    private static Segments Segment(string intent, IReadOnlySet<string> alsoSeparators)
     {
         var clauses = new List<IReadOnlyList<Token>>();
         var current = new List<Token>();
@@ -79,17 +81,136 @@ public static partial class FederationLexicon
         foreach (var t in Tokens(intent))
         {
             var punctuation = previous is not null && Punctuation().IsMatch(intent[previous.End..t.Start]);
-            if (punctuation || Separators.Contains(t.Lower))
+            var separator = Separators.Contains(t.Lower) || alsoSeparators.Contains(t.Lower);
+            if (punctuation || separator)
             {
                 if (current.Count > 0) clauses.Add(current.ToArray());
                 current.Clear();
             }
             if (t.Lower == "or") disjunctive = true;
-            if (!Separators.Contains(t.Lower) && !(current.Count == 0 && Filler.Contains(t.Lower))) current.Add(t);
+            if (!separator && !(current.Count == 0 && Filler.Contains(t.Lower))) current.Add(t);
             previous = t;
         }
         if (current.Count > 0) clauses.Add(current.ToArray());
         return new Segments(clauses, disjunctive);
+    }
+
+    private static readonly HashSet<string> Conjunctions = new(StringComparer.Ordinal) { "and", "plus", "also", "but" };
+
+    /// <summary>True when "or", and nothing that means "and", joins every pair of conditions and appears nowhere else.</summary>
+    internal static bool OnlyAlternatives(string intent, IReadOnlyList<IReadOnlyList<Token>> conditions)
+    {
+        if (conditions.Count < 2) return false;
+        if (Tokens(intent).Count(t => t.Lower == "or") != conditions.Count - 1) return false;
+        for (var i = 1; i < conditions.Count; i++)
+        {
+            var from = conditions[i - 1][^1].End;
+            var gap = intent[from..conditions[i][0].Start];
+            var words = Tokens(gap);
+            if (words.All(t => t.Lower != "or") || words.Any(t => Conjunctions.Contains(t.Lower)) || Punctuation().IsMatch(gap)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>The negations that can exclude a whole condition. Every other negator is refused.</summary>
+    private static readonly HashSet<string> Excluders = ["without", "no", "not", "neither"];
+    /// <summary>Everything that may stand between two conditions of a negated request; "all", "only" and the like change its meaning.</summary>
+    private static readonly HashSet<string> Links = ["who", "that", "which", "with", "have", "has", "had", "are", "is",
+        "and", "but", "or", "nor", "without", "no", "not", "neither", "any", "a", "an", "the"];
+    /// <summary>"no less than" and "not both" qualify a value or a pair; they do not exclude a condition.</summary>
+    private static readonly HashSet<string> Qualified = ["less", "more", "fewer", "greater", "equal", "both", "all", "every", "only", "just"];
+    private static readonly HashSet<string> Determiners = ["any", "a", "an", "the"];
+
+    /// <summary>
+    /// A negated request read as conditions to include and to exclude. <c>Status</c> is null when it was understood, and
+    /// <c>Excluded</c> then holds the start offset of every clause whose records rule a subject out.
+    /// </summary>
+    internal sealed record Exclusion(Segments? Segments, IReadOnlySet<int> Excluded, string? Status, string Message);
+
+    private static Exclusion Refuse(string status, string message) => new(null, new HashSet<int>(), status, message);
+
+    /// <summary>
+    /// Reads "without a or b", "neither a nor b", "with a but no b" and "who are not a". A negation applies to a whole
+    /// condition of the subject. Wording with a second reading is asked about, and anything else is refused.
+    /// </summary>
+    internal static Exclusion Exclusions(string intent)
+    {
+        var text = intent.Replace('\u2019', '\'');
+        var unsupported = Refuse("UNSUPPORTED", $"This negation is not supported ('{Negation(intent)}').");
+        var unclear = Refuse("NEEDS_CLARIFICATION",
+            "It is unclear what the negation covers; say it as 'with ... but without ...' or 'neither ... nor ...'.");
+        var all = Tokens(text);
+        for (var i = 0; i < all.Count; i++)
+        {
+            var word = all[i].Lower;
+            if (!Excluders.Contains(word) && word != "nor" && (Negators.Contains(word) || word.EndsWith("n't", StringComparison.Ordinal)
+                    || word.StartsWith("non-", StringComparison.Ordinal) || (word == "other" && i + 1 < all.Count && all[i + 1].Lower == "than")))
+                return unsupported;
+            if (word == "not" && i + 1 < all.Count && all[i + 1].Lower == "both") return unsupported;
+        }
+        var segments = Segment(intent, new HashSet<string>(Excluders, StringComparer.Ordinal) { "nor" });
+        var clauses = segments.Clauses;
+        if (clauses.Count < 2) return unsupported;
+
+        var excluded = new HashSet<int>();
+        bool previous = false, openNeither = false, neitherList = false, alternative = false, badOr = false;
+        var used = 0;
+        for (var i = 1; i < clauses.Count; i++)
+        {
+            int from = clauses[i - 1][^1].End, to = clauses[i][0].Start;
+            var gap = Tokens(intent[from..to]).Select(t => t.Lower).ToArray();
+            if (gap.Any(w => !Links.Contains(w))) return unsupported;
+            if (Punctuation().IsMatch(intent[from..to])) return unclear;
+            var negators = gap.Where(Excluders.Contains).ToArray();
+            used += negators.Length + gap.Count(w => w == "nor");
+            var core = gap.Where(w => !Determiners.Contains(w)).ToArray();
+            bool negated;
+            if (negators.Length > 1) return unsupported;
+            if (negators.Length == 1)
+            {
+                var negator = negators[0];
+                if (Qualified.Contains(clauses[i][0].Lower)) return unsupported;
+                // "with not overdue invoices" may ask for an invoice that is not overdue.
+                if (negator == "not" && (gap.Contains("with") || !gap.Any(w => w is "and" or "but" or "who" or "that" or "are" or "is")))
+                    return unsupported;
+                if (gap.Contains("or") || gap.Contains("nor") || openNeither) return unclear;
+                // A negation inside a negation ("without an invoice that has no payment") is about records, not subjects.
+                if (i > 1 && !gap.Contains("and") && !gap.Contains("but")) return previous ? unsupported : unclear;
+                openNeither = negator == "neither";
+                neitherList = openNeither;
+                negated = true;
+            }
+            else if (core is ["nor"])
+            {
+                if (!previous) return unsupported;
+                openNeither = false;
+                negated = true;
+            }
+            else if (previous && core is ["or"])
+            {
+                if (neitherList) return unclear;
+                negated = true;
+                alternative = true;
+            }
+            else
+            {
+                if (gap.Contains("or") || gap.Contains("nor")) badOr = true;
+                if (openNeither) return unclear;
+                var resumes = gap.Contains("but") || (gap.Contains("and")
+                    && gap.Any(w => w is "with" or "have" or "has" or "had" or "who" or "are" or "is"));
+                if (previous && !resumes) return unclear;
+                negated = false;
+                neitherList = false;
+            }
+            if (negated) excluded.Add(clauses[i][0].Start);
+            previous = negated;
+        }
+        // A negator before the subject or after the last condition excludes nothing that can be named.
+        var written = all.Count(t => Excluders.Contains(t.Lower) || t.Lower == "nor");
+        if (written != used || excluded.Count == 0) return unsupported;
+        if (badOr) return unsupported;
+        if (openNeither) return unclear;
+        return new Exclusion(new Segments(clauses, segments.Disjunctive && !alternative), excluded, null, "");
     }
 
     public static WorkflowIntentComposer.Requirement Requirement(string id, string intent, IReadOnlyList<Token> tokens, IReadOnlyList<string> dependsOn)

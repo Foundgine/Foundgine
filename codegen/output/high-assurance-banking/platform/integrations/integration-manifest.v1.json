@@ -140,7 +140,7 @@
       "model": "Bench.HighAssurance.BankAccount@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.5.0",
+        "adapterVersion": "3.5.1",
         "capabilities": [
           "query"
         ],
@@ -293,7 +293,7 @@
       "model": "Bench.HighAssurance.TransferAudit@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.5.0",
+        "adapterVersion": "3.5.1",
         "capabilities": [
           "query"
         ],
@@ -459,7 +459,7 @@
       "model": "Bench.HighAssurance.TransferIdempotency@v1",
       "resolution": {
         "adapter": "foundgine-postgresql",
-        "adapterVersion": "3.5.0",
+        "adapterVersion": "3.5.1",
         "capabilities": [
           "query"
         ],

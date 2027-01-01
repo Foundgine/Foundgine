@@ -73,7 +73,7 @@ class Scaffolder(unittest.TestCase):
                 settings["workspace"]["foundgineVersion"],
                 settings["languages"],
             ),
-            ("Shop", "3.5.0", ["csharp"]),
+            ("Shop", "3.5.1", ["csharp"]),
         )
 
     def test_no_features_in_the_spec_keeps_the_template_defaults(self):

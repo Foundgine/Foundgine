@@ -24,6 +24,8 @@ scenarios:
         options: [Customer, BillingAccount]
       dispatch: forbidden
     assertions: [outcome, clarification_options, no_dispatch]
+  # DECIDED: "account holders" is listed on both Customer and Requester; they are the same party, so customers are returned.
+  # OPEN: this request, "support requesters", is still refused as UNSUPPORTED.
   - id: ENT-004
     input: {text: Find support requesters}
     expect:
@@ -113,13 +115,15 @@ scenarios:
       dispatch: forbidden
     assertions: [outcome, no_plan, no_dispatch]
     review: true
+  # CORRECTED: was UNSUPPORTED. No balance field exists, but an outstanding balance over unpaid invoices is published,
+  # so the caller is asked whether that is what they mean. Nothing runs until they say.
   - id: ENT-016
     input: {text: Find account balance}
     expect:
-      outcome: UNSUPPORTED
-      semantics: {field: BillingAccount.Balance}
+      outcome: NEEDS_CLARIFICATION
+      semantics: {options: [outstanding balance]}
       dispatch: forbidden
-    assertions: [outcome, no_plan, no_dispatch]
+    assertions: [outcome, clarification_options, no_dispatch]
     review: true
   - id: ENT-017
     input: {text: Find customer balance}
@@ -139,13 +143,13 @@ scenarios:
       dispatch: forbidden
     assertions: [outcome, clarification_options, no_dispatch]
     review: true
+  # CORRECTED: "cases" and "tickets" mean the same (decided), so this lists tickets like "customer tickets".
   - id: ENT-019
     input: {text: Find customer cases}
     expect:
       outcome: RESOLVED
       semantics:
-        root: Customer
-        path: [Customer, Ticket]
+        root: Ticket
       dispatch: required
     assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
     review: true

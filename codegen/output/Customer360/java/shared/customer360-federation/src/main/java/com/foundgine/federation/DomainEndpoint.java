@@ -10,6 +10,17 @@ public interface DomainEndpoint {
     DomainMetadata metadata();
     MemoryDomain.Response execute(String capability, List<String> identities, String asOf, String bearerToken);
 
+    /** One page of a record listing. An endpoint that does not page returns everything; the orchestrator trims it. */
+    default MemoryDomain.Response executePage(String capability, String asOf, String bearerToken, String after, int limit) {
+        return execute(capability, null, asOf, bearerToken);
+    }
+
+    /** A filtered page. An endpoint that cannot filter refuses, and never returns unfiltered rows. */
+    default MemoryDomain.Response executeFiltered(String capability, String asOf, String bearerToken, String after, int limit,
+                                                  List<RecordFilters.FieldFilter> filters) {
+        throw new UnsupportedOperationException(domain() + " cannot filter records");
+    }
+
     /** YAML-backed resolver for the local demo only. Production hosts must supply an IdP-backed resolver. */
     static CallerClaimsResolver developmentCallerResolver(Definitions.Federation trust) {
         return new CallerClaimsResolver() {
@@ -33,6 +44,13 @@ public interface DomainEndpoint {
             public DomainMetadata metadata() { return provider.metadata(); }
             public MemoryDomain.Response execute(String capability, List<String> identities, String asOf, String bearerToken) {
                 return provider.execute(capability, identities, asOf, callerResolver.resolve(bearerToken));
+            }
+            public MemoryDomain.Response executePage(String capability, String asOf, String bearerToken, String after, int limit) {
+                return provider.execute(capability, null, asOf, callerResolver.resolve(bearerToken), after, limit);
+            }
+            public MemoryDomain.Response executeFiltered(String capability, String asOf, String bearerToken, String after, int limit,
+                                                         List<RecordFilters.FieldFilter> filters) {
+                return provider.execute(capability, null, asOf, callerResolver.resolve(bearerToken), after, limit, filters);
             }
         };
     }

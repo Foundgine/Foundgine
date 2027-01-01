@@ -1,4 +1,4 @@
-# Foundgine 3.5.0 — Technical context
+# Foundgine 3.5.1 — Technical context
  
 **The Governed Execution Layer for Enterprise Applications and AI.** Applications and AI agents need access to business capabilities. Foundgine provides one governed execution boundary between callers and business systems, keeping identity, permissions, business rules and execution under application control.
 
@@ -85,7 +85,7 @@ Three thin transport clients for a running Foundgine server are published as pac
 | Python | `foundgine` (PyPI) | `from foundgine import FoundgineClient` (also `FoundgineSyncClient`) | Python 3.11+, httpx |
 | WebAssembly | `@foundgine/wasm` (npm) | `import { FoundgineClient, init } from "@foundgine/wasm"` | Node.js 20+, browsers, Workers, Deno; host supplies `fetch` |
 
-The three source manifests are aligned to 3.5.0. This does not establish that 3.5.0 is published; check the npm and PyPI registry pages before pinning that version.
+The three source manifests are aligned to 3.5.1. This does not establish that 3.5.1 is published; check the npm and PyPI registry pages before pinning that version.
  
 **Protocols:** MCP over Streamable HTTP (default path `/mcp`, default protocol version 2025-06-18) and the Temporal workflow HTTP routes under `/foundgine/workflows` (processes, describe, start, status, decide, cancel, plus waitForCompletion, watch, startAndWatch).
  
@@ -109,7 +109,7 @@ The three source manifests are aligned to 3.5.0. This does not establish that 3.
 - **foundgine-extensions** — GraphQL, Keycloak and Temporal extensions.
 ## Current release
  
-3.5.0 · .NET 10 and Java 27
+3.5.1 · .NET 10 and Java 27
  
 The fluent configuration API (introduced in 2.3.0) is part of the current model API (`FoundgineModel`) in both .NET and Java. It compiles to the same metadata registry as attributes/annotations and the AOT generator.
 

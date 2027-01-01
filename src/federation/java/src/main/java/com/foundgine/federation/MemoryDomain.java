@@ -38,6 +38,17 @@ public final class MemoryDomain {
     }
 
     public Response execute(String capabilityName, List<String> identities, String asOf, CallerClaimsResolver.CallerContext caller) {
+        return execute(capabilityName, identities, asOf, caller, null, null);
+    }
+
+    /** Rows are ordered by identity; {@code after} and {@code limit} select one page of them. */
+    public Response execute(String capabilityName, List<String> identities, String asOf, CallerClaimsResolver.CallerContext caller,
+                            String after, Integer limit) {
+        return execute(capabilityName, identities, asOf, caller, after, limit, List.of());
+    }
+
+    public Response execute(String capabilityName, List<String> identities, String asOf, CallerClaimsResolver.CallerContext caller,
+                            String after, Integer limit, List<RecordFilters.FieldFilter> filters) {
         var capability = domain.capability(capabilityName);
         if (capability == null) throw new IllegalArgumentException("Unknown capability " + domain.name() + "." + capabilityName);
         if (caller == null || !caller.claims().containsAll(capability.requiredClaims()))
@@ -48,18 +59,36 @@ public final class MemoryDomain {
         var data = domain.dataFor(caller.tenant());
         if (asOf == null || !asOf.matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException("asOf must be an ISO date");
         var model = domain.model(capability.model());
+        // Filtering on a field reveals it, so a filter needs the same claims as reading the field.
+        for (var x : filters) {
+            var measure = !capability.kind().equals("records") ? null
+                    : capability.measures().stream().filter(m -> m.name().equals(x.field())).findFirst().orElse(null);
+            if (measure == null) throw new IllegalArgumentException(domain.name() + "." + capability.name() + " cannot filter on '" + x.field() + "'");
+            if (!caller.claims().containsAll(measure.requiredClaims()))
+                throw new DeniedException("Caller lacks the claims required to filter on '" + x.field() + "'.");
+            RecordFilters.validate(x, domain.model(capability.model()).property(measure.property()).type(), asOf);
+        }
         var filter = identities == null ? null : Set.copyOf(identities);
         var groups = new TreeMap<String, List<Map<String, String>>>();
         for (var row : data.getOrDefault(model.name(), List.of())) {
             if (!capability.where().stream().allMatch(p -> matches(p, row.get(p.property()), asOf))) continue;
+            if (!filters.stream().allMatch(x -> {
+                var property = model.property(capability.measures().stream().filter(m -> m.name().equals(x.field())).findFirst().orElseThrow().property());
+                return RecordFilters.matches(x, property.type(), row.get(property.name()), asOf);
+            })) continue;
             var identity = identity(model, data, row, capability.identity());
             if (identity == null || (filter != null && !filter.contains(identity))) continue;
             groups.computeIfAbsent(identity, k -> new ArrayList<>()).add(row);
         }
         var rows = new ArrayList<Row>();
-        for (var e : groups.entrySet()) {
+        // A selected field narrows the row to it and the ID, so nothing else leaves the domain.
+        var selected = filters.stream().filter(x -> x.op().equals("select")).map(RecordFilters.FieldFilter::field).collect(java.util.stream.Collectors.toSet());
+        var fields = capability.measures().stream().filter(m -> caller.claims().containsAll(m.requiredClaims())
+                && (selected.isEmpty() || m.name().equals("Id") || selected.contains(m.name()))).toList();
+        for (var e : (after == null ? groups : groups.tailMap(after, false)).entrySet()) {
+            if (limit != null && rows.size() >= limit) break;
             var values = new LinkedHashMap<String, Object>();
-            for (var m : capability.measures()) values.put(m.name(), measure(m, e.getValue()));
+            for (var m : fields) values.put(m.name(), measure(m, e.getValue()));
             rows.add(new Row(e.getKey(), values));
         }
         return new Response(domain.name(), capability.name(), domain.fingerprint(), List.copyOf(rows));

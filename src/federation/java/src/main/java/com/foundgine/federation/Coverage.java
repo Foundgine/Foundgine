@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -18,6 +19,58 @@ final class Coverage {
 
     private static final Pattern RAW_WORD = Pattern.compile("[a-z0-9]+");
     private static final Pattern CAMEL = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])");
+
+    // Nouns that ask for the record itself and narrow nothing.
+    private static final Set<String> RECORD_NOUNS = Set.of("record", "information", "detail", "data");
+
+    /** Drops a leading "records for" / "details of", leaving the record they are about. */
+    static List<Lexicon.Token> withoutRecordPrefix(List<Lexicon.Token> clause) {
+        if (clause.size() > 2 && RECORD_NOUNS.contains(Lexicon.singular(clause.get(0).lower()))
+                && (clause.get(1).lower().equals("for") || clause.get(1).lower().equals("of")))
+            return clause.subList(2, clause.size());
+        return clause;
+    }
+
+    /** True when the clause only says "records" or "details", or repeats the subject's own noun. */
+    static boolean addsNothing(List<Lexicon.Token> clause, String subject) {
+        var said = Lexicon.normalize(String.join(" ", clause.stream().map(Lexicon.Token::raw).toList()));
+        return said.equals(subject) || (!said.isEmpty() && Arrays.stream(said.split(" ")).allMatch(RECORD_NOUNS::contains));
+    }
+
+    /**
+     * The published word one of the first three words most likely meant: one typing slip away ("custmers", "ordres") or
+     * an abbreviation of it ("cust"). Null when every word is published or nothing is close.
+     */
+    static String suggestion(List<Lexicon.Token> clause, List<Definitions.Domain> domains) {
+        var vocabulary = new TreeSet<String>();
+        for (var d : domains) {
+            vocabulary.addAll(split(d.name()));
+            for (var m : d.models()) {
+                vocabulary.addAll(split(words(m.name())));
+                m.aliases().forEach(a -> vocabulary.addAll(split(a.value())));
+            }
+        }
+        for (var token : clause.subList(0, Math.min(3, clause.size()))) {
+            var word = Lexicon.singular(token.lower());
+            if (word.length() < 4 || vocabulary.contains(word)) continue;
+            for (var known : vocabulary)
+                if (known.startsWith(word) || (word.length() >= 5 && !word.startsWith(known) && oneSlip(word, known))) return known;
+        }
+        return null;
+    }
+
+    /** One inserted, dropped or changed character, or two neighbours swapped. */
+    private static boolean oneSlip(String a, String b) {
+        if (Math.abs(a.length() - b.length()) > 1) return false;
+        int i = 0;
+        while (i < a.length() && i < b.length() && a.charAt(i) == b.charAt(i)) i++;
+        if (a.length() > b.length()) return a.substring(i + 1).equals(b.substring(i));
+        if (a.length() < b.length()) return a.substring(i).equals(b.substring(i + 1));
+        if (i == a.length()) return false;
+        if (a.substring(i + 1).equals(b.substring(i + 1))) return true;
+        return i + 1 < a.length() && a.charAt(i) == b.charAt(i + 1) && a.charAt(i + 1) == b.charAt(i)
+                && a.substring(i + 2).equals(b.substring(i + 2));
+    }
 
     // Connecting words that narrow nothing.
     private static final Set<String> CONNECTORS = Set.of("across", "within");
@@ -38,7 +91,12 @@ final class Coverage {
     static String unknownWord(String normalized, Definitions.Domain domain, Definitions.Capability capability) {
         var model = domain.model(capability.model());
         var vocabulary = new HashSet<String>();
-        Stream.of(
+        // A capability with no predicate answers only to its record's names: "due invoices" must not mean all invoices.
+        if (capability.where().isEmpty())
+            Stream.of(Stream.of(model.name()), capability.aliases().stream().map(Definitions.Alias::value),
+                    capability.intentExamples().stream(), model.aliases().stream().map(Definitions.Alias::value))
+                    .flatMap(s -> s).forEach(text -> split(text).forEach(word -> vocabulary.add(stem(word))));
+        else Stream.of(
                 Stream.of(words(capability.name()), capability.description(), model.name(), model.description()),
                 capability.aliases().stream().map(Definitions.Alias::value),
                 capability.intentExamples().stream(),

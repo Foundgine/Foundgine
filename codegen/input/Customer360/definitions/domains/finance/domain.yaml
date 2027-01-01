@@ -61,3 +61,68 @@ capabilities:
   measures:
   - { name: PaymentCount, count: true }
   - { name: PaymentStatuses, collect: Status }
+- name: FindInvoices
+  version: v1
+  kind: filter
+  model: Invoice
+  description: Debtors with any invoice, whatever its status.
+  aliases:
+  - { value: invoices, weight: 1.0 }
+  - { value: bills, weight: 0.9 }
+  requiredClaims: [finance.read]
+  identity: account.CustomerNumber
+  measures:
+  - { name: InvoiceCount, count: true }
+  - { name: InvoiceTotal, sum: Amount }
+# Money that actually moved: pending and failed payments are not part of a customer's total.
+- name: FindSettledPayments
+  version: v1
+  kind: filter
+  model: Payment
+  description: Settled payments and their total for a customer.
+  aliases:
+  - { value: settled payments, weight: 1.0 }
+  - { value: successful payments, weight: 0.9 }
+  requiredClaims: [finance.read]
+  where:
+  - { property: Status, op: eq, value: settled }
+  identity: account.CustomerNumber
+  measures:
+  - { name: SettledPaymentTotal, sum: Amount }
+- name: ListBillingAccounts
+  version: v1
+  kind: records
+  model: BillingAccount
+  description: Every BillingAccount record and its fields.
+  requiredClaims: [finance.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: CustomerNumber, value: CustomerNumber }
+  - { name: Currency, value: Currency }
+- name: ListInvoices
+  version: v1
+  kind: records
+  model: Invoice
+  description: Every Invoice record and its fields.
+  requiredClaims: [finance.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: BillingAccountId, value: BillingAccountId }
+  - { name: Amount, value: Amount }
+  - { name: DueDate, value: DueDate }
+  - { name: Status, value: Status }
+- name: ListPayments
+  version: v1
+  kind: records
+  model: Payment
+  description: Every Payment record and its fields.
+  requiredClaims: [finance.read]
+  identity: Id
+  measures:
+  - { name: Id, value: Id }
+  - { name: BillingAccountId, value: BillingAccountId }
+  - { name: Amount, value: Amount }
+  - { name: Status, value: Status }
+  - { name: PaidDate, value: PaidDate }

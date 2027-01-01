@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GH = "https://github.com/Foundgine/Foundgine/blob/main/"
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 CHECKED = "28 December 2026"
 CHECKED_VERSION = "3.4.11"  # source version of the last partial review
 

@@ -43,7 +43,8 @@ public final class FederationCli {
                     var unavailable = option(args, "--unavailable") == null ? List.<String>of() : List.of(option(args, "--unavailable").split(","));
                     orchestrator = inProcess(federation, unavailable);
                 }
-                var outcome = orchestrator.ask(option(args, "--workflow") == null ? GeneratedFederationCatalog.DEFAULT_TARGET : option(args, "--workflow"), args[args.length - 1], caller.token(), asOf);
+                var outcome = orchestrator.ask(option(args, "--workflow") == null ? GeneratedFederationCatalog.DEFAULT_TARGET : option(args, "--workflow"), args[args.length - 1], caller.token(), asOf,
+                        option(args, "--limit") == null ? null : Integer.valueOf(option(args, "--limit")), option(args, "--cursor"));
                 System.out.println(Json.canonical(toJson(outcome)));
                 if (!outcome.status().equals("COMPLETED")) System.exit(1);
             }
@@ -137,6 +138,15 @@ public final class FederationCli {
                     executionCalls.incrementAndGet();
                     return inner.execute(capability, identities, date, token);
                 }
+                @Override public MemoryDomain.Response executePage(String capability, String date, String token, String after, int limit) {
+                    executionCalls.incrementAndGet();
+                    return inner.executePage(capability, date, token, after, limit);
+                }
+                @Override public MemoryDomain.Response executeFiltered(String capability, String date, String token, String after, int limit,
+                                                                       List<RecordFilters.FieldFilter> filters) {
+                    executionCalls.incrementAndGet();
+                    return inner.executeFiltered(capability, date, token, after, limit, filters);
+                }
             };
         }).toList();
         var preflightOutcome = new Orchestrator(federation, countingEndpoints, token -> Set.of())
@@ -166,7 +176,7 @@ public final class FederationCli {
             row.forEach((k, v) -> cells.add(k + "=" + (v instanceof List<?> l ? String.join("/", (List<String>) l) : v)));
             rows.add(String.join(";", cells));
         }
-        var steps = o.plan() == null ? List.<String>of() : o.plan().steps().stream().map(s -> s.id() + ":" + s.domain() + "." + s.capability()).toList();
+        var steps = o.plan() == null ? List.<String>of() : o.plan().steps().stream().map(s -> s.id() + ":" + (s.excluded() ? "not " : s.alternative() ? "or " : "") + s.domain() + "." + s.capability()).toList();
         return id + "|" + o.status() + "|" + String.join(",", steps) + "|" + String.join(",", options(o)) + "|" + String.join(" || ", rows);
     }
 
@@ -179,6 +189,7 @@ public final class FederationCli {
         json.put("status", o.status());
         json.put("message", o.message());
         json.put("diagnostics", o.diagnostics());
+        if (o.nextCursor() != null) json.put("nextCursor", o.nextCursor());
         if (o.plan() != null) {
             json.put("intentFingerprint", o.plan().intentFingerprint());
             var steps = new ArrayList<Object>();

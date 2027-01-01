@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "docs-site"
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 TAGLINE = "Connect your business. Keep control."
 SUBTAG = "Build business capabilities faster. Connect systems. Govern every operation—including AI."
 

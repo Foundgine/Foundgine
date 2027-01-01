@@ -25,8 +25,8 @@
     "schemaVersion": 2
   },
   "federation": "Customer360",
-  "fingerprint": "712538e807fe0f161eb5ee43c66b4499d6e5d634f263ceecb443f5cdda757d10",
-  "platformFingerprint": "750d166e869f10d436ff810d93c27d2a5afd2c60fcdf5dd16edc85aea18886a3",
+  "fingerprint": "23a966254fb6061dbc4b6943df5a381710a6a6eb365c10d962dae60dfdf6649f",
+  "platformFingerprint": "e7ac0f8014b4b999b5f046c4e0782307fa8fe08d486b43a1421024d0c4a22b32",
   "relay": {
     "batchSize": 100,
     "intervalMs": 500,
