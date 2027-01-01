@@ -12,6 +12,15 @@ public sealed class FluentAuthorizationConfigurationTests
     private sealed class Order { public int CustomerId { get; set; } }
     private sealed record Actor(int CustomerId);
 
+    private sealed class ReadOnlyExportModel : FoundgineModel
+    {
+        public override void Configure(FoundgineModelBuilder model)
+        {
+            model.Semantic<Customer>(entity => entity.ToEntity("Customer"));
+            model.Authorization<Actor>(auth => auth.Role("reader").Read<Customer>());
+        }
+    }
+
     private sealed class ShopModel : FoundgineModel
     {
         public override void Configure(FoundgineModelBuilder model)
@@ -72,6 +81,21 @@ public sealed class FluentAuthorizationConfigurationTests
 
         Assert.Equal(AuthorizationAccess.Conditional, decision.Access);
         Assert.Equal(AuthorizationPredicateKind.Equal, decision.Predicate!.Kind);
+    }
+
+    [Fact]
+    public void Read_permission_does_not_grant_the_export_capability()
+    {
+        var authorization = new ReadOnlyExportModel().BuildAuthorization();
+        var reader = Principal(new Claim("role", "reader"));
+        var policy = authorization.CreatePolicy(() => reader);
+
+        Assert.True(policy.CanAccessEntity(EntityId.Create("Customer")));
+        // Export is only possible with a policy that declares it never infers named operations from read access.
+        Assert.True(policy is Foundgine.Core.Semantic.Authorization.IExplicitNamedOperationPolicy);
+        var export = policy.GetEntityAccess(EntityId.Create("Customer"), AuthorizationOperation.Read,
+            new AuthorizationOperationName("Customer.Export"));
+        Assert.Equal(AuthorizationAccess.Denied, export.Access);
     }
 
     [Fact]

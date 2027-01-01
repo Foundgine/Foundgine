@@ -53,6 +53,13 @@ final class FoundgineAuthorizationConfigurationTest {
                     .fieldRead(Product.class, Product::name);
         }
     }
+    static final class ReadOnlyExportModel extends FoundgineModel {
+        @Override public void configure(FoundgineModelRegistrar model) {
+            model.configure(CustomerModel.class);
+            FoundgineAuthorization.authorization(model, Actor.class).role("reader").read(Customer.class);
+        }
+    }
+
     static final class ShopModel extends FoundgineModel {
         @Override public void configure(FoundgineModelRegistrar model) {
             model.configure(CustomerModel.class).configure(OrderModel.class);
@@ -112,6 +119,16 @@ final class FoundgineAuthorizationConfigurationTest {
                 new com.foundgine.core.abstractions.AuthorizationOperationName("Customer.Export"));
         assertEquals(AuthorizationAccess.CONDITIONAL, decision.access());
         assertEquals(AuthorizationPredicateKind.EQUAL, decision.predicate().kind());
+    }
+
+    @Test
+    void read_permission_does_not_grant_the_export_capability() {
+        var authorization = FoundgineAuthorization.buildAuthorization(new ReadOnlyExportModel());
+        ISemanticAuthorizationPolicy policy = authorization.createPolicy(() -> customer("42", "reader"));
+        assertTrue(policy.canAccessEntity(EntityId.create("Customer")));
+        var export = policy.getEntityAccess(EntityId.create("Customer"), AuthorizationOperation.READ,
+                new com.foundgine.core.abstractions.AuthorizationOperationName("Customer.Export"));
+        assertEquals(AuthorizationAccess.DENIED, export.access());
     }
 
     @Test

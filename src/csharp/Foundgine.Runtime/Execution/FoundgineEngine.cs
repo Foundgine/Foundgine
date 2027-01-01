@@ -30,7 +30,8 @@ public interface IProviderPlanCacheLifecycle
     void InvalidateProviderPlanCache();
 }
 
-public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, IFoundgineResultHandles
+public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, IFoundgineResultHandles,
+    IFoundgineExportExecutor
 {
     private readonly SemanticModel _model;
     private readonly SemanticContractSnapshot _contract;
@@ -228,7 +229,10 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
     public SemanticVersionSet DescribeVersionSet() => _versions;
 
     public DryRunResult DryRun(
-        SemanticRequest request)
+        SemanticRequest request) =>
+        DryRunCore(request, export: false);
+
+    private DryRunResult DryRunCore(SemanticRequest request, bool export)
     {
         ArgumentNullException.ThrowIfNull(request);
         SecurityResourceLimitValidator.Validate(request, _securityResourceLimits);
@@ -237,20 +241,29 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         var graph = new SemanticRequestResolver(_contract).Resolve(request);
         var semanticOperation = SemanticOperationCompiler.Compile(graph);
         ValidateWarrant(request, semanticOperation, consumeReplay: false);
+        var policy = export ? ExportPolicy(request, semanticOperation) : _authorizationPolicy;
         var authorization =
-            new SemanticAuthorizer(_authorizationPolicy).AuthorizeWithEvidence(_contract, semanticOperation);
+            new SemanticAuthorizer(policy).AuthorizeWithEvidence(_contract, semanticOperation);
+        if (export) EnsureNothingDropped(semanticOperation.Root, authorization.Operation.Root);
         authorization.EnsureMatches(_contract);
         var authorizedOperation = authorization.Operation;
         var plan = BuildSecuredPlan(authorization);
         return new DryRunResult(PlanInspector.Inspect(plan));
     }
 
-    public PlanApproval ApprovePlan(SemanticRequest request, string approvedBy)
+    public PlanApproval ApprovePlan(SemanticRequest request, string approvedBy) =>
+        ApprovePlanCore(request, approvedBy, export: false);
+
+    /// <inheritdoc />
+    public PlanApproval ApproveExportPlan(SemanticRequest request, string approvedBy) =>
+        ApprovePlanCore(request, approvedBy, export: true);
+
+    private PlanApproval ApprovePlanCore(SemanticRequest request, string approvedBy, bool export)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(approvedBy);
 
-        var dryRun = DryRun(request);
+        var dryRun = DryRunCore(request, export);
         return new PlanApproval(
             request,
             Guid.NewGuid().ToString("N"),
@@ -270,12 +283,22 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         CancellationToken cancellationToken = default) =>
         FoundgineRuntimeDiagnostics.Observe(
             FoundgineRuntimeDiagnostics.Operations.ReadApproved,
-            () => ExecuteApprovedCoreAsync(approval, context, cancellationToken));
+            () => ExecuteApprovedCoreAsync(approval, context, cancellationToken, export: false));
+
+    /// <inheritdoc />
+    public Task<ExecutionResult> ExecuteApprovedExportAsync(
+        PlanApproval approval,
+        ExecutionContext? context = null,
+        CancellationToken cancellationToken = default) =>
+        FoundgineRuntimeDiagnostics.Observe(
+            FoundgineRuntimeDiagnostics.Operations.ReadApproved,
+            () => ExecuteApprovedCoreAsync(approval, context, cancellationToken, export: true));
 
     private Task<ExecutionResult> ExecuteApprovedCoreAsync(
         PlanApproval approval,
         ExecutionContext? context,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool export)
     {
         ArgumentNullException.ThrowIfNull(approval);
         SecurityResourceLimitValidator.Validate(approval.Request, _securityResourceLimits);
@@ -293,9 +316,12 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         AuthenticateBeforeDiscovery(approval.Request);
         var graph = new SemanticRequestResolver(_contract).Resolve(approval.Request);
         var semanticOperation = SemanticOperationCompiler.Compile(graph);
+        // Export checks run before the warrant nonce is consumed, so a refusal does not use it up.
+        var policy = export ? ExportPolicy(approval.Request, semanticOperation) : _authorizationPolicy;
         ValidateWarrant(approval.Request, semanticOperation, consumeReplay: true);
         var authorization =
-            new SemanticAuthorizer(_authorizationPolicy).AuthorizeWithEvidence(_contract, semanticOperation);
+            new SemanticAuthorizer(policy).AuthorizeWithEvidence(_contract, semanticOperation);
+        if (export) EnsureNothingDropped(semanticOperation.Root, authorization.Operation.Root);
         authorization.EnsureMatches(_contract);
         var authorizedOperation = authorization.Operation;
         var plan = BuildSecuredPlan(authorization);
@@ -551,6 +577,40 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         }
     }
 
+    private ISemanticAuthorizationPolicy ExportPolicy(SemanticRequest request, SemanticOperation operation)
+    {
+        if (_authorizationPolicy is not IExplicitNamedOperationPolicy explicitPolicy)
+            throw new UnauthorizedAccessException(
+                "Export requires an authorization policy that grants named operations explicitly.");
+
+        if (request.Security is { } security)
+        {
+            // A warrant delegating read only (for example to an agent) does not delegate export.
+            foreach (var node in operation.Root.TraverseDepthFirst())
+            {
+                if (!_model.TryGet(node.EntityId, out var entity) ||
+                    !SecurityWarrantAuthorization.Allows(security.Warrant, security.Subject, security.Audience,
+                        entity.Name + ".Export", "export", security.Tenant, security.ResourceScope))
+                    throw new UnauthorizedAccessException("The warrant does not grant export.");
+            }
+        }
+
+        return new ExportAuthorizationPolicy(explicitPolicy, _model);
+    }
+
+    /// <summary>
+    /// Ordinary reads leave out what the caller may not see. An export is refused instead, so that an approver never
+    /// signs off a request that differs from what would be exported.
+    /// </summary>
+    private static void EnsureNothingDropped(SemanticReadNode requested, SemanticReadNode authorized)
+    {
+        if (requested.Fields.Distinct().Except(authorized.Fields).Any() ||
+            requested.Children.Count != authorized.Children.Count)
+            throw new UnauthorizedAccessException("Export refused: part of the request is not permitted.");
+        for (var i = 0; i < requested.Children.Count; i++)
+            EnsureNothingDropped(requested.Children[i], authorized.Children[i]);
+    }
+
     private SemanticPlan BuildSecuredPlan(SemanticAuthorizationResult authorization)
     {
         ArgumentNullException.ThrowIfNull(authorization);
@@ -613,6 +673,10 @@ public sealed class FoundgineEngine : IFoundgine, IProviderPlanCacheLifecycle, I
         var currentAuthority = _executionAuthorizationAuthorityResolver is null
             ? null
             : await _executionAuthorizationAuthorityResolver(authorizationEvidence, cancellationToken);
+        if (_executionAuthorizationAuthorityResolver is not null && currentAuthority is null)
+            throw new InvalidOperationException(
+                "The configured execution authorization authority resolver returned no current authority state; " +
+                "execution fails closed before provider dispatch.");
         await _executionAuthorizationRevalidator.ValidateAsync(
             _contract, authorizationEvidence, currentAuthority, cancellationToken);
 

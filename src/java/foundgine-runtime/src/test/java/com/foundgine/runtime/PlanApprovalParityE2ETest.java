@@ -40,6 +40,21 @@ class PlanApprovalParityE2ETest {
     }
 
     @Test
+    void configuredAuthorityResolverReturningNoStateFailsBeforeProviderDispatch() {
+        var provider = new CountingProvider();
+        var options = new FoundgineOptions()
+                .model(testModel())
+                .authorizationPolicy(new AllowAllSemanticAuthorizationPolicy())
+                .executionAuthorizationAuthorityResolver((evidence, cancellationToken) -> null);
+        var engine = new FoundgineEngine(options, new TestCompiler(), provider);
+
+        // Java reports preparation failures by throwing at once; C# returns a faulted task.
+        var refused = assertThrows(IllegalStateException.class, () -> engine.executeAsync(request()));
+        assertTrue(refused.getMessage().contains("returned no current authority state"));
+        assertEquals(0, provider.count.get());
+    }
+
+    @Test
     void approvalRejectsWhenSemanticVersionChanges() {
         var provider = new CountingProvider();
         var engine = createEngine(provider);

@@ -72,6 +72,7 @@ public final class FoundgineServiceCollectionExtensions {
         services.addSingleton(
                 IFoundgineExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(IFoundgineResultHandles.class, () -> services.getRequiredService(FoundgineEngine.class));
+        services.addSingleton(IFoundgineExportExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
 
         if (options.mutationSchema() != null && options.mutationProvider() != null) {
             services.addSingleton(
@@ -175,6 +176,7 @@ public final class FoundgineServiceCollectionExtensions {
         services.addSingleton(
                 IFoundgineExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
         services.addSingleton(IFoundgineResultHandles.class, () -> services.getRequiredService(FoundgineEngine.class));
+        services.addSingleton(IFoundgineExportExecutor.class, () -> services.getRequiredService(FoundgineEngine.class));
         boolean hasVersionScopedMutations = modelCatalog != null && modelCatalog.labels().stream().anyMatch(label -> {
             var registration = modelCatalog.get(label);
             return registration.mutationSchema() != null || registration.mutationProvider() != null;

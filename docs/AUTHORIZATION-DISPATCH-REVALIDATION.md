@@ -10,7 +10,11 @@ For revocation and policy-change detection, the host must:
 2. Configure `ExecutionAuthorizationAuthorityResolver` (Java: `executionAuthorizationAuthorityResolver`) to read the current authority state from a trusted source.
 3. Return the current version, fingerprint, and allowed/revoked state for the evidence being checked.
 
-The default revalidator rejects versioned evidence when the current authority state is unavailable, rejects revoked authority, rejects missing fingerprints, and rejects either version or fingerprint mismatches. It also rejects unversioned evidence when a current authority state is supplied, because that evidence cannot be compared to a versioned authority snapshot.
+The default revalidator rejects versioned evidence when the current authority state is unavailable, rejects revoked authority, rejects missing fingerprints, and rejects either version or fingerprint mismatches. It also rejects unversioned evidence when a current authority state is supplied, because that evidence cannot be compared to a versioned authority snapshot. Independently, the engine rejects a null result from a configured authority resolver for **all** evidence, including unversioned evidence. Configuring the resolver declares that this execution path requires a fresh decision; returning no state is an authority-source failure, not permission to use the compatibility path.
+
+## Authority-state provenance
+
+The authority state is not synthesized by Foundgine and is not inferred from the semantic model, authorization evidence, plan cache, or provider. The application host supplies `ExecutionAuthorizationAuthorityResolver` (Java: `executionAuthorizationAuthorityResolver`). At dispatch, Foundgine passes the authorization evidence and cancellation token to that resolver and expects a current trusted snapshot containing the authority version, authority fingerprint, and allowed/revoked result. The resolver should read the host's authoritative policy/entitlement store (or a trusted, freshness-bounded cache backed by it) and bind the returned state to the subject/tenant/resource scope represented by the evidence. A resolver that cannot establish current state must return no state or fail; either outcome prevents dispatch when configured. Hosts should not return a stale cached snapshot as current.
 
 ## Compatibility limitation
 

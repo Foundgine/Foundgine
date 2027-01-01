@@ -880,7 +880,7 @@ public sealed class FoundgineAuthorizationModel
     }
 
     private sealed class FluentAuthorizationPolicy(FoundgineAuthorizationModel model, Func<ClaimsPrincipal?> principalAccessor, TimeProvider timeProvider,
-        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? allowLists = null, bool readOnly = false) : ISemanticAuthorizationPolicy
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? allowLists = null, bool readOnly = false) : IExplicitNamedOperationPolicy
     {
         private bool ReadOnly => readOnly || model.IsReadOnly(principalAccessor());
         private IEnumerable<AuthorizationRuleDefinition> Rules(EntityId id)
