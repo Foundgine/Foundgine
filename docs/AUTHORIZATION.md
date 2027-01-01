@@ -100,6 +100,61 @@ The runtime fluent role builders expose entity mutation grants (`Create` / `Upda
 
 Both languages support relationship grants by typed member reference and by semantic name (`RelationshipRead<TEntity>("semanticName")` / `relationshipRead(Entity.class, "semanticName")`, with matching write forms) for models whose semantic relationship names differ from CLR/Java member names. The AOT generators preserve literal semantic relationship names in generated IR. The model compiler validates named grants against declared relationships. Unsupported generator expressions must fail rather than silently omit restrictions; generated policy registration remains a separate integration step.
 
+### Reusing one semantic type across roles
+
+A semantic type does not need a separate copy for each business role. For example, both billing and shipping roles can read the same `Address` entity while receiving different row predicates and different related capabilities:
+
+```csharp
+model.Authorization<Actor>(auth =>
+{
+    auth.Claim(actor => actor.TenantId, "tenant_id");
+    auth.Role("billing")
+        .ReadWhere<Address>((actor, address) =>
+            address.TenantId == actor.TenantId && address.Purpose == "Billing");
+    auth.Role("shipping")
+        .ReadWhere<Address>((actor, address) =>
+            address.TenantId == actor.TenantId && address.Purpose == "Shipping");
+});
+```
+
+The shared `Address` type is the semantic model; the role-specific predicates determine which rows each caller can read. Do not create duplicate `BillingAddress` and `ShippingAddress` entities solely to represent authorization roles.
+
+### Export is a separate operation
+
+Ordinary read access does not imply permission to export. Declare a named capability such as `Customer.Export` only for roles that may perform that operation. A read-only role must receive `Denied` for it.
+
+The engine enforces export through `IFoundgineExportExecutor` (C# `ApproveExportPlan` / `ExecuteApprovedExportAsync`, Java `approveExportPlan` / `executeApprovedExportAsync`):
+
+- Every entity the request touches needs its `<Entity>.Export` capability. A capability row predicate can only narrow the rows that ordinary read access allows.
+- A warrant-backed request also needs an `export` grant for each of those capabilities. A warrant that delegates read only, for example to an agent, does not delegate export. A request without a security context has no warrant to check, so only the policy applies.
+- A request with any part that is not permitted is refused as a whole. Nothing is silently dropped.
+- The policy must declare that it grants named operations explicitly (`IExplicitNamedOperationPolicy`). The default named-operation lookup falls back to read access, so other policies are refused. The fluent policy qualifies. A custom policy must implement the interface and deny every named operation it did not declare.
+- The checks run again at execution.
+
+These are separate from ordinary reads: a caller who may read data can still retrieve it through `Execute`. Export approval controls the export path, not what a reader can copy. Use rate limits, page caps and data-loss controls for that.
+
+### Export approval
+
+`FoundgineGatewayExportApprovalService` (C# `Foundgine.Providers.Gateway.Approvals`, Java `com.foundgine.providers.gateway.approvals`) adds a two-person boundary:
+
+1. A caller requests the export. No data is read.
+2. A different subject in the same tenant, accepted by the host's approver check, reviews it and approves the plan fingerprint. There is no self-approval setting.
+3. Only the requester can execute it, once, under their own current authority. The approval is consumed before execution, so a failed run needs a new request.
+
+A pending or approved request can be rejected or revoked, and it expires (ten minutes by default, at most 24 hours). Each step writes evidence, and rows are returned only after completion evidence is stored. Supply `isApproverStillEligible` to check the approver again at execution; without it, revoke the approval when someone loses the role. The host exposes these operations itself; no HTTP or MCP endpoint is added.
+
+Two stores are provided. The in-memory store is for development: it is not durable and not shared between replicas. `PostgresFoundgineGatewayExportApprovalStore` is durable and shared, and commits each state change with its evidence in one transaction. To use it:
+
+- Apply the schema with `EventStoreMigrator` (migration `005_gateway_export_approvals`).
+- Supply the export plan codec (C# `IFoundgineGatewayExportPlanCodec`, Java `FoundgineGatewayExportPlanCodec`) that serializes a plan, and wrap it in the encrypting codec to protect it at rest. Foundgine does not ship a serializer.
+- Call `PurgeExpiredAsync` / `purgeExpired` periodically. Evidence is kept, so plan its retention.
+
+Evidence rows reject update, delete and truncate through triggers, and the tables reject an approver equal to the requester. Neither protects against someone who can write to the tables directly or disable triggers: such a person can forge an approval. Give the application database role only the access it needs and keep it from owning the tables. Export evidence is not published to the outbox. Both tables hold a SHA-256 of the plan fingerprint, not the fingerprint itself, because the fingerprint contains filter and row-rule values.
+
+### Safe clarification boundary
+
+Grounding candidates and competing interpretations are internal semantic evidence, not automatically disclosure-safe prompt content. Do not serialize a raw `GroundingDecision`, `WorkflowIntentGrounding`, or domain metadata snapshot into a caller-facing clarification. The application boundary must project only choices the caller is permitted to know, and must avoid exposing hidden entity names, field names, candidate scores, policy details, or restricted relationship paths. Where no safe choice can be presented, use a generic clarification request instead. The current grounding records preserve diagnostic detail; a reusable authorization-aware clarification projection remains a separate integration requirement and must not be inferred from the presence of `NEEDS_CLARIFICATION`.
+
 ## Caching boundary
 
 Authorization predicates must remain part of execution semantics.
@@ -140,3 +195,33 @@ The sample also separates transport authentication from semantic authorization: 
 ---
 
 Next: [Security](SECURITY.md)
+
+## Authorization-aware clarification projection
+
+Grounding results are internal evidence, not caller-facing API contracts. The resolver may retain
+all structurally valid interpretations, lexical evidence, scores, signatures, and semantic
+identifiers for planning and diagnostics. Applications must not serialize those objects directly
+into clarification prompts or responses.
+
+Use the C# `AuthorizationAwareClarificationProjector` or Java
+`AuthorizationAwareClarificationProjector` at the application boundary. The projector evaluates
+the disclosure predicate for each competing interpretation **before** invoking the safe-label
+callback. Only authorized interpretations are returned. If none can be disclosed, the projection
+contains no prompt or choices; it does not reveal whether hidden candidates existed.
+
+Safe labels are application-authored presentation text. They must be produced from information
+that the caller is independently permitted to see, and must not include raw candidate names,
+field or relationship identifiers, lexical evidence, scores, signatures, policy names, or other
+internal metadata. The projector intentionally omits candidate counts and rejection reasons.
+
+Clarification choice IDs are request-local opaque selectors only. They are not capabilities,
+warrants, authorization grants, or proof that a selected interpretation remains authorized.
+When a caller selects a choice, the application must resolve it against server-side request state,
+then perform normal planning and authorization again. Execution authorization must be checked at
+execution time; clarification never grants execution authority. Expired or unknown choice IDs
+must fail closed.
+
+C# and Java implementations follow the same disclosure order and output contract. Their matching
+regression tests verify that hidden interpretations are neither returned nor passed to the label
+callback, that an all-hidden result produces no prompt, and that non-clarification outcomes do not
+invoke projection callbacks.

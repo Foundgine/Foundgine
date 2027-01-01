@@ -34,6 +34,26 @@ public sealed class PlanApprovalTests
     }
 
     [Fact]
+    public async Task Configured_authority_resolver_returning_no_state_fails_before_provider_dispatch()
+    {
+        var provider = new TestExecutionProvider();
+        var options = new FoundgineOptions
+        {
+            Model = Banking.BankingSemanticModel.Build(),
+            AuthorizationPolicy = new AllowAllSemanticAuthorizationPolicy(),
+            ExecutionAuthorizationAuthorityResolver = (_, _) =>
+                ValueTask.FromResult<ExecutionAuthorizationAuthorityState?>(null)
+        };
+        var engine = new FoundgineEngine(
+            options,
+            new TestProviderPlanCompiler(),
+            provider);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.ExecuteAsync(Request()));
+        Assert.Equal(0, provider.ExecutionCount);
+    }
+
+    [Fact]
     public async Task Approval_rejects_when_semantic_version_changes()
     {
         var engine = CreateEngine(out var provider);

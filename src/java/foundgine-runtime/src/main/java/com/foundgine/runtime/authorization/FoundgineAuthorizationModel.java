@@ -11,6 +11,7 @@ import com.foundgine.core.abstractions.FieldId;
 import com.foundgine.core.abstractions.RelationshipId;
 import com.foundgine.core.execution.ExecutionContext;
 import com.foundgine.runtime.authorization.generation.AuthorizationDeclarationIr;
+import com.foundgine.core.semantic.authorization.IExplicitNamedOperationPolicy;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -403,7 +404,7 @@ public final class FoundgineAuthorizationModel {
 
     private ISemanticAuthorizationPolicy buildPolicy(Supplier<AuthorizationIdentity> identityAccessor, java.time.Clock clock,
             Map<String, java.util.Collection<String>> lists, boolean readOnlyFlag) {
-        return new ISemanticAuthorizationPolicy() {
+        return new IExplicitNamedOperationPolicy() {
             private boolean readOnly() { return readOnlyFlag || isReadOnly(identityAccessor.get()); }
             private List<AuthorizationRule> rules(EntityId id) {
                 AuthorizationIdentity identity = identityAccessor.get();

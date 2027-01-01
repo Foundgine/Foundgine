@@ -76,6 +76,20 @@ public static class FoundgineGatewayServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>
+    /// Registers export approval. The host must also register an <see cref="IFoundgineGatewayExportApprovalStore"/>;
+    /// <see cref="InMemoryFoundgineGatewayExportApprovalStore"/> suits development and single-instance hosts only.
+    /// </summary>
+    public static IServiceCollection AddFoundgineGatewayExportApproval(
+        this IServiceCollection services, FoundgineGatewayExportApprovalOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+        services.TryAddSingleton(options);
+        services.TryAddScoped<FoundgineGatewayExportApprovalService>();
+        return services;
+    }
+
     /// <summary>Registers a durable audit sink as a critical gateway hook.</summary>
     public static IServiceCollection AddFoundgineGatewayAudit<TSink>(this IServiceCollection services)
         where TSink : class, IFoundgineGatewayAuditSink

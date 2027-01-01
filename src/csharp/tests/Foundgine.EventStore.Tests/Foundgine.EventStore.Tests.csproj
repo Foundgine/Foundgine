@@ -20,6 +20,8 @@
         <ProjectReference Include="../../Foundgine.Providers/Foundgine.Providers.csproj" />
         <ProjectReference Include="../../Foundgine.Core/Foundgine.Core.csproj" />
 
+        <Compile Include="../Foundgine.E2E.Tests/Banking/BankingSemanticModel.cs" Link="Banking/BankingSemanticModel.cs" />
+
         <!-- AOT source generator: analyzer only -->
         <ProjectReference
                 Include="../../Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"

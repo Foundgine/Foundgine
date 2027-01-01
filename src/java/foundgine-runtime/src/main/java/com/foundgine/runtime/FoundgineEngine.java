@@ -30,7 +30,11 @@ import com.foundgine.core.semantic.SemanticContractSnapshot;
 import com.foundgine.core.semantic.SemanticModel;
 import com.foundgine.core.semantic.SemanticRequest;
 import com.foundgine.core.semantic.SemanticVersionSet;
+import com.foundgine.core.semantic.authorization.IExplicitNamedOperationPolicy;
 import com.foundgine.core.semantic.authorization.ISemanticAuthorizationPolicy;
+import com.foundgine.core.semantic.ir.SemanticReadNode;
+import com.foundgine.runtime.authorization.ExportAuthorizationPolicy;
+import com.foundgine.runtime.security.warrants.SecurityWarrantAuthorization;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationCapabilities;
 import com.foundgine.runtime.authorization.SemanticAuthorizationCapabilityDiscovery;
 import com.foundgine.core.semantic.authorization.SemanticAuthorizationEvidence;
@@ -122,7 +126,7 @@ import java.util.function.BiFunction;
  *       across languages.
  * </ul>
  */
-public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandles {
+public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandles, IFoundgineExportExecutor {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final ObjectMapper CANONICAL_MAPPER = new ObjectMapper()
@@ -416,6 +420,10 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
 
     @Override
     public DryRunResult dryRun(SemanticRequest request) {
+        return dryRunCore(request, false);
+    }
+
+    private DryRunResult dryRunCore(SemanticRequest request, boolean export) {
         Objects.requireNonNull(request, "request");
         SecurityResourceLimitValidator.validate(request, securityResourceLimits);
 
@@ -423,9 +431,11 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
         var graph = new SemanticRequestResolver(contract).resolve(request);
         SemanticOperation semanticOperation = SemanticOperationCompiler.compile(graph);
         validateWarrant(request, semanticOperation, false);
+        var policy = export ? exportPolicy(request, semanticOperation) : authorizationPolicy;
         SemanticAuthorizationResult authorization =
-                new SemanticAuthorizer(authorizationPolicy)
+                new SemanticAuthorizer(policy)
                         .authorizeWithEvidence(contract, semanticOperation);
+        if (export) ensureNothingDropped(semanticOperation.root(), authorization.operation().root());
         authorization.ensureMatches(contract);
         SemanticPlan plan = buildSecuredPlan(authorization);
         return new DryRunResult(PlanInspector.inspect(plan));
@@ -433,11 +443,20 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
 
     @Override
     public PlanApproval approvePlan(SemanticRequest request, String approvedBy) {
+        return approvePlanCore(request, approvedBy, false);
+    }
+
+    @Override
+    public PlanApproval approveExportPlan(SemanticRequest request, String approvedBy) {
+        return approvePlanCore(request, approvedBy, true);
+    }
+
+    private PlanApproval approvePlanCore(SemanticRequest request, String approvedBy, boolean export) {
         Objects.requireNonNull(request, "request");
         if (approvedBy == null || approvedBy.isBlank())
             throw new IllegalArgumentException("approvedBy must not be null or blank");
 
-        DryRunResult dryRun = dryRun(request);
+        DryRunResult dryRun = dryRunCore(request, export);
         return new PlanApproval(
                 request,
                 UUID.randomUUID().toString().replace("-", ""),
@@ -454,6 +473,17 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
     @Override
     public CompletionStage<ExecutionResult> executeApprovedAsync(
             PlanApproval approval, ExecutionContext context, CancellationToken cancellationToken) {
+        return executeApprovedCore(approval, context, cancellationToken, false);
+    }
+
+    @Override
+    public CompletionStage<ExecutionResult> executeApprovedExportAsync(
+            PlanApproval approval, ExecutionContext context, CancellationToken cancellationToken) {
+        return executeApprovedCore(approval, context, cancellationToken, true);
+    }
+
+    private CompletionStage<ExecutionResult> executeApprovedCore(PlanApproval approval, ExecutionContext context,
+            CancellationToken cancellationToken, boolean export) {
         Objects.requireNonNull(approval, "approval");
         try {
         SecurityResourceLimitValidator.validate(approval.request(), securityResourceLimits);
@@ -471,10 +501,13 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
         authenticateBeforeDiscovery(approval.request());
         var graph = new SemanticRequestResolver(contract).resolve(approval.request());
         SemanticOperation semanticOperation = SemanticOperationCompiler.compile(graph);
+        // Export checks run before the warrant nonce is consumed, so a refusal does not use it up.
+        var policy = export ? exportPolicy(approval.request(), semanticOperation) : authorizationPolicy;
         validateWarrant(approval.request(), semanticOperation, true);
         SemanticAuthorizationResult authorization =
-                new SemanticAuthorizer(authorizationPolicy)
+                new SemanticAuthorizer(policy)
                         .authorizeWithEvidence(contract, semanticOperation);
+        if (export) ensureNothingDropped(semanticOperation.root(), authorization.operation().root());
         authorization.ensureMatches(contract);
         SemanticPlan plan = buildSecuredPlan(authorization);
         String currentFingerprint = SemanticPlanFingerprint.create(plan);
@@ -743,6 +776,38 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
         return result;
     }
 
+    private ISemanticAuthorizationPolicy exportPolicy(SemanticRequest request, SemanticOperation operation) {
+        if (!(authorizationPolicy instanceof IExplicitNamedOperationPolicy explicitPolicy))
+            throw new SecurityException(
+                    "Export requires an authorization policy that grants named operations explicitly.");
+
+        SecurityExecutionContext security = request.security();
+        if (security != null) {
+            // A warrant delegating read only (for example to an agent) does not delegate export.
+            for (var node : traverseDepthFirst(operation.root())) {
+                String[] name = new String[1];
+                if (!model.tryGet(node.entityId(), entity -> name[0] = entity.name())
+                        || !SecurityWarrantAuthorization.allows(security.warrant(), security.subject(),
+                                security.audience(), name[0] + ".Export", "export", security.tenant(),
+                                security.resourceScope()))
+                    throw new SecurityException("The warrant does not grant export.");
+            }
+        }
+        return new ExportAuthorizationPolicy(explicitPolicy, model);
+    }
+
+    /**
+     * Ordinary reads leave out what the caller may not see. An export is refused instead, so that an approver never
+     * signs off a request that differs from what would be exported.
+     */
+    private static void ensureNothingDropped(SemanticReadNode requested, SemanticReadNode authorized) {
+        if (!new java.util.HashSet<>(authorized.fields()).containsAll(requested.fields())
+                || requested.children().size() != authorized.children().size())
+            throw new SecurityException("Export refused: part of the request is not permitted.");
+        for (int i = 0; i < requested.children().size(); i++)
+            ensureNothingDropped(requested.children().get(i), authorized.children().get(i));
+    }
+
     private SemanticPlan buildSecuredPlan(SemanticAuthorizationResult authorization) {
         Objects.requireNonNull(authorization, "authorization");
         authorization.ensureMatches(contract);
@@ -823,6 +888,10 @@ public final class FoundgineEngine implements IFoundgine, IFoundgineResultHandle
                         ? null
                         : executionAuthorizationAuthorityResolver.apply(
                                 authorizationEvidence, cancellationToken);
+        if (executionAuthorizationAuthorityResolver != null && currentAuthority == null)
+            throw new IllegalStateException(
+                    "The configured execution authorization authority resolver returned no current"
+                            + " authority state; execution fails closed before provider dispatch.");
         executionAuthorizationRevalidator.validate(
                 contract, authorizationEvidence, currentAuthority, cancellationToken);
 

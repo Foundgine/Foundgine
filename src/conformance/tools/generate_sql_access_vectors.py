@@ -93,8 +93,22 @@ GUARD_TENANT = {"name": "auth9", "context": "context.TenantId"}
 
 def over_roots(suffix, selected=""):
     """The command for a sort and page written as `suffix`, with the sort repeated after the join."""
-    cut = min(i for i in (suffix.find(" LIMIT"), suffix.find(" OFFSET"), len(suffix)) if i >= 0)
-    return SELECT + selected + ROOTS + ROOT_WHERE + suffix + ') "t1"' + ON + CHILD_WHERE + suffix[:cut]
+    cut = min(
+        i
+        for i in (suffix.find(" LIMIT"), suffix.find(" OFFSET"), len(suffix))
+        if i >= 0
+    )
+    return (
+        SELECT
+        + selected
+        + ROOTS
+        + ROOT_WHERE
+        + suffix
+        + ') "t1"'
+        + ON
+        + CHILD_WHERE
+        + suffix[:cut]
+    )
 
 
 def is_page(suffix):
@@ -360,34 +374,81 @@ def page_case(name, sql, parameters=WITH_GUARD, expected="access.unprovable"):
     case(name, expected, sql, parameters, authority="sorted")
 
 
-page_case("limit on joined rows", BASE + SORT + PAGE + SKIP, PARAMETERS + [LIMIT, OFFSET])
-page_case("page without its guard", changed(GUARD, "", GOOD), PARAMETERS + [LIMIT, OFFSET])
-page_case("guard without its row rule", changed(f" AND {GUARD_RULE}", "", GOOD), PARAMETERS + [LIMIT, OFFSET])
+page_case(
+    "limit on joined rows", BASE + SORT + PAGE + SKIP, PARAMETERS + [LIMIT, OFFSET]
+)
+page_case(
+    "page without its guard", changed(GUARD, "", GOOD), PARAMETERS + [LIMIT, OFFSET]
+)
+page_case(
+    "guard without its row rule",
+    changed(f" AND {GUARD_RULE}", "", GOOD),
+    PARAMETERS + [LIMIT, OFFSET],
+)
 page_case("guard on another column", changed('"g2"."customer_id"', '"g2"."id"', GOOD))
 page_case("negated guard", changed(" AND EXISTS", " AND NOT EXISTS", GOOD))
-page_case("guard twice", changed(GUARD, GUARD + GUARD.replace("@auth9", "@auth8"), GOOD),
-          WITH_GUARD + [dict(GUARD_TENANT, name="auth8")])
-page_case("guard alias of no join", changed('"g2"', '"g3"', GOOD.replace('"g2".', '"g3".')))
-page_case("guard after the join", changed(CHILD_WHERE, CHILD_WHERE + GUARD.replace("@auth9", "@auth8"), GOOD),
-          WITH_GUARD + [dict(GUARD_TENANT, name="auth8")])
-page_case("root condition after the page", changed(CHILD_WHERE, CHILD_WHERE + f" AND {ROOT_RULE.replace('auth0', 'auth8')}", GOOD),
-          WITH_GUARD + [dict(GUARD_TENANT, name="auth8")])
-page_case("sorted another way after the join", changed(CHILD_WHERE + SORT, CHILD_WHERE + SORT.replace("DESC", "ASC"), GOOD))
+page_case(
+    "guard twice",
+    changed(GUARD, GUARD + GUARD.replace("@auth9", "@auth8"), GOOD),
+    WITH_GUARD + [dict(GUARD_TENANT, name="auth8")],
+)
+page_case(
+    "guard alias of no join", changed('"g2"', '"g3"', GOOD.replace('"g2".', '"g3".'))
+)
+page_case(
+    "guard after the join",
+    changed(CHILD_WHERE, CHILD_WHERE + GUARD.replace("@auth9", "@auth8"), GOOD),
+    WITH_GUARD + [dict(GUARD_TENANT, name="auth8")],
+)
+page_case(
+    "root condition after the page",
+    changed(
+        CHILD_WHERE, CHILD_WHERE + f" AND {ROOT_RULE.replace('auth0', 'auth8')}", GOOD
+    ),
+    WITH_GUARD + [dict(GUARD_TENANT, name="auth8")],
+)
+page_case(
+    "sorted another way after the join",
+    changed(CHILD_WHERE + SORT, CHILD_WHERE + SORT.replace("DESC", "ASC"), GOOD),
+)
 page_case("limit after the join", GOOD + PAGE)
-page_case("subquery without a page", over_roots(SORT), PARAMETERS + [GUARD_TENANT])  # Also "sorted" without its page.
-page_case("page of another table", changed('FROM "sales"."customer" "t1"', 'FROM "order" "t1"', GOOD))
+page_case(
+    "subquery without a page", over_roots(SORT), PARAMETERS + [GUARD_TENANT]
+)  # Also "sorted" without its page.
+page_case(
+    "page of another table",
+    changed('FROM "sales"."customer" "t1"', 'FROM "order" "t1"', GOOD),
+)
 
 # Cursor columns: values a first page returns only to build the next page's cursor.
 STATUS = ', "t1"."status" AS "__fg_cursor_1_Status"'
-STATUS_COLUMN = {"result": "__fg_cursor_1_Status", "node": 1, "entity": 1, "field": 13, "column": "status"}
+STATUS_COLUMN = {
+    "result": "__fg_cursor_1_Status",
+    "node": 1,
+    "entity": 1,
+    "field": 13,
+    "column": "status",
+}
 
 
-def cursor(name, expected, column, authority="hidden-cursor", suffix=SORT + KEY + PAGE, extra=None, selected=STATUS):
+def cursor(
+    name,
+    expected,
+    column,
+    authority="hidden-cursor",
+    suffix=SORT + KEY + PAGE,
+    extra=None,
+    selected=STATUS,
+):
     case(
         name,
         expected,
-        over_roots(suffix, selected) if is_page(suffix) else SELECT + selected + FROM + ON + WHERE + suffix,
-        PARAMETERS + ([GUARD_TENANT] if is_page(suffix) else []) + ([LIMIT] if extra is None else extra),
+        over_roots(suffix, selected)
+        if is_page(suffix)
+        else SELECT + selected + FROM + ON + WHERE + suffix,
+        PARAMETERS
+        + ([GUARD_TENANT] if is_page(suffix) else [])
+        + ([LIMIT] if extra is None else extra),
         COLUMNS + [column],
         authority=authority,
     )
@@ -396,8 +457,17 @@ def cursor(name, expected, column, authority="hidden-cursor", suffix=SORT + KEY 
 marked = dict(STATUS_COLUMN, cursor=True)
 cursor("cursor value on a first page", "approved", marked)
 cursor("cursor value not marked as one", "access.output.unauthorized", STATUS_COLUMN)
-cursor("cursor value without a page", "access.output.unauthorized", marked, "plain", "", [])
-cursor("cursor value beside an offset", "access.output.unauthorized", marked, "sorted", SORT + PAGE + SKIP, [LIMIT, OFFSET])
+cursor(
+    "cursor value without a page", "access.output.unauthorized", marked, "plain", "", []
+)
+cursor(
+    "cursor value beside an offset",
+    "access.output.unauthorized",
+    marked,
+    "sorted",
+    SORT + PAGE + SKIP,
+    [LIMIT, OFFSET],
+)
 cursor(
     "cursor value that is not sorted by",
     "access.output.unauthorized",
@@ -409,24 +479,55 @@ COUNT = (
     '(SELECT COUNT(*) FROM "order" "a1_agg" WHERE "a1_agg"."customer_id" = "t1"."id"'
     ' AND (("a1_agg"."tenant_id" = @auth2)))'
 )
-UNRULED = '(SELECT COUNT(*) FROM "order" "a1_agg" WHERE "a1_agg"."customer_id" = "t1"."id")'
+UNRULED = (
+    '(SELECT COUNT(*) FROM "order" "a1_agg" WHERE "a1_agg"."customer_id" = "t1"."id")'
+)
 COUNT_AS = ' AS "__fg_cursor_agg_1_Id_Count"'
 COUNT_COLUMN = {
-    "result": "__fg_cursor_agg_1_Id_Count", "node": 1, "entity": 2, "field": 21, "column": "Count", "cursor": True,
+    "result": "__fg_cursor_agg_1_Id_Count",
+    "node": 1,
+    "entity": 2,
+    "field": 21,
+    "column": "Count",
+    "cursor": True,
 }
 TOP = f" ORDER BY {COUNT} DESC" + KEY + PAGE
 TENANT = {"name": "auth2", "context": "context.TenantId"}
 
 
 def top(name, expected, column=COUNT_COLUMN, selected=COUNT):
-    cursor(name, expected, column, "top-count", TOP, [TENANT, LIMIT], ", " + selected + COUNT_AS)
+    cursor(
+        name,
+        expected,
+        column,
+        "top-count",
+        TOP,
+        [TENANT, LIMIT],
+        ", " + selected + COUNT_AS,
+    )
 
 
 top("first page by a count", "approved")
-top("returned count without its row rule", "access.output.unauthorized", selected=UNRULED)
-top("returned count that differs from the sort", "access.unprovable", selected=COUNT.replace("@auth2", "@auth0"))
-top("count bound as another aggregate", "access.unprovable", dict(COUNT_COLUMN, column="Max"))
-top("count not marked as a cursor value", "access.unprovable", dict(COUNT_COLUMN, cursor=False))
+top(
+    "returned count without its row rule",
+    "access.output.unauthorized",
+    selected=UNRULED,
+)
+top(
+    "returned count that differs from the sort",
+    "access.unprovable",
+    selected=COUNT.replace("@auth2", "@auth0"),
+)
+top(
+    "count bound as another aggregate",
+    "access.unprovable",
+    dict(COUNT_COLUMN, column="Max"),
+)
+top(
+    "count not marked as a cursor value",
+    "access.unprovable",
+    dict(COUNT_COLUMN, cursor=False),
+)
 
 target = Path(__file__).resolve().parent.parent / "sql-access-inspector-vectors.json"
 target.write_text(

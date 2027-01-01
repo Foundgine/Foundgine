@@ -192,6 +192,8 @@ public static class FoundgineServiceCollectionExtensions
             serviceProvider.GetRequiredService<FoundgineEngine>());
         services.AddSingleton<IFoundgineResultHandles>(serviceProvider =>
             serviceProvider.GetRequiredService<FoundgineEngine>());
+        services.AddSingleton<IFoundgineExportExecutor>(serviceProvider =>
+            serviceProvider.GetRequiredService<FoundgineEngine>());
 
         var hasVersionScopedMutations = modelCatalog is not null && modelCatalog.Labels.Any(label =>
             modelCatalog.Get(label).MutationSchema is not null || modelCatalog.Get(label).MutationProvider is not null);

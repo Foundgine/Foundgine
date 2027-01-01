@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Export approval boundary
+- C# and Java: exports are a separate engine operation (`IFoundgineExportExecutor`) that needs an explicit `<Entity>.Export` capability and, for warrant-backed requests, an `export` grant. Both are checked again at execution, and a request with any part not permitted is refused as a whole.
+- C# and Java: `FoundgineGatewayExportApprovalService` adds independent approval, expiry, revocation, single use and evidence records, with an in-memory development store and a PostgreSQL store (migration `005_gateway_export_approvals`). The PostgreSQL store needs a host-supplied export plan codec.
+- Only policies implementing `IExplicitNamedOperationPolicy` can authorize an export. The fluent authorization policy does; custom policies must opt in.
+- Approval evidence records gain optional export ID and requester fields. Java code that deconstructs `FoundgineGatewayApprovalEvidence` in a record pattern must be updated.
+
 ### Security
 - Fixed: in C# and Java, a query with an offset and no limit failed on PostgreSQL, because the compiler wrote `LIMIT -1`. It now writes `LIMIT 9223372036854775807`, and the SQL access inspectors accept that form in both dialects.
 - **Breaking:** the C# and Java SQL providers now refuse a query that returns more than 10,000 rows, paged or not, with `sql.rows.limit`. Results are never truncated. Change the cap with the `maxRows` constructor argument (C#) or `withMaxRows` (Java). The cap limits what is read into memory, not the work the database does.
