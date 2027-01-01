@@ -22,15 +22,12 @@ The foundgine Python client SDK (source, tests, packaging). Packed for AI analys
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>33 files, 152841 characters</stats>
+<stats>31 files, 152763 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   python/
-    .ruff_cache/
-      .gitignore
-      CACHEDIR.TAG
     examples/
       open-intent/
         README.md
@@ -81,15 +78,6 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .coverage
-</file>
-
-<file path="src/python/.ruff_cache/.gitignore">
-# Automatically created by ruff.
-*
-</file>
-
-<file path="src/python/.ruff_cache/CACHEDIR.TAG">
-Signature: 8a477f597d28d172789f06886806bc55
 </file>
 
 <file path="src/python/LICENSE">
@@ -686,7 +674,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "foundgine"
-version = "3.5.0"
+version = "3.5.1"
 description = "Thin MCP client for Foundgine (transport only)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -770,7 +758,7 @@ from .workflows import (
     WorkflowWatch,
 )
 
-__version__ = "3.5.0"
+__version__ = "3.5.1"
 
 __all__ = [
     "DEFAULT_PROTOCOL_VERSION",
@@ -1196,7 +1184,7 @@ T = TypeVar("T")
 TokenProvider = str | Callable[[], "Awaitable[str | None] | str | None"] | None
 """A bearer token: a string, or a sync/async callable resolved for every request."""
 
-USER_AGENT = "foundgine-python/3.5.0"
+USER_AGENT = "foundgine-python/3.5.1"
 
 
 async def resolve_token(token: TokenProvider) -> str | None:
@@ -1517,7 +1505,7 @@ class McpSession:
             "params": {
                 "protocolVersion": self._requested_version,
                 "capabilities": {},
-                "clientInfo": {"name": "foundgine-python", "version": "3.5.0"},
+                "clientInfo": {"name": "foundgine-python", "version": "3.5.1"},
             },
         }
         try:

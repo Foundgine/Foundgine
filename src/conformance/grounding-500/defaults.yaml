@@ -1,0 +1,12 @@
+version: 1
+fixture: codegen/input/Customer360/definitions
+context:
+  caller: analyst
+  tenant: dev-tenant
+  referenceTime: '2026-12-11T12:00:00Z'
+  timezone: UTC
+  weekStartsOn: monday
+# Named predicates used in expected semantics.
+concepts:
+  OverdueInvoice: {entity: Invoice, and: [[Invoice.Status, eq, open], [Invoice.DueDate, lt, $asOf]]}
+  OpenTicket: {entity: Ticket, where: [Ticket.Status, in, [open, pending]]}

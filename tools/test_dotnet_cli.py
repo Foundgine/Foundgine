@@ -81,7 +81,7 @@ class Parity(unittest.TestCase):
         self.both("init", "--lang", "csharp")
         spec = pathlib.Path(self.tmp.name) / "spec.zip"
         settings = (
-            'workspace:\n  name: Shop\n  namespace: Shop\n  foundgineVersion: "3.5.0"\nlanguages:\n- csharp\n'
+            'workspace:\n  name: Shop\n  namespace: Shop\n  foundgineVersion: "3.5.1"\nlanguages:\n- csharp\n'
             'features:\n  api:\n  - "rest"\n  workflow: "temporal"\n  providers:\n    redis: true\n'
         )
         with zipfile.ZipFile(spec, "w") as z:

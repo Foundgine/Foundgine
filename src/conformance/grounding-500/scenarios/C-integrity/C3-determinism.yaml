@@ -1,0 +1,104 @@
+version: 1
+suite: C-integrity
+group: C3-determinism
+scenarios:
+  - id: DET-001
+    input: {text: Find customers with invoices}
+    given: Customers versus clients with invoices
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-002
+    input: {text: Find customers with invoices}
+    given: Same filters in a different order
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-003
+    input: {text: Find customers with invoices}
+    given: Different letter case
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-004
+    input: {text: Find customers with invoices}
+    given: Different punctuation
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-005
+    input: {text: Find customers with invoices}
+    given: Singular versus plural
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-006
+    input: {text: Find customers with invoices}
+    given: Candidate order changed
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-007
+    input: {text: Find customers with invoices}
+    given: Candidate scores changed without semantic change
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-008
+    input: {text: Find customers with invoices}
+    given: Duplicate candidates
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-009
+    input: {text: Find customers with invoices}
+    given: Identical request repeated
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-010
+    input: {text: Find customers with invoices}
+    given: Repeated with a fixed reference clock
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-011
+    input: {text: Find customers with invoices}
+    given: Equivalent date representations
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-012
+    input: {text: Find customers with invoices}
+    given: Same instant in different timezones
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-013
+    input: {text: Find customers with invoices}
+    given: Different date range changes the signature
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-014
+    input: {text: Find customers with invoices}
+    given: Different filter value changes the signature
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-015
+    input: {text: Find customers with invoices}
+    given: Different relationship path changes the signature
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-016
+    input: {text: Find customers with invoices}
+    given: Semantic model version change invalidates plans
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-017
+    input: {text: Find customers with invoices}
+    given: Alias definition change alters resolution
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: DET-018
+    input: {text: Find customers with invoices}
+    given: Relationship definition change invalidates plans
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: DET-019
+    input: {text: Find customers with invoices}
+    given: Policy change invalidates authorization
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: DET-020
+    input: {text: Find customers with invoices}
+    given: Caller or tenant change blocks evidence reuse
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]

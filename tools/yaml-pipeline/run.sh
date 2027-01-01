@@ -46,7 +46,7 @@ mvn --version
 
 mvn -f src/java/pom.xml \
   --batch-mode --no-transfer-progress --errors \
-  -Drevision=3.5.0 \
+  -Drevision=3.5.1 \
   -pl foundgine-runtime,samples/foundgine-supply-chain-advanced -am \
   -Dtest='FoundgineYaml*Test,YamlConfigurationTest' \
   -Dsurefire.failIfNoSpecifiedTests=false \

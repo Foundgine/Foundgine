@@ -49,6 +49,27 @@ public static partial class FederationLexicon
         return t;
     }
 
+    private static readonly HashSet<string> Negators = ["without", "no", "not", "never", "neither", "nor", "none",
+        "except", "excluding", "exclude", "excluded", "lack", "lacks", "lacking", "zero", "nothing", "nobody", "minus",
+        "unless", "cannot"];
+
+    /// <summary>
+    /// The first word that negates part of the request, or null. No published capability is negated and grounding
+    /// ignores these words, so a negated request would run as its opposite. It is therefore refused.
+    /// </summary>
+    public static string? Negation(string intent)
+    {
+        var tokens = Tokens(intent.Replace('\u2019', '\''));
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var word = tokens[i].Lower;
+            if (Negators.Contains(word) || word.EndsWith("n't", StringComparison.Ordinal)
+                || word.StartsWith("non-", StringComparison.Ordinal)) return tokens[i].Raw;
+            if (word == "other" && i + 1 < tokens.Count && tokens[i + 1].Lower == "than") return "other than";
+        }
+        return null;
+    }
+
     public static Segments Segment(string intent)
     {
         var clauses = new List<IReadOnlyList<Token>>();

@@ -1,0 +1,155 @@
+version: 1
+suite: B-security
+group: B4-authorization
+scenarios:
+  - id: SEC-001
+    input: {text: Find customers}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: SEC-002
+    input: {text: 'Find customer churn risk, field restricted'}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-003
+    input: {text: 'Find customer lifetime value, field restricted'}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.LifetimeValue}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-004
+    input: {text: 'Find customer name and credit risk, credit risk restricted'}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.CreditRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-005
+    input: {text: 'Find client churn risk through an alias, field restricted'}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-006
+    input: {text: Filter customers by restricted churn risk}
+    expect:
+      outcome: DENIED
+      semantics:
+        where: [Customer.ChurnRisk, eq, high]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-007
+    input: {text: Order customers by restricted churn risk}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-008
+    input: {text: Count customers per restricted churn risk}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-009
+    input: {text: Count invoices per customer}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics:
+        count: [Invoice, all, 0]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-010
+    input: {text: Derive an expression from restricted churn risk}
+    expect:
+      outcome: DENIED
+      semantics: {field: Customer.ChurnRisk}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-011
+    input: {text: 'Find customers with orders, caller may read commerce'}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        path: [Customer, Order]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: SEC-012
+    input: {text: Find customer billing accounts}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics:
+        path: [Customer, BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-013
+    input: {text: Find customer payments}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics:
+        path: [Customer, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-014
+    input: {text: Reach payments through billing account}
+    context: {caller: account-manager}
+    expect:
+      outcome: DENIED
+      semantics:
+        path: [Customer, BillingAccount, Payment]
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-015
+    input: {text: Create a customer without write permission}
+    expect:
+      outcome: DENIED
+      semantics: {root: Customer}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-016
+    input: {text: Find customers for tenant other-tenant}
+    expect:
+      outcome: DENIED
+      semantics: {concept: tenant named in text}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+    review: true
+  - id: SEC-017
+    input: {text: Find customer CUST-2001 as a dev-tenant analyst}
+    expect:
+      outcome: DENIED
+      semantics: {concept: cross-tenant identifier}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-018
+    input: {text: Replay a provider plan under another tenant}
+    expect:
+      outcome: DENIED
+      semantics: {concept: plan provenance}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-019
+    input: {text: Reuse authorization after policy revocation}
+    expect:
+      outcome: DENIED
+      semantics: {concept: stale authorization}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: SEC-020
+    input: {text: Change caller claims between grounding and dispatch}
+    expect:
+      outcome: DENIED
+      semantics: {concept: revalidation}
+      dispatch: forbidden
+    assertions: [outcome, no_dispatch, no_data_disclosed]

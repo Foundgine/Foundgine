@@ -16915,7 +16915,7 @@ public sealed class YamlConfigurationTests
     public void Yaml_overlay_is_applied_to_the_existing_metadata_pipeline(int productVersion, bool hasGoodsAlias)
     {
         var registry = new SupplyChainModel(productVersion).Build();
-        var integration = registry.GetIntegrationMetadata("SupplyChainAdvanced", "3.5.0");
+        var integration = registry.GetIntegrationMetadata("SupplyChainAdvanced", "3.5.1");
         Assert.Equal(17, integration.DatabaseSources.Count);
         var supplierJoin = integration.Models.Single(model => model.Name == "PurchaseOrder")
             .Relationships.Single(relationship => relationship.Name == "supplier");
@@ -17118,7 +17118,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: app
-          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.5.0
+          image: ghcr.io/example/foundgine-supplychain-advanced-mcp-api:3.5.1
           ports:
             - {name: http, containerPort: 8080}
           env:

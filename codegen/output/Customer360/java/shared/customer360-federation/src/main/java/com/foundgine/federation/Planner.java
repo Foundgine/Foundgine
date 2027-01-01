@@ -38,6 +38,9 @@ public final class Planner {
     public static Result plan(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, String intent, Set<String> availableDomains) {
         if (intent == null || intent.isBlank() || intent.length() > 2000) throw new IllegalArgumentException("intent must be 1-2000 characters");
         var fingerprint = sha256(intent);
+        var negation = Lexicon.negation(intent);
+        if (negation != null)
+            return outcome("UNSUPPORTED", "Negated conditions are not supported ('" + negation + "').", fingerprint, w, List.of());
         var segments = Lexicon.segment(intent);
         if (segments.disjunctive())
             return outcome("NEEDS_CLARIFICATION", "Only conjunctive requests ('and') are supported; restate the alternatives as separate requests.", fingerprint, w, List.of());
@@ -53,9 +56,11 @@ public final class Planner {
         int subjectLength = 0;
         var subjectIdentities = new LinkedHashSet<String>();
         var nonIdentityMatch = false;
+        var subjectModels = new java.util.HashSet<String>();
         for (int k = Math.min(3, first.size()); k >= 1 && subjectLength == 0; k--) {
             var phrase = Lexicon.normalize(String.join(" ", first.subList(0, k).stream().map(Lexicon.Token::raw).toList()));
-            if (phrase.isEmpty()) continue;
+            // A trailing stop word belongs to the condition: "customers at risk" is the subject "customers" and "at risk".
+            if (phrase.isEmpty() || Lexicon.normalize(first.get(k - 1).raw()).isEmpty()) continue;
             for (var d : domains) for (var m : d.models()) {
                 boolean named = Lexicon.normalize(m.name()).equals(phrase)
                         || m.aliases().stream().anyMatch(a -> Lexicon.normalize(a.value()).equals(phrase));
@@ -65,6 +70,7 @@ public final class Planner {
                     var a = i.anchors().stream().filter(anchor -> anchor.domain().equals(d.name())).findFirst().orElse(null);
                     return a != null && a.model().equals(m.name()) && a.version().equals(m.version());
                 }).map(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity::name).toList();
+                subjectModels.add(d.name() + "." + m.name());
                 if (anchored.isEmpty()) nonIdentityMatch = true; else subjectIdentities.addAll(anchored);
             }
         }
@@ -89,12 +95,18 @@ public final class Planner {
         if (filters.size() + 1 > w.maxSteps())
             return outcome("UNSUPPORTED", "The request needs more than " + w.maxSteps() + " steps.", fingerprint, w, List.of());
 
+        var subject = String.join(" ", first.subList(0, subjectLength).stream().map(Lexicon.Token::raw).toList());
+        var ambiguousSubject = Coverage.isAmbiguousSubject(subject, domains)
+                ? outcome("NEEDS_CLARIFICATION", "'" + subject + "' names more than one kind of record; say which you mean.", fingerprint, w, List.of())
+                : null;
+
         var owner = f.domain(w.subjectDomain());
         var subjectCapability = owner.capability(w.subjectCapability());
         var steps = new ArrayList<Step>();
         steps.add(new Step("subject", owner.name(), subjectCapability.name(), subjectCapability.version(), requirements.get(0).text(),
                 List.of(), subjectCapability.requiredClaims(), owner.fingerprint()));
-        if (filters.isEmpty()) return new Result("PLANNED", "Subject only.", fingerprint, w.name(), List.copyOf(steps), List.of());
+        if (filters.isEmpty()) return ambiguousSubject != null ? ambiguousSubject
+                : new Result("PLANNED", "Subject only.", fingerprint, w.name(), List.copyOf(steps), List.of());
 
         // 3. Grounding against each available domain's own published vocabulary.
         var documents = domains.stream().map(Definitions::metadata).toList();
@@ -102,11 +114,13 @@ public final class Planner {
         var grounding = IntentDomainMetadata.ground(normalized, documents, MINIMUM_SCORE, 0, 20);
         var clarifications = new ArrayList<Clarification>();
         var unsupported = new ArrayList<String>();
+        var matches = new ArrayList<IntentDomainMetadata.Candidate>();
         for (int i = 0; i < filters.size(); i++) {
             var services = grounding.requirements().get(i).candidates().stream().filter(c -> c.kind().equals("service"))
                     .sorted(Comparator.comparingDouble(IntentDomainMetadata.Candidate::score).reversed()
                             .thenComparing(IntentDomainMetadata.Candidate::domain).thenComparing(IntentDomainMetadata.Candidate::name)).toList();
             if (services.isEmpty() || services.get(0).score() < MINIMUM_SCORE) { unsupported.add("'" + filters.get(i).text() + "'"); continue; }
+            matches.add(services.get(0));
             double top = services.get(0).score();
             var close = services.stream().filter(c -> top - c.score() < MINIMUM_MARGIN).toList();
             if (close.size() > 1)
@@ -125,6 +139,25 @@ public final class Planner {
                 return outcome("NEEDS_CLARIFICATION", "'" + filters.get(i).text() + "' appears to contain more than one condition; separate them with 'and'.",
                         fingerprint, w, List.of());
         }
+
+        // 3c. Grounding scores partial matches, so the words it did not match, or a qualifier the request never said, would
+        // be lost. Every word must belong to the matched capability's vocabulary, and a bare fragment of a phrase is ambiguous.
+        for (int i = 0; i < filters.size(); i++) {
+            var domain = f.domain(matches.get(i).domain());
+            var capability = domain.capability(matches.get(i).name());
+            var unknown = Coverage.unknownWord(normalized.get(i), domain, capability);
+            if (unknown != null)
+                return outcome("UNSUPPORTED", "No available domain publishes a capability for '" + filters.get(i).text() + "' ('" + unknown + "' is not covered).",
+                        fingerprint, w, List.of());
+            if (Coverage.isFragment(filters.get(i).text(), domain, capability))
+                return outcome("NEEDS_CLARIFICATION", "'" + filters.get(i).text() + "' is only part of what '" + capability.name() + "' answers; say which you mean.",
+                        fingerprint, w, List.of());
+            // "purchase orders": both halves name one record, so this is a compound nobody published, not a condition on it.
+            if (subjectModels.contains(domain.name() + "." + capability.model()) && !Coverage.hasWholePhrase(filters.get(i).text(), capability))
+                return outcome("UNSUPPORTED", "No available domain publishes a capability for '" + subject + " " + filters.get(i).text() + "'.", fingerprint, w, List.of());
+        }
+
+        if (ambiguousSubject != null) return ambiguousSubject;
 
         // 4. Compile with the shared composer over the normalized grounding view (spans point into that view).
         var view = new StringBuilder();

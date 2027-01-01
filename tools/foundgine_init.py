@@ -23,7 +23,7 @@ LANGS = {
     "java": "java",
     "both": "both",
 }
-FOUNDGINE_VERSION = "3.5.0"
+FOUNDGINE_VERSION = "3.5.1"
 
 
 def pascal(text):

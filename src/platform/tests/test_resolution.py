@@ -27,7 +27,7 @@ class Resolution(unittest.TestCase):
                 "provider": "postgresql",
                 "providerVersion": "16",
                 "adapter": "foundgine-postgresql",
-                "adapterVersion": "3.5.0",
+                "adapterVersion": "3.5.1",
                 "capabilities": ["mutation", "query", "transaction"],
                 "extensions": [],
             },

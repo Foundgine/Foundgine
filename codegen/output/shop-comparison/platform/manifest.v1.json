@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "adapters/adapter-manifest.v1.json": "d9f371b86004533df535f585bef1832161b42771bd79728567ea1d58b33cd5f1",
+    "adapters/adapter-manifest.v1.json": "2c4c90d6310ff0ab4555fb235bd35ffe5b25f2120b059284ffb8410b07dccd47",
     "capabilities/capability-manifest.v1.json": "7597f4ad6b652ea917be5c9bfd2c9b533ae2e47bbea2bcb29bec49ad16e65061",
     "extensions/extension-manifest.v1.json": "eb02bc92f38a2ae265037cbaa9e5961b6e9c56c6ad4bc3cb18aa902e9035db9a",
     "grounding/grounding-manifest.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
@@ -9,7 +9,7 @@
     "grounding/ranking-strategies.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
     "grounding/retrieval-capabilities.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
     "grounding/retrieval-sources.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
-    "integrations/integration-manifest.v1.json": "35c6ff816e4038b3eeddb713715c3363562854b93e9b5f725ac00f802069f9c4",
+    "integrations/integration-manifest.v1.json": "0f677fd4c5a96fd13cfd972f9db6dfd35028687fe5b35e1d652540e13c8c2a5a",
     "mappings/property-mappings.v1.json": "6d73e9f6cec5337fd717fc99998f5f52fda9b65cf75b834bab45bd9718d1ab4d",
     "protocols/protocol-manifest.v1.json": "c3418483efaf2ce16a216d65fa1416f4e80b76f1e6eb7e11f968373e2ef1525e",
     "providers/provider-manifest.v1.json": "f9254aa1be03367f86a004a36ab44142d006a78761b082cf2f238acdf1e6f1d5",
@@ -30,28 +30,28 @@
   },
   "contracts": {
     "Adapter/foundgine-elasticsearch": {
-      "fingerprint": "bed747145de94a65a1fbf2994e7945d1ea8c916d34b904a13ae40496312985a3",
+      "fingerprint": "92d608a4d82036f76b528f91261a2fc5609638f2d085b67f7bc6a73fc2467c9e",
       "schema": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
       "source": "src/platform/registries/adapters.yaml",
-      "version": "3.5.0"
+      "version": "3.5.1"
     },
     "Adapter/foundgine-keycloak": {
-      "fingerprint": "bb1be3f38001d30a984a0e59e3f7a2674673c611f9a38ee5d95ba4803ab4dcc9",
+      "fingerprint": "c196fff8a05ffbc13aa1548ce76d5b1fec3405f27af8ccfb6a45d5ed1f14fa18",
       "schema": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
       "source": "src/platform/registries/adapters.yaml",
-      "version": "3.5.0"
+      "version": "3.5.1"
     },
     "Adapter/foundgine-pgvector": {
-      "fingerprint": "8c1a2391d0c9e22ecbe6ceb438539b20101b9a5b9e39ee270f977bcda2a6fb13",
+      "fingerprint": "687bc223cffac670d4b91c3ad63c8ffb4a61fb9aa393e2b83d32282a0ff1a3b6",
       "schema": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
       "source": "src/platform/registries/adapters.yaml",
-      "version": "3.5.0"
+      "version": "3.5.1"
     },
     "Adapter/foundgine-postgresql": {
-      "fingerprint": "868626bd27673fc22009c02edfddba2dcf666eac28c23ea882d733bb96a53e42",
+      "fingerprint": "80d645f6e3e5f30bf3b2a22fa860f330672368f7ac92babcc124853e5e1c4731",
       "schema": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
       "source": "src/platform/registries/adapters.yaml",
-      "version": "3.5.0"
+      "version": "3.5.1"
     },
     "Adapter/foundgine-postgresql-age": {
       "fingerprint": "1f83a3c18ca501848b9a8ad912c148bdf85105de9ed11ebe95ecef445cbec67c",
@@ -60,10 +60,10 @@
       "version": "0.1.0"
     },
     "Adapter/foundgine-temporal": {
-      "fingerprint": "acfc567a7d73899ed6adb1a92244eb242c77896075afdd70a03732b7a88bdba3",
+      "fingerprint": "3f5d1acde3d88014237d3825221ee33cb148602359a5c008819673e9b8c41cf2",
       "schema": "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json",
       "source": "src/platform/registries/adapters.yaml",
-      "version": "3.5.0"
+      "version": "3.5.1"
     },
     "Capability/acknowledge": {
       "fingerprint": "8652992ff42903728ef04f6efc546ddfd98bc5efb0d85a276184ab0b04edef4e",
@@ -3098,7 +3098,7 @@
   },
   "dependencies": {
     "adapters": {
-      "foundgine-postgresql": "3.5.0"
+      "foundgine-postgresql": "3.5.1"
     },
     "capabilities": {
       "query": "1.0.0"
@@ -3110,7 +3110,7 @@
       }
     }
   },
-  "fingerprint": "ba3d85b50a50788461b43998b4c8b0996cfc29b6db25ff412249ea8a8aae216a",
+  "fingerprint": "c657c693f733786d81279bc28d33783eeace2422843cd6cc0cf0dff2ee873e44",
   "passes": [
     "contract-discovery-and-schema-resolution",
     "yaml-parsing-and-structural-validation",

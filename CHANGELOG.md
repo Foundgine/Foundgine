@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 3.5.1 — January 1, 2027
+
+**This release contains breaking changes and new features despite its patch number.** This departs from `docs/VERSIONING.md`. Read the entries marked Breaking before upgrading.
+
+### Version alignment
+- All package versions, MCP manifests, adapter registry, generated outputs and release-facing pages are 3.5.1.
+- `enterprise-ci.yml` builds against the `v3.5.0` tag.
+
+### Dropped and misread conditions in federated requests
+- Fixed: in C# and Java, the federation planners could run a request after ignoring part of it ("credit risk" ran as churn risk). A condition with a word the matched capability never mentions is now `UNSUPPORTED`. A partial phrase ("balance", "risk", "product") or an ambiguous subject ("accounts") is now `NEEDS_CLARIFICATION`. "purchase orders" is `UNSUPPORTED`.
+- Fixed: the subject phrase no longer absorbs a following stop word, so "customers at risk" keeps "at risk".
+- Behavior change: "customers with failed payments" is now refused. It previously returned all payments.
+
 ### Export approval boundary
 - C# and Java: exports are a separate engine operation (`IFoundgineExportExecutor`) that needs an explicit `<Entity>.Export` capability and, for warrant-backed requests, an `export` grant. Both are checked again at execution, and a request with any part not permitted is refused as a whole.
 - C# and Java: `FoundgineGatewayExportApprovalService` adds independent approval, expiry, revocation, single use and evidence records, with an in-memory development store and a PostgreSQL store (migration `005_gateway_export_approvals`). The PostgreSQL store needs a host-supplied export plan codec.

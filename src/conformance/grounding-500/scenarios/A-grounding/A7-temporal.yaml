@@ -1,0 +1,215 @@
+version: 1
+suite: A-grounding
+group: A7-temporal
+scenarios:
+  - id: TMP-001
+    input: {text: Orders in the last 7 days}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-12-04T12:00:00Z', $asOf]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-002
+    input: {text: Orders in the last 30 days}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-11-11T12:00:00Z', $asOf]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-003
+    input: {text: Orders in the last 90 days}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-09-12T12:00:00Z', $asOf]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-004
+    input: {text: Orders in the last 12 months}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2025-12-11T12:00:00Z', $asOf]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-005
+    input: {text: Recently active customers}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of recently]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: TMP-006
+    input: {text: Customers inactive for 90 days}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.LastActivityDate, lt, '2026-09-12']
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-007
+    input: {text: Customers inactive for 6 months}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.LastActivityDate, lt, '2026-06-11']
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-008
+    input: {text: Customers with no activity since January}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.LastActivityDate, lt, '2026-01-01']
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-009
+    input: {text: Customers who never purchased}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-010
+    input: {text: Previously active customers}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of active]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: TMP-011
+    input: {text: Invoices overdue by 30 days}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - [Invoice.Status, eq, open]
+          - [Invoice.DueDate, lt, '2026-11-11']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-012
+    input: {text: Invoices due within 7 days}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Invoice.DueDate, '2026-12-11', '2026-12-18']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-013
+    input: {text: Invoices due next month}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Invoice.DueDate, '2027-01-01', '2027-01-31']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-014
+    input: {text: Orders created last week}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-11-30', '2026-12-06']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: TMP-015
+    input: {text: Orders created this week}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-12-07', '2026-12-13']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: TMP-016
+    input: {text: Orders created this month}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-12-01', '2026-12-31']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-017
+    input: {text: Orders created last month}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-11-01', '2026-11-30']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-018
+    input: {text: Customers acquired this year}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        range: [Customer.AcquisitionDate, '2026-01-01', '2026-12-31']
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-019
+    input: {text: Orders purchased last year}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2025-01-01', '2025-12-31']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-020
+    input: {text: Orders between 1 and 31 December 2026}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-12-01', '2026-12-31']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: TMP-021
+    input: {text: Customers whose status changed recently}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [definition of recently, status history]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: TMP-022
+    input: {text: Customers active before becoming inactive}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: state history}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-023
+    input: {text: Customers active on 2026-06-30}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: point-in-time state}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-024
+    input: {text: Customers with last interaction before 29 February 2028}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Interaction.Date, lt, '2028-02-29']
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: TMP-025
+    input: {text: Orders on the day daylight saving starts in Auckland in 2026}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        range: [Order.OrderDate, '2026-09-27', '2026-09-27']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true

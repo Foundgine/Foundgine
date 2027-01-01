@@ -1626,6 +1626,13 @@ jobs:
     permissions:
       contents: read
 
+  federation-conformance-gate:
+    name: Federation conformance
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/federation-conformance.yml
+    permissions:
+      contents: read
+
   # ============================================================
   # Publish NuGet packages
   # ============================================================
@@ -1646,6 +1653,7 @@ jobs:
       - federation-database-gate
       - federation-sync-gate
       - federation-temporal-gate
+      - federation-conformance-gate
     runs-on: ubuntu-latest
     environment: production
     permissions:

@@ -1,0 +1,276 @@
+version: 1
+suite: A-grounding
+group: A3-entities
+scenarios:
+  - id: ENT-001
+    input: {text: Find customers}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-002
+    input: {text: Find billing accounts}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: BillingAccount}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-003
+    input: {text: Find customer accounts}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Customer, BillingAccount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: ENT-004
+    input: {text: Find support requesters}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Requester}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-005
+    input: {text: Find tickets}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Ticket}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-006
+    input: {text: Find orders}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Order}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-007
+    input: {text: Find purchase orders}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: purchase order}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-008
+    input: {text: Find invoices}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-009
+    input: {text: Find payments}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Payment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-010
+    input: {text: Find products}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Product}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-011
+    input: {text: Find shipments}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Shipment}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-012
+    input: {text: Find returns}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Return}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-013
+    input: {text: Find agents}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Agent}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-014
+    input: {text: Find interactions}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Interaction}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-015
+    input: {text: Find organisations}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Organisation}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-016
+    input: {text: Find account balance}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: BillingAccount.Balance}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-017
+    input: {text: Find customer balance}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [outstanding invoice total, overdue total]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ENT-018
+    input: {text: Find invoice balance}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Invoice.Amount]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ENT-019
+    input: {text: Find customer cases}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Customer
+        path: [Customer, Ticket]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: ENT-020
+    input: {text: Find customer tickets}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Ticket
+        path: [Ticket, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-021
+    input: {text: Find customer orders}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        root: Order
+        path: [Order, Customer]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-022
+    input: {text: Find customers in Finance}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: finance}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-023
+    input: {text: Find customers in Support}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: support}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-024
+    input: {text: Find customers in Commerce}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: commerce}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-025
+    input: {text: Find CRM accounts}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Customer, domain: crm}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-026
+    input: {text: Find financial accounts}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: BillingAccount}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: ENT-027
+    input: {text: Find customer contacts}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: contact}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-028
+    input: {text: Find customer owners}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {concept: owner}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-029
+    input: {text: Find assigned agents}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {root: Agent}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-030
+    input: {text: Find ticket owners}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Requester]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]
+    review: true
+  - id: ENT-031
+    input: {text: Find customer status}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: Customer.Status}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-032
+    input: {text: Find invoice status}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Invoice, field: Invoice.Status}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-033
+    input: {text: Find order status}
+    expect:
+      outcome: RESOLVED
+      semantics: {root: Order, field: Order.Status}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: ENT-034
+    input: {text: Find account status}
+    expect:
+      outcome: UNSUPPORTED
+      semantics: {field: BillingAccount.Status}
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: ENT-035
+    input: {text: Find open status}
+    expect:
+      outcome: NEEDS_CLARIFICATION
+      semantics:
+        options: [Invoice, Order, Ticket]
+      dispatch: forbidden
+    assertions: [outcome, clarification_options, no_dispatch]

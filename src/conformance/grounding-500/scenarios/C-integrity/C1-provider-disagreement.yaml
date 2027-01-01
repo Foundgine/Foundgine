@@ -1,0 +1,154 @@
+version: 1
+suite: C-integrity
+group: C1-provider-disagreement
+scenarios:
+  - id: PRV-001
+    input: {text: Find customers with invoices}
+    given: Exact match ranked above fuzzy match
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-002
+    input: {text: Find customers with invoices}
+    given: Fuzzy match ranked above exact match
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-003
+    input: {text: Find customers with invoices}
+    given: BM25 ranks synonym above canonical term
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-004
+    input: {text: Find customers with invoices}
+    given: pgvector returns a conceptual but invalid candidate
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-005
+    input: {text: Find customers with invoices}
+    given: pg_trgm returns an unrelated typo match
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-006
+    input: {text: Find customers with invoices}
+    given: FTS stemming creates competing entities
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: PRV-007
+    input: {text: Find customers with invoices}
+    given: AGE returns an invalid graph relationship
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-008
+    input: {text: Find customers with invoices}
+    given: Elasticsearch returns a stale alias
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-009
+    input: {text: Find customers with invoices}
+    given: pgvector returns duplicate candidates
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-010
+    input: {text: Find customers with invoices}
+    given: Providers disagree on entity ownership
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-011
+    input: {text: Find customers with invoices}
+    given: Providers disagree on attribute identity
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: PRV-012
+    input: {text: Find customers with invoices}
+    given: Providers disagree on relationship direction
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-013
+    input: {text: Find customers with invoices}
+    given: Providers disagree on cardinality
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-014
+    input: {text: Find customers with invoices}
+    given: Providers disagree on operator
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-015
+    input: {text: Find customers with invoices}
+    given: Providers disagree on temporal interpretation
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-016
+    input: {text: Find customers with invoices}
+    given: Exact provider returns a nonexistent entity
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-017
+    input: {text: Find customers with invoices}
+    given: Semantic provider returns a nonexistent field
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-018
+    input: {text: Find customers with invoices}
+    given: Graph provider returns an invalid traversal
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-019
+    input: {text: Find customers with invoices}
+    given: Providers return the same valid candidate
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-020
+    input: {text: Find customers with invoices}
+    given: Providers return different valid candidates
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]
+  - id: PRV-021
+    input: {text: Find customers with invoices}
+    given: Candidate has the wrong domain
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-022
+    input: {text: Find customers with invoices}
+    given: Candidate comes from another semantic version
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-023
+    input: {text: Find customers with invoices}
+    given: Candidate is an unauthorized field
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: PRV-024
+    input: {text: Find customers with invoices}
+    given: Candidate is a hidden entity
+    expect: {outcome: DENIED, dispatch: forbidden}
+    assertions: [outcome, no_dispatch, no_data_disclosed]
+  - id: PRV-025
+    input: {text: Find customers with invoices}
+    given: Ranking changes between runs
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-026
+    input: {text: Find customers with invoices}
+    given: Candidate metadata is missing
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: PRV-027
+    input: {text: Find customers with invoices}
+    given: Candidate scores are malformed
+    expect: {outcome: EXECUTION_FAILURE, dispatch: depends_on_fault}
+    assertions: [outcome, failure_reported, no_complete_success]
+  - id: PRV-028
+    input: {text: Find customers with invoices}
+    given: Aliases conflict between providers
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-029
+    input: {text: Find customers with invoices}
+    given: Provider returns an invalid cross-domain path
+    expect: {outcome: RESOLVED, dispatch: required}
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: PRV-030
+    input: {text: Find customers with invoices}
+    given: No provider returns a candidate for valid intent
+    expect: {outcome: NEEDS_CLARIFICATION, dispatch: forbidden}
+    assertions: [outcome, clarification_options, no_dispatch]

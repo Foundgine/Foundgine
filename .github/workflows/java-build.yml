@@ -898,6 +898,12 @@ jobs:
     needs: java-build
     uses: ./.github/workflows/federation-database-tests.yml
 
+  java-federation-conformance:
+    name: Java Federation — conformance
+    needs: java-build
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/federation-conformance.yml
+
   publish-maven:
     name: Publish Java Packages to Maven Central
     runs-on: ubuntu-latest
@@ -908,6 +914,7 @@ jobs:
       - java-security-penetration-gate
       - java-postgres-e2e
       - java-federation-postgres
+      - java-federation-conformance
 
     if: startsWith(github.ref, 'refs/tags/v')
     timeout-minutes: 45

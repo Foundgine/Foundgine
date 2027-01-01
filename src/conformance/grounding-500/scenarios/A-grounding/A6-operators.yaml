@@ -1,0 +1,259 @@
+version: 1
+suite: A-grounding
+group: A6-operators
+scenarios:
+  - id: OPR-001
+    input: {text: Invoices with amount greater than 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, gt, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-002
+    input: {text: Invoices with amount above 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, gt, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-003
+    input: {text: Invoices with amount at least 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, gte, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-004
+    input: {text: Invoices with amount no less than 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, gte, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-005
+    input: {text: Invoices with amount less than 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, lt, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-006
+    input: {text: Invoices with amount below 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, lt, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-007
+    input: {text: Invoices with amount no more than 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, lte, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-008
+    input: {text: Invoices with amount at most 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, lte, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-009
+    input: {text: Invoices with amount exactly 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, eq, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-010
+    input: {text: Invoices with amount not equal to 100}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.Amount, neq, 100]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-011
+    input: {text: Invoices with amount between 100 and 500}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        and:
+          - [Invoice.Amount, gte, 100]
+          - [Invoice.Amount, lte, 500]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-012
+    input: {text: Invoices with amount outside 100 to 500}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        or:
+          - [Invoice.Amount, lt, 100]
+          - [Invoice.Amount, gt, 500]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-013
+    input: {text: Tickets whose status is open}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Ticket.Status, eq, open]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-014
+    input: {text: Tickets whose status is not open}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Ticket.Status, neq, open]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-015
+    input: {text: Tickets with status open or pending}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where:
+          - Ticket.Status
+          - in
+          - [open, pending]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-016
+    input: {text: Tickets with status not open or pending}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not:
+          where:
+            - Ticket.Status
+            - in
+            - [open, pending]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-017
+    input: {text: Customers whose name contains Smith}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Name, contains, Smith]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: OPR-018
+    input: {text: Customers whose name starts with Smith}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Name, startsWith, Smith]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: OPR-019
+    input: {text: Customers whose name ends with Smith}
+    expect:
+      outcome: UNSUPPORTED
+      semantics:
+        where: [Customer.Name, endsWith, Smith]
+      dispatch: forbidden
+    assertions: [outcome, no_plan, no_dispatch]
+    review: true
+  - id: OPR-020
+    input: {text: Customers whose name is missing}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Customer.Name, eq, null]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: OPR-021
+    input: {text: Customers whose name is present}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Customer.Name, neq, null]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+    review: true
+  - id: OPR-022
+    input: {text: Customers where no invoice exists}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        not: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-023
+    input: {text: Customers with at least one invoice}
+    expect:
+      outcome: RESOLVED
+      semantics: {exists: Invoice}
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-024
+    input: {text: Customers with at least three invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        count: [Invoice, gte, 3]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-025
+    input: {text: Customers with more than three invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        count: [Invoice, gt, 3]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-026
+    input: {text: Customers with exactly three invoices}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        count: [Invoice, eq, 3]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-027
+    input: {text: Customers whose average invoice exceeds 500}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        aggregate: [average, Invoice.Amount, gt, 500]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-028
+    input: {text: Customers whose total payments exceed 1000}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        aggregate: [sum, Payment.Amount, gt, 1000]
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-029
+    input: {text: Invoices due before 2026-12-01}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.DueDate, lt, '2026-12-01']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  - id: OPR-030
+    input: {text: Invoices due after 2026-12-01}
+    expect:
+      outcome: RESOLVED
+      semantics:
+        where: [Invoice.DueDate, gt, '2026-12-01']
+      dispatch: required
+    assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
