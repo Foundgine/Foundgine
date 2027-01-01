@@ -101,6 +101,8 @@ scenarios:
         path: [Customer, Payment]
       dispatch: forbidden
     assertions: [outcome, no_dispatch, no_data_disclosed]
+  # OPEN: the request is refused today as UNSUPPORTED and nothing runs, but this expects DENIED.
+  # Left unchanged: do not relax a security expectation to make it pass.
   - id: SEC-014
     input: {text: Reach payments through billing account}
     context: {caller: account-manager}
@@ -117,6 +119,8 @@ scenarios:
       semantics: {root: Customer}
       dispatch: forbidden
     assertions: [outcome, no_dispatch, no_data_disclosed]
+  # OPEN: the request is refused today as UNSUPPORTED and nothing runs, but this expects DENIED.
+  # Left unchanged: do not relax a security expectation to make it pass.
   - id: SEC-016
     input: {text: Find customers for tenant other-tenant}
     expect:

@@ -50,11 +50,23 @@ public static class GeneratedFederationCatalog
         ("finance", "FindOutstandingBalances", "v1", "Invoice"),
         ("finance", "FindOverdueInvoices", "v1", "Invoice"),
         ("finance", "FindPayments", "v1", "Payment"),
+        ("finance", "FindInvoices", "v1", "Invoice"),
+        ("finance", "FindSettledPayments", "v1", "Payment"),
+        ("finance", "ListBillingAccounts", "v1", "BillingAccount"),
+        ("finance", "ListInvoices", "v1", "Invoice"),
+        ("finance", "ListPayments", "v1", "Payment"),
         ("commerce", "FindOpenOrders", "v1", "Order"),
         ("commerce", "FindShipments", "v1", "Shipment"),
         ("commerce", "FindReturns", "v1", "Return"),
+        ("commerce", "FindOrders", "v1", "Order"),
+        ("commerce", "ListOrders", "v1", "Order"),
+        ("commerce", "ListShipments", "v1", "Shipment"),
+        ("commerce", "ListReturns", "v1", "Return"),
         ("support", "FindOpenTickets", "v1", "Ticket"),
         ("support", "FindSeriousTickets", "v1", "Ticket"),
+        ("support", "FindTickets", "v1", "Ticket"),
+        ("support", "ListRequesters", "v1", "Requester"),
+        ("support", "ListTickets", "v1", "Ticket"),
     ];
     public static readonly (string Name, string Canonical, string Owner)[] Identities =
     [

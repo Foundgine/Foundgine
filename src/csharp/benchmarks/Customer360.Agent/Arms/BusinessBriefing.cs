@@ -35,7 +35,7 @@ public static class BusinessBriefing
                 text.AppendLine($"- Record {model.Name}: {model.Description} " +
                     (model.Aliases.Count > 0 ? $"Also called: {string.Join(", ", model.Aliases.Select(a => a.Value))}. " : "") +
                     $"Fields: {string.Join(", ", model.Properties.Select(p => p.Name))}.");
-            foreach (var capability in domain.Capabilities)
+            foreach (var capability in domain.Capabilities.Where(c => c.Kind != "records"))
             {
                 text.Append($"- Tool {domain.Name}_{capability.Name}: {capability.Description}");
                 if (capability.Where.Count > 0)

@@ -10,6 +10,14 @@ public interface IDomainEndpoint
     string Domain { get; }
     DomainMetadata Metadata();
     DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken);
+
+    /// <summary>One page of a record listing. An endpoint that does not page returns everything; the orchestrator trims it.</summary>
+    DomainResponse ExecutePage(string capability, string asOf, string? bearerToken, string? after, int limit) =>
+        Execute(capability, null, asOf, bearerToken);
+
+    /// <summary>A filtered page. An endpoint that cannot filter refuses, and never returns unfiltered rows.</summary>
+    DomainResponse ExecuteFiltered(string capability, string asOf, string? bearerToken, string? after, int limit,
+        IReadOnlyList<FieldFilter> filters) => throw new NotSupportedException($"{Domain} cannot filter records");
 }
 
 public static class DomainEndpoints
@@ -38,6 +46,11 @@ public static class DomainEndpoints
         public DomainMetadata Metadata() => provider.Metadata();
         public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken) =>
             provider.Execute(capability, identities, asOf, callerResolver.Resolve(bearerToken));
+        public DomainResponse ExecutePage(string capability, string asOf, string? bearerToken, string? after, int limit) =>
+            provider.Execute(capability, null, asOf, callerResolver.Resolve(bearerToken), after, limit);
+        public DomainResponse ExecuteFiltered(string capability, string asOf, string? bearerToken, string? after, int limit,
+            IReadOnlyList<FieldFilter> filters) =>
+            provider.Execute(capability, null, asOf, callerResolver.Resolve(bearerToken), after, limit, filters);
     }
 
     private sealed class DevelopmentCallerClaimsResolver(FederationDefinition trust) : ICallerClaimsResolver

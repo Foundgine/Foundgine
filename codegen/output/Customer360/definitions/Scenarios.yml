@@ -77,8 +77,15 @@ scenarios:
   caller: analyst
   expect:
     status: UNSUPPORTED
-- id: disjunction-rejected
+- id: disjunction-unites-domains
   intent: Show me customers with overdue invoices or open tickets.
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance, support]
+    identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1005, CUST-1006]
+- id: disjunction-mixed-with-conjunction
+  intent: Show me customers with overdue invoices and open tickets or payments.
   caller: analyst
   expect:
     status: NEEDS_CLARIFICATION
@@ -159,9 +166,54 @@ scenarios:
   intent: "Show me customers without open tickets."
   caller: analyst
   expect:
-    status: UNSUPPORTED
+    status: COMPLETED
+    domains: [crm, support]
+    identities: [CUST-1004, CUST-1005]
 - id: negation-no
   intent: "Show me customers who have no open tickets."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, support]
+    identities: [CUST-1004, CUST-1005]
+- id: negation-of-alternatives
+  intent: "Show me customers without payments or orders."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance, commerce]
+    identities: [CUST-1004, CUST-1005, CUST-1006]
+- id: negation-neither
+  intent: "Show me customers with neither invoices nor tickets."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance, support]
+    identities: [CUST-1004]
+- id: negation-beside-condition
+  intent: "Show me customers with invoices but no payments."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance]
+    identities: [CUST-1005, CUST-1006]
+- id: negation-unclear-scope
+  intent: "Show me customers without invoices and tickets."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: negation-unclear-attachment
+  intent: "Show me customers with invoices without payments."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: negation-contradiction
+  intent: "Show me customers with invoices and without invoices."
+  caller: analyst
+  expect:
+    status: NEEDS_CLARIFICATION
+- id: negation-of-quantifier
+  intent: "Show me customers with not all invoices."
   caller: analyst
   expect:
     status: UNSUPPORTED
@@ -205,3 +257,13 @@ scenarios:
   caller: analyst
   expect:
     status: NEEDS_CLARIFICATION
+- id: record-listing-restricted-domain
+  intent: "Find invoices."
+  caller: account-manager
+  expect:
+    status: DENIED
+- id: record-listing-two-kinds
+  intent: "Find invoices and tickets."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED

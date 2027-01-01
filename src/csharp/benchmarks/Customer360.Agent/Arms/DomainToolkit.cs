@@ -32,7 +32,7 @@ public sealed class DomainToolkit : IDisposable
     }
 
     private sealed class DomainFile { public List<CapabilityDoc> Capabilities { get; set; } = []; }
-    private sealed class CapabilityDoc { public string Name { get; set; } = ""; public string Description { get; set; } = ""; }
+    private sealed class CapabilityDoc { public string Name { get; set; } = ""; public string Kind { get; set; } = ""; public string Description { get; set; } = ""; }
 
     private static IEnumerable<(string, string, string)> Load(string root, string domain)
     {
@@ -40,7 +40,8 @@ public sealed class DomainToolkit : IDisposable
         if (!File.Exists(path)) return [];
         var file = new DeserializerBuilder().WithNamingConvention(CamelCaseNamingConvention.Instance).IgnoreUnmatchedProperties().Build()
             .Deserialize<DomainFile>(File.ReadAllText(path));
-        return file.Capabilities.Select(c => (domain, c.Name, c.Description));
+        // Record listings are left out, so the benchmark arms keep the same tool set.
+        return file.Capabilities.Where(c => c.Kind != "records").Select(c => (domain, c.Name, c.Description));
     }
 
     /// <summary>Tools for the given domains (null = all), bound to this run's caller context. <paramref name="onCall"/> counts executed tool calls.</summary>

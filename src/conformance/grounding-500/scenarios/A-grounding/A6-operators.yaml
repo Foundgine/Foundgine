@@ -129,16 +129,14 @@ scenarios:
           - [open, pending]
       dispatch: required
     assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  # CORRECTED: was written as "not: {where: in}", which the runner reads as excluding a whole related record. This is one
+  # condition on a ticket's own field, like OPR-014 ("neq"), so it is written as "nin".
   - id: OPR-016
     input: {text: Tickets with status not open or pending}
     expect:
       outcome: RESOLVED
       semantics:
-        not:
-          where:
-            - Ticket.Status
-            - in
-            - [open, pending]
+        where: [Ticket.Status, nin, [open, pending]]
       dispatch: required
     assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
   - id: OPR-017
@@ -233,6 +231,7 @@ scenarios:
         aggregate: [average, Invoice.Amount, gt, 500]
       dispatch: required
     assertions: [outcome, canonical_semantics, authorization, dispatch_matches_plan, result_set]
+  # DECIDED: "total payments" adds settled payments only; pending and failed ones are not money received.
   - id: OPR-028
     input: {text: Customers whose total payments exceed 1000}
     expect:

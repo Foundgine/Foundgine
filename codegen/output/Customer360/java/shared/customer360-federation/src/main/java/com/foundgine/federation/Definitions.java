@@ -31,7 +31,7 @@ public final class Definitions {
         public Relationship relationship(String n) { return relationships.stream().filter(r -> r.name().equals(n)).findFirst().orElse(null); }
     }
     public record Predicate(String property, String op, String value, List<String> values) {}
-    public record Measure(String name, String kind, String property) {}
+    public record Measure(String name, String kind, String property, List<String> requiredClaims) {}
     public record Capability(String name, String version, String kind, String model, String description, List<Alias> aliases,
                              List<String> intentExamples, List<String> requiredClaims, List<Predicate> where,
                              String identity, List<Measure> measures) {}
@@ -123,7 +123,7 @@ public final class Definitions {
                 String kind = m.containsKey("value") ? "value" : m.containsKey("sum") ? "sum" : m.containsKey("count") ? "count"
                         : m.containsKey("collect") ? "collect" : null;
                 if (kind == null) throw invalid("measure '" + str(m, "name") + "' needs value, sum, count or collect");
-                measures.add(new Measure(req(m, "name"), kind, kind.equals("count") ? null : req(m, kind)));
+                measures.add(new Measure(req(m, "name"), kind, kind.equals("count") ? null : req(m, kind), strings(m.get("requiredClaims"))));
             }
             caps.add(new Capability(req(c, "name"), req(c, "version"), req(c, "kind"), req(c, "model"), str(c, "description"),
                     aliases(c.get("aliases")), strings(c.get("intentExamples")), strings(c.get("requiredClaims")),
@@ -168,7 +168,7 @@ public final class Definitions {
             for (var c : d.capabilities()) {
                 var where = d.name() + "." + c.name();
                 if (!capNames.add(c.name())) throw invalid("duplicate capability " + where);
-                if (!c.kind().equals("entity") && !c.kind().equals("filter")) throw invalid(where + ": kind must be entity or filter");
+                if (!Set.of("entity", "filter", "records").contains(c.kind())) throw invalid(where + ": kind must be entity, filter or records");
                 var model = d.model(c.model());
                 if (model == null) throw invalid(where + ": unknown model " + c.model());
                 for (var p : c.where()) {
@@ -181,6 +181,13 @@ public final class Definitions {
                     if (!measureNames.add(m.name())) throw invalid(where + ": duplicate measure " + m.name());
                     if (m.property() != null && model.property(m.property()) == null) throw invalid(where + ": unknown property " + m.property());
                 }
+                if (c.kind().equals("records") && (!c.where().isEmpty() || model.property(c.identity()) == null
+                        || c.measures().stream().anyMatch(m -> !m.kind().equals("value"))
+                        || d.capabilities().stream().filter(x -> x.kind().equals("records") && x.model().equals(c.model())).count() > 1))
+                    throw invalid(where + ": a records capability is the only one for its model, has no predicate, is keyed by its own property and has only value measures");
+                // Only a listing leaves fields out, and never the key that identifies and pages its rows.
+                if (c.measures().stream().anyMatch(m -> !m.requiredClaims().isEmpty() && (!c.kind().equals("records") || c.identity().equals(m.property()))))
+                    throw invalid(where + ": only a records capability can restrict a field, and not its key");
                 if (c.kind().equals("filter") && c.aliases().isEmpty()) throw invalid(where + ": filter capabilities need aliases");
                 resolveIdentityTarget(d, model, c.identity(), where);
             }
@@ -215,7 +222,7 @@ public final class Definitions {
                 if (d == null) throw invalid(w.name() + ": unknown domain " + dn);
                 var anchor = identity.anchors().stream().filter(a -> a.domain().equals(dn)).findFirst().orElse(null);
                 if (anchor == null) throw invalid(w.name() + ": domain " + dn + " has no anchor for " + identity.name());
-                for (var c : d.capabilities()) {
+                for (var c : d.capabilities().stream().filter(x -> !x.kind().equals("records")).toList()) {
                     var target = resolveIdentityTarget(d, d.model(c.model()), c.identity(), dn + "." + c.name());
                     if (!target.equals(anchor.model() + "." + anchor.property()))
                         throw invalid(dn + "." + c.name() + ": identity resolves to " + target + ", not the " + identity.name() + " anchor");
@@ -232,7 +239,7 @@ public final class Definitions {
                 var parts = o.from().split("\\.");
                 var d = parts.length == 3 ? f.domain(parts[0]) : null;
                 var c = d == null ? null : d.capability(parts[1]);
-                if (c == null || !w.domains().contains(parts[0]) || c.measures().stream().noneMatch(m -> m.name().equals(parts[2])))
+                if (c == null || c.kind().equals("records") || !w.domains().contains(parts[0]) || c.measures().stream().noneMatch(m -> m.name().equals(parts[2])))
                     throw invalid(w.name() + ": output " + o.name() + " source " + o.from() + " does not resolve");
             }
             if (w.maxSteps() < 2 || w.maxSteps() > 32) throw invalid(w.name() + ": maxSteps must be in [2,32]");
@@ -261,7 +268,7 @@ public final class Definitions {
                     List.of("memory")));
         var services = new ArrayList<IntentDomainMetadata.Service>();
         var subworkflows = new ArrayList<IntentDomainMetadata.Subworkflow>();
-        for (var c : d.capabilities()) {
+        for (var c : d.capabilities().stream().filter(x -> !x.kind().equals("records")).toList()) {
             var caps = List.of(d.name() + "." + c.name());
             var model = d.model(c.model());
             services.add(new IntentDomainMetadata.Service(c.name(), c.version(), Lexicon.normalize(c.description()), alias(c.aliases()),

@@ -8,6 +8,60 @@ namespace Foundgine.Federation;
 /// </summary>
 internal static class FederationCoverage
 {
+    // Nouns that ask for the record itself and narrow nothing.
+    private static readonly HashSet<string> RecordNouns = new(StringComparer.Ordinal) { "record", "information", "detail", "data" };
+
+    /// <summary>Drops a leading "records for" / "details of", leaving the record they are about.</summary>
+    public static IReadOnlyList<FederationLexicon.Token> WithoutRecordPrefix(IReadOnlyList<FederationLexicon.Token> clause) =>
+        clause.Count > 2 && RecordNouns.Contains(FederationLexicon.Singular(clause[0].Lower)) && clause[1].Lower is "for" or "of"
+            ? clause.Skip(2).ToArray() : clause;
+
+    /// <summary>True when the clause only says "records" or "details", or repeats the subject's own noun.</summary>
+    public static bool AddsNothing(IReadOnlyList<FederationLexicon.Token> clause, string subject)
+    {
+        var said = FederationLexicon.Normalize(string.Join(" ", clause.Select(t => t.Raw)));
+        return said == subject || (said.Length > 0 && said.Split(' ').All(RecordNouns.Contains));
+    }
+
+    /// <summary>
+    /// The published word one of the first three words most likely meant: one typing slip away ("custmers", "ordres") or
+    /// an abbreviation of it ("cust"). Null when every word is published or nothing is close.
+    /// </summary>
+    public static string? Suggestion(IReadOnlyList<FederationLexicon.Token> clause, IEnumerable<FederationDomain> domains)
+    {
+        var vocabulary = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var d in domains)
+        {
+            vocabulary.UnionWith(Split(d.Name));
+            foreach (var m in d.Models)
+            {
+                vocabulary.UnionWith(Split(Words(m.Name)));
+                foreach (var a in m.Aliases) vocabulary.UnionWith(Split(a.Value));
+            }
+        }
+        foreach (var token in clause.Take(3))
+        {
+            var word = FederationLexicon.Singular(token.Lower);
+            if (word.Length < 4 || vocabulary.Contains(word)) continue;
+            foreach (var known in vocabulary)
+                if (known.StartsWith(word, StringComparison.Ordinal) || (word.Length >= 5 && !word.StartsWith(known, StringComparison.Ordinal) && OneSlip(word, known))) return known;
+        }
+        return null;
+    }
+
+    /// <summary>One inserted, dropped or changed character, or two neighbours swapped.</summary>
+    private static bool OneSlip(string a, string b)
+    {
+        if (Math.Abs(a.Length - b.Length) > 1) return false;
+        var i = 0;
+        while (i < a.Length && i < b.Length && a[i] == b[i]) i++;
+        if (a.Length > b.Length) return a[(i + 1)..] == b[i..];
+        if (a.Length < b.Length) return a[i..] == b[(i + 1)..];
+        if (i == a.Length) return false;
+        if (a[(i + 1)..] == b[(i + 1)..]) return true;
+        return i + 1 < a.Length && a[i] == b[i + 1] && a[i + 1] == b[i] && a[(i + 2)..] == b[(i + 2)..];
+    }
+
     // Connecting words that narrow nothing.
     private static readonly HashSet<string> Connectors = new(StringComparer.Ordinal) { "across", "within" };
 
@@ -28,11 +82,15 @@ internal static class FederationCoverage
     public static string? UnknownWord(string normalized, FederationDomain domain, FederationCapability capability)
     {
         var model = domain.Model(capability.Model)!;
-        var vocabulary = new[] { Words(capability.Name), capability.Description, model.Name, model.Description }
-            .Concat(capability.Aliases.Select(a => a.Value)).Concat(capability.IntentExamples)
-            .Concat(model.Aliases.Select(a => a.Value)).Concat(model.Properties.Select(p => Words(p.Name)))
-            .Concat(capability.Where.SelectMany(p => p.Values.Append(p.Value)))
-            .SelectMany(Split).Select(Stem).ToHashSet(StringComparer.Ordinal);
+        // A capability with no predicate answers only to its record's names: "due invoices" must not mean all invoices.
+        var phrases = capability.Where.Count == 0
+            ? new[] { model.Name }.Concat(capability.Aliases.Select(a => a.Value)).Concat(capability.IntentExamples)
+                .Concat(model.Aliases.Select(a => a.Value))
+            : new[] { Words(capability.Name), capability.Description, model.Name, model.Description }
+                .Concat(capability.Aliases.Select(a => a.Value)).Concat(capability.IntentExamples)
+                .Concat(model.Aliases.Select(a => a.Value)).Concat(model.Properties.Select(p => Words(p.Name)))
+                .Concat(capability.Where.SelectMany(p => p.Values.Append(p.Value)));
+        var vocabulary = phrases.SelectMany(Split).Select(Stem).ToHashSet(StringComparer.Ordinal);
         return Split(normalized).FirstOrDefault(word => !Connectors.Contains(word) && !vocabulary.Contains(Stem(word)));
     }
 

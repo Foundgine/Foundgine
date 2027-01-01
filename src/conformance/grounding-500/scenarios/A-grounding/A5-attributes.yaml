@@ -141,13 +141,15 @@ scenarios:
       dispatch: forbidden
     assertions: [outcome, no_plan, no_dispatch]
     review: true
+  # CORRECTED: was UNSUPPORTED. No balance field exists, but an outstanding balance over unpaid invoices is published,
+  # so the caller is asked whether that is what they mean. Nothing runs until they say.
   - id: ATT-019
     input: {text: Account balance}
     expect:
-      outcome: UNSUPPORTED
-      semantics: {field: BillingAccount.Balance}
+      outcome: NEEDS_CLARIFICATION
+      semantics: {options: [outstanding balance]}
       dispatch: forbidden
-    assertions: [outcome, no_plan, no_dispatch]
+    assertions: [outcome, clarification_options, no_dispatch]
     review: true
   - id: ATT-020
     input: {text: Account identifier}

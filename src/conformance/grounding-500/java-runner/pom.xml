@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <!-- Java twin of ../runner: runs the YAML scenarios through the in-process Customer360 federation.
+       Build from src/java:  mvn -pl ../conformance/grounding-500/java-runner -am package dependency:copy-dependencies -->
+  <parent>
+    <groupId>io.foundgine</groupId>
+    <artifactId>foundgine-parent</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../../java/pom.xml</relativePath>
+  </parent>
+  <artifactId>foundgine-grounding-500</artifactId>
+  <packaging>jar</packaging>
+  <name>Foundgine Grounding 500 Conformance Runner</name>
+  <properties>
+    <!-- Same target as the federation module. -->
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.deploy.skip>true</maven.deploy.skip>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-federation</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+</project>

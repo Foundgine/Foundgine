@@ -65,7 +65,10 @@ CRM says "at risk of churn", Finance says "overdue", Support says "unresolved ca
 | "Show me clients who owe money and have unresolved cases." | `COMPLETED`: different words, same capabilities |
 | "Show me accounts with problems." | `NEEDS_CLARIFICATION`: "problems" matches a capability in every domain, so the options are listed rather than guessed |
 | "Show me suppliers with late shipments." | `UNSUPPORTED`: nothing in the federation knows suppliers |
-| "...overdue invoices or open tickets." | `NEEDS_CLARIFICATION`: disjunction is not silently turned into an intersection |
+| "...overdue invoices or open tickets." | `COMPLETED`: customers matching either condition (durable Temporal submission answers `UNSUPPORTED`) |
+| "...without payments or orders." / "...with invoices but no payments." | `COMPLETED`: excluded conditions remove every customer they match (durable Temporal submission answers `UNSUPPORTED`) |
+| "...without invoices and tickets." / "...with invoices without payments." | `NEEDS_CLARIFICATION`: the negation has two readings |
+| "...overdue invoices and open tickets or payments." | `NEEDS_CLARIFICATION`: mixing `and` with `or` has two readings |
 
 Ambiguity is returned to the caller, never resolved by a guess. The exact vectors are in `scenarios.yaml` and run identically in C# and Java.
 
@@ -82,6 +85,8 @@ output:
     - { name: OverdueBalance,  from: finance.FindOverdueInvoices.OverdueBalance }
     - { name: OpenTicketCount, from: support.FindOpenTickets.OpenTicketCount }
 ```
+
+`execution.combine: intersect` is how a workflow joins conditions linked by "and". A request whose conditions are all linked by "or" is combined as a union by the orchestrator, without changing the definition. Durable Temporal execution combines by the definition's setting, so it refuses "or" requests. Do not set `combine: union` to enable "or": durable execution would then also union "and" requests.
 
 The orchestrator plans the steps, calls each domain through its own endpoint (in process, or over HTTP, in either language), joins the results by the shared identity and returns one answer with evidence of what each domain contributed. The workflow runs on Temporal; the Temporal adapter registers the compiled workflow directly and does not create a second declaration of it.
 

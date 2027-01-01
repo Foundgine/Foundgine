@@ -35,10 +35,19 @@ public sealed class HttpDomainEndpoint : IDomainEndpoint, IDisposable
         return metadata;
     }
 
-    public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken)
+    public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken) =>
+        Send(capability, new ExecuteRequest(identities, asOf), bearerToken);
+
+    public DomainResponse ExecutePage(string capability, string asOf, string? bearerToken, string? after, int limit) =>
+        Send(capability, new ExecuteRequest(null, asOf, after, limit), bearerToken);
+
+    public DomainResponse ExecuteFiltered(string capability, string asOf, string? bearerToken, string? after, int limit,
+        IReadOnlyList<FieldFilter> filters) => Send(capability, new ExecuteRequest(null, asOf, after, limit, filters), bearerToken);
+
+    private DomainResponse Send(string capability, ExecuteRequest body, string? bearerToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"/capabilities/{Uri.EscapeDataString(capability)}/execute")
-        { Content = JsonContent.Create(new ExecuteRequest(identities, asOf), options: Json) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/capabilities/{Uri.EscapeDataString(capability)}/{(body.Filters is null ? "execute" : "query")}")
+        { Content = JsonContent.Create(body, options: Json) };
         if (!string.IsNullOrWhiteSpace(bearerToken)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
         using var response = client.Send(request);
         if (response.StatusCode == HttpStatusCode.Forbidden)
@@ -60,7 +69,7 @@ public sealed class HttpDomainEndpoint : IDomainEndpoint, IDisposable
     }
 
     public void Dispose() { if (ownsClient) client.Dispose(); }
-    private sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf);
+    private sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf, string? After = null, int? Limit = null, IReadOnlyList<FieldFilter>? Filters = null);
     private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows);
     private sealed record DomainRowDto(string Identity, IReadOnlyDictionary<string, JsonElement> Values);
     private sealed record ErrorResponse(string Error);
@@ -77,7 +86,7 @@ public static class DomainHttpHost
         ArgumentNullException.ThrowIfNull(callerResolver);
         routes.MapGet(Foundgine.Workflow.IntentDomainMetadataEndpoint.Route, () => Results.Json(FederationDefinitions.Metadata(provider.Definition)));
         routes.MapGet("/.well-known/foundgine/federation-domain-metadata", () => Results.Json(provider.Metadata()));
-        routes.MapPost("/capabilities/{capability}/execute", (string capability, ExecuteRequest request, HttpContext context) =>
+        Func<string, ExecuteRequest, HttpContext, IResult> run = (capability, request, context) =>
         {
             var token = context.Request.Headers.Authorization.ToString();
             const string prefix = "Bearer ";
@@ -85,18 +94,20 @@ public static class DomainHttpHost
             try
             {
                 var caller = callerResolver.Resolve(token.Length == 0 ? null : token);
-                var response = provider.Execute(capability, request.Identities, request.AsOf, caller);
+                var response = provider.Execute(capability, request.Identities, request.AsOf, caller, request.After, request.Limit, request.Filters);
                 var payload = new DomainResponseDto(response.Domain, response.Capability, response.Fingerprint,
                     response.Rows.Select(row => new DomainRowDto(row.Identity, row.Values.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value, Json), StringComparer.Ordinal))).ToArray());
                 return Results.Json(payload);
             }
             catch (DomainAccessDeniedException e) { return Results.Json(new ErrorResponse(e.Message), statusCode: StatusCodes.Status403Forbidden); }
             catch (ArgumentException e) { return Results.Json(new ErrorResponse(e.Message), statusCode: StatusCodes.Status400BadRequest); }
-        });
+        };
+        routes.MapPost("/capabilities/{capability}/execute", run);
+        routes.MapPost("/capabilities/{capability}/query", run);
         return routes;
     }
 
-    public sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf);
+    public sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf, string? After = null, int? Limit = null, IReadOnlyList<FieldFilter>? Filters = null);
     private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows);
     private sealed record DomainRowDto(string Identity, IReadOnlyDictionary<string, JsonElement> Values);
     private sealed record ErrorResponse(string Error);

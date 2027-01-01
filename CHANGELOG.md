@@ -2,88 +2,278 @@
 
 ## Unreleased
 
-## 3.5.1 — January 1, 2027
+# Foundgine 3.5.1
 
-**This release contains breaking changes and new features despite its patch number.** This departs from `docs/VERSIONING.md`. Read the entries marked Breaking before upgrading.
+**Release date:** January 1, 2027
 
-### Version alignment
-- All package versions, MCP manifests, adapter registry, generated outputs and release-facing pages are 3.5.1.
-- `enterprise-ci.yml` builds against the `v3.5.0` tag.
+**Important:** This release includes breaking changes and new functionality despite its patch version. Several changes affect SQL execution, authorization, pagination and mutation behavior. Review the breaking changes and upgrade notes before upgrading.
 
-### Dropped and misread conditions in federated requests
-- Fixed: in C# and Java, the federation planners could run a request after ignoring part of it ("credit risk" ran as churn risk). A condition with a word the matched capability never mentions is now `UNSUPPORTED`. A partial phrase ("balance", "risk", "product") or an ambiguous subject ("accounts") is now `NEEDS_CLARIFICATION`. "purchase orders" is `UNSUPPORTED`.
-- Fixed: the subject phrase no longer absorbs a following stop word, so "customers at risk" keeps "at risk".
-- Behavior change: "customers with failed payments" is now refused. It previously returned all payments.
+## Federation
 
-### Export approval boundary
-- C# and Java: exports are a separate engine operation (`IFoundgineExportExecutor`) that needs an explicit `<Entity>.Export` capability and, for warrant-backed requests, an `export` grant. Both are checked again at execution, and a request with any part not permitted is refused as a whole.
-- C# and Java: `FoundgineGatewayExportApprovalService` adds independent approval, expiry, revocation, single use and evidence records, with an in-memory development store and a PostgreSQL store (migration `005_gateway_export_approvals`). The PostgreSQL store needs a host-supplied export plan codec.
-- Only policies implementing `IExplicitNamedOperationPolicy` can authorize an export. The fluent authorization policy does; custom policies must opt in.
-- Approval evidence records gain optional export ID and requester fields. Java code that deconstructs `FoundgineGatewayApprovalEvidence` in a record pattern must be updated.
+### Record discovery and listing
 
-### Security
-- Fixed: in C# and Java, a query with an offset and no limit failed on PostgreSQL, because the compiler wrote `LIMIT -1`. It now writes `LIMIT 9223372036854775807`, and the SQL access inspectors accept that form in both dialects.
-- **Breaking:** the C# and Java SQL providers now refuse a query that returns more than 10,000 rows, paged or not, with `sql.rows.limit`. Results are never truncated. Change the cap with the `maxRows` constructor argument (C#) or `withMaxRows` (Java). The cap limits what is read into memory, not the work the database does.
-- **Breaking:** in C# and Java, a limited or offset query with a child relationship that can multiply rows is now refused when it sorts by a related field. Sort by a root field or a root aggregate instead.
-- Fixed: in C# and Java, when a query selected a child relationship that can multiply rows, limit and offset counted joined rows instead of root entities. The compilers now filter, sort and limit the roots in a subquery and join the children to the result. A page can return more rows than its limit, so `MaxPageSize` caps roots, not rows. Such a page can be sorted only by root fields and root aggregates. Whether a join can multiply rows is decided by whether it uses the child's primary key, not by the declared cardinality.
-- **Cursor values can leave through the access gate, only if the host allows it.** The gate in C# and Java can now approve a first page (limit, no offset) whose SQL returns extra sort values or the primary key to build the page cursor, including count, min and max sorts over related rows. Set `StorageEntity.CursorOutputs` (Java `cursorOutputs`) to allow it; it is off by default. A cursor is encoded, not encrypted, so the caller can read these values, including fields that are sortable but not selectable. Returned aggregates must match the sort, related-row rules included. Requests that pass a cursor are still refused.
-- Fixed: in C# and Java, SQL conformance rejected a paged query that requested a field also used by the cursor, such as the primary key, when the plan carried security invariants.
-- Approvals for paged SQL plans now cover the page size and cursor column list. `AccessOutput`/`Output` and `StorageEntity` have new optional members; C# code that deconstructs these records must be updated.
-- **Breaking:** the C# and Java SQL read executors now run only plans that the Foundgine `SqlCompiler` produced and that have not changed since. A plan built through the public `SqlPlan` constructor previously received a valid seal and could be executed with any SQL text. A custom compiler that returns its own `SqlPlan` is now refused with `sql.plan.not-compiled`; a changed plan is refused with `sql.plan.altered`. `SqlSecurityConformance` reports the same codes. Parameter values that are arrays or collections are now sealed by content. This shows where a plan came from, not that the compiler's SQL is correct, and does not defend against hostile code in the same process (Checkpoint 34a.1).
-- C# and Java SQL providers now check values written by create, upsert and update against the entity's write rule before executing any statement. This prevents callers from creating rows for another tenant or moving their own rows to another tenant.
-- C# update, delete and upsert now apply entity and related-row rules. Java write-rule parity remains outstanding; see `CHECKPOINT-33.2.md`.
-- Row-restricted creates are refused by ORM, EF Core and custom mutation providers that do not apply row rules, consistent with other row-restricted writes.
-- Rows read only to filter or order (including relationship filters, aggregate filters and aggregate ordering) now obey the related entity's row rule in the C# and Java SQL providers. The authorizer records these rules in `SemanticQueryOptions.RelatedAuthorization`, and the SQL compiler refuses a related-row subquery without a recorded rule when the plan carries row rules.
-- C# and Java SQL authorization conformance now requires compiled authorization predicates to exactly match those attached to the authorized Execution IR, keyed by execution node ID. Missing, extra, structurally changed and duplicate-node predicates are rejected. This is a structural metadata guarantee; it does not prove that generated SQL text implements the predicates.
-- SQL mutation plans are sealed by the compiler. C# and Java SQL executors refuse plans that were not compiled by Foundgine or that changed afterwards. The seal is a consistency check, not a signature.
-- The single-operation SQL compiler refuses to return a plan whose applied row rules differ from the operation's.
-- SQL cache-context isolation checks in C# and Java now reject a context binding that carries a value or is unused in the SQL text, and an authorization context member with no binding. This is structural validation and does not parse SQL, so it cannot detect a literal written next to a placeholder that is also used.
-- C# and Java in-memory readers no longer allow a missing claim or value to satisfy a row rule, including `!=` and `NOT`; null join keys no longer match.
-- C# and Java semantic operation graphs now preserve nested query options when converting to and from canonical Semantic IR. Previously, child-node filters, ordering and pagination were discarded during graph construction, leaving graph fingerprints and authorization evidence incomplete for those nested options. Matching round-trip and fingerprint regression tests were added.
-- Execution-plan fingerprints now cover filter details. In C#, `System.Text.Json` previously serialized every filter as its base type, so mutation-plan, Execution IR and authorization fingerprints did not change with the field, operator or value. In Java, mutation-plan fingerprints did not distinguish `And` from `Or`.
-- C# and Java provider-plan cache keys now include page size, offset and cursor, so each page has its own cache entry.
-- Java cached provider plans now compare authorization bindings by value rather than reference, allowing reuse for identical requests.
-- Authorization provenance is now bound to the exact provider plan and Execution IR before the security certificate is issued. The execution boundary continues to reject plans without valid provenance.
-- SQL providers in C# and Java now require the compiled `ExecutionManifest`, verify its fingerprint against the authorized Execution IR, and check that SQL projection bindings do not exceed the manifest. The manifest fingerprint is included in the SQL plan integrity seal, and dispatch refuses plans without a manifest. This is a structural check; it does not prove that arbitrary SQL text implements every declared rule.
-- Upgrade note: filtered mutations receive new plan fingerprints. Outstanding approvals for those mutations are refused, as are retries using an idempotency key recorded before the upgrade. Approve again, or reconcile the earlier execution before retrying with a new key.
+- Requests that identify a single record type, such as "find invoices" or "find tickets", now return matching records.
+- Domains can expose record listings through the `kind: records` capability, explicitly declaring returned fields and required claims.
+- Customer360 now exposes dedicated listing capabilities for invoices, tickets and orders.
+- Requests such as "find orders", "find purchases", "find customer orders" and "find billing accounts" now return the requested records rather than customers.
+- Requests such as "customer tickets" and "customer invoices" now list the corresponding records.
+- Record listings support pagination, with a default page size of 100 and a maximum of 1,000 records.
+- Listing responses include `nextCursor` for retrieving subsequent pages.
+- The Federation CLI supports `--limit` and `--cursor`.
+- Listing measures can declare `requiredClaims`. Fields requiring unavailable claims are omitted from the response.
 
-### Added
-- `AccessGate` now covers every value an artifact binds from the context, such as the tenant, not only its page (Checkpoint 34b, part 4). `Approve` and `ApproveWrite` take the context and refuse a missing (`access.context.missing`) or non-scalar (`access.context.unsupported`) value. `EnsureApproved` refuses a changed value (`access.context.mismatch`) and returns a read-only copy of the checked context to bind from. No executor calls the gate yet.
-- SQL read access inspector for PostgreSQL and SQLite in C# and Java (Checkpoint 34b, part 1). It covers single and joined reads; subqueries and cursor continuation are refused. No executor calls it yet.
-- The neutral access verifier in C# and Java now compares root sort order, limit and offset with the manifest (Checkpoint 34b, part 2). `EnsureApproved` takes the dispatch context and refuses a context-bound limit or offset that is missing or differs from the authorized value (part 3).
-- Fixed: the C# and Java SQL compilers joined a self-referencing relationship to the parent alias on both sides.
-- Neutral access verification contract in C# and Java Core (Checkpoint 34a.2): `AccessDescription`, host-built `AccessGate`, inspectors, capabilities and `ExecutionApproval`, with shared cases in `src/conformance/access-verifier-vectors.json`. No provider has an inspector yet and no executor calls the gate, so it does not change what runs.
-- `ExecutionManifest` in C# and Java Core: a provider-neutral record of what an authorized Execution IR may return, read and traverse, with a fingerprint shared by both languages. SQL providers now verify their compiled projection and authorization metadata against it. It does not cover mutations.
-- In-memory write providers in C# and Java with the same row rules as SQL and atomic batches, running through the mutation engine.
-- Java tests comparing the in-memory, SQLite and PostgreSQL write providers, with a test-scope SQLite JDBC dependency.
-- `docs/AUTHORIZATION-OPERATION-GRAPH.md`, documenting recursive semantic authorization, provider-plan lowering constraints, dispatch-time freshness, structural versus business-definition ambiguity, and the remaining distributed dispatch race.
-- Semantic grounding evaluation now reports missed clarifications and explicit grounding-to-conversion occurrence mismatches separately from wrong commitments.
-- Customer360 mutation tests in `src/csharp/benchmarks/Customer360.Mutations`, covering typed and plain-English onboarding against an in-memory store, with a Java half (`java/MutationBench.java`) for approaches that call no model and a C#/Java comparison report.
-- Customer360 read benchmark Java arm (`java/ReadBench.java`), running `foundgine-java` and `web-api-deterministic-java` (JDK 21) over the same scenarios, authorization rules, scoring and domain hosts as C#. Agent arms remain .NET only.
-- Read benchmark reporting for median elapsed time per scenario and arm, wall-clock time per run and for the whole benchmark, and scenarios where C# and Java differ in status, verdict or customers returned.
-- Placeholder infrastructure cost rates for the two Java read-benchmark arms.
-- Warm-up support for model-free read and mutation benchmark arms in C# and Java (`-Warmup` / `--warmup`). Reports show the first call separately from warmed-up timings; agent arms are not warmed up.
+### Request interpretation and grounding
 
-### Breaking
-- SQL mutation plans constructed by hand, rather than by a Foundgine compiler, are no longer executed. SQL read plans without a compiler-produced execution manifest are also refused at dispatch.
-- Creates and upserts that omit a field read by the write rule (such as the tenant) are refused. The value is not filled from the caller's claim.
+- Requests involving another record type and a condition, such as "orders with returns", now request clarification instead of silently returning customers.
+- Requests joined exclusively by `or` now return customers matching either condition.
+- Requests mixing `and` and `or` require clarification.
+- Durable Temporal submission returns `UNSUPPORTED` for `or` expressions.
+- Misspelled and abbreviated record names now produce suggestions without executing a request.
+- Requests such as "customer records", "details of customers" and repeated record nouns are handled correctly.
+- Conditions that cannot be matched safely to a capability are no longer silently discarded.
+- Partial or ambiguous subject phrases now request clarification.
+- Unsupported phrases, including "purchase orders" where no matching capability exists, are rejected.
+- Subject extraction now preserves following conditions, including phrases such as "customers at risk".
+- Requests such as "customers with failed payments" are refused rather than returning unrelated payment records.
+- Customer360 record capabilities without predicates now match only their own record names.
+
+## Export approval and authorization
+
+### Explicit export operations
+
+- Exports are now separate engine operations implemented through `IFoundgineExportExecutor`.
+- Export operations require an explicit `<Entity>.Export` capability.
+- Warrant-backed export requests additionally require an `export` grant.
+- Export permissions are checked during authorization and again during execution.
+- Requests containing any unauthorized operation are refused as a whole.
+- Only authorization policies implementing `IExplicitNamedOperationPolicy` can authorize exports.
+- The fluent authorization policy supports explicit export authorization. Custom policies must explicitly opt in.
+
+### Export approval management
+
+Added `FoundgineGatewayExportApprovalService`, providing:
+
+- Independent export approval.
+- Approval expiry.
+- Approval revocation.
+- Single-use approvals.
+- Export approval evidence records.
+- In-memory development storage.
+- PostgreSQL-backed persistent storage.
+
+PostgreSQL deployments use migration `005_gateway_export_approvals` and require a host-provided export plan codec.
+
+Approval evidence now supports optional export ID and requester fields.
+
+## SQL security and execution integrity
+
+### Query execution limits
+
+- SQL providers now enforce a maximum result size of 10,000 rows, regardless of pagination.
+- Results exceeding the configured maximum are refused rather than silently truncated.
+- C# hosts can configure the limit using the `maxRows` constructor argument.
+- Java hosts can configure the limit using `withMaxRows`.
+- The limit controls how many rows are read into memory, not the amount of work performed by the database.
+
+### Pagination and relationship queries
+
+- Queries involving child relationships that can multiply rows now apply filtering, sorting and pagination to root entities before joining child records.
+- Pagination limits now apply to root entities rather than joined rows.
+- Pages can consequently contain more result rows than their root page limit.
+- Queries involving row-multiplying child relationships cannot sort by related fields when using limits or offsets.
+- Root fields and root aggregates remain supported for sorting.
+- Join multiplication is determined by whether the join uses the child's primary key rather than declared relationship cardinality.
+- PostgreSQL offset queries without an explicit limit now use a valid maximum-limit representation.
+- SQL access inspectors support the corresponding PostgreSQL and SQLite query forms.
+
+### Cursor authorization
+
+- SQL access gates can authorize the additional sort values and primary keys required to construct pagination cursors.
+- Cursor output is disabled by default and must be explicitly enabled through `StorageEntity.CursorOutputs` in C# or `cursorOutputs` in Java.
+- Cursor values are encoded, not encrypted, and may expose sortable values that are not otherwise selectable.
+- Related aggregates returned for cursor construction must match the authorized sort definition.
+- Requests supplying an existing cursor remain subject to the existing restrictions.
+- SQL plan approvals now include page size and cursor column information.
+
+### SQL plan integrity
+
+- SQL read and mutation executors now require plans produced by the Foundgine SQL compiler.
+- Manually constructed SQL plans are refused.
+- Modified compiled plans are refused.
+- Read plans require a compiler-produced execution manifest.
+- SQL read and mutation plans are protected by compiler-generated integrity seals.
+- Collection and array parameter values are included by content in plan integrity checks.
+- SQL security conformance reports:
+  - `sql.plan.not-compiled` for plans not produced by Foundgine.
+  - `sql.plan.altered` for modified plans.
+
+These integrity checks establish plan provenance and structural consistency. They are not cryptographic signatures and do not prove that arbitrary SQL text implements every declared authorization rule.
+
+### Execution manifests and authorization provenance
+
+- Added provider-neutral `ExecutionManifest` support in C# and Java.
+- Manifests describe the fields an authorized execution may return, read and traverse.
+- SQL providers verify manifest fingerprints against the authorized Execution IR.
+- SQL projection bindings cannot exceed the authorized manifest.
+- Manifest fingerprints are included in SQL plan integrity seals.
+- SQL dispatch refuses plans without a valid manifest.
+- Authorization provenance is bound to the exact provider plan and Execution IR before issuing security certificates.
+- SQL authorization conformance now requires compiled authorization predicates to structurally match those attached to the authorized Execution IR.
+- Missing, additional, modified and duplicate-node predicates are rejected.
+- Related-row authorization rules are recorded in `SemanticQueryOptions.RelatedAuthorization`.
+- SQL providers enforce these rules for rows read only for filtering, ordering and aggregate evaluation.
+
+### SQL cache isolation
+
+- SQL cache-context validation now rejects context bindings containing values or unused in SQL.
+- Authorization context members without corresponding bindings are rejected.
+- Provider-plan cache keys now include page size, offset and cursor.
+- Java cached provider plans compare authorization bindings by value rather than object reference.
+
+## Mutation security
+
+- SQL providers validate create, upsert and update values against entity write rules before executing statements.
+- Callers cannot create rows for another tenant or move existing rows into another tenant.
+- C# update, delete and upsert operations now apply entity and related-row authorization rules.
+- Row-restricted creates are refused by ORM, EF Core and custom mutation providers that cannot enforce row rules.
+- In-memory write providers now enforce the same row rules as SQL providers.
+- In-memory mutation providers support atomic batches.
+- SQL mutation plans are sealed by the compiler and cannot be modified after compilation without being rejected.
+
+## Semantic IR and authorization consistency
+
+- Semantic operation graphs now preserve nested query options during conversion to and from canonical Semantic IR.
+- Nested filters, ordering and pagination are retained during graph construction.
+- Execution-plan fingerprints now include filter details.
+- C# filter fingerprints distinguish field, operator and value.
+- Java mutation-plan fingerprints distinguish `And` and `Or` conditions.
+- C# and Java in-memory readers no longer allow missing claims or values to satisfy row rules.
+- Null join keys no longer match.
+- In-memory rule comparisons now follow consistent write-rule semantics.
+- Missing values no longer satisfy `!=` or `NOT` conditions.
+- In-memory `IN` conditions no longer select rows with missing values.
+
+## Access control infrastructure
+
+- Added provider-neutral access verification contracts in C# and Java.
+- Introduced `AccessDescription`, `AccessGate`, inspectors, capabilities and `ExecutionApproval`.
+- Access gates now cover context values bound into execution artifacts, including tenant identifiers.
+- Approval operations validate context values and reject missing or unsupported values.
+- Execution approval checks detect changes to previously authorized context values.
+- Verified contexts are returned as read-only copies.
+- SQL read access inspection contracts support PostgreSQL and SQLite.
+- Neutral access verification checks root sorting, pagination limits and offsets against execution manifests.
+
+## In-memory providers
+
+- Added C# and Java in-memory write providers.
+- Write providers enforce row authorization rules consistently with SQL execution.
+- Mutation batches execute atomically through the mutation engine.
+- Java provider tests cover in-memory, SQLite and PostgreSQL write execution.
+
+## Federation conformance
+
+- Added a Java runner for the grounding-500 scenario suite.
+- C# and Java grounding runners use the same baseline.
+- Additional grounding scenarios cover record discovery, clarification, ambiguous subjects, unsupported conditions and request interpretation.
+- Semantic grounding evaluation now reports missed clarifications and grounding-to-conversion occurrence mismatches separately from incorrect commitments.
+
+## Benchmarks
+
+### Customer360 read benchmarks
+
+- Added Java read benchmark execution alongside the existing C# implementation.
+- Java benchmarks compare `foundgine-java` and `web-api-deterministic-java`.
+- Both languages use matching scenarios, authorization rules, scoring and domain hosts.
+- Benchmark reports include median elapsed time per scenario and execution arm.
+- Reports include wall-clock time per run and for the complete benchmark.
+- Reports identify scenarios where C# and Java differ in status, verdict or returned customers.
+- Added infrastructure cost-rate placeholders for the Java benchmark implementations.
+
+### Customer360 mutation benchmarks
+
+- Added Customer360 mutation benchmarks covering typed and plain-English onboarding.
+- C# and Java benchmark implementations support model-free execution.
+- Added comparative reporting for the two implementations.
+
+### Benchmark warm-up
+
+- Added warm-up support for model-free read and mutation benchmark arms in C# and Java.
+- C# supports `-Warmup`.
+- Java supports `--warmup`.
+- Benchmark reports distinguish first-call timing from warmed-up execution.
+- Agent benchmark arms are not warmed up.
+
+The Customer360 benchmark scripts now run Java benchmark arms by default and require JDK 21 and Maven. Use `-SkipJava` or `--skip-java` to omit Java execution.
+
+## Retrieval providers
+
+- Improved Apache AGE `GraphSimilarity` retrieval in C# and Java.
+- Graph labels are now quoted correctly.
+- Queries are passed to `cypher()` as constants, while reference identity is bound as a parameter.
+- Retrieval scores are projected before ordering.
+- Connection handling now uses the same connection for `LOAD` and `search_path`.
+- Apache AGE `search_path` is configured using `SET LOCAL` within a rolled-back scope, preserving pooled connections and caller-managed transactions.
+
+## Documentation
+
+- Added `docs/AUTHORIZATION-OPERATION-GRAPH.md`, describing recursive semantic authorization, provider-plan lowering constraints, dispatch-time freshness, authorization ambiguity and distributed dispatch considerations.
+
+## Breaking changes
+
+Review these changes before upgrading.
+
+### SQL execution
+
+- SQL read and mutation plans must be produced by the Foundgine SQL compiler.
+- SQL read plans require a compiler-produced execution manifest.
+- Manually constructed or modified SQL plans are refused.
+- SQL providers now enforce a 10,000-row default maximum. Configure `maxRows` in C# or `withMaxRows` in Java to change it.
+- Limited or offset queries involving row-multiplying child relationships cannot sort by related fields.
+- Such queries must sort by root fields or root aggregates.
+
+### Mutation authorization
+
+- Creates and upserts that omit fields required by write rules, such as tenant identifiers, are refused.
+- Missing values are not automatically populated from caller claims.
+- `MutationRowRules` now includes a `Values` component.
+
+### In-memory authorization
+
+- Rule comparisons now follow write-check semantics.
+- `!=` and `IN` no longer match rows with missing values.
+- Missing claims and values cannot satisfy row rules.
+
+### API compatibility
+
+- `AccessOutput` and `Output` have new optional members.
+- `StorageEntity` has new optional members.
+- `FoundgineGatewayApprovalEvidence` has new fields. Java record-pattern deconstruction must be updated.
 - `MutationRowRules` has a new `Values` component.
-- In-memory reader rule comparisons now follow write-check rules (for example, `int` and `long` compare numerically). `!= value` and `IN` no longer select rows with a missing value.
 
-### Fixed
-- Java provider-plan compiler stubs now bind authorization provenance to the exact Execution IR and plan, so parity tests exercise the same execution-boundary contract as production compilers.
-- C#: `Foundgine.Core` now compiles; `ExecutionIRFingerprint` had been defined twice.
-- C#: separate authorization predicates no longer reuse the same SQL parameter name.
-- C#: aggregate ordering now looks up the parent join column on the correct entity.
-- Java and C#: Apache AGE `GraphSimilarity` retrieval now quotes labels with backticks, passes the query to `cypher()` as a constant while binding reference identity as a parameter, projects the score before ordering, and uses the same connection for `LOAD` and `search_path`.
-- Apache AGE `search_path` is now set with `SET LOCAL` in a rolled-back scope, leaving pooled connections and a caller's open transaction unchanged. A live AGE test and a Java job in the Retrieval extensions workflow were added. The test seed no longer uses one name for both a vertex and an edge label.
-- C# federation domain host (`Foundgine.Federation.Cli serve`) now listens on IPv4 and IPv6, avoiding delays when clients try `::1` first for `localhost`.
-- C# mutation planner now writes the request fingerprint once, directly from step data, matching Java's canonical JSON.
+## Upgrade considerations
 
-### Changed
-- C# semantic field filters now support `GT`, `GTE`, `LT` and `LTE` across SQL, in-memory and ORM/EF Core execution, including query-builder and GraphQL parsing. Null comparison operands are rejected consistently.
-- `run-customer360-benchmark.ps1` and `.sh` run Java benchmark arms by default, requiring JDK 21 and Maven. Use `-SkipJava` or `--skip-java` to omit them.
-- C# mutation benchmark store now holds one lock across each apply and compensate, as Java does, and writes rows and snapshots in the same canonical form as Java.
+- Review custom SQL compiler implementations. Custom compilers returning their own `SqlPlan` objects are no longer accepted by the standard SQL execution boundary.
+- Review custom authorization policies. Export authorization requires `IExplicitNamedOperationPolicy`.
+- Review custom mutation providers to ensure they enforce row-level authorization rules.
+- Enable `CursorOutputs` or `cursorOutputs` only when the host explicitly permits exposing the corresponding cursor values.
+- Existing outstanding approvals for filtered mutations may no longer be valid because mutation plan fingerprints have changed.
+- Retries using idempotency keys recorded before the upgrade may also be refused. Re-approve affected operations or reconcile earlier executions before retrying with new keys.
+- Review Java code using record-pattern deconstruction for `FoundgineGatewayApprovalEvidence`.
+- Review application assumptions around the new SQL result-size limit and pagination behavior.
+
+## Version alignment
+
+The following release-facing components are aligned to version `3.5.1`:
+
+- NuGet packages.
+- Maven packages.
+- MCP manifests.
+- Adapter registry.
+- Generated outputs.
+- Release documentation and version references.
+
+The Enterprise CI workflow builds against the `v3.5.0` tag.
 
 ## 3.5.0 — December 28, 2026
 
