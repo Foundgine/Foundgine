@@ -3,6 +3,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.scenarios;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
 import com.foundgine.samples.supplychain.advanced.yaml.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

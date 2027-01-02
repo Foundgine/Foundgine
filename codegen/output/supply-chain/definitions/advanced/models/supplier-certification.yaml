@@ -9,5 +9,23 @@ models:
   - name: SupplierId
     type: int32
     semantic: false
+  - name: Type
+    type: string
+  - name: ValidFrom
+    type: date
+  - name: ValidTo
+    type: date
   semantic:
+    description: A certification held by a supplier.
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: Certified supplier.
     fieldNaming: PascalCase
+  description: A certification held by a supplier.
+  operations:
+  - id: suppliercertification.read
+    type: read

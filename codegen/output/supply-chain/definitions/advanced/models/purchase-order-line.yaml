@@ -12,11 +12,33 @@ models:
   - name: ProductId
     type: int32
     semantic: false
+  - name: Quantity
+    type: decimal
+  - name: UnitPrice
+    type: decimal
   semantic:
+    description: One product line of a purchase order.
+    measures:
+    - Quantity
+    - UnitPrice
     relationships:
     - name: purchaseOrder
       target: PurchaseOrder
       cardinality: one
       sourceProperty: PurchaseOrderId
       targetProperty: Id
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: Product ordered.
     fieldNaming: PascalCase
+  description: One product line of a purchase order.
+  operations:
+  - id: purchaseorderline.read
+    type: read
+  - id: purchaseorderline.update
+    type: update
+    requiredClaims:
+    - tenant_id

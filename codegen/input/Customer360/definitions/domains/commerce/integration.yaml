@@ -1,4 +1,15 @@
 integrations:
+- id: commerce-account-db
+  kind: db
+  model: CommerceAccount@v1
+  db:
+    connectionRef: commerce-postgres
+    schema: commerce
+    table: accounts
+    key: [CustomerNumber]
+    columns:
+      CustomerNumber: { name: customer_number, maxLength: 32, required: true }
+      DisplayName: { name: display_name, maxLength: 200, required: true }
 - id: commerce-order-db
   kind: db
   model: Order@v1

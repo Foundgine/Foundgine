@@ -36,11 +36,21 @@ models:
     - kind: range
       minimum: 0
       maximum: 100000
+  - name: UnitPrice
+    type: decimal
+    capabilities:
+    - Filterable
+    - Sortable
+    - Selectable
+    - Aggregatable
   semantic:
+    description: A good that is bought, stocked and sold.
+    aliases:
+    - Item
+    - Item2
+    - Goods
     dimensions:
     - Category
-    dimensionNames:
-      Category: category
     measures:
     - SafetyStock
     relationships:
@@ -59,8 +69,20 @@ models:
       cardinality: many
       sourceProperty: Id
       targetProperty: ComponentProductId
-    aliases:
-    - Item
-    - Item2
-    - Goods
+    - name: inventoryLots
+      target: InventoryLot
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: ProductId
+      description: Inventory lots of this product.
+    dimensionNames:
+      Category: category
     fieldNaming: PascalCase
+  description: A good that is bought, stocked and sold.
+  operations:
+  - id: product.read
+    type: read
+  - id: product.update
+    type: update
+    requiredClaims:
+    - tenant_id

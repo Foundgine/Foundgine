@@ -168,14 +168,16 @@ scenarios:
   expect:
     status: COMPLETED
     domains: [crm, support]
-    identities: [CUST-1004, CUST-1005]
+    identities: [CUST-1005]
+    unrecognised: ["support:CUST-1004"]
 - id: negation-no
   intent: "Show me customers who have no open tickets."
   caller: analyst
   expect:
     status: COMPLETED
     domains: [crm, support]
-    identities: [CUST-1004, CUST-1005]
+    identities: [CUST-1005]
+    unrecognised: ["support:CUST-1004"]
 - id: negation-of-alternatives
   intent: "Show me customers without payments or orders."
   caller: analyst
@@ -189,7 +191,8 @@ scenarios:
   expect:
     status: COMPLETED
     domains: [crm, finance, support]
-    identities: [CUST-1004]
+    identities: []
+    unrecognised: ["support:CUST-1004"]
 - id: negation-beside-condition
   intent: "Show me customers with invoices but no payments."
   caller: analyst
@@ -274,6 +277,15 @@ scenarios:
     status: COMPLETED
     domains: [crm, finance]
     identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1004, CUST-1005, CUST-1006]
+# CUST-1004 has no Support requester: it is listed, with no ticket count rather than 0.
+- id: count-per-customer-unrecognised
+  intent: "Count tickets per customer."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, support]
+    identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1004, CUST-1005, CUST-1006]
+    unrecognised: ["support:CUST-1004"]
 - id: count-per-customer-restricted
   intent: "Count invoices per customer."
   caller: account-manager

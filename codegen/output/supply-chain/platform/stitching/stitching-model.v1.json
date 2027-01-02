@@ -260,7 +260,7 @@
           }
         ]
       },
-      "fingerprint": "29485c77fad8cfb6294ceeac3f8acba453d012b4f3ba2bce56f6dd82adedac2d",
+      "fingerprint": "681d4d6a30cd07c955c0cf4359cfad2582d723078e45c5c0ebd4bcc03e2b5bfa",
       "schema": "foundgine.stitching-model.v1",
       "vocabularies": {
         "Foundgine.Samples.SupplyChain": {
@@ -268,8 +268,10 @@
           "entities": [
             {
               "aliases": [],
+              "description": "An operating division of a company.",
               "fields": [
-                "Id"
+                "Id",
+                "Name"
               ],
               "internalFields": [
                 "CompanyId"
@@ -277,29 +279,68 @@
               "key": "Id",
               "name": "BusinessUnit",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "company",
+                  "target": "Company",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "customerOrders",
+                  "target": "CustomerOrder",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "warehouses",
+                  "target": "Warehouse",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "A legal entity that owns business units.",
               "fields": [
                 "Id",
+                "Name",
                 "TenantId"
               ],
               "internalFields": [],
               "key": "Id",
               "name": "Company",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "businessUnits",
+                  "target": "BusinessUnit",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "A compliance incident raised against a supplier.",
               "fields": [
+                "Description",
                 "Id",
-                "OccurredOn"
+                "OccurredOn",
+                "Severity"
               ],
               "internalFields": [
                 "SupplierId"
@@ -307,20 +348,41 @@
               "key": "Id",
               "name": "ComplianceIncident",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "supplier",
+                  "target": "Supplier",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "An order placed by a customer with a business unit.",
               "fields": [
-                "Id"
+                "BusinessUnitId",
+                "Id",
+                "PlacedOn",
+                "Status"
               ],
               "internalFields": [],
               "key": "Id",
               "name": "CustomerOrder",
               "readable": true,
               "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "businessUnit",
+                  "target": "BusinessUnit",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
                 {
                   "aliases": [],
                   "cardinality": "MANY",
@@ -335,8 +397,11 @@
             },
             {
               "aliases": [],
+              "description": "One product line of a customer order.",
               "fields": [
-                "Id"
+                "Id",
+                "ProductId",
+                "Quantity"
               ],
               "internalFields": [
                 "CustomerOrderId"
@@ -344,14 +409,37 @@
               "key": "Id",
               "name": "CustomerOrderLine",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "customerOrder",
+                  "target": "CustomerOrder",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "product",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "A lot of one product held in one warehouse.",
               "fields": [
-                "Id"
+                "Id",
+                "OnHand",
+                "ProductId",
+                "Quarantined",
+                "ReceivedOn",
+                "Reserved"
               ],
               "internalFields": [
                 "WarehouseId"
@@ -360,6 +448,14 @@
               "name": "InventoryLot",
               "readable": true,
               "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "product",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
+                },
                 {
                   "aliases": [],
                   "cardinality": "ONE",
@@ -374,15 +470,28 @@
             },
             {
               "aliases": [],
+              "description": "An event that changed the quantity of an inventory lot.",
               "fields": [
                 "Id",
-                "OccurredAt"
+                "LotId",
+                "OccurredAt",
+                "Quantity",
+                "Reason"
               ],
               "internalFields": [],
               "key": "Id",
               "name": "InventoryMovement",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "lot",
+                  "target": "InventoryLot",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
@@ -397,12 +506,14 @@
                   "weight": 80
                 }
               ],
+              "description": "A good that is bought, stocked and sold.",
               "fields": [
                 "Category",
                 "Id",
                 "Name",
                 "SafetyStock",
-                "Sku"
+                "Sku",
+                "UnitPrice"
               ],
               "internalFields": [],
               "key": "Id",
@@ -414,6 +525,14 @@
                   "cardinality": "MANY",
                   "name": "components",
                   "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "inventoryLots",
+                  "target": "InventoryLot",
                   "targetDomain": "Foundgine.Samples.SupplyChain",
                   "targetVersion": "v1"
                 },
@@ -452,12 +571,14 @@
                   "weight": 80
                 }
               ],
+              "description": "A good that is bought, stocked and sold.",
               "fields": [
                 "Category",
                 "Id",
                 "Name",
                 "SafetyStock",
-                "Sku"
+                "Sku",
+                "UnitPrice"
               ],
               "internalFields": [],
               "key": "Id",
@@ -469,6 +590,14 @@
                   "cardinality": "MANY",
                   "name": "components",
                   "target": "ProductComponent",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "inventoryLots",
+                  "target": "InventoryLot",
                   "targetDomain": "Foundgine.Samples.SupplyChain",
                   "targetVersion": "v1"
                 },
@@ -494,9 +623,16 @@
             },
             {
               "aliases": [],
+              "description": "One bill-of-materials line: a component consumed by a parent product.",
               "fields": [
+                "EffectiveFrom",
+                "EffectiveTo",
+                "IsPhantom",
                 "ParentProductId",
-                "QuantityPerParent"
+                "QuantityPerParent",
+                "Revision",
+                "ScrapFactor",
+                "YieldLossPercent"
               ],
               "internalFields": [
                 "ComponentProductId"
@@ -512,6 +648,14 @@
                   "target": "Product",
                   "targetDomain": "Foundgine.Samples.SupplyChain",
                   "targetVersion": "v2"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "parentProduct",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
                 }
               ],
               "values": {},
@@ -519,14 +663,27 @@
             },
             {
               "aliases": [],
+              "description": "Finished quantity reported by a production order.",
               "fields": [
-                "Id"
+                "Id",
+                "ProductId",
+                "ProductionOrderId",
+                "Quantity"
               ],
               "internalFields": [],
               "key": "Id",
               "name": "ProductionOutput",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "product",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
@@ -549,9 +706,13 @@
                   "weight": 95
                 }
               ],
+              "description": "An order placed with a supplier.",
               "fields": [
                 "ExpectedArrival",
-                "Id"
+                "Id",
+                "OrderedOn",
+                "Status",
+                "WarehouseId"
               ],
               "internalFields": [
                 "SupplierId"
@@ -588,6 +749,14 @@
                   "target": "Supplier",
                   "targetDomain": "Foundgine.Samples.SupplyChain",
                   "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "warehouse",
+                  "target": "Warehouse",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
                 }
               ],
               "values": {},
@@ -595,8 +764,11 @@
             },
             {
               "aliases": [],
+              "description": "One product line of a purchase order.",
               "fields": [
-                "Id"
+                "Id",
+                "Quantity",
+                "UnitPrice"
               ],
               "internalFields": [
                 "ProductId",
@@ -604,6 +776,43 @@
               ],
               "key": "Id",
               "name": "PurchaseOrderLine",
+              "readable": true,
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "product",
+                  "target": "Product",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v2"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "purchaseOrder",
+                  "target": "PurchaseOrder",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
+              "values": {},
+              "version": "v1"
+            },
+            {
+              "aliases": [],
+              "description": "A delivery of a purchase order.",
+              "fields": [
+                "ActualArrival",
+                "ExpectedArrival",
+                "Id",
+                "Quantity",
+                "Status"
+              ],
+              "internalFields": [
+                "PurchaseOrderId"
+              ],
+              "key": "Id",
+              "name": "Shipment",
               "readable": true,
               "relationships": [
                 {
@@ -619,21 +828,6 @@
               "version": "v1"
             },
             {
-              "aliases": [],
-              "fields": [
-                "Id"
-              ],
-              "internalFields": [
-                "PurchaseOrderId"
-              ],
-              "key": "Id",
-              "name": "Shipment",
-              "readable": true,
-              "relationships": [],
-              "values": {},
-              "version": "v1"
-            },
-            {
               "aliases": [
                 {
                   "alias": "Seller",
@@ -644,10 +838,12 @@
                   "weight": 95
                 }
               ],
+              "description": "A vendor that supplies products.",
               "fields": [
                 "Country",
                 "Id",
-                "Name"
+                "Name",
+                "RiskScore"
               ],
               "internalFields": [
                 "TenantId"
@@ -679,6 +875,14 @@
                   "target": "PurchaseOrder",
                   "targetDomain": "Foundgine.Samples.SupplyChain",
                   "targetVersion": "v1"
+                },
+                {
+                  "aliases": [],
+                  "cardinality": "MANY",
+                  "name": "sites",
+                  "target": "SupplierSite",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
                 }
               ],
               "values": {},
@@ -686,8 +890,12 @@
             },
             {
               "aliases": [],
+              "description": "A certification held by a supplier.",
               "fields": [
-                "Id"
+                "Id",
+                "Type",
+                "ValidFrom",
+                "ValidTo"
               ],
               "internalFields": [
                 "SupplierId"
@@ -695,28 +903,51 @@
               "key": "Id",
               "name": "SupplierCertification",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "supplier",
+                  "target": "Supplier",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "A site operated by a supplier.",
               "fields": [
                 "Country",
-                "Id"
+                "Id",
+                "Name",
+                "SupplierId"
               ],
               "internalFields": [],
               "key": "Id",
               "name": "SupplierSite",
               "readable": true,
-              "relationships": [],
+              "relationships": [
+                {
+                  "aliases": [],
+                  "cardinality": "ONE",
+                  "name": "supplier",
+                  "target": "Supplier",
+                  "targetDomain": "Foundgine.Samples.SupplyChain",
+                  "targetVersion": "v1"
+                }
+              ],
               "values": {},
               "version": "v1"
             },
             {
               "aliases": [],
+              "description": "A physical location that stores inventory.",
               "fields": [
                 "Id",
+                "Name",
                 "TenantId"
               ],
               "internalFields": [

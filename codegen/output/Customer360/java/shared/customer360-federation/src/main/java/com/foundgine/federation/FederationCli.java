@@ -109,6 +109,8 @@ public final class FederationCli {
                 check(problems, "domains", new TreeSet<>((List<String>) expect.get("domains")).stream().toList(), outcome.domains());
             if (expect.containsKey("identities"))
                 check(problems, "identities", expect.get("identities"), outcome.rows().stream().map(r -> (String) r.get(identityField)).toList());
+            if (expect.containsKey("unrecognised"))
+                check(problems, "unrecognised", expect.get("unrecognised"), unrecognised(outcome));
             if (expect.containsKey("options"))
                 check(problems, "options", new TreeSet<>((List<String>) expect.get("options")).stream().toList(), options(outcome));
             System.out.println((problems.isEmpty() ? "PASS " : "FAIL ") + id + " -> " + outcome.status() + " " + outcome.domains()
@@ -178,7 +180,13 @@ public final class FederationCli {
             rows.add(String.join(";", cells));
         }
         var steps = o.plan() == null ? List.<String>of() : o.plan().steps().stream().map(s -> s.id() + ":" + (s.excluded() ? "not " : s.alternative() ? "or " : "") + s.domain() + "." + s.capability()).toList();
-        return id + "|" + o.status() + "|" + String.join(",", steps) + "|" + String.join(",", options(o)) + "|" + String.join(" || ", rows);
+        var gaps = unrecognised(o);
+        return id + "|" + o.status() + "|" + String.join(",", steps) + "|" + String.join(",", options(o)) + "|" + String.join(" || ", rows)
+                + (gaps.isEmpty() ? "" : "|unrecognised " + String.join(",", gaps));
+    }
+
+    static List<String> unrecognised(Orchestrator.Outcome o) {
+        return o.coverage().stream().flatMap(c -> c.unrecognised().stream().map(x -> c.domain() + ":" + x)).toList();
     }
 
     static void check(List<String> problems, String what, Object expected, Object actual) {
@@ -191,6 +199,12 @@ public final class FederationCli {
         json.put("message", o.message());
         json.put("diagnostics", o.diagnostics());
         if (o.nextCursor() != null) json.put("nextCursor", o.nextCursor());
+        // "recognised" is null for a domain with no register: it cannot tell unknown from none.
+        json.put("coverage", o.coverage().stream().map(c -> {
+            var m = new LinkedHashMap<String, Object>();
+            m.put("domain", c.domain()); m.put("asked", c.asked()); m.put("recognised", c.recognised()); m.put("unrecognised", c.unrecognised());
+            return m;
+        }).toList());
         if (o.plan() != null) {
             json.put("intentFingerprint", o.plan().intentFingerprint());
             var steps = new ArrayList<Object>();

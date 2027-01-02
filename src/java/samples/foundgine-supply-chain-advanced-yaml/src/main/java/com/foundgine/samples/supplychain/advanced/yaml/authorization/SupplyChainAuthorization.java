@@ -154,6 +154,10 @@ public final class SupplyChainAuthorization {
             if (readOnly) return false;
             return isCommand(id) ? commands.canWriteEntity(id) : inner.canWriteEntity(id);
         }
+        @Override public boolean canMutateEntity(EntityId id, com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+            if (readOnly) return false;
+            return isCommand(id) ? commands.canMutateEntity(id, kind) : inner.canMutateEntity(id, kind);
+        }
         @Override public boolean canWriteField(EntityId entity, FieldId field) {
             if (readOnly) return false;
             return isCommand(entity) ? commands.canWriteField(entity, field) : inner.canWriteField(entity, field);

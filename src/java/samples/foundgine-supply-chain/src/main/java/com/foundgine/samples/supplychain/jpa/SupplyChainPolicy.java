@@ -78,6 +78,10 @@ public final class SupplyChainPolicy {
         @Override public boolean canWriteEntity(com.foundgine.core.abstractions.EntityId id) {
             return !readOnly && inner.canWriteEntity(id);
         }
+        @Override public boolean canMutateEntity(com.foundgine.core.abstractions.EntityId id,
+                com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+            return !readOnly && inner.canMutateEntity(id, kind);
+        }
         @Override public boolean canWriteField(com.foundgine.core.abstractions.EntityId entity,
                 com.foundgine.core.abstractions.FieldId field) {
             return !readOnly && inner.canWriteField(entity, field);

@@ -7,4 +7,6 @@ public sealed record CustomerOrderLine
 {
     public required int Id { get; init; }
     public required int CustomerOrderId { get; init; }
+    public required int ProductId { get; init; }
+    public required decimal Quantity { get; init; }
 }

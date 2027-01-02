@@ -9,9 +9,15 @@ models:
   - name: BusinessUnitId
     type: int32
     semantic: false
+  - name: Name
+    type: string
   - name: TenantId
     type: string
   semantic:
+    description: A physical location that stores inventory.
+    dimensions:
+    - BusinessUnitId
+    - TenantId
     relationships:
     - name: businessUnit
       target: BusinessUnit
@@ -24,9 +30,21 @@ models:
       sourceProperty: Id
       targetProperty: WarehouseId
     fieldNaming: PascalCase
-    dimensions:
-    - BusinessUnitId
-    - TenantId
     dimensionNames:
       BusinessUnitId: businessUnit
       TenantId: tenant
+  description: A physical location that stores inventory.
+  operations:
+  - id: warehouse.read
+    type: read
+  - id: warehouse.update
+    type: update
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

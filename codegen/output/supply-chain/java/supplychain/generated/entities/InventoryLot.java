@@ -3,4 +3,9 @@ package supplychain.generated.entities;
 
 public record InventoryLot(
         Integer id,
-        Integer warehouseId) {}
+        Integer warehouseId,
+        Integer productId,
+        java.math.BigDecimal onHand,
+        java.math.BigDecimal reserved,
+        java.math.BigDecimal quarantined,
+        java.time.LocalDate receivedOn) {}

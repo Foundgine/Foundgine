@@ -99,7 +99,7 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 
 | File | Declares |
 |---|---|
-| `SupplyChainSemanticConfiguration` (generated) | entity naming, dimensions, event markers and alias thresholds from the shared model YAML (`FoundgineModelRegistrar.semantic`) |
+| `the YAML semantic compiler` (generated) | entity naming, dimensions, event markers and alias thresholds from the shared model YAML (`FoundgineModelRegistrar.semantic`) |
 | `PersistenceConfigurations` | table, key and indexes (`FoundginePersistenceConfiguration<T>`) |
 | `model.identityMaps(...)` | each domain record is its own storage type, so every member maps to the member of the same name (use `FoundgineEntityMap<TModel, TEntity>` only where the names differ) |
 | `SupplyChainConnections` | which keys join each pair of related entities |

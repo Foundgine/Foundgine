@@ -2,4 +2,7 @@
 package supplychain.generated.entities;
 
 public record ProductionOutput(
-        Integer id) {}
+        Integer id,
+        Integer productionOrderId,
+        Integer productId,
+        java.math.BigDecimal quantity) {}

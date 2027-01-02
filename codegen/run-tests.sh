@@ -27,6 +27,9 @@ run() {
   if ((rc)); then echo "FAIL: $label (exit $rc)" >&2; FAILED+=("$label"); else echo "PASS: $label"; fi
 }
 for n in "${NAMES[@]}"; do
+  if [[ "$n" == "shop-comparison" ]]; then
+    run "$n / YAML-first runtime source generation" python "$ROOT/codegen/input/shop-comparison/generator/generate_runtime.py" --check
+  fi
   d="$ROOT/codegen/output/$n"
   [[ -d "$d" ]] || { echo "SKIP $n (no generated output)"; continue; }
   if (( ! SKIP_DOTNET )); then

@@ -4,4 +4,7 @@ package supplychain.generated.entities;
 public record PurchaseOrder(
         Integer id,
         Integer supplierId,
+        Integer warehouseId,
+        String status,
+        java.time.LocalDate orderedOn,
         java.time.LocalDate expectedArrival) {}

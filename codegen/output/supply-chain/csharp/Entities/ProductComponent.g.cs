@@ -8,4 +8,10 @@ public sealed record ProductComponent
     public required int ParentProductId { get; init; }
     public required int ComponentProductId { get; init; }
     public required decimal QuantityPerParent { get; init; }
+    public System.DateOnly? EffectiveFrom { get; init; }
+    public System.DateOnly? EffectiveTo { get; init; }
+    public required string Revision { get; init; }
+    public required bool IsPhantom { get; init; }
+    public required decimal YieldLossPercent { get; init; }
+    public required decimal ScrapFactor { get; init; }
 }

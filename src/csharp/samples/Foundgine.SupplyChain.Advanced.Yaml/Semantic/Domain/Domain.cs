@@ -5,7 +5,7 @@ namespace Foundgine.SupplyChain.Advanced.Yaml.Domain;
 // Semantics/Configuration and registered by SupplyChainModel.
 //
 // The entity records (Supplier, Product, PurchaseOrder, ...) are generated from
-// codegen/input/supply-chain (target `domain`, models of yaml-only.yaml) and
+// codegen/input/supply-chain (target `domain`, models of advanced.yaml) and
 // linked from codegen/output/supply-chain/targets/domain. This file keeps the
 // typed ids, the enums and the event records.
 

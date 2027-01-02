@@ -95,6 +95,7 @@
     <module>samples/foundgine-supply-chain</module>
     <module>samples/foundgine-supply-chain-advanced</module>
     <module>samples/foundgine-supply-chain-advanced-yaml</module>
+    <module>samples/foundgine-supply-chain-simple-yaml</module>
     <module>samples/foundgine-comparison/foundgine-shop</module>
   </modules>
 
@@ -354,6 +355,7 @@
                 <excludeArtifact>foundgine-sample-supply-chain</excludeArtifact>
                 <excludeArtifact>foundgine-sample-supply-chain-advanced</excludeArtifact>
                 <excludeArtifact>foundgine-sample-supply-chain-advanced-yaml</excludeArtifact>
+                <excludeArtifact>foundgine-sample-supply-chain-simple-yaml</excludeArtifact>
               </excludeArtifacts>
             </configuration>
           </plugin>

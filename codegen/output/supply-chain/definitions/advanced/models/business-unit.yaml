@@ -9,9 +9,35 @@ models:
   - name: CompanyId
     type: int32
     semantic: false
+  - name: Name
+    type: string
   semantic:
-    fieldNaming: PascalCase
+    description: An operating division of a company.
     dimensions:
     - CompanyId
+    relationships:
+    - name: company
+      target: Company
+      cardinality: one
+      sourceProperty: CompanyId
+      targetProperty: Id
+      description: Owning company.
+    - name: warehouses
+      target: Warehouse
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: Warehouses run by the business unit.
+    - name: customerOrders
+      target: CustomerOrder
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: BusinessUnitId
+      description: Customer orders placed with the business unit.
+    fieldNaming: PascalCase
     dimensionNames:
       CompanyId: company
+  description: An operating division of a company.
+  operations:
+  - id: businessunit.read
+    type: read

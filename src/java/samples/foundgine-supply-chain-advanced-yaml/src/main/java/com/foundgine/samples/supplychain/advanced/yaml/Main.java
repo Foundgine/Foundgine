@@ -93,9 +93,9 @@ public final class Main {
                 var em = jpa.openEntityManager()) {
             var reader = new com.foundgine.samples.supplychain.advanced.yaml.application.AdvancedReader(
                     jpa.orm().reader(em), manager);
-            var warehouses = reader.from(com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse.class)
-                    .select(com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse::id,
-                            com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse::name)
+            var warehouses = reader.from(com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse.class)
+                    .select(com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse::id,
+                            com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse::name)
                     .rows();
             System.out.println("tenant-a warehouses via JPA: " + warehouses.size());
 

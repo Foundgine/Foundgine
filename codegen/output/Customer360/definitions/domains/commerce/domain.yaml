@@ -4,6 +4,8 @@ domain:
   namespace: Foundgine.Federation.Commerce
   version: 1.0.0
   description: Customer orders, fulfilment shipments and product returns.
+# Every customer this domain knows has a row here. A customer without one is unknown to it, never "without" or 0.
+identityRegister: CommerceAccount.CustomerNumber
 capabilities:
 - name: FindOpenOrders
   version: v1

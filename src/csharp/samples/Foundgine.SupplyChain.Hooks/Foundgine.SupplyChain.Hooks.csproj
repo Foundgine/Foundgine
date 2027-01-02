@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+    <ProjectReference Include="../../Foundgine.Providers/Foundgine.Providers.csproj" />
+  </ItemGroup>
+
+  <!-- Same business definition as Supply Chain Simple (codegen/input/supply-chain-simple/definitions/simple.yaml). -->
+  <ItemGroup>
+    <Compile Include="../Foundgine.SupplyChain.Simple.Yaml/Generated/*.g.cs" LinkBase="Model" />
+  </ItemGroup>
+
+  <!-- Generated files are committed. Building fails if they are stale (needs Python + PyYAML).
+       Skip with -p:SkipYamlCheck=true. -->
+  <Target Name="CheckGeneratedHooks" BeforeTargets="BeforeBuild" Condition="'$(SkipYamlCheck)' != 'true'">
+    <PropertyGroup>
+      <Python Condition="'$(Python)' == '' and '$(OS)' == 'Windows_NT'">python</Python>
+      <Python Condition="'$(Python)' == ''">python3</Python>
+    </PropertyGroup>
+    <Exec Command="$(Python) &quot;$(MSBuildProjectDirectory)/../../../../codegen/generate_hooks.py&quot; --sample supply-chain-simple --check" />
+  </Target>
+</Project>

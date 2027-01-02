@@ -17,7 +17,7 @@ codegen/output/<n>/targets/<id>/ and linked by the consuming .csproj.
       exclude: {OrderLine: [order]}             scalars or navigations to leave out
       owned: {Customer: {Address: {Street: AddressStreet, City: AddressCity}}}
                                                 scalars grouped into a generated `record Address(Street, City)`
-      from: yaml-only.yaml       root file, relative to the definitions folder, to read the models from (default: the
+      from: full-models.yaml     root file, relative to the definitions folder, to read the models from (default: the
                                  sample's own roots). Lets a target use a fuller model set than the contract it ships with
       style: class               class (default) | record: scalars become positional parameters, the rest init members
       types: {"*": {SupplierId: SupplierId}, Shipment: {Status: ShipmentStatus}}
@@ -25,8 +25,11 @@ codegen/output/<n>/targets/<id>/ and linked by the consuming .csproj.
                                  An overridden member gets no automatic initialiser (see `defaults`)
       defaults: {ProductComponent: {Revision: '"1"'}}   initialiser or parameter default, verbatim C#
       members: {Transaction: {AccountKey: "Guid?"}}     members the models do not have, appended last
+      java_namespace: com.example.domain       optional Java package; emits Java records from the same model set
+      java_class: DomainModels                 optional Java holder name (default DomainModels)
 
 The types named by `types` and `members` (ids, enums) stay hand-written in the consuming project.
+Java target records contain YAML scalar properties; host-owned identifiers, enums and workflow types remain handwritten.
 """
 
 from __future__ import annotations
@@ -52,6 +55,8 @@ KEYS = {
     "defaults",
     "members",
     "from",
+    "java_namespace",
+    "java_class",
 }
 CHOICES = {
     "accessors": ("set", "init"),
@@ -120,9 +125,44 @@ def render(targets, contracts, load_root=None) -> dict[str, str]:
         for name in chosen:
             type_name, text = _class(t, tid, name, models, chosen, owned_types)
             out[f"targets/{tid}/{type_name}.g.cs"] = _file(t["namespace"], text)
+        if t.get("java_namespace"):
+            java_class = str(t.get("java_class") or "DomainModels")
+            if not re.fullmatch(r"[A-Za-z_]\w*", java_class):
+                _fail(tid, "`java_class` must be a Java identifier")
+            out[f"java/{t['java_namespace'].replace('.', '/')}/{java_class}.java"] = (
+                _java_models(t, chosen, models, java_class)
+            )
         for owned, declaration in owned_types.items():
             out[f"targets/{tid}/{owned}.g.cs"] = _file(t["namespace"], [declaration])
     return out
+
+
+def _java_models(t, chosen, models, class_name: str) -> str:
+    lines = [
+        gen.HEADER,
+        f"package {t['java_namespace']};",
+        "",
+        "import java.math.BigDecimal;",
+        "import java.time.LocalDate;",
+        "import java.time.LocalTime;",
+        "import java.time.OffsetDateTime;",
+        "import java.util.UUID;",
+        "",
+        "/** Generated from the shared Supply Chain YAML contract. Do not edit. */",
+        f"public final class {class_name} {{",
+        f"    private {class_name}() {{}}",
+        "",
+    ]
+    for name in chosen:
+        spec = models[name]
+        fields = []
+        for field in spec.get("properties") or ():
+            java_type = gen.SCALARS[field["type"]][1]
+            member = gen.java_member(field["name"])
+            fields.append(f"{java_type} {member}")
+        lines.append(f"    public record {name}({', '.join(fields)}) {{}}")
+    lines += ["}", ""]
+    return "\n".join(lines)
 
 
 def _file(namespace: str, body: list[str]) -> str:

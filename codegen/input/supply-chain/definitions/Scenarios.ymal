@@ -1,4 +1,3 @@
-# Contract tests of this sample. codegen fails when the YAML disagrees and writes C# and Java runners.
 catalog:
   Composition:
   - supply-chain
@@ -54,35 +53,54 @@ shapes:
   BusinessUnit:
     Id: int32
     CompanyId: int32
+    Name: string
   Company:
     Id: int32
+    Name: string
     TenantId: string
   ComplianceIncident:
     Id: int32
     SupplierId: int32
+    Severity: string
     OccurredOn: date
+    Description: string
   CustomerOrder:
     Id: int32
+    BusinessUnitId: int32
+    PlacedOn: date
+    Status: string
   CustomerOrderLine:
     Id: int32
     CustomerOrderId: int32
+    ProductId: int32
+    Quantity: decimal
   FoundgineSamplesSupplyChainProductV1:
     Id: int32
     Sku: string
     Name: string
     Category: string
     SafetyStock: decimal
+    UnitPrice: decimal
   FoundgineSamplesSupplyChainProductV2:
     Id: int32
     Sku: string
     Name: string
     Category: string
     SafetyStock: decimal
+    UnitPrice: decimal
   InventoryLot:
     Id: int32
     WarehouseId: int32
+    ProductId: int32
+    OnHand: decimal
+    Reserved: decimal
+    Quarantined: decimal
+    ReceivedOn: date
   InventoryMovement:
     Id: int32
+    LotId: int32
+    Quantity: decimal
+    Reason: string
     OccurredAt: datetime
   InventoryReplenishmentRequest:
     warehouseId: int32
@@ -93,27 +111,49 @@ shapes:
     ParentProductId: int32
     ComponentProductId: int32
     QuantityPerParent: decimal
+    EffectiveFrom: date?
+    EffectiveTo: date?
+    Revision: string
+    IsPhantom: boolean
+    YieldLossPercent: decimal
+    ScrapFactor: decimal
   ProductionOutput:
     Id: int32
+    ProductionOrderId: int32
+    ProductId: int32
+    Quantity: decimal
   PurchaseOrder:
     Id: int32
     SupplierId: int32
+    WarehouseId: int32
+    Status: string
+    OrderedOn: date
     ExpectedArrival: date
   PurchaseOrderLine:
     Id: int32
     PurchaseOrderId: int32
     ProductId: int32
+    Quantity: decimal
+    UnitPrice: decimal
   Shipment:
     Id: int32
     PurchaseOrderId: int32
+    ExpectedArrival: date
+    ActualArrival: date?
+    Status: string
+    Quantity: decimal
   Supplier:
     Id: int32
     Name: string
     Country: string
+    RiskScore: decimal
     TenantId: string
   SupplierCertification:
     Id: int32
     SupplierId: int32
+    Type: string
+    ValidFrom: date
+    ValidTo: date
   SupplierRiskReviewRequest:
     supplierName: string
   SupplierRiskReviewResult:
@@ -124,10 +164,13 @@ shapes:
     shipmentCount: int32
   SupplierSite:
     Id: int32
+    SupplierId: int32
     Country: string
+    Name: string
   Warehouse:
     Id: int32
     BusinessUnitId: int32
+    Name: string
     TenantId: string
 handlers:
 - InventoryReplenishment

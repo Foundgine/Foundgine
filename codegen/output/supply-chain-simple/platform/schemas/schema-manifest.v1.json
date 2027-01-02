@@ -1,0 +1,52 @@
+{
+  "entries": {
+    "https://foundgine.io/schemas/platform/v1/common/common.v1.schema.json": {
+      "sha256": "182becdfd21d3241105afba946a0d68d286d325ce707bc2d011928894f1a0e9d"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/adapter.v1.schema.json": {
+      "sha256": "ce5d341ab8c4a4773d0b8a181b8a6969fec5ec33b6f7459c0b8df595d8f7c4b2"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/capability.v1.schema.json": {
+      "sha256": "97b14dc300c404fd239f6d6a072249f1220ddb6c2e9eb84875d44e0a3a1f7996"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/extension.v1.schema.json": {
+      "sha256": "a3931aee9f819c1f0f88d42976c1bd32db53d654ae47ecacf1abf0bc44276e54"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/integration-kind.v1.schema.json": {
+      "sha256": "8cc639b0a65cb37f41d7632e4e78536604097b1c2e30f1c2895fba12ddf1d811"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/protocol.v1.schema.json": {
+      "sha256": "9223bfad47ceaf52f5020d151103ec0fea8f56c7d56110b4fce8b3f32992c41c"
+    },
+    "https://foundgine.io/schemas/platform/v1/ecosystem/provider.v1.schema.json": {
+      "sha256": "2362b15643f32cfb5ba33dbaa80c2eeb0e5c1694ed7d25ba40f7c46812e4d71c"
+    },
+    "https://foundgine.io/schemas/platform/v1/grounding/grounding.v1.schema.json": {
+      "sha256": "0d41370470d5b5fd5823bf8eff590ab3a1fc1726330eb121636ca5afbc16b858"
+    },
+    "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json": {
+      "sha256": "a4c7adcd11d9570c7724d574677e1f9163ceb1bb5085c9d44df76ba7d3149c52"
+    },
+    "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json": {
+      "sha256": "577c22c6672e7ed6238276c64c2551caa62dd4dbdfb76b9b6c57470896071ead"
+    },
+    "https://foundgine.io/schemas/platform/v1/semantic/composition.v1.schema.json": {
+      "sha256": "f42cc3e1a9e9b59b4248b91a25c8180882a77a4193f50743c7cc983501fecc71"
+    },
+    "https://foundgine.io/schemas/platform/v1/services/activity-metadata-envelope.v1.schema.json": {
+      "sha256": "7d1f5789b4a9511510c4a5dfadeb70a72c56c5d62f9295febdecdf1fca23207f"
+    },
+    "https://foundgine.io/schemas/platform/v1/services/evidence.v1.schema.json": {
+      "sha256": "5ab89169ac1943b2941c85bce0c5ef14d83040c9f2f329e3d47aa9be921c4065"
+    },
+    "https://foundgine.io/schemas/platform/v1/services/intent-domain-metadata.v1.schema.json": {
+      "sha256": "2e2f5ec1281b6dbcab992280fede250f20fd3c5d62ea05a3920b081ad3d860ee"
+    },
+    "https://foundgine.io/schemas/platform/v1/services/service.v1.schema.json": {
+      "sha256": "345ca2bb694607d22cf25f1305a13b40903aa90bda5bc5c2f2a3cb05931026a4"
+    },
+    "https://foundgine.io/schemas/platform/v1/workflows/workflow.v1.schema.json": {
+      "sha256": "1c60bd343934d7c6110c21be2b6c76c0346cc67ad3479fe7b8120d1c9866fb50"
+    }
+  }
+}

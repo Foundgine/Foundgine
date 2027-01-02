@@ -25,8 +25,8 @@
     "schemaVersion": 2
   },
   "federation": "Customer360",
-  "fingerprint": "be6e87f5f9dca72495679e294c9019815891f07b1777f0408bb1d12280edda4d",
-  "platformFingerprint": "ac9eadd0bd1be3a82f2acf458502c7bb92272b2aaedb48202a656ff62c5d2d8e",
+  "fingerprint": "d6b768d06e32b5cc184ef4b3db0186ccedf1b1eac2fd490229737b2db6afda83",
+  "platformFingerprint": "94646b5ab0ab6982cc5a37a0977a21234b944100fde8eec64e209a0fb3d02479",
   "relay": {
     "batchSize": 100,
     "intervalMs": 500,
@@ -397,6 +397,39 @@
       "schema": "commerce",
       "subscriptions": [],
       "tables": [
+        {
+          "columns": [
+            {
+              "column": "customer_number",
+              "property": "CustomerNumber",
+              "required": true,
+              "sqlType": "varchar(32)",
+              "type": "string"
+            },
+            {
+              "column": "display_name",
+              "property": "DisplayName",
+              "required": true,
+              "sqlType": "varchar(200)",
+              "type": "string"
+            }
+          ],
+          "foreignKeys": [],
+          "indexes": [],
+          "integration": "commerce-account-db",
+          "key": [
+            "CustomerNumber"
+          ],
+          "keyColumns": [
+            "customer_number"
+          ],
+          "model": "CommerceAccount@v1",
+          "name": "CommerceAccount",
+          "schema": "commerce",
+          "table": "accounts",
+          "type": "atomic",
+          "version": "v1"
+        },
         {
           "columns": [
             {
@@ -790,6 +823,7 @@
           {
             "count": "Ticket@v1",
             "joinProperty": "RequesterAccount",
+            "knownBy": "Requester@v1",
             "property": "OpenTickets",
             "where": {
               "in": [
@@ -803,6 +837,18 @@
         "completeness": {
           "onTimeout": "mark-incomplete",
           "timeoutMs": 600000
+        },
+        "consistency": {
+          "customer-collections": {
+            "default": "verified",
+            "domains": {}
+          },
+          "customer-health": {
+            "default": "cached",
+            "domains": {
+              "finance": "verified"
+            }
+          }
         },
         "copies": [
           {
@@ -842,6 +888,12 @@
         "reconciliation": {
           "enabled": true,
           "intervalMs": 900000
+        },
+        "repair": {
+          "batchSize": 100,
+          "maxRetryAfterMs": 3600000,
+          "retryAfterMs": 60000,
+          "table": "customer_health_repairs"
         },
         "sourcesTable": "customer_health_sources"
       },
@@ -926,7 +978,8 @@
             {
               "column": "open_tickets",
               "property": "OpenTickets",
-              "required": true,
+              "relaxed": true,
+              "required": false,
               "sqlType": "integer",
               "type": "int32"
             }

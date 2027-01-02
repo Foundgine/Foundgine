@@ -5,6 +5,9 @@ domain:
   namespace: Foundgine.Federation.Support
   version: 1.0.0
   description: Tickets, severities and requesters.
+# Every customer this domain knows has a row here. A customer without one is unknown to it, never "without" or 0.
+# A domain with no such line cannot tell the two apart.
+identityRegister: Requester.AccountNumber
 capabilities:
 - name: FindOpenTickets
   version: v1

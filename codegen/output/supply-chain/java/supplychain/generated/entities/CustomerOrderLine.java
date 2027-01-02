@@ -3,4 +3,6 @@ package supplychain.generated.entities;
 
 public record CustomerOrderLine(
         Integer id,
-        Integer customerOrderId) {}
+        Integer customerOrderId,
+        Integer productId,
+        java.math.BigDecimal quantity) {}

@@ -1,0 +1,351 @@
+# The single business definition of the Supply Chain Simple sample (C# and Java are generated from it).
+# Change this file, then run: python codegen/generate.py --only supply-chain-simple
+schemaVersion: 1
+domain:
+  name: SupplyChainSimple
+  namespace: Foundgine.Samples.SupplyChainSimple
+  version: 3.5.1
+assets:
+- id: supplychain-postgres
+  kind: postgres
+  connectionStringRef: secrets/supplychain-postgres
+# Who may do what. Anything not listed is denied. Every read is limited to the caller's own company (tenant).
+authorization:
+  schemaVersion: 1
+  actor:
+    type: SupplyChainActor
+    claims:
+      TenantId: tenant_id
+  default: deny
+  readOnlyWhen:
+    scope: read-only
+  roles:
+    Viewer:
+      read:
+        Customer: {rowFilter: actor.TenantId == row.TenantId, excludeFields: [Email]}
+        Order: {rowFilter: actor.TenantId == row.TenantId}
+        OrderLine: {rowFilter: actor.TenantId == row.TenantId}
+        Product: {rowFilter: actor.TenantId == row.TenantId}
+        Supplier: {rowFilter: actor.TenantId == row.TenantId, excludeFields: [Email]}
+        Category: {rowFilter: actor.TenantId == row.TenantId}
+        Inventory: {rowFilter: actor.TenantId == row.TenantId}
+        Warehouse: {rowFilter: actor.TenantId == row.TenantId}
+        Shipment: {rowFilter: actor.TenantId == row.TenantId}
+        Carrier: {rowFilter: actor.TenantId == row.TenantId}
+    Sales:
+      read:
+        Customer: {rowFilter: actor.TenantId == row.TenantId}
+        Order: {rowFilter: actor.TenantId == row.TenantId}
+        OrderLine: {rowFilter: actor.TenantId == row.TenantId}
+        Product: {rowFilter: actor.TenantId == row.TenantId}
+        Supplier: {rowFilter: actor.TenantId == row.TenantId, excludeFields: [Email]}
+        Category: {rowFilter: actor.TenantId == row.TenantId}
+        Inventory: {rowFilter: actor.TenantId == row.TenantId}
+        Warehouse: {rowFilter: actor.TenantId == row.TenantId}
+        Shipment: {rowFilter: actor.TenantId == row.TenantId}
+        Carrier: {rowFilter: actor.TenantId == row.TenantId}
+      create: [Order, OrderLine]
+      update: [Order, OrderLine]
+      delete: [OrderLine]
+    Warehouse:
+      read:
+        Order: {rowFilter: actor.TenantId == row.TenantId}
+        OrderLine: {rowFilter: actor.TenantId == row.TenantId}
+        Product: {rowFilter: actor.TenantId == row.TenantId}
+        Inventory: {rowFilter: actor.TenantId == row.TenantId}
+        Warehouse: {rowFilter: actor.TenantId == row.TenantId}
+        Shipment: {rowFilter: actor.TenantId == row.TenantId}
+        Carrier: {rowFilter: actor.TenantId == row.TenantId}
+      update: [Inventory, Shipment]
+models:
+- name: Customer
+  version: v1
+  contractVersion: v1
+  description: A person or business that places orders.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: Email, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: A person or business that places orders.
+    aliases: [Client, Buyer]
+    relationships:
+    - {name: orders, target: Order, cardinality: many, sourceProperty: Id, targetProperty: CustomerId}
+- name: Order
+  version: v1
+  contractVersion: v1
+  description: An order placed by a customer.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: CustomerId, type: int32}
+  - {name: Status, type: string}
+  - {name: Total, type: decimal}
+  - {name: TenantId, type: string}
+  semantic:
+    description: An order placed by a customer.
+    aliases: [Purchase, SalesOrder]
+    relationships:
+    - {name: customer, target: Customer, cardinality: one, sourceProperty: CustomerId, targetProperty: Id}
+    - {name: lines, target: OrderLine, cardinality: many, sourceProperty: Id, targetProperty: OrderId}
+    - {name: shipments, target: Shipment, cardinality: many, sourceProperty: Id, targetProperty: OrderId}
+- name: OrderLine
+  version: v1
+  contractVersion: v1
+  description: One product and quantity on an order.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: OrderId, type: int32}
+  - {name: ProductId, type: int32}
+  - {name: Quantity, type: int32}
+  - {name: UnitPrice, type: decimal}
+  - {name: TenantId, type: string}
+  semantic:
+    description: One product and quantity on an order.
+    aliases: [LineItem]
+    relationships:
+    - {name: order, target: Order, cardinality: one, sourceProperty: OrderId, targetProperty: Id}
+    - {name: product, target: Product, cardinality: one, sourceProperty: ProductId, targetProperty: Id}
+- name: Product
+  version: v1
+  contractVersion: v1
+  description: Something the company buys, stocks and sells.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: Sku, type: string}
+  - {name: UnitPrice, type: decimal}
+  - {name: SupplierId, type: int32}
+  - {name: CategoryId, type: int32}
+  - {name: TenantId, type: string}
+  semantic:
+    description: Something the company buys, stocks and sells.
+    aliases: [Item, Article]
+    relationships:
+    - {name: supplier, target: Supplier, cardinality: one, sourceProperty: SupplierId, targetProperty: Id}
+    - {name: category, target: Category, cardinality: one, sourceProperty: CategoryId, targetProperty: Id}
+    - {name: stock, target: Inventory, cardinality: many, sourceProperty: Id, targetProperty: ProductId}
+    - {name: orderLines, target: OrderLine, cardinality: many, sourceProperty: Id, targetProperty: ProductId}
+- name: Supplier
+  version: v1
+  contractVersion: v1
+  description: A company that provides products.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: Email, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: A company that provides products.
+    aliases: [Vendor]
+    relationships:
+    - {name: products, target: Product, cardinality: many, sourceProperty: Id, targetProperty: SupplierId}
+- name: Category
+  version: v1
+  contractVersion: v1
+  description: A group of similar products.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: A group of similar products.
+    aliases: [ProductGroup]
+    relationships:
+    - {name: products, target: Product, cardinality: many, sourceProperty: Id, targetProperty: CategoryId}
+- name: Inventory
+  version: v1
+  contractVersion: v1
+  description: How much of a product one warehouse holds.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: ProductId, type: int32}
+  - {name: WarehouseId, type: int32}
+  - {name: Quantity, type: int32}
+  - {name: TenantId, type: string}
+  semantic:
+    description: How much of a product one warehouse holds.
+    aliases: [Stock, StockLevel]
+    relationships:
+    - {name: product, target: Product, cardinality: one, sourceProperty: ProductId, targetProperty: Id}
+    - {name: warehouse, target: Warehouse, cardinality: one, sourceProperty: WarehouseId, targetProperty: Id}
+- name: Warehouse
+  version: v1
+  contractVersion: v1
+  description: A place where stock is kept.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: City, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: A place where stock is kept.
+    aliases: [Depot]
+    relationships:
+    - {name: stock, target: Inventory, cardinality: many, sourceProperty: Id, targetProperty: WarehouseId}
+- name: Shipment
+  version: v1
+  contractVersion: v1
+  description: Goods on their way to a customer.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: OrderId, type: int32}
+  - {name: CarrierId, type: int32}
+  - {name: Status, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: Goods on their way to a customer.
+    aliases: [Delivery]
+    relationships:
+    - {name: order, target: Order, cardinality: one, sourceProperty: OrderId, targetProperty: Id}
+    - {name: carrier, target: Carrier, cardinality: one, sourceProperty: CarrierId, targetProperty: Id}
+- name: Carrier
+  version: v1
+  contractVersion: v1
+  description: A company that transports shipments.
+  properties:
+  - {name: Id, type: int32, classification: identifier}
+  - {name: Name, type: string}
+  - {name: TenantId, type: string}
+  semantic:
+    description: A company that transports shipments.
+    aliases: [Courier]
+    relationships:
+    - {name: shipments, target: Shipment, cardinality: many, sourceProperty: Id, targetProperty: CarrierId}
+integrations:
+- id: customer-db
+  kind: db
+  model: Customer@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: customers
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      Email: email
+      TenantId: tenant_id
+- id: order-db
+  kind: db
+  model: Order@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: orders
+    key: [id]
+    propertyMappings:
+      Id: id
+      CustomerId: customer_id
+      Status: status
+      Total: total
+      TenantId: tenant_id
+- id: order-line-db
+  kind: db
+  model: OrderLine@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: order_lines
+    key: [id]
+    propertyMappings:
+      Id: id
+      OrderId: order_id
+      ProductId: product_id
+      Quantity: quantity
+      UnitPrice: unit_price
+      TenantId: tenant_id
+- id: product-db
+  kind: db
+  model: Product@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: products
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      Sku: sku
+      UnitPrice: unit_price
+      SupplierId: supplier_id
+      CategoryId: category_id
+      TenantId: tenant_id
+- id: supplier-db
+  kind: db
+  model: Supplier@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: suppliers
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      Email: email
+      TenantId: tenant_id
+- id: category-db
+  kind: db
+  model: Category@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: categories
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      TenantId: tenant_id
+- id: inventory-db
+  kind: db
+  model: Inventory@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: inventory
+    key: [id]
+    propertyMappings:
+      Id: id
+      ProductId: product_id
+      WarehouseId: warehouse_id
+      Quantity: quantity
+      TenantId: tenant_id
+- id: warehouse-db
+  kind: db
+  model: Warehouse@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: warehouses
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      City: city
+      TenantId: tenant_id
+- id: shipment-db
+  kind: db
+  model: Shipment@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: shipments
+    key: [id]
+    propertyMappings:
+      Id: id
+      OrderId: order_id
+      CarrierId: carrier_id
+      Status: status
+      TenantId: tenant_id
+- id: carrier-db
+  kind: db
+  model: Carrier@v1
+  db:
+    connectionRef: supplychain-postgres
+    schema: public
+    table: carriers
+    key: [id]
+    propertyMappings:
+      Id: id
+      Name: name
+      TenantId: tenant_id

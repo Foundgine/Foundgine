@@ -1,4 +1,11 @@
 data:
+  CommerceAccount:
+  - { CustomerNumber: CUST-1001, DisplayName: Aroha Logistics }
+  - { CustomerNumber: CUST-1002, DisplayName: Kauri Foods }
+  - { CustomerNumber: CUST-1003, DisplayName: Tui Health }
+  - { CustomerNumber: CUST-1004, DisplayName: Pohutukawa Retail }
+  - { CustomerNumber: CUST-1005, DisplayName: Harbour Freight }
+  - { CustomerNumber: CUST-1006, DisplayName: Ruru Software }
   Order:
   - { Id: ORD-1001, OrderNumber: SO-1001, CustomerNumber: CUST-1001, OrderDate: '2026-11-20', Status: open, TotalAmount: '4200.00' }
   - { Id: ORD-1002, OrderNumber: SO-1002, CustomerNumber: CUST-1001, OrderDate: '2026-12-01', Status: processing, TotalAmount: '1800.00' }

@@ -1,4 +1,4 @@
-description: Supply chain YAML roots shared by the C# and Java samples. `advanced.yaml` is the semantic overlay that is generated; `yaml-only.yaml` is the separate YAML-only contract that the hosts read directly.
+description: One authoritative Advanced Supply Chain YAML contract generates the C# and Java model contracts; application-specific business behaviour remains in the hosts.
 mirrors:
 - src/csharp/samples/Foundgine.SupplyChain.Advanced
 - src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml
@@ -7,12 +7,11 @@ mirrors:
 roots:
 - advanced.yaml
 targets:
-# The domain records of src/csharp/samples/Foundgine.SupplyChain.Advanced. The `advanced` contract deliberately exposes
-# only part of each model, so the records are read from the full `yaml-only` models. Typed ids and the enums stay in the
-# project's Domain.cs.
+# Domain records for the C# Advanced sample, generated from the complete shared advanced.yaml contract.
+# Typed identifiers and application enums remain host-owned types.
 - id: domain
   namespace: Foundgine.SupplyChain.Advanced.Domain
-  from: yaml-only.yaml
+  from: advanced.yaml
   style: record
   accessors: init
   collections: readonly
@@ -60,7 +59,9 @@ targets:
 # The same records for the port of that sample in Foundgine.SupplyChain.Advanced.Yaml.
 - id: domain-yaml
   namespace: Foundgine.SupplyChain.Advanced.Yaml.Domain
-  from: yaml-only.yaml
+  java_namespace: com.foundgine.samples.supplychain.advanced.yaml.domain
+  java_class: DomainModels
+  from: advanced.yaml
   style: record
   accessors: init
   collections: readonly

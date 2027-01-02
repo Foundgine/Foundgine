@@ -227,30 +227,65 @@ public final class OwnerStore {
      * are snapshotted (each event carries its own tenant) unless {@code tenant} narrows it to one.
      */
     public int snapshot(String model, String correlationId, String tenant) {
-        if (tenant != null) tenant = Tenancy.check(tenant);
-        var tables = model != null ? List.of(plan.table(plan.modelId(service, model))) : SyncPlan.objects(service.get("tables"));
-        int count = 0;
+        return snapshot(model, correlationId, tenant, null, null);
+    }
+
+    /** One row of an owner as it is now. */
+    public record OwnerRow(String aggregateId, long version, Map<String, Object> data) {}
+
+    /** The rows of one subject as they are now. Writes nothing. */
+    public List<OwnerRow> current(String model, String tenant, String property, String value) {
+        var table = plan.table(plan.modelId(service, model));
+        var result = new ArrayList<OwnerRow>();
         try (var unit = new Unit(connection)) {
-            for (var table : tables) {
-                var columns = SyncPlan.objects(table.get("columns"));
-                var a = new Sql.Args();
-                var order = new ArrayList<String>();
-                order.add(Sql.q(plan.tenantColumn()));
-                SyncPlan.strings(table.get("keyColumns")).forEach(k -> order.add(Sql.q(k)));
-                var sql = "SELECT " + Sql.q(plan.tenantColumn()) + ", " + columns.stream().map(Values::readExpression).collect(Collectors.joining(", "))
-                        + ", row_version FROM " + Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table"));
-                if (tenant != null) sql += " WHERE " + Sql.q(plan.tenantColumn()) + " = " + a.add(tenant);
-                for (var record : unit.query(sql + " ORDER BY " + String.join(", ", order), a)) {
-                    var row = new LinkedHashMap<String, Object>();
-                    for (int i = 0; i < columns.size(); i++) row.put(SyncPlan.str(columns.get(i), "property"), Values.fromDb(columns.get(i), record[i + 1]));
-                    writeOutbox(unit, plan, service, Envelope.build(SyncPlan.str(table, "model"), "snapshot", service, instance,
-                            Values.aggregateId(table, row), ((Number) record[record.length - 1]).longValue(), Values.toJson(table, row),
-                            correlationId, null, (String) record[0]));
-                    count++;
-                }
-            }
+            forEachRow(unit, table, Tenancy.check(tenant), property, value,
+                    (owner, id, version, data) -> result.add(new OwnerRow(id, version, data)));
             unit.commit();
         }
-        return count;
+        return result;
+    }
+
+    private interface RowSink { void accept(String tenant, String aggregateId, long version, Map<String, Object> data); }
+
+    private void forEachRow(Unit unit, Map<String, Object> table, String tenant, String property, String value, RowSink sink) {
+        var columns = SyncPlan.objects(table.get("columns"));
+        var a = new Sql.Args();
+        var order = new ArrayList<String>();
+        order.add(Sql.q(plan.tenantColumn()));
+        SyncPlan.strings(table.get("keyColumns")).forEach(k -> order.add(Sql.q(k)));
+        var sql = "SELECT " + Sql.q(plan.tenantColumn()) + ", " + columns.stream().map(Values::readExpression).collect(Collectors.joining(", "))
+                + ", row_version FROM " + Sql.q(SyncPlan.str(table, "schema"), SyncPlan.str(table, "table"));
+        var filters = new ArrayList<String>();
+        if (tenant != null) filters.add(Sql.q(plan.tenantColumn()) + " = " + a.add(tenant));
+        if (property != null) {
+            var column = columns.stream().filter(c -> SyncPlan.str(c, "property").equals(property)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(SyncPlan.str(table, "model") + " has no property '" + property + "'"));
+            filters.add(Sql.q(SyncPlan.str(column, "column")) + " = " + Values.bind(a, column, value));
+        }
+        if (!filters.isEmpty()) sql += " WHERE " + String.join(" AND ", filters);
+        for (var record : unit.query(sql + " ORDER BY " + String.join(", ", order), a)) {
+            var row = new LinkedHashMap<String, Object>();
+            for (int i = 0; i < columns.size(); i++) row.put(SyncPlan.str(columns.get(i), "property"), Values.fromDb(columns.get(i), record[i + 1]));
+            sink.accept((String) record[0], Values.aggregateId(table, row), ((Number) record[record.length - 1]).longValue(), Values.toJson(table, row));
+        }
+    }
+
+    /** With {@code property}, only the rows of one subject: that needs a model and a tenant, since a key is unique inside a tenant. */
+    public int snapshot(String model, String correlationId, String tenant, String property, String value) {
+        if (property != null && (model == null || tenant == null))
+            throw new IllegalArgumentException("a snapshot of one subject needs a model and a tenant");
+        if (tenant != null) tenant = Tenancy.check(tenant);
+        var tables = model != null ? List.of(plan.table(plan.modelId(service, model))) : SyncPlan.objects(service.get("tables"));
+        var count = new int[1];
+        try (var unit = new Unit(connection)) {
+            for (var table : tables)
+                forEachRow(unit, table, tenant, property, value, (owner, id, version, data) -> {
+                    writeOutbox(unit, plan, service, Envelope.build(SyncPlan.str(table, "model"), "snapshot", service, instance,
+                            id, version, data, correlationId, null, owner));
+                    count[0]++;
+                });
+            unit.commit();
+        }
+        return count[0];
     }
 }

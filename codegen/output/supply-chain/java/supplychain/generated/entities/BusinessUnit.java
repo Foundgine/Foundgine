@@ -3,4 +3,5 @@ package supplychain.generated.entities;
 
 public record BusinessUnit(
         Integer id,
-        Integer companyId) {}
+        Integer companyId,
+        String name) {}

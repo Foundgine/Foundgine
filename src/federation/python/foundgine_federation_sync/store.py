@@ -98,6 +98,37 @@ class OwnerStore:
             query += sql.SQL(" FOR UPDATE")
         return self.conn.execute(query, [tenant, *key_values]).fetchone()
 
+    def _versions(self) -> sql.Composed | None:
+        """The tombstone table, or None when the service takes part in no mutation."""
+        ledger = self.service.get("mutationLedger")
+        return _q(self.service["schema"], ledger["versions"]) if ledger else None
+
+    def _next_version(self, table: dict, tenant: str, row: dict) -> int:
+        """Version of a new row: above the last delete of the same key, so projections do not drop it as stale."""
+        versions = self._versions()
+        if versions is None:
+            return 1
+        last = self.conn.execute(
+            sql.SQL(
+                "SELECT row_version FROM {} WHERE {} = %s AND model = %s AND aggregate_id = %s FOR UPDATE"
+            ).format(versions, sql.Identifier(self.plan.tenant_column)),
+            (tenant, table["model"], aggregate_id(table, row)),
+        ).fetchone()
+        return 1 if last is None else last[0] + 1
+
+    def _tombstone(self, table: dict, tenant: str, row: dict, version: int) -> None:
+        versions = self._versions()
+        if versions is None:
+            return
+        tenant_column = sql.Identifier(self.plan.tenant_column)
+        self.conn.execute(
+            sql.SQL(
+                "INSERT INTO {} ({}, model, aggregate_id, row_version) VALUES (%s, %s, %s, %s) "
+                "ON CONFLICT ({}, model, aggregate_id) DO UPDATE SET row_version = EXCLUDED.row_version"
+            ).format(versions, tenant_column, tenant_column),
+            (tenant, table["model"], aggregate_id(table, row), version),
+        )
+
     def upsert(
         self, model: str, data: dict, correlation_id: str | None = None, *, tenant: str
     ) -> dict | None:
@@ -111,18 +142,22 @@ class OwnerStore:
             current = self._select(table, tenant, key_values, lock=True)
             target = _q(table["schema"], table["table"])
             if current is None:
-                cols = [self.plan.tenant_column] + [
-                    c["column"] for c in table["columns"]
-                ]
+                version = self._next_version(table, tenant, row)
+                cols = (
+                    [self.plan.tenant_column]
+                    + [c["column"] for c in table["columns"]]
+                    + ["row_version"]
+                )
                 self.conn.execute(
                     sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
                         target,
                         sql.SQL(", ").join(map(sql.Identifier, cols)),
                         sql.SQL(", ").join(sql.Placeholder() * len(cols)),
                     ),
-                    [tenant] + [row[c["property"]] for c in table["columns"]],
+                    [tenant]
+                    + [row[c["property"]] for c in table["columns"]]
+                    + [version],
                 )
-                version = 1
             else:
                 existing = {
                     c["property"]: current[i] for i, c in enumerate(table["columns"])
@@ -189,6 +224,7 @@ class OwnerStore:
                 ),
                 [tenant, *key_values],
             )
+            self._tombstone(table, tenant, existing, current[-1] + 1)
             # The delete event carries the last state (join values) and a version above the last write.
             event = envelope(
                 model,
@@ -209,11 +245,16 @@ class OwnerStore:
         model: str | None = None,
         correlation_id: str | None = None,
         tenant: str | None = None,
+        where: tuple[str, str] | None = None,
     ) -> int:
         """Initial load / reconciliation: one `snapshot` event per current row, at the row's current version.
-        Every tenant's rows are snapshotted (each event carries its own tenant) unless `tenant` narrows it to one."""
+        Every tenant's rows are snapshotted (each event carries its own tenant) unless `tenant` narrows it to one.
+        `where` (property, value) narrows one model of one tenant to the rows of one subject."""
         if tenant is not None:
             tenant = check_tenant(tenant)
+        if where is not None and (model is None or tenant is None):
+            # a key is only unique inside a tenant, and only a named model is known to have the property
+            raise ValueError("a snapshot of one subject needs a model and a tenant")
         tables = (
             [self.plan.table(self.plan.model_id(self.service, model))]
             if model
@@ -222,30 +263,9 @@ class OwnerStore:
         count = 0
         with self.conn.transaction():
             for table in tables:
-                columns = sql.SQL(", ").join(
-                    sql.Identifier(c["column"]) for c in table["columns"]
-                )
-                order = sql.SQL(", ").join(
-                    map(sql.Identifier, [self.plan.tenant_column, *table["keyColumns"]])
-                )
-                query = sql.SQL("SELECT {}, {}, row_version FROM {}").format(
-                    sql.Identifier(self.plan.tenant_column),
-                    columns,
-                    _q(table["schema"], table["table"]),
-                )
-                params: list = []
-                if tenant is not None:
-                    query += sql.SQL(" WHERE {} = %s").format(
-                        sql.Identifier(self.plan.tenant_column)
-                    )
-                    params.append(tenant)
-                for record in self.conn.execute(
-                    query + sql.SQL(" ORDER BY {}").format(order), params
-                ).fetchall():
-                    row = {
-                        c["property"]: record[i + 1]
-                        for i, c in enumerate(table["columns"])
-                    }
+                for owner_tenant, aggregate, version, data in self._rows(
+                    table, tenant, where
+                ):
                     write_outbox(
                         self.conn,
                         self.plan,
@@ -255,15 +275,66 @@ class OwnerStore:
                             "snapshot",
                             self.service,
                             self.instance,
-                            aggregate_id(table, row),
-                            record[-1],
-                            self._json(table, row),
+                            aggregate,
+                            version,
+                            data,
                             correlation_id,
-                            tenant=record[0],
+                            tenant=owner_tenant,
                         ),
                     )
                     count += 1
         return count
+
+    def current(
+        self, model: str, *, tenant: str, where: tuple[str, str]
+    ) -> list[tuple[str, int, dict]]:
+        """The rows of one subject as they are now: (aggregate id, row_version, data). Writes nothing."""
+        table = self.plan.table(self.plan.model_id(self.service, model))
+        with self.conn.transaction():
+            return [row[1:] for row in self._rows(table, check_tenant(tenant), where)]
+
+    def _rows(self, table: dict, tenant: str | None, where: tuple[str, str] | None):
+        columns = sql.SQL(", ").join(
+            sql.Identifier(c["column"]) for c in table["columns"]
+        )
+        order = sql.SQL(", ").join(
+            map(sql.Identifier, [self.plan.tenant_column, *table["keyColumns"]])
+        )
+        query = sql.SQL("SELECT {}, {}, row_version FROM {}").format(
+            sql.Identifier(self.plan.tenant_column),
+            columns,
+            _q(table["schema"], table["table"]),
+        )
+        filters, params = [], []
+        if tenant is not None:
+            filters.append(
+                sql.SQL("{} = %s").format(sql.Identifier(self.plan.tenant_column))
+            )
+            params.append(tenant)
+        if where is not None:
+            column = next(
+                (c for c in table["columns"] if c["property"] == where[0]), None
+            )
+            if column is None:
+                raise ValueError(f"{table['model']} has no property '{where[0]}'")
+            filters.append(sql.SQL("{} = %s").format(sql.Identifier(column["column"])))
+            params.append(to_db(column, where[1]))
+        if filters:
+            query += sql.SQL(" WHERE ") + sql.SQL(" AND ").join(filters)
+        result = []
+        for record in self.conn.execute(
+            query + sql.SQL(" ORDER BY {}").format(order), params
+        ).fetchall():
+            row = {c["property"]: record[i + 1] for i, c in enumerate(table["columns"])}
+            result.append(
+                (
+                    record[0],
+                    aggregate_id(table, row),
+                    record[-1],
+                    self._json(table, row),
+                )
+            )
+        return result
 
 
 # ---------------------------------------------------------------------------------------------------------- migrations

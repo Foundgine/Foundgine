@@ -14,9 +14,9 @@ Product v1 or v2 is selected explicitly; there is no fallback.
 
 ## The ported Advanced sample
 
-`Semantic/`, `Agent/` and `Database/` hold the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the thin YAML-only host, which on its own opens no database connection.
+`Semantic/`, `Agent/` and `Database/` hold the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the YAML-first host, which on its own opens no database connection.
 
-The copy still compiles the `advanced.yaml` overlay and keeps its hand-written persistence, authorization and API code. It is not generated from `yaml-only.yaml`. Only the domain records (`targets/domain-yaml`) and the semantic and authorization configuration files are generated. Change behaviour in both samples together.
+The host compiles `advanced.yaml` directly. The complete C# domain records are generated from that root and linked from `codegen/output/supply-chain/targets/domain-yaml`; the Java counterpart compiles the generated contract entities from `codegen/output/supply-chain/java`. Persistence providers, transport adapters and application-specific workflows remain host code.
 
 ## Limits (by design of the v1 YAML contract)
 

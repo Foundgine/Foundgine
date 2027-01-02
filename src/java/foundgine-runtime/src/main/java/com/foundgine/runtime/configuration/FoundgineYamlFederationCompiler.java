@@ -128,7 +128,22 @@ public final class FoundgineYamlFederationCompiler {
         List<FoundgineYamlFederationPlan.FederatedWorkflow> workflows = new ArrayList<>();
         Set<String> workflowNames = new HashSet<>();
         for (JsonNode workflow : declaration.path("workflows")) {
-            checkFields(workflow, "federation.workflows[]", errors, "name", "version", "intent", "subject", "domains", "execution", "output");
+            checkFields(workflow, "federation.workflows[]", errors, "name", "version", "intent", "subject", "domains", "execution", "output", "consistency");
+            if (workflow.has("consistency")) {
+                JsonNode levels = workflow.path("consistency");
+                if (!levels.isObject()) errors.add("federation.workflows[].consistency must be a mapping.");
+                else {
+                    checkFields(levels, "federation.workflows[].consistency", errors, "default", "domains");
+                    if (levels.has("default") && !Set.of("cached", "verified").contains(levels.path("default").asText()))
+                        errors.add("Consistency must be 'cached' or 'verified'.");
+                    levels.path("domains").fields().forEachRemaining(level -> {
+                        boolean used = false;
+                        for (JsonNode domain : workflow.path("domains")) used |= domain.asText().equalsIgnoreCase(level.getKey());
+                        if (!used) errors.add("Consistency names domain '" + level.getKey() + "', which the workflow does not use.");
+                        if (!Set.of("cached", "verified").contains(level.getValue().asText())) errors.add("Consistency must be 'cached' or 'verified'.");
+                    });
+                }
+            }
             String workflowName = value(workflow, "name"), workflowVersion = value(workflow, "version");
             JsonNode intent = workflow.path("intent"), subject = workflow.path("subject");
             JsonNode execution = workflow.path("execution"), output = workflow.path("output");

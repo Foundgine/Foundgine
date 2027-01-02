@@ -6,11 +6,27 @@ models:
   - name: Id
     type: int32
     classification: identifier
+  - name: SupplierId
+    type: int32
   - name: Country
     type: string
+  - name: Name
+    type: string
   semantic:
-    fieldNaming: PascalCase
+    description: A site operated by a supplier.
     dimensions:
     - Country
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: Supplier that operates the site.
+    fieldNaming: PascalCase
     dimensionNames:
       Country: country
+  description: A site operated by a supplier.
+  operations:
+  - id: suppliersite.read
+    type: read

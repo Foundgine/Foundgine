@@ -20,7 +20,7 @@ public sealed record SupplyChainYamlContract(
 public static class SupplyChainYamlHost
 {
     private const string ResourcePrefix = "Foundgine.SupplyChain.Advanced.Yaml.Configuration.";
-    private const string RootFile = "yaml-only.yaml";
+    private const string RootFile = "advanced.yaml";
 
     /// <summary>Parses, validates and fingerprints the embedded YAML contract.</summary>
     public static FoundgineYamlCompilation Load() =>

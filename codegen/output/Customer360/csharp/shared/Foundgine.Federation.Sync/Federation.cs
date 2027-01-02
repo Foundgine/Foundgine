@@ -70,6 +70,47 @@ public sealed class Federation : IDisposable
     public Dictionary<string, int> Relay(IEnumerable<string>? services = null) =>
         (services ?? Publishers).ToDictionary(s => s, s => new OutboxRelay(Plan, s, Conn(s), Transport).Drain());
 
+    /// <summary>Default owner calls, through the owners' databases. Pass another <see cref="IOwners"/> to go through their APIs.</summary>
+    public IOwners Owners => new DatabaseOwners(this);
+
+    private sealed class DatabaseOwners(Federation federation) : IOwners
+    {
+        private OwnerStore Store(OwnerRequest r) => new(federation.Plan, r.Service, federation.Conn(r.Service), InstanceId(r.Service));
+
+        public List<OwnerRow> Current(OwnerRequest r) => Store(r).Current(r.Model, r.Tenant, (r.Property, r.Key));
+
+        public int Publish(OwnerRequest r) => Store(r).Snapshot(r.Model, tenant: r.Tenant, where: (r.Property, r.Key));
+    }
+
+    /// <summary>One composite, reconciled against its owners (<c>ProjectionConsumer.Reconcile</c>).</summary>
+    public Dictionary<string, object?>? Query(string tenant, string key, IOwners? owners = null, DateTimeOffset? now = null) =>
+        Consumer().Reconcile(tenant, key, owners ?? Owners, now);
+
+    /// <summary>One composite at the workflow's declared consistency (<see cref="ProjectionConsumer.Read"/>).</summary>
+    public Dictionary<string, object?>? Read(string tenant, string key, string workflow, bool requireVerified = false,
+        IOwners? owners = null, DateTimeOffset? now = null) =>
+        Consumer().Read(tenant, key, workflow, owners ?? Owners, requireVerified, now);
+
+    public sealed record RepairResult(int Requested, int Republished, IReadOnlyList<string> Failed);
+
+    /// <summary>Asks each owner to publish the rows the composite lacks; they arrive as ordinary events.</summary>
+    public RepairResult Repair(IOwners? owners = null, DateTimeOffset? now = null)
+    {
+        owners ??= Owners;
+        var requests = Consumer().ClaimRepairs(now);
+        var republished = 0;
+        var failed = new List<string>();
+        foreach (var r in requests)
+        {
+            try { republished += owners.Publish(r); }
+            catch (Exception e) // an owner that is down is asked again after the backoff
+            {
+                failed.Add($"{r.Service} {r.Model} {r.Tenant}/{r.Key}: {e.Message}");
+            }
+        }
+        return new RepairResult(requests.Count, republished, failed);
+    }
+
     public ProjectionConsumer Consumer(string? serviceId = null)
     {
         serviceId ??= Composers[0];
@@ -111,7 +152,7 @@ public sealed class Federation : IDisposable
     }
 }
 
-/// <summary>The sync commands (migrate, topics, seed, snapshot, relay, consume, check-completeness, rebuild, show, demo).</summary>
+/// <summary>The sync commands (migrate, topics, seed, snapshot, relay, consume, query, repair, check-completeness, rebuild, show, demo).</summary>
 public static class FederationCommands
 {
     public static string? FindDefaultPlan()
@@ -166,8 +207,15 @@ public static class FederationCommands
                 {
                     var store = new OwnerStore(federation.Plan, s, federation.Conn(s), Federation.InstanceId(s));
                     var model = One(rest, "--model");
+                    (string, string)? where = null;
+                    if (One(rest, "--where") is { } clause)
+                    {
+                        var parts = clause.Split('=', 2);
+                        if (parts.Length != 2 || tenants is null) throw new PlanException("--where needs Property=Value, --model and --tenant");
+                        where = (parts[0], parts[1]);
+                    }
                     Report(output, $"snapshot {s}", tenants is null ? store.Snapshot(model)
-                        : tenants.ToDictionary(t => t, t => store.Snapshot(model, tenant: t)));
+                        : tenants.ToDictionary(t => t, t => store.Snapshot(model, tenant: t, where: where)));
                 }
                 break;
             case "relay":
@@ -190,6 +238,20 @@ public static class FederationCommands
                     Report(output, "consumed", projection.Stats);
                 }
                 else Report(output, "consumed", federation.Consume(service?[0], idlePolls: 5, pollTimeout: TimeSpan.FromSeconds(1)));
+                break;
+            case "query":
+                if (One(rest, "--tenant") is not { } queryTenant || One(rest, "--key") is not { } queryKey)
+                    throw new PlanException("query needs --tenant and --key");
+                output.WriteLine(JsonSerializer.Serialize(One(rest, "--workflow") is { } workflow
+                    ? federation.Read(queryTenant, queryKey, workflow, rest.Contains("--verified"))
+                    : federation.Query(queryTenant, queryKey)));
+                break;
+            case "repair":
+                do
+                {
+                    Report(output, "repaired", federation.Repair());
+                    if (loop && cancel.WaitHandle.WaitOne(interval)) break;
+                } while (loop && !cancel.IsCancellationRequested);
                 break;
             case "check-completeness": Report(output, "incomplete", federation.Consumer().CheckCompleteness()); break;
             case "rebuild":

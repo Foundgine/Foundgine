@@ -3,6 +3,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /**
  * Single registration point for the Advanced Supply Chain model. YAML-generated semantic and authorization
@@ -27,8 +28,6 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
 
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        SupplyChainSemanticConfiguration.configure(model);
-
         model.configure(PersistenceConfigurations.CompanyStorage.class);
         model.configure(PersistenceConfigurations.BusinessUnitStorage.class);
         model.configure(PersistenceConfigurations.WarehouseStorage.class);
@@ -67,8 +66,9 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);
 
-        // YAML owns semantic fields, aliases, direct relationships, dimensions, event markers and alias thresholds.
-        // Typed semantic metadata above is generated from the same YAML; persistence and connection declarations remain host-owned.
+        // YAML is the single semantic authority: fields, aliases, dimensions, event markers, thresholds,
+        // relationships, constraints and integration metadata are compiled directly at startup. Host code
+        // retains only persistence mappings, identity maps and physical connection traversals.
         var yaml = SupplyChainYamlConfiguration.compile(productContractVersion);
         model.semanticOverlay(overlay -> overlay.overlay(yaml.semanticModel()));
         model.integrationMetadata(yaml.integrationMetadata());

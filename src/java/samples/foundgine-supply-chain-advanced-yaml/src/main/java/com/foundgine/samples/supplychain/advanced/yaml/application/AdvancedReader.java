@@ -29,7 +29,7 @@ public final class AdvancedReader {
         this.caller = caller;
     }
 
-    /** Starts a read of the semantic entity named after the domain type ({@code Domain.Warehouse -> "Warehouse"}). */
+    /** Starts a read of the semantic entity named after the domain type ({@code DomainModels.Warehouse -> "Warehouse"}). */
     public <T> Query<T> from(Class<T> domainType) {
         return new Query<>(domainType.getSimpleName());
     }

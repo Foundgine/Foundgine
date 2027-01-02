@@ -1,0 +1,610 @@
+{
+  "entries": {
+    "Foundgine.Samples.SupplyChainSimple": {
+      "domain": "Foundgine.Samples.SupplyChainSimple",
+      "evidence": [],
+      "fingerprint": "5e7706695dbc3920a1477ce7d6afbced35353c5179aecb9b5c0c968a681a5002",
+      "metadataVersion": "1.0.0",
+      "models": [
+        {
+          "aliases": [
+            {
+              "value": "Courier",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "A company that transports shipments.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "carrier-db"
+          ],
+          "name": "Carrier",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "shipments",
+              "target": "Shipment@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "ProductGroup",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "A group of similar products.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "category-db"
+          ],
+          "name": "Category",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "products",
+              "target": "Product@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Buyer",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Client",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "A person or business that places orders.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Email",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "customer-db"
+          ],
+          "name": "Customer",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "orders",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Stock",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "StockLevel",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "How much of a product one warehouse holds.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "WarehouseId",
+              "semantic": true,
+              "type": "int32"
+            }
+          ],
+          "integrations": [
+            "inventory-db"
+          ],
+          "name": "Inventory",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "warehouse",
+              "target": "Warehouse@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Purchase",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "SalesOrder",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "An order placed by a customer.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CustomerId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Total",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "order-db"
+          ],
+          "name": "Order",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customer",
+              "target": "Customer@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "lines",
+              "target": "OrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "shipments",
+              "target": "Shipment@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "LineItem",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "One product and quantity on an order.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "order-line-db"
+          ],
+          "name": "OrderLine",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "order",
+              "target": "Order@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Article",
+              "weight": 0.8,
+              "weightPercent": 80
+            },
+            {
+              "value": "Item",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "Something the company buys, stocks and sells.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CategoryId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Sku",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SupplierId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
+            }
+          ],
+          "integrations": [
+            "product-db"
+          ],
+          "name": "Product",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "category",
+              "target": "Category@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "orderLines",
+              "target": "OrderLine@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "stock",
+              "target": "Inventory@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "supplier",
+              "target": "Supplier@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Delivery",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "Goods on their way to a customer.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "CarrierId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "shipment-db"
+          ],
+          "name": "Shipment",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "carrier",
+              "target": "Carrier@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "order",
+              "target": "Order@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Vendor",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "A company that provides products.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "Email",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "supplier-db"
+          ],
+          "name": "Supplier",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "products",
+              "target": "Product@v1"
+            }
+          ],
+          "version": "v1"
+        },
+        {
+          "aliases": [
+            {
+              "value": "Depot",
+              "weight": 0.8,
+              "weightPercent": 80
+            }
+          ],
+          "description": "A place where stock is kept.",
+          "fields": [
+            {
+              "aliases": [],
+              "name": "City",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "TenantId",
+              "semantic": true,
+              "type": "string"
+            }
+          ],
+          "integrations": [
+            "warehouse-db"
+          ],
+          "name": "Warehouse",
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "stock",
+              "target": "Inventory@v1"
+            }
+          ],
+          "version": "v1"
+        }
+      ],
+      "mutations": [],
+      "schema": "foundgine.intent-domain-metadata.v1",
+      "services": [],
+      "subworkflows": []
+    }
+  }
+}

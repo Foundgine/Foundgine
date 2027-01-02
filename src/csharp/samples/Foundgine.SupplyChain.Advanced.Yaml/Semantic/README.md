@@ -9,7 +9,7 @@ This sample deliberately separates four concerns:
 
 Semantic authoring supports both model-independent declarations and optional strongly typed property selectors. The semantic intent surface is not constrained by a CLR model.
 
-`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. The YAML contract at `../../../../samples/supply-chain/definitions/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties and the provider-neutral DB source inventory. The YAML compiler materializes a semantic overlay and composes it into the ordinary metadata registry. The YAML semantic compiler materializes field aliases, constraints, capabilities and direct relationships; `SupplyChainSemanticConfiguration.g.cs` is generated from the same YAML for typed dimensions, event markers and alias thresholds. Handwritten configuration retains logical traversals, persistence mappings, identity maps and host-only connections. The same attribute generates `SupplyChainAuthorization` and typed navigation such as `SupplyChainSemanticModel.Relationship("Supplier", "incidents")`.
+`SupplyChainSemanticModel` is generated from `SupplyChainModel` because that class is marked `[FoundgineGeneratedFacade]`. The YAML contract at `../../../../samples/supply-chain/definitions/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties and the provider-neutral DB source inventory. The YAML compiler materializes a semantic overlay and composes it into the ordinary metadata registry. The YAML semantic compiler materializes fields, aliases, dimensions, event markers, alias thresholds, constraints, capabilities and direct relationships directly. No parallel generated semantic projection is maintained. Handwritten configuration retains logical traversals, persistence mappings, identity maps and host-only connections. The same attribute generates `SupplyChainAuthorization` and typed navigation such as `SupplyChainSemanticModel.Relationship("Supplier", "incidents")`.
 
 Generated numeric identities remain internal metadata implementation details. Application semantic configuration uses logical names and resolves them against the discovered graph.
 
@@ -58,3 +58,7 @@ The corresponding coverage is in
 `Tests/Grounding/SupplyChainAliasWeightTests.cs`, including AOT propagation,
 entity/field/relationship aliases, boundary values, invalid values,
 unweighted aliases, threshold violations, and frozen-contract preservation.
+
+## YAML-first ownership
+
+`codegen/input/supply-chain/definitions/advanced.yaml` and its included model, integration, authorization and asset files are the authoritative contract. The C# host compiles this contract and applies its semantic and integration metadata directly. Do not add parallel fluent semantic declarations or generated semantic projection classes. Keep C# only for behavior that cannot be expressed as declarative contract data: CLR/domain types, physical persistence and identity mapping, provider wiring, transport adapters, and application-specific mutation/workflow logic.

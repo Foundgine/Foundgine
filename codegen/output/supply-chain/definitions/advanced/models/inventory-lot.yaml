@@ -9,11 +9,51 @@ models:
   - name: WarehouseId
     type: int32
     semantic: false
+  - name: ProductId
+    type: int32
+  - name: OnHand
+    type: decimal
+  - name: Reserved
+    type: decimal
+  - name: Quarantined
+    type: decimal
+  - name: ReceivedOn
+    type: date
   semantic:
+    description: A lot of one product held in one warehouse.
+    dimensions:
+    - WarehouseId
+    - ProductId
+    measures:
+    - OnHand
+    - Reserved
+    - Quarantined
     relationships:
     - name: warehouse
       target: Warehouse
       cardinality: one
       sourceProperty: WarehouseId
       targetProperty: Id
+    - name: product
+      target: Product
+      cardinality: one
+      sourceProperty: ProductId
+      targetProperty: Id
+      description: Product stored in the lot.
     fieldNaming: PascalCase
+  description: A lot of one product held in one warehouse.
+  operations:
+  - id: inventorylot.read
+    type: read
+  - id: inventorylot.create
+    type: create
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.update
+    type: update
+    requiredClaims:
+    - tenant_id
+  - id: inventorylot.delete
+    type: delete
+    requiredClaims:
+    - tenant_id

@@ -5,4 +5,5 @@ public record Supplier(
         Integer id,
         String name,
         String country,
+        java.math.BigDecimal riskScore,
         String tenantId) {}

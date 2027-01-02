@@ -52,7 +52,9 @@ public final class DomainHttpHost {
                 var response = provider.execute(capability, identities, asOf, callerResolver.resolve(token), (String) request.get("after"), limit, filters);
                 var rows = new ArrayList<Map<String, Object>>();
                 for (var row : response.rows()) rows.add(Map.of("identity", row.identity(), "values", row.values()));
-                write(exchange, 200, Map.of("domain", response.domain(), "capability", response.capability(), "fingerprint", response.fingerprint(), "rows", rows));
+                var body = new LinkedHashMap<String, Object>(Map.of("domain", response.domain(), "capability", response.capability(), "fingerprint", response.fingerprint(), "rows", rows));
+                if (response.recognised() != null) body.put("recognised", response.recognised());
+                write(exchange, 200, body);
                 return;
             }
             write(exchange, 404, Map.of("error", "Unknown Federation domain route."));

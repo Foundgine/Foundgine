@@ -32,6 +32,8 @@ python codegen/generate.py --clean          # delete all generated code, keep th
 Contract samples can also be generated on their own: `python codegen/generate_contracts.py [--only NAME] [--check]`, or from any
 definitions folder: `python codegen/generate_contracts.py --definitions DIR --name Shop --out DIR`.
 
+The `shop-comparison` sample also has a runtime-adapter generator, invoked automatically by the main entry point. It generates the C# and Java Foundgine model and authorization adapters, Java API records and JPA entity classes from the same Shop YAML. Its source generator is `codegen/input/shop-comparison/generator/generate_runtime.py`; `python codegen/generate.py --only shop-comparison --check` verifies both the contract output and these runtime sources.
+
 The [app generator](https://foundgine.io/spec-form/) writes YAML in this shape: its **Zip for repo codegen** button
 downloads `codegen/input/MyApp/`: unzip it at the repository root and run `python codegen/generate.py`. For the
 **Just the YAML** download, unzip into `codegen/input/MyApp/` and run the same command.

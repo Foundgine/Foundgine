@@ -37,11 +37,11 @@ EXPECTED_OPEN_TICKETS = {
     "CUST-1001": 2,
     "CUST-1002": 1,
     "CUST-1003": 1,
-    "CUST-1004": 0,
+    "CUST-1004": None,
     "CUST-1005": 0,
     "CUST-1006": 1,
 }
-EXPECTED_OTHER_OPEN_TICKETS = {"CUST-2001": 1, "CUST-2002": 0}
+EXPECTED_OTHER_OPEN_TICKETS = {"CUST-2001": 1, "CUST-2002": None}
 EVENTS = 43  # subscribed topics, both tenants: crm 6+2, finance 17+5, support 11+2 (commerce is not subscribed)
 CRM_TOPIC = "foundgine.api.crm-api.events"
 SUPPORT_TOPIC = "foundgine.api.support-api.events"
@@ -175,6 +175,205 @@ class SyncRuntimeTests(SyncTestCase):
         self.assertEqual(events[-1]["type"], "CustomerHealth.upserted")
         self.assertEqual(events[-1]["data"]["Name"], "Pohutukawa Group")
         self.assertIsNotNone(events[-1]["causationId"])
+
+    def test_open_tickets_are_unknown_until_support_knows_the_customer(self):
+        self.build()
+        self.assertIsNone(self.health()["CUST-1004"]["open_tickets"])
+        self.owner("support-api").upsert(
+            "Requester",
+            {"AccountNumber": "CUST-1004", "DisplayName": "Pohutukawa Retail"},
+        )
+        self.sync("support-api")
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 0)
+
+    def lose_support_events(self):
+        """The events leave the outbox without ever reaching the topic."""
+        self.fed.conn("support-api").execute(
+            f"DELETE FROM {PLAN.service('support-api')['schema']}.{PLAN.service('support-api')['outbox']['table']}"
+        )
+
+    def open_ticket(self, ticket="T-60", status="open"):
+        support = self.owner("support-api")
+        support.upsert(
+            "Requester",
+            {"AccountNumber": "CUST-1004", "DisplayName": "Pohutukawa Retail"},
+        )
+        support.upsert(
+            "Ticket",
+            {
+                "Id": ticket,
+                "RequesterAccount": "CUST-1004",
+                "Severity": "low",
+                "Status": status,
+                "Subject": "x",
+            },
+        )
+
+    def test_repair_recovers_a_dropped_event(self):
+        self.build()
+        self.open_ticket()
+        self.lose_support_events()
+        self.sync("support-api")
+        self.assertIsNone(self.health()["CUST-1004"]["open_tickets"])
+        result = self.fed.repair()
+        self.assertEqual((result["failed"], result["republished"]), ([], 2))
+        self.sync("support-api")
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 1)
+
+    def test_repair_backs_off_for_a_customer_the_owner_does_not_know(self):
+        self.build()
+        consumer = self.fed.consumer()
+        now = self.fed.conn("customer-health-api").execute("SELECT now()").fetchone()[0]
+
+        def asked(at):
+            return [r for r in consumer.claim_repairs(at) if r["key"] == "CUST-1004"]
+
+        self.assertEqual(
+            [r["model"] for r in asked(now)], ["Requester@v1", "Ticket@v1"]
+        )
+        self.assertEqual(asked(now + dt.timedelta(seconds=30)), [])
+        self.assertEqual(len(asked(now + dt.timedelta(minutes=1))), 2)
+        self.assertEqual(
+            asked(now + dt.timedelta(minutes=2)), []
+        )  # waits twice as long
+        self.assertEqual(len(asked(now + dt.timedelta(minutes=3))), 2)
+
+    def test_query_does_not_answer_from_a_stale_copy(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        self.assertEqual(
+            self.fed.query("dev-tenant", "CUST-1004")["reconciliation"]["status"],
+            "current",
+        )
+        self.open_ticket(
+            status="closed"
+        )  # a newer version, and its event never arrives
+        self.lose_support_events()
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 1)
+
+        answer = self.fed.query("dev-tenant", "CUST-1004")
+        self.assertEqual(answer["open_tickets"], 0)
+        self.assertEqual(answer["reconciliation"]["status"], "refreshed")
+        self.sync("support-api")  # the query asked Support to publish again
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 0)
+        later = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=5)
+        self.assertEqual(
+            self.fed.query("dev-tenant", "CUST-1004", now=later)["reconciliation"][
+                "status"
+            ],
+            "current",
+        )
+        self.assertNotIn(
+            "CUST-1004", {r["join_value"] for r in self.ch("customer_health_repairs")}
+        )
+
+    def test_query_returns_null_for_a_domain_it_cannot_reach(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+
+        def support_down(request):
+            if request["service"] == "support-api":
+                raise ConnectionError("support is down")
+            return self.fed.ask_owner(request)
+
+        answer = self.fed.query("dev-tenant", "CUST-1004", ask=support_down)
+        self.assertIsNone(answer["open_tickets"])
+        self.assertEqual(answer["reconciliation"]["status"], "unverified")
+
+    def test_query_sees_a_deleted_row_and_stays_in_its_tenant(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        self.owner("support-api").delete("Ticket", "T-60")
+        self.lose_support_events()
+        answer = self.fed.query("dev-tenant", "CUST-1004")
+        self.assertEqual(
+            (answer["open_tickets"], answer["reconciliation"]["status"]),
+            (0, "refreshed"),
+        )
+        self.assertIsNone(self.fed.query("no-such-tenant", "CUST-1004"))
+        with self.assertRaises(ValueError):
+            self.owner("support-api").store.snapshot(
+                "Requester", where=("AccountNumber", "CUST-1004")
+            )
+
+    def test_a_recreated_row_continues_above_its_delete(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        self.owner("support-api").delete("Ticket", "T-60")
+        self.sync("support-api")
+        self.open_ticket()
+        self.assertNotIn("stale", self.sync("support-api"))
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 1)
+        for workflow in ("customer-health", "customer-collections"):
+            self.assertEqual(
+                self.fed.read("dev-tenant", "CUST-1004", workflow)["open_tickets"], 1
+            )
+
+    def test_a_recreated_row_whose_delete_was_lost_is_seen_and_repaired(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        self.owner("support-api").delete("Ticket", "T-60")
+        self.open_ticket(status="closed")
+        self.lose_support_events()
+        answer = self.fed.read("dev-tenant", "CUST-1004", "customer-collections")
+        self.assertEqual(
+            (answer["open_tickets"], answer["reconciliation"]["status"]),
+            (0, "refreshed"),
+        )
+        self.sync("support-api")  # the republish the read asked for
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 0)
+
+    def test_reset_and_snapshot_repair_a_projection_stuck_by_a_restarted_version(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        self.owner("support-api").delete("Ticket", "T-60")
+        self.sync("support-api")
+        # Without its tombstone the owner restarts at version 1, as it did before the fix.
+        self.fed.conn("support-api").execute("DELETE FROM support.aggregate_versions")
+        self.open_ticket()
+        self.sync("support-api")
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 0)
+        self.fed.consumer().reset()
+        for service in self.fed.publishers:
+            self.owner(service).store.snapshot()
+        self.sync()
+        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 1)
+
+    def test_read_follows_the_workflow_consistency(self):
+        self.build()
+        self.open_ticket()
+        self.sync("support-api")
+        asked = []
+
+        def ask(request):
+            asked.append(request["service"])
+            return self.fed.ask_owner(request)
+
+        self.open_ticket(status="closed")
+        self.lose_support_events()
+        record = self.fed.read("dev-tenant", "CUST-1004", "customer-health", ask=ask)
+        self.assertEqual(
+            set(asked), {"finance-api"}
+        )  # only finance is verified for this workflow
+        self.assertEqual(
+            (record["open_tickets"], record["reconciliation"]["status"]), (1, "cached")
+        )
+
+        for record in (
+            self.fed.read(
+                "dev-tenant", "CUST-1004", "customer-health", require_verified=True
+            ),
+            self.fed.read("dev-tenant", "CUST-1004", "customer-collections"),
+        ):
+            self.assertEqual(record["open_tickets"], 0)
+        with self.assertRaises(ValueError):
+            self.fed.read("dev-tenant", "CUST-1004", "no-such-workflow")
 
     def test_ticket_changes_update_aggregate(self):
         self.build()
@@ -507,7 +706,7 @@ class SyncRuntimeTests(SyncTestCase):
         )
         inbox = {r["event_id"]: r["outcome"] for r in self.ch("customer_health_inbox")}
         self.assertEqual(inbox[uuid.UUID(event["id"])], "dead-lettered")
-        self.assertEqual(self.health()["CUST-1004"]["open_tickets"], 0)
+        self.assertIsNone(self.health()["CUST-1004"]["open_tickets"])
 
     def test_migrations_are_checksummed_and_idempotent(self):
         self.assertEqual(self.fed.migrate(), {s: [] for s in PLAN.services})

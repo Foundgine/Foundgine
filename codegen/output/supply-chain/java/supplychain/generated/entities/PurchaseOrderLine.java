@@ -4,4 +4,6 @@ package supplychain.generated.entities;
 public record PurchaseOrderLine(
         Integer id,
         Integer purchaseOrderId,
-        Integer productId) {}
+        Integer productId,
+        java.math.BigDecimal quantity,
+        java.math.BigDecimal unitPrice) {}

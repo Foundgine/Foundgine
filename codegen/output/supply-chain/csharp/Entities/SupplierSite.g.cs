@@ -6,5 +6,7 @@ namespace SupplyChain.Generated.Entities;
 public sealed record SupplierSite
 {
     public required int Id { get; init; }
+    public required int SupplierId { get; init; }
     public required string Country { get; init; }
+    public required string Name { get; init; }
 }

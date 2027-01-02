@@ -6,4 +6,5 @@ public record FoundgineSamplesSupplyChainProductV1(
         String sku,
         String name,
         String category,
-        java.math.BigDecimal safetyStock) {}
+        java.math.BigDecimal safetyStock,
+        java.math.BigDecimal unitPrice) {}

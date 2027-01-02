@@ -18,6 +18,22 @@ class SemanticMutationIntentBuilderParityTest {
     private static final FieldId STATUS = new FieldId(4);
 
     @Test
+    void repeatedWhereCallsNarrowTheTargetInsteadOfReplacingTheFilter() {
+        var graph =
+                new SemanticMutationIntentBuilder(buildModel())
+                        .update("Customer")
+                        .set("Name", "Verified")
+                        .where("Id", SemanticFilterOperator.EQ, 42)
+                        .where("Name", SemanticFilterOperator.EQ, "Alice")
+                        .build();
+
+        var filter = assertInstanceOf(
+                com.foundgine.core.semantic.query.SemanticAndFilter.class,
+                graph.operations().get(0).filter());
+        assertEquals(2, filter.expressions().size());
+    }
+
+    @Test
     void openMutationBuilderSupportsGeneratedValueDependenciesWithoutProviderConcepts() {
         var graph =
                 new SemanticMutationIntentBuilder(buildModel())

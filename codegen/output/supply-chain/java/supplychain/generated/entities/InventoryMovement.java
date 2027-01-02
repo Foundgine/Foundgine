@@ -3,4 +3,7 @@ package supplychain.generated.entities;
 
 public record InventoryMovement(
         Integer id,
+        Integer lotId,
+        java.math.BigDecimal quantity,
+        String reason,
         java.time.OffsetDateTime occurredAt) {}

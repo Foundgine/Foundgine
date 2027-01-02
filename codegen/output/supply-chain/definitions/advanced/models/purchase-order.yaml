@@ -9,11 +9,25 @@ models:
   - name: SupplierId
     type: int32
     semantic: false
+  - name: WarehouseId
+    type: int32
+  - name: Status
+    type: string
+  - name: OrderedOn
+    type: date
   - name: ExpectedArrival
     type: date
     aliasWeights:
       DueDate: 90
   semantic:
+    description: An order placed with a supplier.
+    aliasWeights:
+      PO: 100
+      POs: 95
+      Buy: 90
+      Buys: 85
+    dimensions:
+    - Status
     relationships:
     - name: lines
       target: PurchaseOrderLine
@@ -32,9 +46,18 @@ models:
       targetProperty: Id
       aliasWeights:
         vendor: 85
-    aliasWeights:
-      PO: 100
-      POs: 95
-      Buy: 90
-      Buys: 85
+    - name: warehouse
+      target: Warehouse
+      cardinality: one
+      sourceProperty: WarehouseId
+      targetProperty: Id
+      description: Warehouse the order is delivered to.
     fieldNaming: PascalCase
+  description: An order placed with a supplier.
+  operations:
+  - id: purchaseorder.read
+    type: read
+  - id: purchaseorder.update
+    type: update
+    requiredClaims:
+    - tenant_id

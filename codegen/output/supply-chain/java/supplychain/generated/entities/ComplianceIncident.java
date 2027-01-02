@@ -4,4 +4,6 @@ package supplychain.generated.entities;
 public record ComplianceIncident(
         Integer id,
         Integer supplierId,
-        java.time.LocalDate occurredOn) {}
+        String severity,
+        java.time.LocalDate occurredOn,
+        String description) {}

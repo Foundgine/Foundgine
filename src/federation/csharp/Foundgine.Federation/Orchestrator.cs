@@ -5,9 +5,15 @@ public sealed record OutcomeRow(IReadOnlyList<KeyValuePair<string, object?>> Fie
     public object? Get(string name) => Fields.FirstOrDefault(f => f.Key == name).Value;
 }
 
+/// <summary>What one domain knew about the subjects it was asked about. <c>Recognised</c> is null when it keeps no register.</summary>
+public sealed record DomainRecognition(string Domain, int Asked, int? Recognised, IReadOnlyList<string> Unrecognised);
+
 public sealed record FederationOutcome(string Status, string Message, FederatedPlan? Plan, IReadOnlyList<OutcomeRow> Rows, IReadOnlyList<string> Diagnostics,
     string? NextCursor = null)
 {
+    /// <summary>One entry per domain joined onto the subject's domain.</summary>
+    public IReadOnlyList<DomainRecognition> Coverage { get; init; } = [];
+
     public IReadOnlyList<string> Domains =>
         Plan is null ? [] : Plan.Steps.Select(s => s.Domain).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 }
@@ -196,6 +202,8 @@ public sealed class Orchestrator
         var values = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal); // identity -> "domain.capability.measure" -> value
         IReadOnlyList<string>? universe = null;
         var matched = new List<HashSet<string>>();
+        var registers = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal); // domain -> subjects it knows
+        var unknown = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal); // domain -> subjects it does not
         try
         {
             foreach (var step in plan.Steps)
@@ -209,6 +217,17 @@ public sealed class Orchestrator
                     !string.Equals(response.Capability, step.Capability, StringComparison.Ordinal) ||
                     !string.Equals(response.Fingerprint, step.MetadataFingerprint, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException(step.Domain + " answered with a domain, capability or metadata fingerprint different from the plan pinned");
+                if (universe is not null && federation.Domains.First(d => d.Name == step.Domain).IdentityRegister is not null)
+                {
+                    // A host that should report recognition and does not must not read as "knows nobody is missing".
+                    var known = response.Recognised
+                        ?? throw new InvalidOperationException(step.Domain + " did not report which identities it recognises");
+                    // A returned row is evidence too, so it is never counted as unknown.
+                    var seen = known.Concat(response.Rows.Select(r => r.Identity)).ToHashSet(StringComparer.Ordinal);
+                    if (!registers.TryGetValue(step.Domain, out var all)) registers[step.Domain] = all = new(StringComparer.Ordinal);
+                    all.UnionWith(seen);
+                    unknown[step.Domain] = universe.Where(i => !all.Contains(i)).ToHashSet(StringComparer.Ordinal);
+                }
                 var ids = new List<string>();
                 var threshold = plan.Threshold is { } t && t.StepId == step.Id ? t : null;
                 foreach (var row in response.Rows)
@@ -237,13 +256,15 @@ public sealed class Orchestrator
         }
         var ran = plan.Steps.Where(s => !s.Excluded).Select(s => s.Domain + "." + s.Capability).ToHashSet(StringComparer.Ordinal);
         var rows = new List<OutcomeRow>();
+        bool Unknown(string domain, string identity) => unknown.TryGetValue(domain, out var missing) && missing.Contains(identity);
         foreach (var identity in universe!.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             // matched[i] belongs to step i + 1; an excluded step keeps only the subjects it did not return.
             // An alternative step needs only one of its group to match; every other step must.
             var either = matched.Where((_, i) => plan.Steps[i + 1].Alternative).ToArray();
             if (!(plan.Any ? matched.Any(s => s.Contains(identity))
-                    : matched.Select((s, i) => plan.Summary?.StepId == plan.Steps[i + 1].Id || plan.Steps[i + 1].Alternative || s.Contains(identity) != plan.Steps[i + 1].Excluded).All(kept => kept)
+                    : matched.Select((s, i) => plan.Summary?.StepId == plan.Steps[i + 1].Id || plan.Steps[i + 1].Alternative || (s.Contains(identity) != plan.Steps[i + 1].Excluded
+                        && !(plan.Steps[i + 1].Excluded && Unknown(plan.Steps[i + 1].Domain, identity)))).All(kept => kept)
                         && (either.Length == 0 || either.Any(s => s.Contains(identity))))) continue;
             var fields = new List<KeyValuePair<string, object?>>();
             foreach (var field in workflow.OutputFields)
@@ -265,10 +286,20 @@ public sealed class Orchestrator
                 // The workflow may already publish this count; replace it in place rather than list it twice.
                 var count = KeyValuePair.Create<string, object?>(each.Field, found ?? "0");
                 var at = fields.FindIndex(x => x.Key == each.Field);
-                if (at < 0) fields.Add(count); else fields[at] = count;
+                // Unknown to the domain is not zero: the count is left out and Coverage names the subject.
+                if (!Unknown(step.Domain, identity)) { if (at < 0) fields.Add(count); else fields[at] = count; }
             }
             rows.Add(new OutcomeRow(fields));
         }
-        return new FederationOutcome("COMPLETED", $"{rows.Count} {workflow.OutputEntity} row(s).", plan, rows, diagnostics);
+        var coverage = plan.Steps.Skip(1).Select(s => s.Domain).Where(d => d != plan.Steps[0].Domain)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Select(d => unknown.TryGetValue(d, out var missing)
+                ? new DomainRecognition(d, universe!.Count, universe.Count - missing.Count, missing.Order(StringComparer.Ordinal).ToArray())
+                : new DomainRecognition(d, universe!.Count, null, []))
+            .ToArray();
+        var gaps = coverage.SelectMany(c => c.Unrecognised).Distinct(StringComparer.Ordinal).Count();
+        var message = $"{rows.Count} {workflow.OutputEntity} row(s)."
+            + (gaps == 0 ? "" : $" {gaps} subject(s) are unknown to at least one domain; see coverage.");
+        return new FederationOutcome("COMPLETED", message, plan, rows, diagnostics) { Coverage = coverage };
     }
 }

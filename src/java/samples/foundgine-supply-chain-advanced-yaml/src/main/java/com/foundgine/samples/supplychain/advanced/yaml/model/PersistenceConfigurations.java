@@ -2,6 +2,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /**
  * Storage side: tables, keys and indexes for each persistence type. Physical table names match the shared

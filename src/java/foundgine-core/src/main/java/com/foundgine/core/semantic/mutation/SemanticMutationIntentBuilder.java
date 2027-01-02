@@ -195,7 +195,10 @@ public final class SemanticMutationIntentBuilder {
                         op.entity(),
                         op.kind(),
                         op.fields(),
-                        new SemanticFieldFilter(field.id(), operator, value),
+                        // Conditions add up (AND). Replacing the earlier one would silently widen the target rows.
+                        op.filter() == null
+                                ? new SemanticFieldFilter(field.id(), operator, value)
+                                : new SemanticAndFilter(List.of(op.filter(), new SemanticFieldFilter(field.id(), operator, value))),
                         op.conflictFields(),
                         op.returnFields(),
                         op.effects(),

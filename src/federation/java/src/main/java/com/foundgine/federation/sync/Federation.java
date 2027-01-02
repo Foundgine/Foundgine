@@ -128,4 +128,52 @@ public final class Federation implements AutoCloseable {
         result.put("handled", handled);
         return result;
     }
+
+    /** Default owner calls, through the owners' databases. Pass another {@code Owners} to go through their APIs. */
+    public ProjectionConsumer.Owners owners() {
+        return new ProjectionConsumer.Owners() {
+            private OwnerStore store(ProjectionConsumer.OwnerRequest r) {
+                return new OwnerStore(plan, r.service(), conn(r.service()), instanceId(r.service()));
+            }
+
+            @Override
+            public java.util.List<OwnerStore.OwnerRow> current(ProjectionConsumer.OwnerRequest r) {
+                return store(r).current(r.model(), r.tenant(), r.property(), r.key());
+            }
+
+            @Override
+            public int publish(ProjectionConsumer.OwnerRequest r) {
+                return store(r).snapshot(r.model(), null, r.tenant(), r.property(), r.key());
+            }
+        };
+    }
+
+    /** One composite, reconciled against its owners ({@link ProjectionConsumer#reconcile}). */
+    public Map<String, Object> query(String tenant, String key, ProjectionConsumer.Owners owners, java.time.Instant now) {
+        return consumer(null).reconcile(tenant, key, owners != null ? owners : owners(), now);
+    }
+
+    /** One composite at the workflow's declared consistency ({@link ProjectionConsumer#read}). */
+    public Map<String, Object> read(String tenant, String key, String workflow, boolean requireVerified,
+                                    ProjectionConsumer.Owners owners, java.time.Instant now) {
+        return consumer(null).read(tenant, key, workflow, requireVerified, owners != null ? owners : owners(), now);
+    }
+
+    public record RepairResult(int requested, int republished, java.util.List<String> failed) {}
+
+    /** Asks each owner to publish the rows the composite lacks; they arrive as ordinary events. */
+    public RepairResult repair(ProjectionConsumer.Owners owners, java.time.Instant now) {
+        var ask = owners != null ? owners : owners();
+        var requests = consumer(null).claimRepairs(now);
+        int republished = 0;
+        var failed = new java.util.ArrayList<String>();
+        for (var r : requests) {
+            try {
+                republished += ask.publish(r);
+            } catch (RuntimeException e) { // an owner that is down is asked again after the backoff
+                failed.add(r.service() + " " + r.model() + " " + r.tenant() + "/" + r.key() + ": " + e.getMessage());
+            }
+        }
+        return new RepairResult(requests.size(), republished, failed);
+    }
 }

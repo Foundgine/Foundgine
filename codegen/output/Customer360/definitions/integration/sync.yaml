@@ -17,8 +17,13 @@ sync:
   - model: CustomerHealth@v1
     # Plain properties are copied by name from the parts (in part order). Aggregates are computed over subscribed rows that
     # are not parts because there are many per composite (tickets per customer).
+    # `repair` asks the owner to publish one customer's rows again when the composite has none for it (a lost or late
+    # event). Each further request for the same customer waits twice as long, up to maxRetryAfter.
+    repair: { retryAfter: 1m, maxRetryAfter: 1h, batchSize: 100 }
     aggregates:
     - property: OpenTickets
       count: Ticket@v1
       joinProperty: RequesterAccount
       where: { property: Status, in: [open, pending] }
+      # Support only knows a customer it has a Requester for. Until then the count is unknown (null), not 0.
+      knownBy: Requester@v1

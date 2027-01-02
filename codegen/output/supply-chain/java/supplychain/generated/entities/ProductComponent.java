@@ -4,4 +4,10 @@ package supplychain.generated.entities;
 public record ProductComponent(
         Integer parentProductId,
         Integer componentProductId,
-        java.math.BigDecimal quantityPerParent) {}
+        java.math.BigDecimal quantityPerParent,
+        java.time.LocalDate effectiveFrom,
+        java.time.LocalDate effectiveTo,
+        String revision,
+        Boolean isPhantom,
+        java.math.BigDecimal yieldLossPercent,
+        java.math.BigDecimal scrapFactor) {}

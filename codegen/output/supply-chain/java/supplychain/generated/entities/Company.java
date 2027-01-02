@@ -3,4 +3,5 @@ package supplychain.generated.entities;
 
 public record Company(
         Integer id,
+        String name,
         String tenantId) {}

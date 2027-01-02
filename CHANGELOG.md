@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Behavior change (Customer360 federation):** a customer a domain does not recognise is no longer reported as "without" something, or counted as 0. The outcome has a `coverage` section (asked, recognised and unrecognised per domain), and the stored `OpenTickets` is null until Support knows the customer. "Without open tickets", "no open tickets" and "neither invoices nor tickets" no longer list such a customer. Commerce now has a customer register too (`commerce.accounts`). On an existing database that table starts empty, so Commerce reports every customer as unknown until it is filled.
+- Customer360 workflows declare how fresh a read of the stored CustomerHealth must be (`consistency`: `cached` or `verified`, default `verified`). A caller can require `verified` but cannot loosen it.
+- Fix (Python sync runtime): a row deleted and then created again under the same key restarted at version 1, so the projection dropped it or kept the old row. It now continues above the delete, as in C# and Java. To repair a projection already affected, clear it and take fresh snapshots.
+
+- **Security fix (C# and Java), behavior change:** with fluent or YAML-generated authorization, granting any one of create, update or delete on an entity allowed all three. Each kind of change now needs its own grant, and an upsert needs both create and update. Grant every kind a role relies on. A custom `ISemanticAuthorizationPolicy` that wraps another must forward the new `CanMutateEntity` method, or the wrapped policy's per-kind rules are skipped.
+- Supply Chain Simple YAML samples: prices come from the product, order totals follow the order lines, and only a Pending order can be changed.
+
+- **Security fix (C# and Java):** calling `where` more than once on a mutation in `SemanticMutationIntentBuilder` replaced the earlier condition, so an update or delete could affect more rows than intended. Conditions are now combined with AND.
+
+- New Supply Chain Simple YAML samples (`Foundgine.SupplyChain.Simple.Yaml`, `foundgine-supply-chain-simple-yaml`): one YAML definition generates both, with open-intent reads and writes.
+
 - The Advanced Supply Chain sample (C# and Java), with its tests, is now also in the Advanced YAML sample folders. The original samples are kept.
 
 - The C# and Java `Advanced.Yaml` samples now also carry the full Advanced Supply Chain sample and its tests, under their own namespaces and artifact names. The Advanced samples are unchanged.

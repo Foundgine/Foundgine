@@ -37,6 +37,7 @@ public static class GeneratedFederationCatalog
         ("finance", "BillingAccount", "v1", new[] { "Id", "CustomerNumber", "Currency" }),
         ("finance", "Invoice", "v1", new[] { "Id", "BillingAccountId", "Amount", "DueDate", "Status" }),
         ("finance", "Payment", "v1", new[] { "Id", "BillingAccountId", "Amount", "Status", "PaidDate" }),
+        ("commerce", "CommerceAccount", "v1", new[] { "CustomerNumber", "DisplayName" }),
         ("commerce", "Order", "v1", new[] { "Id", "OrderNumber", "CustomerNumber", "OrderDate", "Status", "TotalAmount" }),
         ("commerce", "Shipment", "v1", new[] { "Id", "OrderId", "CustomerNumber", "TrackingNumber", "Status" }),
         ("commerce", "Return", "v1", new[] { "Id", "OrderId", "CustomerNumber", "Reason", "Status" }),

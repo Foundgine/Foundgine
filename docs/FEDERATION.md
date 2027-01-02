@@ -1,6 +1,6 @@
 # Federation: the Customer 360 sample
 
-Customer 360 is Foundgine's **main sample**. It shows the whole platform working on one realistic problem: a business whose customer data is spread over three independently owned services, and whose people (and AI agents) want to ask one question across all of them.
+Customer 360 is Foundgine's **main sample**. It shows the whole platform working on one realistic problem: a business whose customer data is spread over four independently owned services, and whose people (and AI agents) want to ask one question across all of them.
 
 > "Show me customers at risk of churn who have overdue invoices and open support issues."
 
@@ -14,10 +14,15 @@ Everything described here lives in [`src/federation`](../src/federation) and is 
 |---|---|---|---|
 | `crm-api` | C# (.NET 10) | `Customer`: number, name, segment, churn risk | its own PostgreSQL database |
 | `finance-api` | Java | `BillingAccount`, `Invoice`: balances, due dates, status | its own PostgreSQL database |
+| `commerce-api` | C# (.NET 10) | `CommerceAccount` (the register), `Order`, `Shipment`, `Return` | its own PostgreSQL database |
 | `support-api` | C# (.NET 10) | `Requester`, `Ticket`: severity, status | its own PostgreSQL database |
-| `customer-health-api` | composite owner | `CustomerHealth`: one row per customer, built from the three above | its own PostgreSQL database |
+| `customer-health-api` | composite owner | `CustomerHealth`: one row per customer, built from its owners' events | its own PostgreSQL database |
 
 Mixed languages are deliberate: the YAML contract, the conformance vectors and the generated catalogs are shared, so a C# service and a Java service behave the same way.
+
+Finance, Support and Commerce keep customer registers, and a result says how many of the customers asked about each one
+recognised. An unrecognised customer is unknown, not "without" or zero. See
+[the runner notes](../src/federation/README.md#customer-registers-and-coverage), which also cover upgrading.
 
 ## What you declare
 

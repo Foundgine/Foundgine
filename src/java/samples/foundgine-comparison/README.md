@@ -22,69 +22,35 @@ Rules: managers read all rows; customers read only their own Customer row and Or
 
 A syntax-only pass is not a substitute for Maven compilation or integration testing. Do not treat the behavior or security assertions below as runtime-verified until `./run.sh` and the parity checks pass.
 
-## Fluent configuration is the Foundgine model
+## YAML-first generated Foundgine model
 
-`foundgine-shop/.../ShopModel.java` is the central Foundgine declaration. It uses fluent configuration classes for four distinct concerns:
+The Foundgine Shop implementation is generated from `codegen/input/shop-comparison/definitions`. The YAML source of truth declares:
 
-| Concern | Configuration in `ShopModel` | Responsibility |
-|---|---|---|
-| Semantic model | `FoundgineModelConfiguration<T>` | Entity names, fields and navigable relationships |
-| Persistence | `FoundginePersistenceConfiguration<T>` | Tables, keys and legacy column names |
-| Model mapping | `model.identityMaps(...)` (or `FoundgineEntityMap<TModel,TEntity>`) | Mapping semantic model members to storage members |
-| Connections | `FoundgineConnectionConfiguration` | Foreign keys and relationship direction |
+- Semantic models, fields and relationships (`domains/shop/models/*.yaml`).
+- PostgreSQL tables, keys and property-to-column mappings (`domains/shop/integrations/*.yaml`).
+- The actor claim binding, default-deny customer/manager grants and customer row filters (`authorization.yaml`).
+- Target-specific naming (`codegen.yaml`).
 
-Example:
+Run `python codegen/generate.py --only shop-comparison` to generate both language implementations. For Java, the generator emits `ShopModel.java`, `ShopAuthorizationModel.java`, `Domain.java` and the four JPA entity classes. The JPA annotations and column mappings are therefore generated from the same integration YAML; they are not a second handwritten schema. The `@FoundgineOrmEntity` marker is retained in generated entity classes because the Java AOT processor uses it to produce `GeneratedOrmMaps` and `GeneratedJpaModels`.
 
-```java
-static final class OrderTable extends FoundginePersistenceConfiguration<Order> {
-    @Override public void configure(FoundginePersistenceBuilder<Order> m) {
-        m.toTable("tbl_order");
-        m.hasKey(Order::id);
-        m.property(Order::id).hasColumnName("ord_id");
-        m.property(Order::customerId).hasColumnName("cust_id");
-        m.property(Order::total).hasColumnName("ord_total");
-    }
-}
-```
+For C#, the same generator emits `ShopModel.cs` and `ShopAuthorizationModel.cs` for both the comparison sample and performance benchmark. The C# domain types continue to come from the standard contract target generator.
 
-The semantic model is not defined by GraphQL schema declarations or by JPA relationships. `ShopModel` describes the application-facing model and its relationships; JPA/Hibernate remains the persistence implementation.
+Only runtime integration code remains handwritten: JWT validation, warrant issuance, host/service composition, GraphQL protocol wiring and application-specific operations. Those components consume generated declarations and do not duplicate semantic, persistence or authorization policy.
 
-### Why the Java persistence classes still have annotations
+Use `python codegen/generate.py --only shop-comparison --check` to verify that generated files match the YAML source.
 
-This sample uses two different annotation systems for two different jobs:
-
-- `jakarta.persistence` annotations (`@Entity`, `@Table`, `@Id`, `@Column`) are Hibernate/JPA mapping metadata.
-- `@FoundgineOrmEntity` is currently a Foundgine AOT-discovery marker. The Java annotation processor uses it to generate `GeneratedOrmMaps` and `GeneratedJpaModels`, which `Main` supplies to the ORM provider.
-
-The Foundgine semantic model, table/column declarations, and foreign-key relationships are still configured fluently in `ShopModel`. The marker is not the semantic configuration API; it is part of the current compile-time AOT registration path.
-
-**Important:** this archive does not yet demonstrate a fully annotation-free Foundgine Java persistence registration path. Removing `@FoundgineOrmEntity` without replacing the processor's discovery mechanism would break generated ORM registration. The correct follow-up is an explicit compile-time registration mechanism that preserves generated direct-access models and AOT behavior. Do not claim that this sample has already achieved that.
-
-### Model-to-storage mapping
-
-The sample maps each domain type onto itself with `model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class)` while the JPA entity classes are separately registered by generated metadata and name. The identity map is the validated convention: every value-like member maps to the member of the same name and the same type, and `build()` fails with a list of problems if one does not match. Use explicit `property(...).to(...)` lines only where model and storage differ (renames, different names); this sample has no such member, so it should not be represented as a unique advantage.
-
-## What the comparison is intended to demonstrate
+## What the comparison shows
 
 | Capability | Foundgine Java sample | Spring baseline |
 |---|---|---|
-| Model relationships | Declared in fluent `ShopModel` configurations | Application resolver/data-access code |
-| Legacy table/column mapping | Fluent persistence configuration | JPA annotations and mapping code |
-| Filtering and sorting | Derived from the configured model | Explicit filter/controller and GraphQL schema definitions |
-| Authorization | Foundgine policy participates in plan execution | Spring Security plus controller/data-access scoping |
+| Model relationships | YAML-generated semantic model | Application resolver/data-access code |
+| Legacy table/column mapping | YAML-generated JPA and Foundgine mappings | JPA annotations and mapping code |
+| Filtering and sorting | Derived from the generated model | Explicit filter/controller and GraphQL schema definitions |
+| Authorization | YAML-generated Foundgine policy participates in plan execution | Spring Security plus controller/data-access scoping |
 | Persistence | JPA/Hibernate provider | JPA/Hibernate |
 | API | Foundgine GraphQL adapter | Spring for GraphQL |
 
 This is an architectural comparison, not a performance result. The filter dialects differ and the parity script is intended to compare equivalent behavior rather than identical syntax.
-
-## Measured source size
-
-| Measure | Foundgine shop | Spring shop |
-|---|---:|---:|
-| Java sample lines, non-blank/non-comment | 441 | 329 |
-| Other files | `persistence.xml`: 19 | GraphQL SDL: 24; `application.yml`: 14 |
-
-Foundgine has more application code in this small sample. The useful argument is not fewer lines. It is that semantic relationships, storage mapping and execution policy are declared in a reusable model rather than reimplemented for each API surface.
 
 ## Run
 
@@ -100,9 +66,9 @@ Requires Docker, JDK 27 and Maven. The repository Maven reactor compiles with `m
 
 - No build, runtime or parity result is asserted by this README; execute the commands above before publishing functional claims.
 - Warrant signing and replay storage are ephemeral/in-memory in this local sample; multi-instance production use needs durable shared infrastructure and managed keys.
-- The Java comparison does not currently prove an annotation-free AOT registration experience.
+- JPA annotations remain necessary for Hibernate/JPA and are generated from YAML; this is YAML-first generation, not annotation-free persistence.
 - This is not a performance benchmark.
 
 ## The point of the comparison
 
-Foundgine is intended to let a team configure application meaning, persistence mapping, relationships and authorization once, then expose those capabilities through different protocols and callers. The Java sample demonstrates the fluent model configuration today, while retaining a Foundgine-specific AOT marker for persistence-class discovery. That distinction should remain explicit until a fluent/compile-time registration alternative is implemented and tested.
+Foundgine is intended to let a team define application meaning, persistence mapping, relationships and authorization once in YAML, then generate language-specific adapters that expose those capabilities through different protocols and callers. The generated Java entities retain the Foundgine AOT marker required for compile-time ORM registration.

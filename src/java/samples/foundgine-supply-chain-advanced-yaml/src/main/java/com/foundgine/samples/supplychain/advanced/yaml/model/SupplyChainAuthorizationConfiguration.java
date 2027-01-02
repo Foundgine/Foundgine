@@ -5,6 +5,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /** YAML-generated role, row, field, relationship and capability declarations. */
 public final class SupplyChainAuthorizationConfiguration {

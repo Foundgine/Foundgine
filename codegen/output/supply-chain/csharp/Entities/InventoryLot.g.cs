@@ -7,4 +7,9 @@ public sealed record InventoryLot
 {
     public required int Id { get; init; }
     public required int WarehouseId { get; init; }
+    public required int ProductId { get; init; }
+    public required decimal OnHand { get; init; }
+    public required decimal Reserved { get; init; }
+    public required decimal Quarantined { get; init; }
+    public required System.DateOnly ReceivedOn { get; init; }
 }

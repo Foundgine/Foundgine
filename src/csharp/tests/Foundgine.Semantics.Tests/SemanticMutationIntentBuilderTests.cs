@@ -61,6 +61,20 @@ public sealed class SemanticMutationIntentBuilderTests
         Assert.Equal([Id], plan.Operations[1].ReturnFields);
     }
 
+    [Fact]
+    public void Repeated_where_calls_narrow_the_target_instead_of_replacing_the_filter()
+    {
+        var graph = new SemanticMutationIntentBuilder(BuildModel())
+            .Update("Customer")
+            .Set("Name", "Verified")
+            .Where("Id", SemanticFilterOperator.Eq, 42)
+            .Where("Name", SemanticFilterOperator.Eq, "Alice")
+            .Build();
+
+        var filter = Assert.IsType<SemanticAndFilter>(graph.Operations[0].Filter);
+        Assert.Equal(2, filter.Expressions.Count);
+    }
+
     private static SemanticModel BuildModel() => new SemanticModelBuilder()
         .Entity(Customer, "Customer", e => e
             .Identity(Id, "Id")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the YAML-only Advanced Supply Chain sample without .NET or Java.
+"""Checks the shared Advanced Supply Chain YAML contract without .NET or Java.
 
 Validates the merged YAML against the JSON Schema (models are contracts, integrations bind them), re-checks the semantic rules the runtime compilers enforce
 (relationship targets, join property types, identity, mappings, alias clashes) and confirms schema.sql
@@ -15,7 +15,7 @@ SAMPLE = ROOT / "codegen/input/supply-chain/definitions"
 SCHEMA = ROOT / "src/conformance/configuration/schema/foundgine.schema.json"
 JOIN_TYPES = {"string", "int32", "int64", "uuid"}
 
-root = yaml.safe_load((SAMPLE / "yaml-only.yaml").read_text())
+root = yaml.safe_load((SAMPLE / "advanced.yaml").read_text())
 doc = {k: v for k, v in root.items() if k != "include"}
 doc["models"], doc["integrations"], assets = [], [], []
 for inc in root["include"]:

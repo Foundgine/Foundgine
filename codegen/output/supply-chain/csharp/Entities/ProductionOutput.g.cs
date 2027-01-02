@@ -6,4 +6,7 @@ namespace SupplyChain.Generated.Entities;
 public sealed record ProductionOutput
 {
     public required int Id { get; init; }
+    public required int ProductionOrderId { get; init; }
+    public required int ProductId { get; init; }
+    public required decimal Quantity { get; init; }
 }

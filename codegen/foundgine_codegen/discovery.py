@@ -48,12 +48,21 @@ ALLOWED_ENTRIES = {
     MANIFEST,
     DEFINITIONS,
     "reference",
+    "generator",
     "README.md",
     "run-tests.ps1",
     "run-tests.sh",
 }
-ALLOWED_KEYS = {"description", "mirrors", "roots", "v1Models", "targets"}
-CONTRACT_ONLY_KEYS = {"roots", "v1Models", "targets"}
+ALLOWED_KEYS = {
+    "description",
+    "mirrors",
+    "roots",
+    "v1Models",
+    "targets",
+    "generators",
+    "hooks",
+}
+CONTRACT_ONLY_KEYS = {"roots", "v1Models", "targets", "generators", "hooks"}
 # What a generator writes; none of it may sit in the inputs, or the next run would read its own output.
 GENERATED_NAMES = {"SHA256SUMS", "generated", "bin", "obj", "__pycache__"}
 GENERATED_SUFFIXES = (".g.cs", ".g.java")
@@ -77,6 +86,8 @@ class Sample:
         str, ...
     ]  # contracts: repo-relative v1 files whose models are imported
     targets: tuple = ()  # C# class shapes for consumers, see foundgine_codegen/targets.py
+    generators: tuple[str, ...] = ()  # the sample's own scripts, relative to its folder
+    hooks: dict | None = None  # settings for generate_hooks.py
 
     @property
     def definitions(self) -> pathlib.Path:
@@ -193,7 +204,14 @@ def problems(path: pathlib.Path) -> list[str]:
             found.append(
                 f"{name}/{MANIFEST}: `{key}` only applies to contract samples; {name} has {FEDERATION_ROOT}"
             )
-    for key, base in (("mirrors", ROOT), ("roots", definitions), ("v1Models", ROOT)):
+    if "hooks" in manifest and not isinstance(manifest["hooks"], dict):
+        found.append(f"{name}/{MANIFEST}: `hooks` must be a mapping")
+    for key, base in (
+        ("mirrors", ROOT),
+        ("roots", definitions),
+        ("v1Models", ROOT),
+        ("generators", path),
+    ):
         try:
             entries = _strings(manifest_path, key, manifest.get(key))
             for relative in entries:
@@ -238,6 +256,8 @@ def read(path: pathlib.Path) -> Sample:
         roots=tuple(manifest.get("roots") or ()),
         v1_models=tuple(manifest.get("v1Models") or ()),
         targets=tuple(manifest.get("targets") or ()),
+        generators=tuple(manifest.get("generators") or ()),
+        hooks=manifest.get("hooks"),
     )
 
 
