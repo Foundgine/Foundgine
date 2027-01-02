@@ -11,7 +11,7 @@ use the enterprise.yaml hosts. `ask` prompts (it needs a terminal). Output goes 
 
     csharp/        the C# solution (generate_csharp.py)
     java/          the Maven solution (generate_java.py)
-    tests/         scenario tests from scenarios.yaml (generate_scenario_tests.py)
+    tests/         scenario tests from Scenarios.yml (generate_scenario_tests.py)
     definitions/   copy of the YAML the hosts read at run time (shared by both languages)
     README.md
 
@@ -151,7 +151,7 @@ def main() -> int:
         + per_service
         + "- `definitions/`: the YAML the hosts read at run time\n"
         + (
-            "- `tests/`: scenario tests generated from `definitions/scenarios.yaml`\n"
+            "- `tests/`: scenario tests generated from `definitions/Scenarios.yml`\n"
             if any(k.startswith("tests/") for k in files)
             else ""
         )

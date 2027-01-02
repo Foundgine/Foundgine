@@ -11,7 +11,7 @@ models:
   - { name: Currency, type: string }
   semantic:
     description: 'The bill-to account of a debtor.'
-    aliases: [debtor, bill-to customer, account, billing account]
+    aliases: [debtor, bill-to customer, account, billing account, financial account]
   operations:
   - { id: billingaccount.read, type: read }
 - name: Invoice

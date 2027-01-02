@@ -21,10 +21,57 @@
       <artifactId>foundgine-core</artifactId>
       <version>${revision}</version>
     </dependency>
+
     <dependency>
       <groupId>io.foundgine</groupId>
       <artifactId>foundgine-runtime</artifactId>
       <version>${revision}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-providers</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-extensions</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.foundgine</groupId>
+      <artifactId>foundgine-migrations</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.graphql-java</groupId>
+      <artifactId>graphql-java</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+    </dependency>
+    <!-- JPA + Hibernate ORM: persistence layer behind Foundgine's storage.orm.jpa provider. -->
+    <dependency>
+      <groupId>jakarta.persistence</groupId>
+      <artifactId>jakarta.persistence-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.hibernate.orm</groupId>
+      <artifactId>hibernate-core</artifactId>
+    </dependency>
+    <!-- Flyway applies the handwritten V1 baseline; foundgine-migrations is used by schema parity tests only. -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -35,16 +82,40 @@
 
   <build>
     <resources>
-      <!-- The YAML contract is shared with the .NET sample; this module owns no copy of it. -->
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
       <resource>
         <directory>${project.basedir}/../../../../codegen/input/supply-chain/definitions</directory>
         <targetPath>foundgine</targetPath>
         <includes>
           <include>yaml-only.yaml</include>
           <include>yaml-only/**/*.yaml</include>
+          <include>advanced.yaml</include>
+          <include>advanced/**/*.yaml</include>
           <include>assets/**/*.yaml</include>
         </includes>
       </resource>
     </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs>
+            <!-- GeneratedOrmMaps / GeneratedJpaModels for the @FoundgineOrmEntity classes (the metadata itself
+                 comes from the fluent SupplyChainFoundgineModel, so no GeneratedFoundgineMetadata is produced). -->
+            <arg>-Afoundgine.generated.package=com.foundgine.samples.supplychain.advanced.yaml.generated</arg>
+          </compilerArgs>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>io.foundgine</groupId>
+              <artifactId>foundgine-providers</artifactId>
+              <version>${revision}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
 </project>

@@ -44,6 +44,7 @@ capabilities:
   aliases:
   - { value: returns, weight: 1.0 }
   - { value: product returns, weight: 1.0 }
+  - { value: returned orders, weight: 1.0 }
   - { value: refund requests, weight: 0.9 }
   - { value: RMAs, weight: 0.9 }
   requiredClaims: [commerce.read]

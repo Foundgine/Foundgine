@@ -44,6 +44,12 @@ public sealed record FederationCaller(string Name, string Token, IReadOnlyList<s
 public sealed record FederationDefinition(string Root, string Name, string Version, IReadOnlyList<FederationDomain> Domains,
     IReadOnlyList<FederationCaller> Callers, FoundgineYamlFederationExecutionPlan RuntimePlan)
 {
+    /// <summary>Declared tenants. Empty means no list was declared and every tenant is accepted.</summary>
+    public IReadOnlyList<string> Tenants { get; init; } = [];
+
+    /// <summary>False only for a tenant missing from a declared list. A tenant with no data yet is still valid.</summary>
+    public bool AdmitsTenant(string tenant) => Tenants.Count == 0 || Tenants.Contains(tenant, StringComparer.Ordinal);
+
     // Federation identity and workflow declarations are the compiled YAML plan itself; no host-side copies.
     public FoundgineYamlFederationPlan Plan => RuntimePlan.Federation;
     public IReadOnlyList<FoundgineYamlFederatedIdentity> Identities => Plan.Identities;
@@ -87,12 +93,16 @@ public static class FederationDefinitions
         }
         var runtimeCompilation = FoundgineYamlConfigurationCompiler.CompileFile(Path.Combine(root, "federation.yaml"));
         var runtimePlan = FoundgineYamlFederationCompiler.CompileExecutionPlan(runtimeCompilation);
-        var callers = Maps(Map(Read(Path.Combine(root, Req(enterprise, "callers"))), "callers").GetValueOrDefault("callers"), "callers")
+        var registry = Map(Read(Path.Combine(root, Req(enterprise, "callers"))), "callers");
+        var tenants = Strings(registry.GetValueOrDefault("tenants")).ToArray();
+        var callers = Maps(registry.GetValueOrDefault("callers"), "callers")
             .Select(c => new FederationCaller(Req(c, "name"), Req(c, "token"), Strings(c.GetValueOrDefault("claims")), Str(c, "tenant") ?? DefaultTenant)).ToArray();
         var platformErrors = PlatformRules.Check(root, enterprise, Maps(enterprise.GetValueOrDefault("domains"), "domains"));
         platformErrors.AddRange(CaptureRules.Check(root, enterprise));
         if (platformErrors.Count > 0) throw Invalid("platform rules failed:\n" + string.Join("\n", platformErrors));
-        var federation = new FederationDefinition(root, Req(fed, "name"), Req(fed, "version"), domains, callers, runtimePlan);
+        var federation = new FederationDefinition(root, Req(fed, "name"), Req(fed, "version"), domains, callers, runtimePlan) { Tenants = tenants };
+        var stray = callers.FirstOrDefault(c => !federation.AdmitsTenant(c.Tenant));
+        if (stray is not null) throw Invalid($"caller {stray.Name} names an undeclared tenant {stray.Tenant}");
         Validate(federation);
         GeneratedFederationCatalog.Validate(federation);
         return federation;

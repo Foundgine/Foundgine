@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Differential test: run the Java and C# `ask` commands over a corpus of intents and require byte-identical output.
 
-The shared scenarios.yaml proves the two implementations agree on the cases someone thought of. This corpus is for the
+The shared Scenarios.yml proves the two implementations agree on the cases someone thought of. This corpus is for the
 cases nobody did: line breaks, case, punctuation, unicode, merged clauses, the step limit, missing descriptions.
 
 usage: differential.py --definitions DIR --java-classes DIR --csharp-dll FILE
@@ -14,6 +14,14 @@ AS_OF = "2026-12-11"
 CALLERS = ["analyst", "account-manager"]
 
 INTENTS = [
+    "Count invoices per customer.",
+    "Count payments for each customer.",
+    "Order customers by churn risk.",
+    "Count customers per churn risk.",
+    "Derive a score from customer churn risk.",
+    "Find customers with invoices as a dev-tenant analyst.",
+    "Show me customers with invoices as an admin.",
+    "Show me customers with overdue invoices as of today.",
     # the shared scenarios
     "Show me customers at risk of churn.",
     "Show me customers at risk of churn who have overdue invoices and open support issues.",
@@ -132,7 +140,9 @@ def yaml_edges(a, java, cs):
             try:
                 options = [
                     o
-                    for c in json.loads(out)["clarifications"]
+                    for c in json.loads(out.strip().splitlines()[-1])[
+                        "clarifications"
+                    ]  # after the banner
                     for o in c["options"]
                     if o["domain"] == "finance"
                 ]

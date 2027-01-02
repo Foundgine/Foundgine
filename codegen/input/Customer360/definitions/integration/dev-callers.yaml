@@ -2,6 +2,8 @@
 # A real host resolves identity and claims from its authentication provider (for example Keycloak);
 # claims never come from the request body, the intent text or model output.
 # `tenant` selects which data.<tenant>.yaml the domains serve the caller (data.yaml is tenant dev-tenant).
+# Optional trusted tenant list. When present, a caller from any other tenant is denied before dispatch.
+tenants: [dev-tenant, other-tenant]
 callers:
 - name: analyst
   token: dev-analyst-token

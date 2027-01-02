@@ -52,6 +52,8 @@ public static class GeneratedFederationCatalog
         ("finance", "FindPayments", "v1", "Payment"),
         ("finance", "FindInvoices", "v1", "Invoice"),
         ("finance", "FindSettledPayments", "v1", "Payment"),
+        ("finance", "FindBillingAccounts", "v1", "BillingAccount"),
+        ("finance", "FindFailedPayments", "v1", "Payment"),
         ("finance", "ListBillingAccounts", "v1", "BillingAccount"),
         ("finance", "ListInvoices", "v1", "Invoice"),
         ("finance", "ListPayments", "v1", "Payment"),
@@ -65,6 +67,7 @@ public static class GeneratedFederationCatalog
         ("support", "FindOpenTickets", "v1", "Ticket"),
         ("support", "FindSeriousTickets", "v1", "Ticket"),
         ("support", "FindTickets", "v1", "Ticket"),
+        ("support", "FindRequesters", "v1", "Requester"),
         ("support", "ListRequesters", "v1", "Requester"),
         ("support", "ListTickets", "v1", "Ticket"),
     ];

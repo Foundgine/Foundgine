@@ -59,6 +59,17 @@ capabilities:
   identity: requester.AccountNumber
   measures:
   - { name: TicketCount, count: true }
+- name: FindRequesters
+  version: v1
+  kind: filter
+  model: Requester
+  description: Requesters registered with support.
+  aliases:
+  - { value: requesters, weight: 1.0 }
+  requiredClaims: [support.read]
+  identity: AccountNumber
+  measures:
+  - { name: RequesterCount, count: true }
 - name: ListRequesters
   version: v1
   kind: records

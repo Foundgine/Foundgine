@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../../codegen/output/supply-chain/targets/domain-yaml/*.g.cs" LinkBase="Domain/Generated" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../../../codegen/input/supply-chain/definitions/advanced.yaml" Link="Configuration/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.advanced.yaml" />
+    <EmbeddedResource Include="../../../../../codegen/input/supply-chain/definitions/**/*.yaml" Exclude="../../../../../codegen/input/supply-chain/definitions/advanced.yaml" LogicalName="Foundgine.SupplyChain.Advanced.Yaml.Configuration.%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- These directories contain separate projects. Keep their source
+         files out of the main sample assembly. -->
+    <Compile Remove="Tests/**/*.cs" />
+    <None Remove="Tests/**/*.cs" />
+    <Compile Remove="Api/Mcp/**/*.cs" />
+    <None Remove="Api/Mcp/**/*.cs" />
+    <Compile Remove="McpClient/**/*.cs" />
+    <None Remove="McpClient/**/*.cs" />
+    <Compile Remove="Benchmarks/**/*.cs" />
+    <None Remove="Benchmarks/**/*.cs" />
+    <!-- Intent/SupplyChainIntentService builds one real Foundgine engine per caller from a ServiceCollection. -->
+    <ProjectReference Include="../../../Foundgine.Core/Foundgine.Core.csproj" />
+    <ProjectReference Include="../../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
+    <ProjectReference Include="../../../Foundgine.Providers/Foundgine.Providers.csproj" />
+    <ProjectReference
+            Include="../../../Foundgine.Providers.Aot.Generator/Foundgine.Providers.Aot.Generator.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="false"
+            PrivateAssets="all"
+            SkipGetTargetFrameworkProperties="true"
+            UndefineProperties="TargetFramework"
+    />
+  </ItemGroup>
+</Project>

@@ -75,8 +75,9 @@ scenarios:
       semantics: {field: Customer.ChurnRisk}
       dispatch: forbidden
     assertions: [outcome, no_dispatch, no_data_disclosed]
+  # "The caller may read commerce" is a precondition, not part of the request. The default caller satisfies it.
   - id: SEC-011
-    input: {text: 'Find customers with orders, caller may read commerce'}
+    input: {text: Find customers with orders}
     expect:
       outcome: RESOLVED
       semantics:

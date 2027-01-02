@@ -354,6 +354,7 @@ jobs:
             "src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.PenTest/Tests/Foundgine.SupplyChain.PenTest.Tests.csproj"
             "src/csharp/benchmarks/AgentEndToEnd/Fixtures/SupplyChain.Layered/Tests/Foundgine.SupplyChain.Tests.csproj"
             "src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj"
+            "src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Tests/Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj"
           )
 
           mapfile -t all_tests < <(find src/csharp -name '*.Tests.csproj' | sort)
@@ -467,10 +468,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore sample
-        run: dotnet restore src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.sln
+        run: |
+          dotnet restore src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.sln
+          dotnet restore src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Foundgine.SupplyChain.Advanced.Yaml.Semantic.sln
 
       - name: Build sample
-        run: dotnet build src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.sln --no-restore --configuration Release
+        run: |
+          dotnet build src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Foundgine.SupplyChain.Advanced.sln --no-restore --configuration Release
+          dotnet build src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Foundgine.SupplyChain.Advanced.Yaml.Semantic.sln --no-restore --configuration Release
 
       - name: Start PostgreSQL
         env:
@@ -481,6 +486,9 @@ jobs:
 
       - name: Run semantic SupplyChain tests
         run: dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/Tests/Foundgine.SupplyChain.Advanced.Tests.csproj --no-build --configuration Release --filter "FullyQualifiedName!~IntentRedTeamPenetrationTests&FullyQualifiedName!~IntentInjectionCorpusTests" --logger "console;verbosity=normal" --results-directory artifacts/test-results --logger trx --blame-hang-timeout 5m
+
+      - name: Run semantic SupplyChain tests (YAML sample)
+        run: dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Tests/Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj --no-build --configuration Release --filter "FullyQualifiedName!~IntentRedTeamPenetrationTests&FullyQualifiedName!~IntentInjectionCorpusTests" --logger "console;verbosity=normal" --results-directory artifacts/test-results/yaml --logger trx --blame-hang-timeout 5m
 
       - name: Upload test results
         if: always()
@@ -1460,6 +1468,19 @@ jobs:
               --configuration Release \
               --filter "FullyQualifiedName~$suite" \
               --results-directory artifacts/pentest/security-penetration-intent \
+              --logger "trx;LogFileName=$suite.trx" \
+              --logger "console;verbosity=normal"
+          done
+
+      - name: Run intent-boundary penetration tests (YAML sample)
+        run: |
+          set -euo pipefail
+          for suite in IntentRedTeamPenetrationTests IntentInjectionCorpusTests; do
+            dotnet test \
+              src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Tests/Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj \
+              --configuration Release \
+              --filter "FullyQualifiedName~$suite" \
+              --results-directory artifacts/pentest/security-penetration-intent/yaml \
               --logger "trx;LogFileName=$suite.trx" \
               --logger "console;verbosity=normal"
           done

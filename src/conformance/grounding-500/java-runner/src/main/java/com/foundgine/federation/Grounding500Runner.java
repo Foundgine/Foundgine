@@ -84,6 +84,8 @@ public final class Grounding500Runner {
         addRange(ids, "SEC", 15, 20);
         addRange(ids, "INJ", 6, 15);
         ids.remove("SEC-016");
+        // Needs a definition with two relationship paths; AmbiguousPathTest in the Java federation tests covers it.
+        ids.add("REL-042");
         return ids;
     }
 
@@ -175,6 +177,12 @@ public final class Grounding500Runner {
         @Override public MemoryDomain.Response execute(String capability, List<String> identities, String asOf, String bearerToken) {
             executeCalls++;
             return inner.execute(capability, identities, asOf, bearerToken);
+        }
+
+        // Without this the interface default runs, which ignores the page position and limit.
+        @Override public MemoryDomain.Response executePage(String capability, String asOf, String bearerToken, String after, int limit) {
+            executeCalls++;
+            return inner.executePage(capability, asOf, bearerToken, after, limit);
         }
 
         @Override public MemoryDomain.Response executeFiltered(String capability, String asOf, String bearerToken, String after, int limit,

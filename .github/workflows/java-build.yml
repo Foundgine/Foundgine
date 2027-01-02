@@ -263,7 +263,7 @@ jobs:
             --errors \
             -Dgpg.skip=true \
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
-            -pl foundgine-core,samples/foundgine-supply-chain-advanced \
+            -pl foundgine-core,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml \
             -am \
             -Dtest='AdversarialAgentBoundaryParityTest,AdversarialSemanticSecurityParityTest,AdversarialInvariantParityTest,GraphSecurityBoundaryParityTest,OpenIntentMutationSecurityParityTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \
@@ -363,7 +363,7 @@ jobs:
             --errors \
             -Dgpg.skip=true \
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
-            -pl foundgine-core,samples/foundgine-supply-chain-advanced \
+            -pl foundgine-core,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml \
             -am \
             -Dtest='MutationAuthorizationPenetrationParityTest,AuthorizationMcpPenetrationParityTest,AuthorizationPolicyParityTest,SensitiveFieldAuthorizationParityTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \
@@ -463,7 +463,7 @@ jobs:
             --errors \
             -Dgpg.skip=true \
             -Drevision="${CANONICAL}-ci.${GITHUB_RUN_NUMBER}" \
-            -pl foundgine-core,samples/foundgine-supply-chain-advanced \
+            -pl foundgine-core,samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml \
             -am \
             -Dtest='IntentRedTeamPenetrationTest,IntentInjectionCorpusTest,QueryOptionsAuthorizationTest' \
             -Dsurefire.failIfNoSpecifiedTests=false \

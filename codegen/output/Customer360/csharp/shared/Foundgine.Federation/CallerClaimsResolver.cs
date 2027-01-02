@@ -12,5 +12,17 @@ public interface ICallerClaimsResolver
     CallerContext Resolve(string? bearerToken) => new(null, ResolveClaims(bearerToken));
 }
 
+/// <summary>Drops a tenant the test rejects, so the domain refuses the caller exactly as it does one with no tenant.</summary>
+public sealed class TenantAdmissionResolver(ICallerClaimsResolver inner, Func<string, bool> admitted) : ICallerClaimsResolver
+{
+    public IReadOnlySet<string> ResolveClaims(string? bearerToken) => inner.ResolveClaims(bearerToken);
+
+    public CallerContext Resolve(string? bearerToken)
+    {
+        var caller = inner.Resolve(bearerToken);
+        return caller.Tenant is null || admitted(caller.Tenant) ? caller : new CallerContext(null, caller.Claims);
+    }
+}
+
 /// <summary>The identity a domain acts for: the tenant whose data it may read, and the claims it holds.</summary>
 public sealed record CallerContext(string? Tenant, IReadOnlySet<string> Claims);

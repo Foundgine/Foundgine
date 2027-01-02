@@ -43,7 +43,7 @@ switch (args[0])
         var outcome = InProcess(federation, unavailable).Ask(Option(args, "--workflow") ?? GeneratedFederationCatalog.DefaultTarget, args[^1], caller.Token, asOf,
             int.TryParse(Option(args, "--limit"), out var size) ? size : null, Option(args, "--cursor"));
         Console.WriteLine(WorkflowJson.Canonical(ToJson(outcome)));
-        return 0;
+        return outcome.Status == "COMPLETED" ? 0 : 1;
     }
     default:
         Usage();
@@ -74,7 +74,7 @@ static async Task ServeDomain(FederationDefinition federation, string domainName
     var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder();
     builder.WebHost.UseUrls($"http://*:{port}");
     var app = builder.Build();
-    app.MapFederationDomain(new MemoryDomain(domain), callerResolver);
+    app.MapFederationDomain(new MemoryDomain(domain), new TenantAdmissionResolver(callerResolver, federation.AdmitsTenant));
     Console.WriteLine($"Federation domain {domainName} listening on port {port} (IPv4 and IPv6)");
     await app.RunAsync();
 }

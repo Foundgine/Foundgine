@@ -15,6 +15,7 @@ on:
       - 'src/csharp/Foundgine.Workflow.Compilation/**'
       - 'src/java/foundgine-core/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/**'
+      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/**'
       - '.github/workflows/enterprise-ci.yml'
   pull_request:
     branches:
@@ -30,6 +31,7 @@ on:
       - 'src/csharp/Foundgine.Workflow.Compilation/**'
       - 'src/java/foundgine-core/**'
       - 'src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic/**'
+      - 'src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/**'
       - '.github/workflows/enterprise-ci.yml'
   workflow_dispatch:
 

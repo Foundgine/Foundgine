@@ -50,7 +50,16 @@ public final class Definitions {
     /** The tenant of {@code data.yaml} and of development callers that do not name one. {@code data.<tenant>.yaml} adds another tenant. */
     public static final String DEFAULT_TENANT = "dev-tenant";
     public record Federation(Path root, String name, String version, List<Domain> domains,
-                             List<Caller> callers, FoundgineYamlFederationExecutionPlan runtimePlan) {
+                             List<Caller> callers, FoundgineYamlFederationExecutionPlan runtimePlan, Set<String> tenants) {
+        /** Without a declared tenant list every tenant is accepted. */
+        public Federation(Path root, String name, String version, List<Domain> domains, List<Caller> callers,
+                          FoundgineYamlFederationExecutionPlan runtimePlan) {
+            this(root, name, version, domains, callers, runtimePlan, Set.of());
+        }
+
+        /** False only for a tenant missing from a declared list. A tenant with no data yet is still valid. */
+        public boolean admitsTenant(String tenant) { return tenants.isEmpty() || tenants.contains(tenant); }
+
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedIdentity> identities() { return runtimePlan.federation().identities(); }
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedRelationship> relationships() { return runtimePlan.federation().relationships(); }
         public List<com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow> workflows() { return runtimePlan.federation().workflows(); }
@@ -84,12 +93,16 @@ public final class Definitions {
         var runtimeCompilation = FoundgineYamlConfigurationCompiler.compileFile(root.resolve("federation.yaml"));
         var runtimePlan = FoundgineYamlFederationCompiler.compileExecutionPlan(runtimeCompilation);
         var callers = new ArrayList<Caller>();
-        for (var c : maps(map(read(root.resolve(req(enterprise, "callers"))), "callers").get("callers"), "callers"))
+        var registry = map(read(root.resolve(req(enterprise, "callers"))), "callers");
+        var tenants = Set.copyOf(strings(registry.get("tenants")));
+        for (var c : maps(registry.get("callers"), "callers"))
             callers.add(new Caller(req(c, "name"), req(c, "token"), strings(c.get("claims")), str(c, "tenant") == null ? DEFAULT_TENANT : str(c, "tenant")));
         var platformErrors = PlatformRules.check(root, enterprise, maps(enterprise.get("domains"), "domains"));
         platformErrors.addAll(CaptureRules.check(root, enterprise));
         if (!platformErrors.isEmpty()) throw invalid("platform rules failed:\n" + String.join("\n", platformErrors));
-        var federation = new Federation(root, req(fed, "name"), req(fed, "version"), List.copyOf(domains), List.copyOf(callers), runtimePlan);
+        var federation = new Federation(root, req(fed, "name"), req(fed, "version"), List.copyOf(domains), List.copyOf(callers), runtimePlan, tenants);
+        for (var caller : callers)
+            if (!federation.admitsTenant(caller.tenant())) throw invalid("caller " + caller.name() + " names an undeclared tenant " + caller.tenant());
         validate(federation);
         GeneratedFederationCatalog.validate(federation);
         return federation;

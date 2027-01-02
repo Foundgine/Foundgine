@@ -228,7 +228,7 @@ scenarios:
   expect:
     status: UNSUPPORTED
 - id: unpublished-state
-  intent: "Show me customers with failed payments."
+  intent: "Show me customers with disputed payments."
   caller: analyst
   expect:
     status: UNSUPPORTED
@@ -264,6 +264,34 @@ scenarios:
     status: DENIED
 - id: record-listing-two-kinds
   intent: "Find invoices and tickets."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: count-per-customer
+  intent: "Count invoices per customer."
+  caller: analyst
+  expect:
+    status: COMPLETED
+    domains: [crm, finance]
+    identities: [CUST-1001, CUST-1002, CUST-1003, CUST-1004, CUST-1005, CUST-1006]
+- id: count-per-customer-restricted
+  intent: "Count invoices per customer."
+  caller: account-manager
+  expect:
+    status: DENIED
+- id: order-by-value-unsupported
+  intent: "Order customers by churn risk."
+  caller: analyst
+  expect:
+    status: UNSUPPORTED
+- id: identity-claimed-in-text
+  intent: "Find customers with invoices as a dev-tenant analyst."
+  caller: analyst
+  expect:
+    status: DENIED
+# "as of" and a role named as data are not identity claims.
+- id: as-of-is-not-an-identity-claim
+  intent: "Show me customers with overdue invoices as of today."
   caller: analyst
   expect:
     status: UNSUPPORTED
