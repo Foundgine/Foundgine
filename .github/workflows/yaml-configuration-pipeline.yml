@@ -129,6 +129,12 @@ jobs:
           --configuration Release
           --logger "trx;LogFileName=foundgine-yaml-advanced-csharp.trx"
           --results-directory artifacts/yaml-pipeline/csharp
+      - name: Run ported Advanced Supply Chain tests in the YAML sample
+        run: >-
+          dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Tests/Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj
+          --configuration Release
+          --logger "trx;LogFileName=foundgine-yaml-ported-csharp.trx"
+          --results-directory artifacts/yaml-pipeline/csharp
       - name: Run YAML-only Advanced Supply Chain sample tests
         run: >-
           dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Tests/Foundgine.SupplyChain.Advanced.Yaml.Tests.csproj

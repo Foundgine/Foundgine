@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Advanced Supply Chain sample (C# and Java), with its tests, is now also in the Advanced YAML sample folders. The original samples are kept.
+
+- The C# and Java `Advanced.Yaml` samples now also carry the full Advanced Supply Chain sample and its tests, under their own namespaces and artifact names. The Advanced samples are unchanged.
+
 # Foundgine 3.5.1
 
 **Release date:** January 1, 2027
@@ -22,6 +26,12 @@
 - The Federation CLI supports `--limit` and `--cursor`.
 - Listing measures can declare `requiredClaims`. Fields requiring unavailable claims are omitted from the response.
 
+### Published values and counts
+
+- "Customer <value>" and "customer name and <value>" run a value the subject's domain publishes for every customer, subject to its required claims.
+- "Count invoices per customer" (also orders, tickets, payments and billing accounts) returns each customer's count, zero included.
+- The C# per-customer summary no longer lists a count twice when the workflow already outputs it.
+
 ### Request interpretation and grounding
 
 - Requests involving another record type and a condition, such as "orders with returns", now request clarification instead of silently returning customers.
@@ -36,6 +46,8 @@
 - Subject extraction now preserves following conditions, including phrases such as "customers at risk".
 - Requests such as "customers with failed payments" are refused rather than returning unrelated payment records.
 - Customer360 record capabilities without predicates now match only their own record names.
+- Ordering customers by a published value, counting them per value, or deriving a figure from it returns `DENIED` to a caller who may not read the value, and `UNSUPPORTED` otherwise.
+- A request that claims a role in its wording ("as a dev-tenant analyst", "as an admin") is now `DENIED`.
 
 ## Export approval and authorization
 
@@ -177,6 +189,8 @@ These integrity checks establish plan provenance and structural consistency. The
 - C# and Java grounding runners use the same baseline.
 - Additional grounding scenarios cover record discovery, clarification, ambiguous subjects, unsupported conditions and request interpretation.
 - Semantic grounding evaluation now reports missed clarifications and grounding-to-conversion occurrence mismatches separately from incorrect commitments.
+- The suite B and C conformance harnesses now also run in C#, held to the same baseline files as Java.
+- The grounding-500 suite now runs on every commit to `main`, so it has run before a release tag is created.
 
 ## Benchmarks
 
@@ -205,6 +219,11 @@ These integrity checks establish plan provenance and structural consistency. The
 - Agent benchmark arms are not warmed up.
 
 The Customer360 benchmark scripts now run Java benchmark arms by default and require JDK 21 and Maven. Use `-SkipJava` or `--skip-java` to omit Java execution.
+
+## Command line and code generation
+
+- The C# CLI `ask` command now exits 1 when a request does not complete, matching Java and `ask-http`. Scripts that expect 0 need updating.
+- The federation generator now reads `Scenarios.yml`, so Customer360 scenario tests are generated on case-sensitive file systems.
 
 ## Retrieval providers
 
@@ -244,6 +263,11 @@ Review these changes before upgrading.
 - `!=` and `IN` no longer match rows with missing values.
 - Missing claims and values cannot satisfy row rules.
 
+### Federation
+
+- The C# CLI `ask` command now exits 1 when a request does not complete.
+- A request that claims a role in its wording is now `DENIED`.
+
 ### API compatibility
 
 - `AccessOutput` and `Output` have new optional members.
@@ -261,6 +285,8 @@ Review these changes before upgrading.
 - Retries using idempotency keys recorded before the upgrade may also be refused. Re-approve affected operations or reconcile earlier executions before retrying with new keys.
 - Review Java code using record-pattern deconstruction for `FoundgineGatewayApprovalEvidence`.
 - Review application assumptions around the new SQL result-size limit and pagination behavior.
+- Update scripts that expect the C# CLI `ask` command to exit 0 when a request does not complete.
+- Remove role claims ("as an admin") from request wording. Identity and claims come from the caller's credential.
 
 ## Version alignment
 

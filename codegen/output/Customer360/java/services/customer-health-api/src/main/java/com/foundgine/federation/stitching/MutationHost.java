@@ -25,7 +25,8 @@ final class MutationHost {
     static void run(WorkflowClient client, SyncPlan sync, Path definitions, Map<String, URI> owners, String workerToken,
                     int port, String[] args) throws Exception {
         var plan = MutationPlan.load(sync);
-        var callers = FederationCli.callerResolver(Definitions.load(definitions), args);
+        var federation = Definitions.load(definitions);
+        var callers = FederationCli.callerResolver(federation, args).admittingOnly(federation::admitsTenant);
 
         var factory = WorkerFactory.newInstance(client);
         var worker = factory.newWorker(MutationWorkflow.TASK_QUEUE);

@@ -98,6 +98,10 @@ public sealed class FederatedIntentSubmissionService(
         if (plan.Records)
             return new FederatedIntentSubmissionResult("UNSUPPORTED", "Record listings are not supported by durable execution.", plan);
 
+        // Checked first: a summary would otherwise run as a plain intersection and drop customers with none.
+        if (plan.Summary is not null)
+            return new FederatedIntentSubmissionResult("UNSUPPORTED", "Counts and averages are not supported by durable execution.", plan);
+
         // The durable workflow only intersects identities; it does not read counts or amounts.
         if (plan.Threshold is not null)
             return new FederatedIntentSubmissionResult("UNSUPPORTED", "Count and amount conditions are not supported by durable execution.", plan);
@@ -109,6 +113,10 @@ public sealed class FederatedIntentSubmissionService(
         // Intersecting an excluded step would return exactly the subjects the request rules out.
         if (plan.Steps.Any(step => step.Excluded))
             return new FederatedIntentSubmissionResult("UNSUPPORTED", "Exclusions ('without', 'no') are not supported by durable execution.", plan);
+
+        // Durable execution does not pass through the orchestrator, so the tenant list is applied here too.
+        if (!federation.AdmitsTenant(tenantId))
+            return new FederatedIntentSubmissionResult("DENIED", "The caller's tenant is not recognised.", plan);
 
         var callerClaims = callerClaimsResolver.ResolveClaims(callerBearerToken);
         var denied = plan.Steps.Where(step => !step.RequiredClaims.All(callerClaims.Contains))

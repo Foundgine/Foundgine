@@ -35,7 +35,11 @@ public final class Planner {
     public record Option(String domain, String capability, String description, double score) {}
     public record Clarification(String requirementId, String text, List<Option> options) {}
     public record Result(String status, String message, String intentFingerprint, String workflow,
-                         List<Step> steps, List<Clarification> clarifications, boolean any, boolean records, List<RecordFilters.FieldFilter> filters, ThresholdCondition threshold) {
+                         List<Step> steps, List<Clarification> clarifications, boolean any, boolean records, List<RecordFilters.FieldFilter> filters, ThresholdCondition threshold, Summary summary) {
+        public Result(String status, String message, String intentFingerprint, String workflow, List<Step> steps,
+                      List<Clarification> clarifications, boolean any, boolean records, List<RecordFilters.FieldFilter> filters, ThresholdCondition threshold) {
+            this(status, message, intentFingerprint, workflow, steps, clarifications, any, records, filters, threshold, null);
+        }
         public Result(String status, String message, String intentFingerprint, String workflow, List<Step> steps,
                       List<Clarification> clarifications, boolean any, boolean records, List<RecordFilters.FieldFilter> filters) {
             this(status, message, intentFingerprint, workflow, steps, clarifications, any, records, filters, null);
@@ -49,6 +53,12 @@ public final class Planner {
     }
 
     public static Result plan(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, String intent, Set<String> availableDomains) {
+        var denied = Phrasing.denied(w, intent);
+        if (denied != null) return denied;
+        var computed = computed(f, w, intent, availableDomains);
+        if (computed != null) return computed;
+        var rewritten = Phrasing.rewritten(f, w, intent, availableDomains);
+        if (rewritten != null) return rewritten;
         var counted = counted(f, w, intent, availableDomains);
         if (counted != null) return counted;
         var absent = absent(f, w, intent, availableDomains);
@@ -67,13 +77,108 @@ public final class Planner {
         // A refused request with a word that has no published meaning is asked about. Asking runs nothing.
         var question = result.status().equals("UNSUPPORTED") && Lexicon.negation(intent) == null ? question(intent) : null;
         if (question != null) return outcome("NEEDS_CLARIFICATION", question, result.intentFingerprint(), w, List.of());
+        var ask = result.status().equals("UNSUPPORTED") ? Phrasing.question(intent) : null;
+        if (ask != null) return outcome("NEEDS_CLARIFICATION", ask, result.intentFingerprint(), w, List.of());
         return result;
+    }
+
+    /** A number worked out from a step's rows: "count" or "average" over a listing, or "perSubject" for every subject. */
+    public record Summary(String op, String stepId, String measure, String field) {}
+
+    private static Result summed(Result plan, String intent, ThresholdCondition threshold, Summary summary) {
+        return new Result(plan.status(), plan.message(), sha256(intent), plan.workflow(), plan.steps(), plan.clarifications(),
+                plan.any(), plan.records(), plan.filters(), threshold, summary);
+    }
+
+    // A few fixed wordings that ask for a number, or whether a name is there. Anything else falls through unchanged.
+    private static Result computed(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w,
+            String intent, Set<String> availableDomains) {
+        if (intent == null || intent.isBlank() || intent.length() > 2000) return null;
+        var text = intent.strip().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", " ").replaceAll("[.?!]+\\z", "")
+                .replaceFirst("\\A(?:(?:show|list|find|get)(?: me)? )?(?:all )?", "");
+
+        if (text.matches("(?:the )?number of customer tickets")) {
+            var listed = planRequest(f, w, "customer tickets", availableDomains);
+            return listed.planned() && listed.records()
+                    ? summed(listed, intent, null, new Summary("count", listed.steps().get(0).id(), null, "Count")) : null;
+        }
+        if (text.matches("(?:the )?average invoice amount")) {
+            var listed = planRequest(f, w, "invoices", availableDomains);
+            return listed.planned() && listed.records()
+                    ? summed(listed, intent, null, new Summary("average", listed.steps().get(0).id(), "Amount", "AverageAmount")) : null;
+        }
+        if (text.matches("customer (?:purchase|order) count")) {
+            var plan = planRequest(f, w, "customers with orders", availableDomains);
+            if (!plan.planned() || plan.records() || plan.steps().size() != 2) return null;
+            var step = plan.steps().get(1);
+            var count = f.domain(step.domain()).capability(step.capability()).measures().stream()
+                    .filter(m -> m.kind().equals("count")).findFirst().orElse(null);
+            return count == null ? null : summed(plan, intent, null, new Summary("perSubject", step.id(), count.name(), count.name()));
+        }
+        // "customer lifetime value": a value the subject's own domain publishes for every customer. The claim check decides who reads it.
+        var own = java.util.regex.Pattern.compile("customers? (?:name and )?(?<field>[a-z]+(?: [a-z]+){0,2})").matcher(text);
+        if (own.matches() && availableDomains.contains(w.subjectDomain())) {
+            var domain = f.domain(w.subjectDomain());
+            var subject = domain.capability(w.subjectCapability()).model();
+            var found = domain.capabilities().stream().filter(c -> c.kind().equals("filter") && c.model().equals(subject) && c.where().isEmpty()
+                    && c.measures().stream().anyMatch(m -> m.kind().equals("value")
+                            && m.name().replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(java.util.Locale.ROOT).equals(own.group("field")))).toList();
+            var plan = found.size() == 1 ? planRequest(f, w, "customers", availableDomains) : null;
+            if (plan != null && plan.planned()) {
+                var capability = found.get(0);
+                var steps = new java.util.ArrayList<>(plan.steps());
+                steps.add(new Step("r1", domain.name(), capability.name(), capability.version(), own.group("field"), List.of("subject"),
+                        capability.requiredClaims(), domain.fingerprint(), false));
+                return new Result("PLANNED", "Published value.", sha256(intent), w.name(), List.copyOf(steps), List.of(), false, false);
+            }
+        }
+        // Sorting, grouping and deriving are not supported. The refusal still names what would have been read, so a
+        // caller who may not read that field is denied rather than told about the operation.
+        var over = java.util.regex.Pattern.compile("(?:(?:order|sort|rank) customers by|count customers (?:per|by)|(?:derive|calculate|compute) an? [a-z]+ from(?: customers?)?) (?<field>[a-z]+(?: [a-z]+){0,2})").matcher(text);
+        if (over.matches()) {
+            var field = over.group("field");
+            var found = new java.util.ArrayList<java.util.Map.Entry<String, String>>();
+            for (var name : w.domains()) {
+                if (!availableDomains.contains(name)) continue;
+                for (var c : f.domain(name).capabilities())
+                    if (c.kind().equals("filter") && c.measures().stream().anyMatch(m -> m.kind().equals("value")
+                            && m.name().replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(java.util.Locale.ROOT).equals(field)))
+                        found.add(java.util.Map.entry(name, c.name()));
+            }
+            var plan = found.size() == 1 ? planRequest(f, w, "customers", availableDomains) : null;
+            if (plan == null || !plan.planned()) return null;
+            var domain = f.domain(found.get(0).getKey());
+            var capability = domain.capability(found.get(0).getValue());
+            var steps = new java.util.ArrayList<>(plan.steps());
+            steps.add(new Step("r1", domain.name(), capability.name(), capability.version(), field, List.of("subject"),
+                    capability.requiredClaims(), domain.fingerprint(), false));
+            return new Result("UNSUPPORTED", "Sorting, grouping and deriving values are not supported.", sha256(intent), w.name(),
+                    List.copyOf(steps), List.of(), false, false);
+        }
+        var each = java.util.regex.Pattern.compile("count (?<what>invoices|orders|tickets|payments|billing accounts) (?:per|for each) customer").matcher(text);
+        if (each.matches()) {
+            var plan = planRequest(f, w, "customers with " + each.group("what"), availableDomains);
+            if (!plan.planned() || plan.records() || plan.steps().size() != 2) return null;
+            var step = plan.steps().get(1);
+            var capability = f.domain(step.domain()).capability(step.capability());
+            // A filtered capability would count only some of the records.
+            var count = !capability.where().isEmpty() ? null : capability.measures().stream()
+                    .filter(m -> m.kind().equals("count")).findFirst().orElse(null);
+            return count == null ? null : summed(plan, intent, null, new Summary("perSubject", step.id(), count.name(), count.name()));
+        }
+        var name = java.util.regex.Pattern.compile("customers (?:whose name is|with a name that is) (?<state>missing|present)").matcher(text);
+        if (name.matches()) {
+            var plan = planRequest(f, w, "customers", availableDomains);
+            return plan.planned() && !plan.records() && plan.steps().size() == 1 ? summed(plan, intent,
+                    new ThresholdCondition(plan.steps().get(0).id(), "Name", name.group("state"), java.math.BigDecimal.ZERO, null), null) : null;
+        }
+        return null;
     }
 
     /** Keeps only subjects whose number from one step compares as asked; with {@code per}, the number is measure / per. */
     public record ThresholdCondition(String stepId, String measure, String op, java.math.BigDecimal number, String per) {}
 
-    private static final java.util.regex.Pattern COUNT = java.util.regex.Pattern.compile("^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<q>at least|more than|exactly|multiple) ?(?<n>[0-9]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten)? (?<what>invoice|order|support ticket|ticket|payment)s?[.?!]?$");
+    private static final java.util.regex.Pattern COUNT = java.util.regex.Pattern.compile("^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<q>at least|more than|exactly|multiple) ?(?<n>[0-9]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten)? (?<what>invoice|order|support ticket|ticket|payment|billing account)s?[.?!]?$");
 
     // "fewer than" and "at most" are left out: a customer with none is absent from the lookup and would be missed.
     private static Result counted(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w,
@@ -224,7 +329,7 @@ public final class Planner {
         return null;
     }
 
-    private static Result planRequest(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, String intent, Set<String> availableDomains) {
+    static Result planRequest(Definitions.Federation f, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, String intent, Set<String> availableDomains) {
         if (intent == null || intent.isBlank() || intent.length() > 2000) throw new IllegalArgumentException("intent must be 1-2000 characters");
         var fingerprint = sha256(intent);
         // "amount no more than 100" is a comparison, not an exclusion, so a fully understood record filter is read first.
@@ -316,8 +421,10 @@ public final class Planner {
                 !(d.name() + "." + m.name()).equals(customer) && m.aliases().stream().anyMatch(a -> wholeName(a.value()).equals(rest))))
                 ? String.join(" ", first.stream().map(Lexicon.Token::raw).toList()) : null;
         var ambiguousSubject = otherRecord != null
-                ? outcome("NEEDS_CLARIFICATION", "Do you want the '" + otherRecord + "' records or the customers? Ask for the records by name alone "
-                        + "(they cannot be filtered yet), or start with 'customers with'.", fingerprint, w, List.of())
+                // A published question about these words ("customer accounts") says more than the general one.
+                ? outcome("NEEDS_CLARIFICATION", java.util.Objects.requireNonNullElse(question(otherRecord),
+                        "Do you want the '" + otherRecord + "' records or the customers? Ask for the records by name alone "
+                        + "(they cannot be filtered yet), or start with 'customers with'."), fingerprint, w, List.of())
                 : Coverage.isAmbiguousSubject(subject, domains)
                 ? outcome("NEEDS_CLARIFICATION", "'" + subject + "' names more than one kind of record; say which you mean.", fingerprint, w, List.of())
                 : null;
@@ -479,7 +586,7 @@ public final class Planner {
     }
 
     // Unlike normalize this drops no words: "product return" must not become "product".
-    private static String wholeName(String text) {
+    static String wholeName(String text) {
         return String.join(" ", Lexicon.tokens(text).stream().map(t -> Lexicon.singular(t.lower())).toList());
     }
 
@@ -507,7 +614,7 @@ public final class Planner {
                         .thenComparing(IntentDomainMetadata.Candidate::domain).thenComparing(IntentDomainMetadata.Candidate::name)).orElse(null);
     }
 
-    private static Result outcome(String status, String message, String fingerprint, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, List<Clarification> c) {
+    static Result outcome(String status, String message, String fingerprint, com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow w, List<Clarification> c) {
         return new Result(status, message, fingerprint, w.name(), List.of(), List.copyOf(c), false, false);
     }
 

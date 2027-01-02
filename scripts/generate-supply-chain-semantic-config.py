@@ -5,6 +5,8 @@ from pathlib import Path
 import argparse
 import yaml
 
+from supply_chain_yaml_copy import with_yaml_copies
+
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced"
 MODELS = ROOT / "codegen/input/supply-chain/definitions/advanced/models"
@@ -223,7 +225,9 @@ def main():
     models = models_by_name()
     for model in models.values():
         validate_model(model)
-    expected = {CS_OUTPUT: generate_csharp(models), JAVA_OUTPUT: generate_java(models)}
+    expected = with_yaml_copies(
+        {CS_OUTPUT: generate_csharp(models), JAVA_OUTPUT: generate_java(models)}
+    )
     stale = []
     for path, content in expected.items():
         actual = path.read_text(encoding="utf-8") if path.exists() else ""

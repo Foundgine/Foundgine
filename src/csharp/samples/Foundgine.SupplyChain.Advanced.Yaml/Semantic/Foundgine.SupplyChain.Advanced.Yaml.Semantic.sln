@@ -1,0 +1,54 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml", "Foundgine.SupplyChain.Advanced.Yaml.Semantic.csproj", "{31000000-0000-0000-0000-000000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests", "Tests\Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj", "{31000000-0000-0000-0000-000000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml.Mcp.Api", "Api\Mcp\Foundgine.SupplyChain.Advanced.Yaml.Mcp.Api.csproj", "{31000000-0000-0000-0000-000000000003}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml.Mcp.Client", "McpClient\Foundgine.SupplyChain.Advanced.Yaml.Mcp.Client.csproj", "{31000000-0000-0000-0000-000000000004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml.Benchmarks", "Benchmarks\Foundgine.SupplyChain.Advanced.Yaml.Benchmarks.csproj", "{31000000-0000-0000-0000-000000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Agent", "..\Agent\Agent.csproj", "{6DDF4941-E548-437F-AAC4-E9176AF4FEDB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Database", "..\Database\Database.csproj", "{29A03F3F-A6B2-4DEB-9559-047D441D7531}"
+EndProject
+Global
+ GlobalSection(SolutionConfigurationPlatforms) = preSolution
+  Debug|Any CPU = Debug|Any CPU
+  Release|Any CPU = Release|Any CPU
+ EndGlobalSection
+ GlobalSection(ProjectConfigurationPlatforms) = postSolution
+  {31000000-0000-0000-0000-000000000001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {31000000-0000-0000-0000-000000000001}.Release|Any CPU.Build.0 = Release|Any CPU
+  {31000000-0000-0000-0000-000000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {31000000-0000-0000-0000-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+  {31000000-0000-0000-0000-000000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {31000000-0000-0000-0000-000000000003}.Release|Any CPU.Build.0 = Release|Any CPU
+  {31000000-0000-0000-0000-000000000004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {31000000-0000-0000-0000-000000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+  {31000000-0000-0000-0000-000000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {31000000-0000-0000-0000-000000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {31000000-0000-0000-0000-000000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+  {6DDF4941-E548-437F-AAC4-E9176AF4FEDB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {6DDF4941-E548-437F-AAC4-E9176AF4FEDB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {6DDF4941-E548-437F-AAC4-E9176AF4FEDB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {6DDF4941-E548-437F-AAC4-E9176AF4FEDB}.Release|Any CPU.Build.0 = Release|Any CPU
+  {29A03F3F-A6B2-4DEB-9559-047D441D7531}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {29A03F3F-A6B2-4DEB-9559-047D441D7531}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {29A03F3F-A6B2-4DEB-9559-047D441D7531}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {29A03F3F-A6B2-4DEB-9559-047D441D7531}.Release|Any CPU.Build.0 = Release|Any CPU
+ EndGlobalSection
+EndGlobal

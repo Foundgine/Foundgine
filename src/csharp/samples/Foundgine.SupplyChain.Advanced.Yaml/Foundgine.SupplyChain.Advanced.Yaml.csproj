@@ -19,4 +19,10 @@
     <ProjectReference Include="../../Foundgine.Core/Foundgine.Core.csproj" />
     <ProjectReference Include="../../Foundgine.Runtime/Foundgine.Runtime.csproj" />
   </ItemGroup>
+  <!-- These folders hold their own projects. -->
+  <ItemGroup>
+    <Compile Remove="Semantic/**;Agent/**;Database/**" />
+    <EmbeddedResource Remove="Semantic/**;Agent/**;Database/**" />
+    <None Remove="Semantic/**;Agent/**;Database/**" />
+  </ItemGroup>
 </Project>

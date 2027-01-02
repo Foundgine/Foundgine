@@ -12,6 +12,12 @@ What the host does (`SupplyChainYamlHost.cs`): loads the embedded YAML, runs the
 semantic model, integration metadata) and registers the results in the ordinary `MetadataRegistry` and `FoundgineModelCatalog`.
 Product v1 or v2 is selected explicitly; there is no fallback.
 
+## The ported Advanced sample
+
+`Semantic/`, `Agent/` and `Database/` hold the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the thin YAML-only host, which on its own opens no database connection.
+
+The copy still compiles the `advanced.yaml` overlay and keeps its hand-written persistence, authorization and API code. It is not generated from `yaml-only.yaml`. Only the domain records (`targets/domain-yaml`) and the semantic and authorization configuration files are generated. Change behaviour in both samples together.
+
 ## Limits (by design of the v1 YAML contract)
 
 - `dimensions`, `measures`, operation declarations and security declarations are validated and carried in the normalized plan/metadata, but

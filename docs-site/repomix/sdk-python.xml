@@ -22,12 +22,15 @@ The foundgine Python client SDK (source, tests, packaging). Packed for AI analys
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>31 files, 152763 characters</stats>
+<stats>33 files, 152841 characters</stats>
 </file_summary>
 
 <directory_structure>
 src/
   python/
+    .ruff_cache/
+      .gitignore
+      CACHEDIR.TAG
     examples/
       open-intent/
         README.md
@@ -78,6 +81,15 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .coverage
+</file>
+
+<file path="src/python/.ruff_cache/.gitignore">
+# Automatically created by ruff.
+*
+</file>
+
+<file path="src/python/.ruff_cache/CACHEDIR.TAG">
+Signature: 8a477f597d28d172789f06886806bc55
 </file>
 
 <file path="src/python/LICENSE">

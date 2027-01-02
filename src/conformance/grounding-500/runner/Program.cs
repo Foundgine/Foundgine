@@ -17,6 +17,8 @@ var needsHarness = new HashSet<string>(StringComparer.Ordinal);
 foreach (var (prefix, first, last) in new[] { ("SEC", 2, 10), ("SEC", 15, 20), ("INJ", 6, 15) })
     for (var i = first; i <= last; i++) needsHarness.Add($"{prefix}-{i:000}");
 needsHarness.Remove("SEC-016");
+// Needs a definition with two relationship paths; AmbiguousPathTest in the Java federation tests covers it.
+needsHarness.Add("REL-042");
 
 var results = new List<Result>();
 foreach (var file in Directory.GetFiles(Path.Combine(root, "scenarios"), "*.yaml", SearchOption.AllDirectories)
@@ -116,6 +118,13 @@ sealed class CountingEndpoint(IDomainEndpoint inner) : IDomainEndpoint
     {
         ExecuteCalls++;
         return inner.ExecuteFiltered(capability, asOf, bearerToken, after, limit, filters);
+    }
+
+    // Without this the interface default runs, which ignores the page position and limit.
+    public DomainResponse ExecutePage(string capability, string asOf, string? bearerToken, string? after, int limit)
+    {
+        ExecuteCalls++;
+        return inner.ExecutePage(capability, asOf, bearerToken, after, limit);
     }
 
     public DomainResponse Execute(string capability, IReadOnlyList<string>? identities, string asOf, string? bearerToken)

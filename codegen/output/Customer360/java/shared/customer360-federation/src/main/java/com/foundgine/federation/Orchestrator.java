@@ -75,19 +75,31 @@ public final class Orchestrator {
         var entry = federation.entry(name);
         if (entry != null) {
             var decision = Router.route(federation, entry, intent, discover(diagnostics), load::running);
-            if (!decision.routed()) return new Outcome(decision.status(), decision.message(), decision.plan(), List.of(), List.copyOf(diagnostics));
+            if (!decision.routed()) return refused(decision.status(), decision.message(), decision.plan(), bearerToken, diagnostics);
             return execute(federation.workflow(decision.workflow()), decision.plan(), bearerToken, asOf, diagnostics, pageSize, cursor);
         }
         var workflow = federation.workflow(name);
         if (workflow == null) throw new IllegalArgumentException("Unknown workflow " + name);
         var plan = Planner.plan(federation, workflow, intent, discover(diagnostics));
-        if (!plan.planned()) return new Outcome(plan.status(), plan.message(), plan, List.of(), List.copyOf(diagnostics));
+        if (!plan.planned()) return refused(plan.status(), plan.message(), plan, bearerToken, diagnostics);
         return execute(workflow, plan, bearerToken, asOf, diagnostics, pageSize, cursor);
+    }
+
+    // Nothing runs either way. A refused plan that names steps says DENIED to a caller who could not have run them.
+    private Outcome refused(String status, String message, Planner.Result plan, String bearerToken, List<String> diagnostics) {
+        if (status.equals("UNSUPPORTED") && plan != null && !plan.steps().isEmpty()) {
+            var claims = callerClaimsResolver.resolveClaims(bearerToken);
+            var denied = plan.steps().stream().filter(s -> !claims.containsAll(s.requiredClaims()))
+                    .map(s -> s.domain() + "." + s.capability()).toList();
+            if (!denied.isEmpty())
+                return new Outcome("DENIED", "The caller is not authorized for: " + String.join(", ", denied) + ".", plan, List.of(), List.copyOf(diagnostics));
+        }
+        return new Outcome(status, message, plan, List.of(), List.copyOf(diagnostics));
     }
 
     private Outcome execute(com.foundgine.runtime.configuration.FoundgineYamlFederationPlan.FederatedWorkflow workflow,
                             Planner.Result plan, String bearerToken, String asOf, List<String> diagnostics, Integer pageSize, String cursor) {
-        if (cursor != null && !plan.records()) throw new IllegalArgumentException("Only a record listing takes a cursor.");
+        if (cursor != null && (!plan.records() || plan.summary() != null)) throw new IllegalArgumentException("Only a record listing takes a cursor.");
         try (var counted = load.begin(workflow.name())) {
             return executeCounted(workflow, plan, bearerToken, asOf, diagnostics, pageSize == null ? DEFAULT_PAGE_SIZE : pageSize, cursor);
         } catch (RuntimeException e) {
@@ -102,11 +114,18 @@ public final class Orchestrator {
         var after = plan.records() ? position(listing(plan, asOf), cursor) : null;
 
         // Fail closed before any domain call: the caller's trusted claims must cover every planned step.
+        // A resolver that reports no tenant is left to the domain, which refuses to read without one.
+        var tenant = federation.tenants().isEmpty() ? null : callerClaimsResolver.resolve(bearerToken).tenant();
+        if (tenant != null && !federation.admitsTenant(tenant))
+            return new Outcome("DENIED", "The caller's tenant is not recognised.", plan, List.of(), List.copyOf(diagnostics));
+
         var claims = callerClaimsResolver.resolveClaims(bearerToken);
         var denied = plan.steps().stream().filter(s -> !claims.containsAll(s.requiredClaims()))
                 .map(s -> s.domain() + "." + s.capability()).toList();
         if (!denied.isEmpty())
             return new Outcome("DENIED", "The caller is not authorized for: " + String.join(", ", denied) + ".", plan, List.of(), List.copyOf(diagnostics));
+
+        if (plan.records() && plan.summary() != null) return summarize(plan, bearerToken, asOf, diagnostics);
 
         var values = new HashMap<String, Map<String, Object>>(); // identity -> "domain.capability.measure" -> value
         List<String> universe = null;
@@ -159,7 +178,8 @@ public final class Orchestrator {
             var either = java.util.stream.IntStream.range(0, matched.size()).filter(i -> plan.steps().get(i + 1).alternative())
                     .mapToObj(matched::get).toList();
             boolean keep = plan.any() ? matched.stream().anyMatch(s -> s.contains(identity))
-                    : java.util.stream.IntStream.range(0, matched.size()).allMatch(i -> plan.steps().get(i + 1).alternative()
+                    : java.util.stream.IntStream.range(0, matched.size()).allMatch(i -> (plan.summary() != null && plan.summary().stepId().equals(plan.steps().get(i + 1).id()))
+                                    || plan.steps().get(i + 1).alternative()
                                     || matched.get(i).contains(identity) != plan.steps().get(i + 1).excluded())
                             && (either.isEmpty() || either.stream().anyMatch(s -> s.contains(identity)));
             if (!keep) continue;
@@ -171,9 +191,58 @@ public final class Orchestrator {
                 if (ran.contains(source) && values.get(identity).containsKey(field.from()))
                     row.put(field.name(), values.get(identity).get(field.from()));
             }
+            // Every subject is listed; one the step did not return has none.
+            var each = plan.summary();
+            if (each != null && each.op().equals("perSubject")) {
+                var step = plan.steps().stream().filter(s -> s.id().equals(each.stepId())).findFirst().orElseThrow();
+                var prefix = step.domain() + "." + step.capability() + ".";
+                var found = values.get(identity).get(prefix + each.measure());
+                // A returned row without the count means the caller may not read it; "0" would be false.
+                if (found == null && values.get(identity).keySet().stream().anyMatch(k -> k.startsWith(prefix)))
+                    return new Outcome("DENIED", "The caller cannot read '" + each.measure() + "'.", plan, List.of(), List.copyOf(diagnostics));
+                row.put(each.field(), found == null ? "0" : found);
+            }
             rows.add(row);
         }
         return new Outcome("COMPLETED", rows.size() + " " + workflow.outputEntity() + " row(s).", plan, List.copyOf(rows), List.copyOf(diagnostics));
+    }
+
+    // Reads every page of a listing, then returns the one number asked for.
+    private Outcome summarize(Planner.Result plan, String bearerToken, String asOf, List<String> diagnostics) {
+        var summary = plan.summary();
+        var step = plan.steps().get(0);
+        var count = 0;
+        var values = new ArrayList<java.math.BigDecimal>();
+        String after = null;
+        try {
+            while (true) {
+                var response = endpoints.get(step.domain()).executePage(step.capability(), asOf, bearerToken, after, MAXIMUM_PAGE_SIZE);
+                if (!response.domain().equals(step.domain()) || !response.capability().equals(step.capability())
+                        || !response.fingerprint().equalsIgnoreCase(step.metadataFingerprint()))
+                    throw new IllegalStateException(step.domain() + " answered with a domain, capability or metadata fingerprint different from the plan pinned");
+                if (response.rows().isEmpty()) break;
+                var last = response.rows().stream().map(r -> r.identity()).max(String::compareTo).orElseThrow();
+                if (after != null && last.compareTo(after) <= 0) throw new IllegalStateException(step.domain() + " did not advance the page");
+                after = last;
+                for (var row : response.rows()) {
+                    count++;
+                    if (summary.measure() == null) continue;
+                    if (!row.values().containsKey(summary.measure()))
+                        throw new DomainAccessDeniedException("The caller cannot read '" + summary.measure() + "'.");
+                    var value = row.values().get(summary.measure());
+                    if (value != null) values.add(new java.math.BigDecimal(value.toString()));
+                }
+            }
+        } catch (DomainAccessDeniedException e) {
+            return new Outcome("DENIED", e.getMessage(), plan, List.of(), List.copyOf(diagnostics));
+        }
+        // An average of nothing has no value, so the field is left out.
+        var row = new LinkedHashMap<String, Object>();
+        if (summary.op().equals("count")) row.put(summary.field(), Integer.toString(count));
+        else if (!values.isEmpty())
+            row.put(summary.field(), values.stream().reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                    .divide(java.math.BigDecimal.valueOf(values.size()), 2, java.math.RoundingMode.HALF_UP).toPlainString());
+        return new Outcome("COMPLETED", "1 summary row.", plan, List.of(row), List.copyOf(diagnostics));
     }
 
     // A cursor is only a position: the domain checks the caller's claims and tenant again on every page.
@@ -197,6 +266,12 @@ public final class Orchestrator {
     }
 
     private static boolean meets(java.util.Map<String, Object> values, Planner.ThresholdCondition condition) {
+        if (condition.op().equals("missing") || condition.op().equals("present")) {
+            if (!values.containsKey(condition.measure()))
+                throw new DomainAccessDeniedException("The caller cannot read '" + condition.measure() + "'.");
+            var name = values.get(condition.measure());
+            return (name == null || name.toString().isBlank()) == condition.op().equals("missing");
+        }
         var actual = number(values, condition.measure());
         // "average > n" is compared as "sum > n * count", which needs no rounding.
         var limit = condition.per() == null ? condition.number() : condition.number().multiply(number(values, condition.per()));

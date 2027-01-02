@@ -72,6 +72,21 @@ jobs:
               sys.exit("::error::Retrieval tests were skipped, failed or not found.")
           PY
 
+      - name: Run tests (YAML sample)
+        run: dotnet test src/csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/Semantic/Tests/Foundgine.SupplyChain.Advanced.Yaml.Semantic.Tests.csproj --configuration Release --filter "FullyQualifiedName~${{ matrix.tests }}" --logger "trx;LogFileName=results.trx" --results-directory artifacts/test-results/yaml --blame-hang-timeout 5m
+
+      - name: Fail if any YAML sample test was skipped or none ran
+        run: |
+          python3 - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root = ET.parse("artifacts/test-results/yaml/results.trx").getroot()
+          c = root.find(".//{*}Counters").attrib
+          total, passed = int(c["total"]), int(c["passed"])
+          print(f"total={total} passed={passed}")
+          if total == 0 or passed != total:
+              sys.exit("::error::Retrieval tests were skipped, failed or not found.")
+          PY
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -120,7 +135,7 @@ jobs:
       - name: Run tests
         run: >-
           mvn -f src/java/pom.xml --batch-mode --no-transfer-progress
-          -pl samples/foundgine-supply-chain-advanced -am package
+          -pl samples/foundgine-supply-chain-advanced,samples/foundgine-supply-chain-advanced-yaml -am package
           -Dtest=SupplyChainGraphSimilarityRetrievalParityTest
           -Dsurefire.failIfNoSpecifiedTests=false
 
@@ -128,7 +143,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
-          reports = glob.glob("src/java/samples/foundgine-supply-chain-advanced/target/surefire-reports/TEST-*GraphSimilarity*.xml")
+          samples = ["foundgine-supply-chain-advanced", "foundgine-supply-chain-advanced-yaml"]
+          found = [glob.glob(f"src/java/samples/{s}/target/surefire-reports/TEST-*GraphSimilarity*.xml") for s in samples]
+          if not all(found):
+              sys.exit("::error::A sample produced no retrieval test report.")
+          reports = [path for paths in found for path in paths]
           suites = [ET.parse(path).getroot().attrib for path in reports]
           total = sum(int(s["tests"]) for s in suites)
           bad = sum(int(s["failures"]) + int(s["errors"]) + int(s["skipped"]) for s in suites)
@@ -142,5 +161,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: retrieval-apache-age-java-results
-          path: src/java/samples/foundgine-supply-chain-advanced/target/surefire-reports/**
+          path: src/java/samples/foundgine-supply-chain-advanced*/target/surefire-reports/**
           retention-days: 14

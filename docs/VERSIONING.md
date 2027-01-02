@@ -29,6 +29,7 @@ If a deprecation cannot be expressed in code, for example a changed default, ann
 
 ## Before a release
 
+- Before you create the tag, check that **Federation conformance (Customer360)** passed on the exact commit you are tagging. It runs the grounding-500 suite in C# and Java on every commit to `main`.
 - Pick the number from the largest change listed under **Unreleased** in the changelog.
 - For each entry under **Breaking** that touches a published package, check that the table above allows it in that number.
 

@@ -45,7 +45,7 @@ if (command == "mutations")
     using var shutdown = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; shutdown.Cancel(); };
     return await MutationHost.RunAsync(client, syncPlan, endpoints, workerToken, port,
-        MutationHost.CallerResolver(definitions, Option), shutdown.Token);
+        new TenantAdmissionResolver(MutationHost.CallerResolver(definitions, Option), definitions.AdmitsTenant), shutdown.Token);
 }
 
 if (command != "worker")

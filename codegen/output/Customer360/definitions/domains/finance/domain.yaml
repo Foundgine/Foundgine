@@ -17,6 +17,7 @@ capabilities:
   - { value: money owed, weight: 1.0 }
   - { value: outstanding balance, weight: 1.0 }
   - { value: unpaid invoices, weight: 1.0 }
+  - { value: outstanding invoices, weight: 1.0 }
   - { value: debt, weight: 0.8 }
   intentExamples: [debtors with an outstanding balance]
   requiredClaims: [finance.read]
@@ -89,6 +90,30 @@ capabilities:
   identity: account.CustomerNumber
   measures:
   - { name: SettledPaymentTotal, sum: Amount }
+- name: FindBillingAccounts
+  version: v1
+  kind: filter
+  model: BillingAccount
+  description: Debtors with a billing account.
+  aliases:
+  - { value: billing accounts, weight: 1.0 }
+  requiredClaims: [finance.read]
+  identity: CustomerNumber
+  measures:
+  - { name: BillingAccountCount, count: true }
+- name: FindFailedPayments
+  version: v1
+  kind: filter
+  model: Payment
+  description: Debtors with a failed payment.
+  aliases:
+  - { value: failed payments, weight: 1.0 }
+  requiredClaims: [finance.read]
+  where:
+  - { property: Status, op: eq, value: failed }
+  identity: account.CustomerNumber
+  measures:
+  - { name: FailedPaymentCount, count: true }
 - name: ListBillingAccounts
   version: v1
   kind: records

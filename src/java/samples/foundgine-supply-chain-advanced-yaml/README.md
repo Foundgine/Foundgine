@@ -4,6 +4,12 @@ Java host for the Advanced Supply Chain domain declared **entirely in YAML**. Th
 packages them from `codegen/input/supply-chain/definitions/`, so the .NET and Java hosts compile the same contract.
 The original [`foundgine-supply-chain-advanced`](../foundgine-supply-chain-advanced/README.md) sample is unchanged.
 
+## The ported Advanced sample
+
+This module also holds the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the thin YAML-only host, which on its own opens no database connection.
+
+The copy still compiles the `advanced.yaml` overlay and keeps its hand-written persistence, authorization and API code. It is not generated from `yaml-only.yaml`. Only the semantic and authorization configuration classes are generated. Change behaviour in both samples together.
+
 ## What the YAML declares and its limits
 
 See the [.NET sample README](../../../csharp/samples/Foundgine.SupplyChain.Advanced.Yaml/README.md): 17 models (Product has v1 and v2),

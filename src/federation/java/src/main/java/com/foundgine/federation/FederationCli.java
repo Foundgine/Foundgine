@@ -14,7 +14,7 @@ import java.util.TreeSet;
 
 /**
  * Commands:
- *   conformance <definitions> [--summary <file>]       run scenarios.yaml in-process; exit 1 on any failure
+ *   conformance <definitions> [--summary <file>]       run Scenarios.yml in-process; exit 1 on any failure
  *   ask <definitions> --caller <name> [--workflow <name>] [--as-of <date>] [--unavailable a,b] <intent>   (default: the first workflow)
  */
 public final class FederationCli {
@@ -62,7 +62,7 @@ public final class FederationCli {
                     com.foundgine.federation.sync.Migrator.migrate(connection, plan, serviceId); // idempotent, advisory-locked
                 }
                 var server = OwnerApiHost.start(new java.net.InetSocketAddress("127.0.0.1", port), plan, serviceId, jdbcUrl,
-                        callerResolver(federation, args));
+                        callerResolver(federation, args).admittingOnly(federation::admitsTenant));
                 System.out.println("serving " + serviceId + " write API on port " + server.getAddress().getPort());
                 Thread.currentThread().join();
             }
@@ -72,7 +72,8 @@ public final class FederationCli {
                 if (domain == null || !domain.host().equals("java")) throw new IllegalArgumentException(domainName + " is not assigned to the Java host");
                 var port = option(args, "--port") == null ? java.net.URI.create(federation.domains().stream().filter(d -> d.name().equals(domainName)).findFirst().orElseThrow().endpoint()).getPort() : Integer.parseInt(option(args, "--port"));
                 if (port == 0) throw new IllegalArgumentException("--port is required for this domain");
-                var server = DomainHttpHost.start(new java.net.InetSocketAddress("0.0.0.0", port), new MemoryDomain(domain), callerResolver(federation, args));
+                var server = DomainHttpHost.start(new java.net.InetSocketAddress("0.0.0.0", port), new MemoryDomain(domain),
+                        callerResolver(federation, args).admittingOnly(federation::admitsTenant));
                 System.out.println("Federation domain " + domainName + " listening on http://0.0.0.0:" + port);
                 new java.util.concurrent.CountDownLatch(1).await();
             }
@@ -88,7 +89,7 @@ public final class FederationCli {
     static int conformance(Definitions.Federation federation, String summaryPath) throws Exception {
         var doc = (Map<String, Object>) Yaml.parse(Files.readString(federation.root().resolve("Scenarios.yml"), StandardCharsets.UTF_8));
         var asOf = (String) doc.get("asOf");
-        // scenarios.yaml names what is specific to this federation: the row's identity field and the boundary probe.
+        // Scenarios.yml names what is specific to this federation: the row's identity field and the boundary probe.
         var identityField = (String) doc.get("identityField");
         var boundary = (Map<String, Object>) doc.get("boundary");
         var guarded = (String) boundary.get("domain");
@@ -115,7 +116,7 @@ public final class FederationCli {
             if (!problems.isEmpty()) failures++;
             summary.add(summarize(id, outcome));
         }
-        // Prove the boundary domain (scenarios.yaml `boundary`) independently rejects a token even when the orchestrator preflight accepts it.
+        // Prove the boundary domain (Scenarios.yml `boundary`) independently rejects a token even when the orchestrator preflight accepts it.
         var allClaims = federation.callers().stream().flatMap(c -> c.claims().stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         var endpoints = federation.domains().stream().map(d -> DomainEndpoint.inProcess(new MemoryDomain(d),
                 d.name().equals(guarded) ? token -> java.util.Set.of() : DomainEndpoint.developmentCallerResolver(federation))).toList();

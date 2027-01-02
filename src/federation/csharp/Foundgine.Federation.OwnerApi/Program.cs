@@ -31,6 +31,7 @@ else if (issuer is null || audience is null || jwks is null)
     throw new ArgumentException("--jwt-issuer, --jwt-audience and --jwks-uri must be given together.");
 else
     resolver = new JwtCallerClaimsResolver(new JwtCallerOptions { Issuer = issuer, Audience = audience, JwksUri = jwks });
+resolver = new TenantAdmissionResolver(resolver, definitions.AdmitsTenant);
 
 var builder = WebApplication.CreateBuilder();
 builder.WebHost.UseUrls($"http://localhost:{Option("--port") ?? defaultPort.ToString()}");

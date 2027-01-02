@@ -12,8 +12,10 @@ public sealed record FederatedOption(string Domain, string Capability, string? D
 public sealed record FederatedClarification(string RequirementId, string Text, IReadOnlyList<FederatedOption> Options);
 /// <summary>Keeps only subjects whose number from one step compares as asked; with <c>Per</c>, the number is Measure / Per.</summary>
 public sealed record ThresholdCondition(string StepId, string Measure, string Op, decimal Number, string? Per = null);
+/// <summary>A number worked out from a step's rows: "count" or "average" over a listing, or "perSubject" for every subject.</summary>
+public sealed record Summary(string Op, string StepId, string? Measure, string Field);
 public sealed record FederatedPlan(string Status, string Message, string IntentFingerprint, string Workflow,
-    IReadOnlyList<FederatedStep> Steps, IReadOnlyList<FederatedClarification> Clarifications, bool Any = false, bool Records = false, IReadOnlyList<FieldFilter>? Filters = null, ThresholdCondition? Threshold = null)
+    IReadOnlyList<FederatedStep> Steps, IReadOnlyList<FederatedClarification> Clarifications, bool Any = false, bool Records = false, IReadOnlyList<FieldFilter>? Filters = null, ThresholdCondition? Threshold = null, Summary? Summary = null)
 {
     public bool Planned => Status == "PLANNED";
 }
@@ -23,7 +25,7 @@ public sealed record FederatedPlan(string Status, string Message, string IntentF
 /// per-requirement grounding against the available domains' published vocabulary, then compilation with the shared
 /// <see cref="WorkflowIntentComposer"/>. It never authorizes or executes. Mirrors the Java <c>Planner</c> class.
 /// </summary>
-public static class FederatedPlanner
+public static partial class FederatedPlanner
 {
     public const double MinimumScore = 0.20;
     public const double MinimumMargin = 0.05;
@@ -33,6 +35,9 @@ public static class FederatedPlanner
 
     public static FederatedPlan Plan(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
     {
+        if (Denied(w, intent) is { } denied) return denied;
+        if (Computed(f, w, intent, availableDomains) is { } computed) return computed;
+        if (Rewritten(f, w, intent, availableDomains) is { } rewritten) return rewritten;
         if (Counted(f, w, intent, availableDomains) is { } counted) return counted;
         if (Absent(f, w, intent, availableDomains) is { } absent) return absent;
         if (Amounts(f, w, intent, availableDomains) is { } amounts) return amounts;
@@ -46,14 +51,97 @@ public static class FederatedPlanner
         // A refused request with a word that has no published meaning is asked about. Asking runs nothing.
         if (result.Status == "UNSUPPORTED" && FederationLexicon.Negation(intent) is null && Question(intent) is { } question)
             return Outcome("NEEDS_CLARIFICATION", question, result.IntentFingerprint, w, []);
+        if (result.Status == "UNSUPPORTED" && UnpublishedQuestion(intent) is { } ask)
+            return Outcome("NEEDS_CLARIFICATION", ask, result.IntentFingerprint, w, []);
         return result;
+    }
+
+    // A few fixed wordings that ask for a number, or whether a name is there. Anything else falls through unchanged.
+    private static FederatedPlan? Computed(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
+    {
+        if (string.IsNullOrWhiteSpace(intent) || intent.Length > 2000) return null;
+        var text = Regex.Replace(Regex.Replace(intent.Trim().ToLowerInvariant(), @"\s+", " "), @"[.?!]+\z", "");
+        text = Regex.Replace(text, @"\A(?:(?:show|list|find|get)(?: me)? )?(?:all )?", "");
+
+        if (Regex.IsMatch(text, @"\A(?:the )?number of customer tickets\z"))
+        {
+            var listed = PlanRequest(f, w, "customer tickets", availableDomains);
+            return listed is { Planned: true, Records: true }
+                ? listed with { IntentFingerprint = Sha256(intent), Summary = new("count", listed.Steps[0].Id, null, "Count") } : null;
+        }
+        if (Regex.IsMatch(text, @"\A(?:the )?average invoice amount\z"))
+        {
+            var listed = PlanRequest(f, w, "invoices", availableDomains);
+            return listed is { Planned: true, Records: true }
+                ? listed with { IntentFingerprint = Sha256(intent), Summary = new("average", listed.Steps[0].Id, "Amount", "AverageAmount") } : null;
+        }
+        if (Regex.IsMatch(text, @"\Acustomer (?:purchase|order) count\z"))
+        {
+            var plan = PlanRequest(f, w, "customers with orders", availableDomains);
+            if (!plan.Planned || plan.Records || plan.Steps.Count != 2) return null;
+            var count = f.Domain(plan.Steps[1].Domain)!.Capability(plan.Steps[1].Capability)!.Measures.FirstOrDefault(m => m.Kind == "count");
+            return count is null ? null
+                : plan with { IntentFingerprint = Sha256(intent), Summary = new("perSubject", plan.Steps[1].Id, count.Name, count.Name) };
+        }
+        // "customer lifetime value": a value the subject's own domain publishes for every customer. The claim check decides who reads it.
+        var own = Regex.Match(text, @"\Acustomers? (?:name and )?(?<field>[a-z]+(?: [a-z]+){0,2})\z");
+        if (own.Success)
+        {
+            var subject = f.Domain(w.SubjectDomain)!.Capability(w.SubjectCapability)!.Model;
+            var found = availableDomains.Contains(w.SubjectDomain) ? f.Domain(w.SubjectDomain)!.Capabilities.Where(c =>
+                c.Kind == "filter" && c.Model == subject && c.Where.Count == 0 && c.Measures.Any(m => m.Kind == "value"
+                    && Regex.Replace(m.Name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant() == own.Groups["field"].Value)).ToArray() : [];
+            var plan = found.Length == 1 ? PlanRequest(f, w, "customers", availableDomains) : null;
+            if (plan is { Planned: true })
+            {
+                var step = new FederatedStep("r1", w.SubjectDomain, found[0].Name, found[0].Version, own.Groups["field"].Value,
+                    ["subject"], found[0].RequiredClaims, f.Domain(w.SubjectDomain)!.Fingerprint);
+                return plan with { Message = "Published value.", IntentFingerprint = Sha256(intent), Steps = [.. plan.Steps, step] };
+            }
+        }
+        // Sorting, grouping and deriving are not supported. The refusal still names what would have been read, so a
+        // caller who may not read that field is denied rather than told about the operation.
+        var over = Regex.Match(text, @"\A(?:(?:order|sort|rank) customers by|count customers (?:per|by)|(?:derive|calculate|compute) an? [a-z]+ from(?: customers?)?) (?<field>[a-z]+(?: [a-z]+){0,2})\z");
+        if (over.Success)
+        {
+            var found = w.Domains.Where(availableDomains.Contains).Select(d => f.Domain(d)!)
+                .SelectMany(d => d.Capabilities.Where(c => c.Measures.Any(m => m.Kind == "value" && c.Kind == "filter"
+                    && Regex.Replace(m.Name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant() == over.Groups["field"].Value))
+                    .Select(c => (Domain: d, Capability: c))).ToArray();
+            var plan = found.Length == 1 ? PlanRequest(f, w, "customers", availableDomains) : null;
+            if (plan is not { Planned: true }) return null;
+            var (domain, capability) = found[0];
+            var step = new FederatedStep("r1", domain.Name, capability.Name, capability.Version, over.Groups["field"].Value,
+                ["subject"], capability.RequiredClaims, domain.Fingerprint);
+            return plan with { Status = "UNSUPPORTED", Message = "Sorting, grouping and deriving values are not supported.",
+                IntentFingerprint = Sha256(intent), Steps = [.. plan.Steps, step] };
+        }
+        var each = Regex.Match(text, @"\Acount (?<what>invoices|orders|tickets|payments|billing accounts) (?:per|for each) customer\z");
+        if (each.Success)
+        {
+            var plan = PlanRequest(f, w, "customers with " + each.Groups["what"].Value, availableDomains);
+            if (!plan.Planned || plan.Records || plan.Steps.Count != 2) return null;
+            // A filtered capability would count only some of the records.
+            var capability = f.Domain(plan.Steps[1].Domain)!.Capability(plan.Steps[1].Capability)!;
+            var count = capability.Where.Count == 0 ? capability.Measures.FirstOrDefault(m => m.Kind == "count") : null;
+            return count is null ? null
+                : plan with { IntentFingerprint = Sha256(intent), Summary = new("perSubject", plan.Steps[1].Id, count.Name, count.Name) };
+        }
+        var name = Regex.Match(text, @"\Acustomers (?:whose name is|with a name that is) (?<state>missing|present)\z");
+        if (name.Success)
+        {
+            var plan = PlanRequest(f, w, "customers", availableDomains);
+            return plan.Planned && !plan.Records && plan.Steps.Count == 1
+                ? plan with { IntentFingerprint = Sha256(intent), Threshold = new(plan.Steps[0].Id, "Name", name.Groups["state"].Value, 0) } : null;
+        }
+        return null;
     }
 
     // "fewer than" and "at most" are left out: a customer with none is absent from the lookup and would be missed.
     private static FederatedPlan? Counted(FederationDefinition f, FoundgineYamlFederatedWorkflow w, string intent, IReadOnlySet<string> availableDomains)
     {
         if (intent.Length > 2000) return null;
-        var match = Regex.Match(intent.Trim().ToLowerInvariant(), @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<q>at least|more than|exactly|multiple) ?(?<n>[0-9]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten)? (?<what>invoice|order|support ticket|ticket|payment)s?[.?!]?$");
+        var match = Regex.Match(intent.Trim().ToLowerInvariant(), @"^(?:(?:show|list|find|get)(?: me)? )?(?:all )?customers (?:with|who have) (?<q>at least|more than|exactly|multiple) ?(?<n>[0-9]{1,6}|one|two|three|four|five|six|seven|eight|nine|ten)? (?<what>invoice|order|support ticket|ticket|payment|billing account)s?[.?!]?$");
         if (!match.Success) return null;
         var (quantifier, number) = (match.Groups["q"].Value, match.Groups["n"].Value);
         if ((quantifier == "multiple") != (number.Length == 0)) return null;
@@ -259,8 +347,9 @@ public static class FederatedPlanner
         var otherRecord = !subjectModels.Contains(customer) ? subject : rest.Length > 0 && domains.Any(d => d.Models.Any(m =>
             d.Name + "." + m.Name != customer && m.Aliases.Any(a => WholeName(a.Value) == rest))) ? string.Join(" ", first.Select(t => t.Raw)) : null;
         var ambiguousSubject = otherRecord is not null
-            ? Outcome("NEEDS_CLARIFICATION", $"Do you want the '{otherRecord}' records or the customers? Ask for the records by name alone "
-                + "(they cannot be filtered yet), or start with 'customers with'.", fingerprint, w, [])
+            // A published question about these words ("customer accounts") says more than the general one.
+            ? Outcome("NEEDS_CLARIFICATION", Question(otherRecord) ?? $"Do you want the '{otherRecord}' records or the customers? "
+                + "Ask for the records by name alone (they cannot be filtered yet), or start with 'customers with'.", fingerprint, w, [])
             : FederationCoverage.IsAmbiguousSubject(subject, domains)
             ? Outcome("NEEDS_CLARIFICATION", $"'{subject}' names more than one kind of record; say which you mean.", fingerprint, w, [])
             : null;

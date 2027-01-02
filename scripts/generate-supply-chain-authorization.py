@@ -5,6 +5,8 @@ from pathlib import Path
 import argparse
 import yaml
 
+from supply_chain_yaml_copy import with_yaml_copies
+
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced"
 SOURCE = ROOT / "codegen/input/supply-chain/definitions/advanced/authorization.yaml"
@@ -498,6 +500,7 @@ def main() -> None:
         JAVA: generate_java_authorization(data),
         JAVA_CLAIMS: generate_java_claims(data),
     }
+    expected = with_yaml_copies(expected)
     stale = []
     for path, content in expected.items():
         actual = path.read_text(encoding="utf-8") if path.exists() else ""
