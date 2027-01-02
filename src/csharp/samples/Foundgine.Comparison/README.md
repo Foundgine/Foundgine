@@ -23,23 +23,13 @@ python3 tools/loc.py                       # reproduce the line counts below
 
 ## The Foundgine side
 
-`Domain/ShopModel.cs` is the whole data declaration, about 70 lines including comments. It states three things:
+The Shop domain is YAML-first. The source of truth lives in `codegen/input/shop-comparison/definitions`: model YAML declares entities and relationships, integration YAML declares PostgreSQL tables and columns, and `authorization.yaml` declares role grants and row filters. `codegen.yaml` owns target-specific naming.
 
-| Declaration | What it says | Example |
-|---|---|---|
-| `Semantic<T>` | Which models relate | `Order.Customer` with inverse `Customer.Orders`, `Order.Lines`, `OrderLine.Product` |
-| `Persistence<T>` | Legacy table and column names | `Order -> tbl_order`, `Total -> ord_total` |
-| `IdentityMap<T>()` | The class is its own storage type | one line per entity |
+`python codegen/generate.py --only shop-comparison` generates the C# `ShopModel` and `ShopAuthorizationModel` used by this sample and the performance benchmark. The generated model contains the semantic relationships, persistence mappings and identity maps; the generated authorization model contains the `customer_id` claim binding, customer/manager grants and row-level predicates. The previous handwritten `Domain/Configuration` declarations have been removed.
 
-Everything else is convention:
+The only handwritten pieces are runtime/host integrations: JWT bearer validation, the JWT-to-warrant bridge, service registration, GraphQL/MCP protocol wiring and application-specific behavior. Those pieces consume the generated model and authorization declaration; they do not restate the domain, database mapping or access policy.
 
-- The key is the mapped `Id` member, so there is no `HasKey`.
-- Foreign keys are found by name (`Order.CustomerId`, `OrderLine.OrderId`, `OrderLine.ProductId`), so there is no connection class. Use an explicit connection only when two models are related more than once or the key has another name.
-- `Build()` validates the declaration at startup and lists every problem at once.
-
-`Program.cs` is the composition root: JWT bearer, the EF provider, the JWT-to-warrant bridge, the engine, then GraphQL and (opt-in with `Mcp:Enabled=true`) MCP. `Domain/ShopAuthorizationModel.cs` declares roles, claims and row rules; `AddGeneratedShopAuthorization` registers them. Only the principal accessor and the warrant issuer call are host lambdas.
-
-The row-level rule is one predicate per entity: Customer rows by `Id` and Order rows by `CustomerId` must equal the caller's `customer_id` claim, and it fails closed when the claim is missing.
+The row-level rules are sourced from YAML: Customer rows are filtered by `actor.CustomerId == row.Id`, and Order rows by `actor.CustomerId == row.CustomerId`. Missing claim data fails closed through the generated authorization model.
 
 ## What the comparison shows
 

@@ -11,7 +11,7 @@ import psycopg
 from .plan import DEFAULT_DEFINITIONS, SyncPlan, instance_id
 from .projection import ProjectionConsumer
 from .relay import OutboxRelay
-from .store import dump, load_json, migrate, seed
+from .store import OwnerStore, dump, load_json, migrate, seed
 from .transport import KafkaTransport, MemoryTransport
 
 
@@ -103,6 +103,56 @@ class Federation:
             self.transport,
             instance_id(service_id),
         )
+
+    def ask_owner(self, request: dict):
+        """Default owner call, through the owner's database: `publish` writes the rows to its outbox and returns how
+        many; otherwise the rows as they are now are returned. Pass another `ask` to go through the owner's API."""
+        service = request["service"]
+        store = OwnerStore(self.plan, service, self.conn(service), instance_id(service))
+        where = (request["property"], request["key"])
+        if request["publish"]:
+            return store.snapshot(
+                request["model"], tenant=request["tenant"], where=where
+            )
+        return store.current(request["model"], tenant=request["tenant"], where=where)
+
+    def query(self, tenant: str, key: str, ask=None, now=None) -> dict | None:
+        """One composite, reconciled against its owners (ProjectionConsumer.reconcile)."""
+        return self.consumer().reconcile(tenant, key, ask or self.ask_owner, now)
+
+    def read(
+        self,
+        tenant: str,
+        key: str,
+        workflow: str,
+        require_verified=False,
+        ask=None,
+        now=None,
+    ) -> dict | None:
+        """One composite at the workflow's declared consistency (ProjectionConsumer.read)."""
+        return self.consumer().read(
+            tenant, key, workflow, ask or self.ask_owner, require_verified, now
+        )
+
+    def repair(self, ask=None, now=None) -> dict:
+        """Asks each owner to publish the rows the composite lacks; they arrive as ordinary events."""
+        ask = ask or self.ask_owner
+        requests = self.consumer().claim_repairs(now)
+        republished, failed = 0, []
+        for r in requests:
+            try:
+                republished += ask(r)
+            except (
+                Exception
+            ) as error:  # an owner that is down is asked again after the backoff
+                failed.append(
+                    f"{r['service']} {r['model']} {r['tenant']}/{r['key']}: {error}"
+                )
+        return {
+            "requested": len(requests),
+            "republished": republished,
+            "failed": failed,
+        }
 
     def consume(
         self,

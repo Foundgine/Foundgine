@@ -129,7 +129,23 @@ public static class FoundgineYamlFederationCompiler
         foreach (var node in declaration["workflows"] as JsonArray ?? [])
         {
             if (node is not JsonObject workflow) { errors.Add("Federation workflows entries must be objects."); continue; }
-            CheckFields(workflow, "federation.workflows[]", errors, "name", "version", "intent", "subject", "domains", "execution", "output");
+            CheckFields(workflow, "federation.workflows[]", errors, "name", "version", "intent", "subject", "domains", "execution", "output", "consistency");
+            if (workflow["consistency"] is { } consistency)
+            {
+                var declared = (workflow["domains"] as JsonArray ?? []).Select(Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                if (consistency is not JsonObject levels) errors.Add("federation.workflows[].consistency must be a mapping.");
+                else
+                {
+                    CheckFields(levels, "federation.workflows[].consistency", errors, "default", "domains");
+                    if (levels["default"] is { } fallback && Text(fallback) is not ("cached" or "verified"))
+                        errors.Add("Consistency must be 'cached' or 'verified'.");
+                    foreach (var (domain, level) in levels["domains"] as JsonObject ?? [])
+                    {
+                        if (!declared.Contains(domain)) errors.Add($"Consistency names domain '{domain}', which the workflow does not use.");
+                        if (Text(level) is not ("cached" or "verified")) errors.Add("Consistency must be 'cached' or 'verified'.");
+                    }
+                }
+            }
             var workflowName = Text(workflow["name"]); var workflowVersion = Text(workflow["version"]);
             var intent = workflow["intent"] as JsonObject; var subject = workflow["subject"] as JsonObject;
             var execution = workflow["execution"] as JsonObject; var output = workflow["output"] as JsonObject;

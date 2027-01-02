@@ -903,6 +903,21 @@ public sealed class FoundgineAuthorizationModel
             return grants.Length > 0 && grants.All(rule => SelectionAllows(entityId, fieldId, rule.FieldSelection) &&
                 MemberAllowed(entityId, fieldId, rule.Fields, AuthorizationOperationIr.Read, false));
         }
+        public bool CanMutateEntity(EntityId entityId, Core.Semantic.Planning.Mutation.MutationKind kind)
+        {
+            if (ReadOnly) return false;
+            bool Granted(AuthorizationOperationIr operation) => Rules(entityId).Any(rule => HasOperation(rule, operation));
+            return kind switch
+            {
+                Core.Semantic.Planning.Mutation.MutationKind.Create => Granted(AuthorizationOperationIr.Create),
+                Core.Semantic.Planning.Mutation.MutationKind.Update => Granted(AuthorizationOperationIr.Update),
+                Core.Semantic.Planning.Mutation.MutationKind.Delete => Granted(AuthorizationOperationIr.Delete),
+                // An upsert may do either, so it needs both.
+                Core.Semantic.Planning.Mutation.MutationKind.Upsert =>
+                    Granted(AuthorizationOperationIr.Create) && Granted(AuthorizationOperationIr.Update),
+                _ => false
+            };
+        }
         public bool CanWriteField(EntityId entityId, FieldId fieldId)
         {
             var grants = Rules(entityId).Where(rule => HasOperation(rule, AuthorizationOperationIr.Create) || HasOperation(rule, AuthorizationOperationIr.Update)).ToArray();

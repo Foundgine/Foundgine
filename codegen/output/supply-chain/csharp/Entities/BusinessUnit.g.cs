@@ -7,4 +7,5 @@ public sealed record BusinessUnit
 {
     public required int Id { get; init; }
     public required int CompanyId { get; init; }
+    public required string Name { get; init; }
 }

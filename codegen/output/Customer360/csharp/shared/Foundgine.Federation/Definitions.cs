@@ -34,6 +34,9 @@ public sealed record FederationDomain(string Name, string? Namespace, string Ver
     public IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> DataFor(string tenant) =>
         TenantData.TryGetValue(tenant, out var data) ? data : NoData;
 
+    /// <summary>"Model.Property" listing every subject the domain knows; null when it cannot tell unknown from none.</summary>
+    public string? IdentityRegister { get; init; }
+
     public FederationModel? Model(string name) => Models.FirstOrDefault(m => m.Name == name);
     public FederationModel? Model(string name, string version) => Models.FirstOrDefault(m => m.Name == name && m.Version == version);
     public FederationCapability? Capability(string name) => Capabilities.FirstOrDefault(c => c.Name == name);
@@ -152,7 +155,7 @@ public static class FederationDefinitions
             tenantData[tenant] = ReadData(path);
         }
         return new FederationDomain(name, Str(header, "namespace"), Req(header, "version"), Str(header, "description"), host, endpoint,
-            Fingerprint(domainText, modelText), models, caps, tenantData);
+            Fingerprint(domainText, modelText), models, caps, tenantData) { IdentityRegister = Str(doc, "identityRegister") };
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> ReadData(string path)
@@ -219,6 +222,15 @@ public static class FederationDefinitions
                     throw Invalid($"identity {i.Name}: anchor {a.Domain}.{a.Model}.{a.Property} does not resolve");
                 if (!seen.Add(a.Domain)) throw Invalid($"identity {i.Name}: one anchor per domain");
             }
+        }
+        // The register's model may differ from the anchor's (rows name customers the register must also hold); the property may not.
+        foreach (var d in f.Domains.Where(d => d.IdentityRegister is not null))
+        {
+            var register = d.IdentityRegister!.Split('.');
+            if (register.Length != 2
+                || !f.Identities.SelectMany(i => i.Anchors).Any(a => a.Domain == d.Name && a.Property == register[1])
+                || !d.Models.Any(m => m.Name == register[0] && m.Property(register[1]) is not null))
+                throw Invalid($"{d.Name}: identityRegister {d.IdentityRegister} does not name the domain's identity property");
         }
         foreach (var r in f.Relationships)
             if (f.Identity(r.Identity) is null || f.Domain(r.Domain)?.Model(r.Model, r.Version) is null)

@@ -2,4 +2,7 @@
 package supplychain.generated.entities;
 
 public record CustomerOrder(
-        Integer id) {}
+        Integer id,
+        Integer businessUnitId,
+        java.time.LocalDate placedOn,
+        String status) {}

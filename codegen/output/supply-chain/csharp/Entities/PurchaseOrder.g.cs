@@ -7,5 +7,8 @@ public sealed record PurchaseOrder
 {
     public required int Id { get; init; }
     public required int SupplierId { get; init; }
+    public required int WarehouseId { get; init; }
+    public required string Status { get; init; }
+    public required System.DateOnly OrderedOn { get; init; }
     public required System.DateOnly ExpectedArrival { get; init; }
 }

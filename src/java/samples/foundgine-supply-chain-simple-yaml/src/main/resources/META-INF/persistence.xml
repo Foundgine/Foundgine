@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.2">
+  <persistence-unit name="supply-chain-simple" transaction-type="RESOURCE_LOCAL">
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.CustomerEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.OrderEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.OrderLineEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.ProductEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.SupplierEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.CategoryEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.InventoryEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.WarehouseEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.ShipmentEntity</class>
+    <class>com.foundgine.samples.supplychain.simple.yaml.generated.CarrierEntity</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+  </persistence-unit>
+</persistence>

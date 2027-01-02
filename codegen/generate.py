@@ -17,7 +17,7 @@ What it generates follows from its definitions (see codegen/foundgine_codegen/di
                  csharp/ java/  generic code chosen by the YAML plus one folder and project per service, in the language(s) of its hosts
                                 (the `language` property of codegen/generator.yaml or --language overrides them)
                  definitions/   copy of the YAML the hosts read at run time
-    contracts    everything else
+    contracts    everything else; codegen.yaml may also declare `generators` (the sample's own scripts) and `hooks`
                  csharp/ java/  typed contract types, catalog, model entities, evidence input/output types
                  platform/      the platform compiler's manifests
 
@@ -268,6 +268,11 @@ def generate_contracts(
         str(output),
         *(["--check"] if args.check else []),
     )
+    check = ["--check"] if args.check else []
+    for script in sample.generators:
+        run(display(sample.path / script), *check)
+    if sample.hooks:
+        run("codegen/generate_hooks.py", "--sample", sample.name, *check)
 
 
 def generate_federation(

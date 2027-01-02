@@ -42,6 +42,8 @@ public final class MutationAuthorizer {
             require(
                     policy.getEntityAccess(entity.id(), AuthorizationOperation.WRITE),
                     "write entity '" + entity.name() + "'");
+            // Mapped by name, so a new kind without a counterpart is refused with an error.
+            requireKind(entity, MutationKind.valueOf(op.kind().name()));
             for (var field : op.fields()) {
                 if (!entity.fields().containsKey(field.field()))
                     throw new IllegalStateException(
@@ -110,6 +112,7 @@ public final class MutationAuthorizer {
         require(
                 policy.getEntityAccess(entity.id(), AuthorizationOperation.WRITE),
                 "write entity '" + entity.name() + "'");
+        requireKind(entity, op.kind());
         for (var field : op.fields()) {
             var fieldId =
                     entity.fields().entrySet().stream()
@@ -134,6 +137,12 @@ public final class MutationAuthorizer {
                         policy.getFieldAccess(entity.id(), field, AuthorizationOperation.READ),
                         "read return field '" + entity.name() + "." + field.value() + "'");
         validateFilter(op.filter(), entity);
+    }
+
+    private void requireKind(MutationEntitySchema entity, MutationKind kind) {
+        if (!policy.canMutateEntity(entity.id(), kind))
+            throw new SemanticAuthorizationException(
+                    "Access denied for " + kind + " on entity '" + entity.name() + "'.");
     }
 
     private MutationOperation withRowRules(MutationOperation o) {

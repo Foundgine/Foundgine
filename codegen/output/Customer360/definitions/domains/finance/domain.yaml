@@ -6,6 +6,9 @@ domain:
   namespace: Foundgine.Federation.Finance
   version: 1.0.0
   description: Billing accounts, invoices, payments and balances.
+# Every customer this domain knows has a row here. A customer without one is unknown to it, never "without" or 0.
+# A domain with no such line cannot tell the two apart.
+identityRegister: BillingAccount.CustomerNumber
 capabilities:
 - name: FindOutstandingBalances
   version: v1

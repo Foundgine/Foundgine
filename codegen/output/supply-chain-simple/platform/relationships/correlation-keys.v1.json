@@ -1,0 +1,142 @@
+{
+  "groups": [
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Carrier@v1.Id",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Carrier@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Shipment@v1",
+          "property": "CarrierId"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Carrier@v1.shipments",
+        "Foundgine.Samples.SupplyChainSimple.Shipment@v1.carrier"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Category@v1.Id",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Category@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Product@v1",
+          "property": "CategoryId"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Category@v1.products",
+        "Foundgine.Samples.SupplyChainSimple.Product@v1.category"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Customer@v1.Id",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Customer@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Order@v1",
+          "property": "CustomerId"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Customer@v1.orders",
+        "Foundgine.Samples.SupplyChainSimple.Order@v1.customer"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Inventory@v1.ProductId",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Inventory@v1",
+          "property": "ProductId"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.OrderLine@v1",
+          "property": "ProductId"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Product@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Inventory@v1.product",
+        "Foundgine.Samples.SupplyChainSimple.OrderLine@v1.product",
+        "Foundgine.Samples.SupplyChainSimple.Product@v1.orderLines",
+        "Foundgine.Samples.SupplyChainSimple.Product@v1.stock"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Inventory@v1.WarehouseId",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Inventory@v1",
+          "property": "WarehouseId"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Warehouse@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Inventory@v1.warehouse",
+        "Foundgine.Samples.SupplyChainSimple.Warehouse@v1.stock"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Order@v1.Id",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Order@v1",
+          "property": "Id"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.OrderLine@v1",
+          "property": "OrderId"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Shipment@v1",
+          "property": "OrderId"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Order@v1.lines",
+        "Foundgine.Samples.SupplyChainSimple.Order@v1.shipments",
+        "Foundgine.Samples.SupplyChainSimple.OrderLine@v1.order",
+        "Foundgine.Samples.SupplyChainSimple.Shipment@v1.order"
+      ],
+      "type": "int32"
+    },
+    {
+      "id": "Foundgine.Samples.SupplyChainSimple.Product@v1.SupplierId",
+      "members": [
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Product@v1",
+          "property": "SupplierId"
+        },
+        {
+          "model": "Foundgine.Samples.SupplyChainSimple.Supplier@v1",
+          "property": "Id"
+        }
+      ],
+      "relationships": [
+        "Foundgine.Samples.SupplyChainSimple.Product@v1.supplier",
+        "Foundgine.Samples.SupplyChainSimple.Supplier@v1.products"
+      ],
+      "type": "int32"
+    }
+  ]
+}

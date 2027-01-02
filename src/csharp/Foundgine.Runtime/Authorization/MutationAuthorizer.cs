@@ -50,6 +50,15 @@ public sealed class MutationAuthorizer
             RequireAllowed(
                 _policy.GetEntityAccess(entity.Id, AuthorizationOperation.Write),
                 $"write entity '{entity.Name}'");
+            // Mapped by name so that a new kind is refused until it is handled here.
+            RequireKind(entity, operation.Kind switch
+            {
+                SemanticMutationKind.Create => MutationKind.Create,
+                SemanticMutationKind.Update => MutationKind.Update,
+                SemanticMutationKind.Delete => MutationKind.Delete,
+                SemanticMutationKind.Upsert => MutationKind.Upsert,
+                _ => throw new SemanticAuthorizationException("Unknown kind of change.")
+            });
 
             foreach (var field in operation.Fields)
             {
@@ -113,6 +122,7 @@ public sealed class MutationAuthorizer
         RequireAllowed(
             _policy.GetEntityAccess(entity.Id, AuthorizationOperation.Write),
             $"write entity '{entity.Name}'");
+        RequireKind(entity, operation.Kind);
 
         foreach (var field in operation.Fields)
         {
@@ -136,6 +146,12 @@ public sealed class MutationAuthorizer
         }
 
         ValidateFilter(operation.Filter, entity);
+    }
+
+    private void RequireKind(MutationEntitySchema entity, MutationKind kind)
+    {
+        if (!_policy.CanMutateEntity(entity.Id, kind))
+            throw new SemanticAuthorizationException($"Access denied for {kind} on entity '{entity.Name}'.");
     }
 
     private MutationOperation WithRowRules(MutationOperation o) => o with

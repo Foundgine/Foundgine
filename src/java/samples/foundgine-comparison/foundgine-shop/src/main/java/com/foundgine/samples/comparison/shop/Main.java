@@ -38,9 +38,8 @@ public final class Main {
         // ---- Foundgine: model, JPA provider, warrant bridge, engine ----
         var shopModel = new ShopModel();
         var metadata = shopModel.build();
-        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(Map.of(
-                "Customer", Customer.class, "Order", Order.class,
-                "OrderLine", OrderLine.class, "Product", Product.class));
+        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(
+                ShopAuthorizationModel.entityTypes());
         var semanticModel = SemanticModelDiscovery.fromMetadata(metadata).build().freeze();
         var emf = Persistence.createEntityManagerFactory("foundgine-shop", Map.of(
                 "jakarta.persistence.jdbc.url", db, "jakarta.persistence.jdbc.user", "shop", "jakarta.persistence.jdbc.password", "shop"));

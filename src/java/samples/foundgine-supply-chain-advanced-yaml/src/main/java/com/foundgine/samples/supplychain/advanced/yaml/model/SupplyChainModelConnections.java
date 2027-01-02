@@ -3,8 +3,8 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.core.semantic.configuration.FoundgineModelConnectionBuilder;
 import com.foundgine.core.semantic.configuration.FoundgineModelConnectionConfiguration;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
-import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.PurchaseOrder;
-import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Supplier;
+import com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.PurchaseOrder;
+import com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Supplier;
 
 /**
  * Model-to-entity connections: what a model may visit, how members correspond, and who may follow

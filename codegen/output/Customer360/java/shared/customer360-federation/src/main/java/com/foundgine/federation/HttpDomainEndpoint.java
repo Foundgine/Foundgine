@@ -73,7 +73,8 @@ public final class HttpDomainEndpoint implements DomainEndpoint {
             var row = object(raw);
             rows.add(new MemoryDomain.Row(string(row, "identity"), object(row.get("values"))));
         }
-        return new MemoryDomain.Response(string(json, "domain"), string(json, "capability"), string(json, "fingerprint"), List.copyOf(rows));
+        return new MemoryDomain.Response(string(json, "domain"), string(json, "capability"), string(json, "fingerprint"), List.copyOf(rows),
+                json.get("recognised") == null ? null : strings(json.get("recognised")));
     }
 
     private HttpResponse<String> send(HttpRequest request) {

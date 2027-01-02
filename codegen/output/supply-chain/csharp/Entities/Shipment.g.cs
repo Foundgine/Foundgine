@@ -7,4 +7,8 @@ public sealed record Shipment
 {
     public required int Id { get; init; }
     public required int PurchaseOrderId { get; init; }
+    public required System.DateOnly ExpectedArrival { get; init; }
+    public System.DateOnly? ActualArrival { get; init; }
+    public required string Status { get; init; }
+    public required decimal Quantity { get; init; }
 }

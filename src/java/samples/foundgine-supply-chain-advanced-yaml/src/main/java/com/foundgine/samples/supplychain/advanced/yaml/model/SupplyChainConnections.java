@@ -2,6 +2,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /** Physical connections: which keys join each pair of related entities. */
 final class SupplyChainConnections extends FoundgineConnectionConfiguration {

@@ -1,0 +1,56 @@
+# One order, from question to cancellation. The steps run in order against the same data.
+# expect: "rows a,b;c,d", "changed N" or "refused code".
+callers:
+  sales:  {subject: sam,  tenant: acme,   role: Sales}
+  viewer: {subject: vic,  tenant: acme,   role: Viewer}
+  other:  {subject: olga, tenant: globex, role: Sales}
+
+seed:
+  Customer:
+    - {Id: 1, Name: Aroha, Email: a@acme.test, TenantId: acme}
+  Product:
+    - {Id: 5, Name: Crate, Sku: CR-1, UnitPrice: 5, SupplierId: 1, CategoryId: 1, TenantId: acme}
+
+steps:
+  - name: 1. Ask for "clients", which the business says means customers
+    as: sales
+    read: {rootEntity: Client, selections: [{field: Name}]}
+    expect: rows Aroha
+  - name: 2. A viewer asks for name and email and gets the name only
+    as: viewer
+    read: {rootEntity: Customer, selections: [{field: Name}, {field: Email}]}
+    expect: rows Aroha
+  - name: 3. A viewer tries to place an order
+    as: viewer
+    write: {entity: Order, kind: create, set: {Id: 100, CustomerId: 1, Status: Pending}}
+    expect: refused not_allowed
+  - name: 4. Sales places the order
+    as: sales
+    write: {entity: Purchase, kind: create, set: {Id: 100, CustomerId: 1, Status: Pending}}
+    expect: changed 1
+  - name: 5. Sales tries to choose the price
+    as: sales
+    write: {entity: LineItem, kind: create, set: {Id: 1, OrderId: 100, ProductId: 5, Quantity: 2, UnitPrice: 1}}
+    expect: refused price_is_not_input
+  - name: 6. Sales adds two crates
+    as: sales
+    write: {entity: LineItem, kind: create, set: {Id: 1, OrderId: 100, ProductId: 5, Quantity: 2}}
+    expect: changed 1
+  - name: 7. Another company tries to cancel the order
+    as: other
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 100, Status: Pending}}
+    expect: changed 0
+  - name: 8. Sales cancels the order while it is pending
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 100, Status: Pending}}
+    expect: changed 1
+  - name: 9. Sales tries to add to the cancelled order
+    as: sales
+    write: {entity: LineItem, kind: create, set: {Id: 2, OrderId: 100, ProductId: 5, Quantity: 1}}
+    expect: refused order_not_pending
+  - name: 10. Check the result, across order and customer
+    as: sales
+    read:
+      rootEntity: Order
+      selections: [{field: Status}, {relationship: customer, children: [{field: Name}]}]
+    expect: rows Cancelled,Aroha

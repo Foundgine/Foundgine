@@ -1,4 +1,7 @@
 data:
+  CommerceAccount:
+  - { CustomerNumber: CUST-2001, DisplayName: Waitomo Dairy }
+  - { CustomerNumber: CUST-2002, DisplayName: Kereru Tools }
   Order:
   - { Id: ORD-2001, OrderNumber: SO-2001, CustomerNumber: CUST-2001, OrderDate: '2026-11-28', Status: open, TotalAmount: '900.00' }
   Shipment:

@@ -367,12 +367,30 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advan
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Advanced.Yaml.Semantic", "samples\Foundgine.SupplyChain.Advanced.Yaml\Semantic\Foundgine.SupplyChain.Advanced.Yaml.Semantic.csproj", "{3860DF3D-58DA-5BBA-9E6F-4FA710C7632A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Simple.Yaml", "samples\Foundgine.SupplyChain.Simple.Yaml\Foundgine.SupplyChain.Simple.Yaml.csproj", "{719812D9-9162-5C50-A61C-46A74E806943}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Hooks", "samples\Foundgine.SupplyChain.Hooks\Foundgine.SupplyChain.Hooks.csproj", "{B7C1E5A2-4D3F-4E8B-9A61-2F0C8D5E7A14}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Foundgine.SupplyChain.Hooks.Tests", "tests\Foundgine.SupplyChain.Hooks.Tests\Foundgine.SupplyChain.Hooks.Tests.csproj", "{C8D2F6B3-5E40-4F9C-AB72-3A1D9E6F8B25}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{719812D9-9162-5C50-A61C-46A74E806943}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{719812D9-9162-5C50-A61C-46A74E806943}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{719812D9-9162-5C50-A61C-46A74E806943}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{719812D9-9162-5C50-A61C-46A74E806943}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7C1E5A2-4D3F-4E8B-9A61-2F0C8D5E7A14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C1E5A2-4D3F-4E8B-9A61-2F0C8D5E7A14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C1E5A2-4D3F-4E8B-9A61-2F0C8D5E7A14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C1E5A2-4D3F-4E8B-9A61-2F0C8D5E7A14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C8D2F6B3-5E40-4F9C-AB72-3A1D9E6F8B25}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C8D2F6B3-5E40-4F9C-AB72-3A1D9E6F8B25}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C8D2F6B3-5E40-4F9C-AB72-3A1D9E6F8B25}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C8D2F6B3-5E40-4F9C-AB72-3A1D9E6F8B25}.Release|Any CPU.Build.0 = Release|Any CPU
 		{0728304C-8907-5BA4-AC9B-DE4583D2FCA4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{0728304C-8907-5BA4-AC9B-DE4583D2FCA4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0728304C-8907-5BA4-AC9B-DE4583D2FCA4}.Release|Any CPU.ActiveCfg = Release|Any CPU

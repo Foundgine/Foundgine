@@ -1,0 +1,414 @@
+{
+  "domain": "Foundgine.Samples.SupplyChainSimple",
+  "entities": [
+    {
+      "aliases": [
+        {
+          "alias": "Courier",
+          "weight": 80
+        }
+      ],
+      "description": "A company that transports shipments.",
+      "fields": [
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Carrier",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "shipments",
+          "target": "Shipment",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "ProductGroup",
+          "weight": 80
+        }
+      ],
+      "description": "A group of similar products.",
+      "fields": [
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Category",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "products",
+          "target": "Product",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Buyer",
+          "weight": 80
+        },
+        {
+          "alias": "Client",
+          "weight": 80
+        }
+      ],
+      "description": "A person or business that places orders.",
+      "fields": [
+        "Email",
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Customer",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "orders",
+          "target": "Order",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Stock",
+          "weight": 80
+        },
+        {
+          "alias": "StockLevel",
+          "weight": 80
+        }
+      ],
+      "description": "How much of a product one warehouse holds.",
+      "fields": [
+        "Id",
+        "ProductId",
+        "Quantity",
+        "TenantId",
+        "WarehouseId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Inventory",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "product",
+          "target": "Product",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "warehouse",
+          "target": "Warehouse",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Purchase",
+          "weight": 80
+        },
+        {
+          "alias": "SalesOrder",
+          "weight": 80
+        }
+      ],
+      "description": "An order placed by a customer.",
+      "fields": [
+        "CustomerId",
+        "Id",
+        "Status",
+        "TenantId",
+        "Total"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Order",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "customer",
+          "target": "Customer",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "lines",
+          "target": "OrderLine",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "shipments",
+          "target": "Shipment",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "LineItem",
+          "weight": 80
+        }
+      ],
+      "description": "One product and quantity on an order.",
+      "fields": [
+        "Id",
+        "OrderId",
+        "ProductId",
+        "Quantity",
+        "TenantId",
+        "UnitPrice"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "OrderLine",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "order",
+          "target": "Order",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "product",
+          "target": "Product",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Article",
+          "weight": 80
+        },
+        {
+          "alias": "Item",
+          "weight": 80
+        }
+      ],
+      "description": "Something the company buys, stocks and sells.",
+      "fields": [
+        "CategoryId",
+        "Id",
+        "Name",
+        "Sku",
+        "SupplierId",
+        "TenantId",
+        "UnitPrice"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Product",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "category",
+          "target": "Category",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "orderLines",
+          "target": "OrderLine",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "stock",
+          "target": "Inventory",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "supplier",
+          "target": "Supplier",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Delivery",
+          "weight": 80
+        }
+      ],
+      "description": "Goods on their way to a customer.",
+      "fields": [
+        "CarrierId",
+        "Id",
+        "OrderId",
+        "Status",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Shipment",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "carrier",
+          "target": "Carrier",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        },
+        {
+          "aliases": [],
+          "cardinality": "ONE",
+          "name": "order",
+          "target": "Order",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Vendor",
+          "weight": 80
+        }
+      ],
+      "description": "A company that provides products.",
+      "fields": [
+        "Email",
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Supplier",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "products",
+          "target": "Product",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    },
+    {
+      "aliases": [
+        {
+          "alias": "Depot",
+          "weight": 80
+        }
+      ],
+      "description": "A place where stock is kept.",
+      "fields": [
+        "City",
+        "Id",
+        "Name",
+        "TenantId"
+      ],
+      "internalFields": [],
+      "key": "Id",
+      "name": "Warehouse",
+      "readable": true,
+      "relationships": [
+        {
+          "aliases": [],
+          "cardinality": "MANY",
+          "name": "stock",
+          "target": "Inventory",
+          "targetDomain": "Foundgine.Samples.SupplyChainSimple",
+          "targetVersion": "v1"
+        }
+      ],
+      "values": {},
+      "version": "v1"
+    }
+  ],
+  "generatedFrom": [
+    "Foundgine.Samples.SupplyChainSimple.Carrier@v1",
+    "Foundgine.Samples.SupplyChainSimple.Category@v1",
+    "Foundgine.Samples.SupplyChainSimple.Customer@v1",
+    "Foundgine.Samples.SupplyChainSimple.Inventory@v1",
+    "Foundgine.Samples.SupplyChainSimple.Order@v1",
+    "Foundgine.Samples.SupplyChainSimple.OrderLine@v1",
+    "Foundgine.Samples.SupplyChainSimple.Product@v1",
+    "Foundgine.Samples.SupplyChainSimple.Shipment@v1",
+    "Foundgine.Samples.SupplyChainSimple.Supplier@v1",
+    "Foundgine.Samples.SupplyChainSimple.Warehouse@v1"
+  ],
+  "schema": "foundgine.semantic-vocabulary.v1"
+}

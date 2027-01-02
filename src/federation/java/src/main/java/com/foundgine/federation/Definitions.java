@@ -37,7 +37,12 @@ public final class Definitions {
                              String identity, List<Measure> measures) {}
     public record Domain(String name, String namespace, String version, String description, String host, String endpoint,
                          String fingerprint, List<Model> models, List<Capability> capabilities,
-                         Map<String, Map<String, List<Map<String, String>>>> tenantData) {
+                         Map<String, Map<String, List<Map<String, String>>>> tenantData, String identityRegister) {
+        public Domain(String name, String namespace, String version, String description, String host, String endpoint,
+                      String fingerprint, List<Model> models, List<Capability> capabilities,
+                      Map<String, Map<String, List<Map<String, String>>>> tenantData) {
+            this(name, namespace, version, description, host, endpoint, fingerprint, models, capabilities, tenantData, null);
+        }
         /** The rows this domain holds for one tenant; a tenant without data sees none. */
         public Map<String, List<Map<String, String>>> dataFor(String tenant) { return tenantData.getOrDefault(tenant, Map.of()); }
         public Model model(String n) { return models.stream().filter(m -> m.name().equals(n)).findFirst().orElse(null); }
@@ -155,7 +160,7 @@ public final class Definitions {
             }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         return new Domain(name, str(header, "namespace"), req(header, "version"), str(header, "description"), host, endpoint,
-                fingerprint(domainText, modelText), List.copyOf(models), List.copyOf(caps), tenantData);
+                fingerprint(domainText, modelText), List.copyOf(models), List.copyOf(caps), tenantData, str(doc, "identityRegister"));
     }
 
     private static Map<String, List<Map<String, String>>> readData(Path path) {
@@ -219,6 +224,17 @@ public final class Definitions {
                     throw invalid("identity " + i.name() + ": anchor " + a.domain() + "." + a.model() + "." + a.property() + " does not resolve");
                 if (!seen.add(a.domain())) throw invalid("identity " + i.name() + ": one anchor per domain");
             }
+        }
+        // "Model.Property" listing every subject a domain knows; without it the domain cannot tell unknown from none.
+        // The model may differ from the anchor's (rows name customers the register must also hold); the property may not.
+        for (var d : f.domains()) {
+            if (d.identityRegister() == null) continue;
+            var register = d.identityRegister().split("\\.");
+            if (register.length != 2
+                    || f.identities().stream().flatMap(i -> i.anchors().stream())
+                            .noneMatch(a -> a.domain().equals(d.name()) && a.property().equals(register[1]))
+                    || d.models().stream().noneMatch(m -> m.name().equals(register[0]) && m.property(register[1]) != null))
+                throw invalid(d.name() + ": identityRegister " + d.identityRegister() + " does not name the domain's identity property");
         }
         for (var r : f.relationships()) {
             var d = f.domain(r.domain());

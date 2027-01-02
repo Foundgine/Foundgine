@@ -145,7 +145,7 @@ public final class SecurityHarness {
                         List.of(), List.of(), List.of("crm.read", "crm.sensitive"), List.of(), "CustomerNumber",
                         List.of(new Definitions.Measure(field, "value", field, List.of()))));
             return new Definitions.Domain(d.name(), d.namespace(), d.version(), d.description(), d.host(), d.endpoint(),
-                    d.fingerprint(), models, List.copyOf(capabilities), d.tenantData());
+                    d.fingerprint(), models, List.copyOf(capabilities), d.tenantData(), d.identityRegister());
         }).toList();
         return new Definitions.Federation(f.root(), f.name(), f.version(), domains, f.callers(), f.runtimePlan(), f.tenants());
     }

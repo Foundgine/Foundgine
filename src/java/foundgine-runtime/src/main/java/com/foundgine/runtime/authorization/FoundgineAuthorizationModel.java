@@ -433,6 +433,19 @@ public final class FoundgineAuthorizationModel {
                         (relationship ? RelationshipId.create(entityName, g.member()).value() : FieldId.create(entityName, g.member()).value()) == memberId);
             }
             @Override public boolean canAccessEntity(EntityId id) { return rules(id).stream().anyMatch(r -> has(r, AuthorizationDeclarationIr.Operation.READ)); }
+            @Override public boolean canMutateEntity(EntityId id, com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+                if (readOnly()) return false;
+                java.util.function.Predicate<AuthorizationDeclarationIr.Operation> granted =
+                        op -> rules(id).stream().anyMatch(r -> has(r, op));
+                return switch (kind) {
+                    case CREATE -> granted.test(AuthorizationDeclarationIr.Operation.CREATE);
+                    case UPDATE -> granted.test(AuthorizationDeclarationIr.Operation.UPDATE);
+                    case DELETE -> granted.test(AuthorizationDeclarationIr.Operation.DELETE);
+                    // An upsert may do either, so it needs both.
+                    case UPSERT -> granted.test(AuthorizationDeclarationIr.Operation.CREATE)
+                            && granted.test(AuthorizationDeclarationIr.Operation.UPDATE);
+                };
+            }
             @Override public boolean canWriteEntity(EntityId id) { return !readOnly() && rules(id).stream().anyMatch(r -> has(r, AuthorizationDeclarationIr.Operation.CREATE) || has(r, AuthorizationDeclarationIr.Operation.UPDATE) || has(r, AuthorizationDeclarationIr.Operation.DELETE)); }
             @Override public boolean canAccessField(EntityId id, FieldId field) {
                 var grants = rules(id).stream().filter(r -> has(r, AuthorizationDeclarationIr.Operation.READ)).toList();

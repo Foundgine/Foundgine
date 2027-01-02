@@ -9,6 +9,9 @@ namespace Foundgine.Federation.Sync;
 /// Owner-side persistence: the entity change and its outbox event commit in one database transaction. Every write names its tenant;
 /// rows are keyed by (tenant, business key) and there is no default tenant on this path.
 /// </summary>
+/// <summary>One row of an owner as it is now.</summary>
+public sealed record OwnerRow(string AggregateId, long Version, JsonObject Data);
+
 public sealed class OwnerStore(SyncPlan plan, string serviceId, DbConnection connection, string instance)
 {
     private readonly JsonObject service = plan.Service(serviceId);
@@ -187,30 +190,61 @@ public sealed class OwnerStore(SyncPlan plan, string serviceId, DbConnection con
 
 
     /// <summary>Initial load / reconciliation: one <c>snapshot</c> event per current row, at the row's current version.</summary>
-    public int Snapshot(string? model = null, string? correlationId = null, string? tenant = null)
+    public int Snapshot(string? model = null, string? correlationId = null, string? tenant = null,
+        (string Property, string Value)? where = null)
     {
         if (tenant is not null) tenant = Tenancy.Check(tenant);
+        // A key is unique only inside a tenant, and only a named model is known to have the property.
+        if (where is not null && (model is null || tenant is null))
+            throw new ArgumentException("a snapshot of one subject needs a model and a tenant");
         var tables = model is not null ? [plan.Table(plan.ModelId(service, model))] : service["tables"].Objects().ToList();
         var count = 0;
         using var unit = new Unit(connection);
         foreach (var table in tables)
         {
-            var columns = table["columns"].Objects().ToList();
-            var args = new Args();
-            var order = string.Join(", ", new[] { plan.TenantColumn }.Concat(table["keyColumns"].Strings()).Select(Sql.Q));
-            var sql = $"SELECT {Sql.Q(plan.TenantColumn)}, {string.Join(", ", columns.Select(Values.ReadExpression))}, row_version " +
-                      $"FROM {Sql.Q(table.Str("schema"), table.Str("table"))}";
-            if (tenant is not null) sql += $" WHERE {Sql.Q(plan.TenantColumn)} = {args.Add(tenant)}";
-            foreach (var record in unit.Query(sql + " ORDER BY " + order, args))
+            foreach (var (owner, id, version, data) in Rows(unit, table, tenant, where))
             {
-                var row = columns.Select((c, i) => (c.Str("property"), Values.FromDb(c, record[i + 1]))).ToDictionary(p => p.Item1, p => p.Item2);
                 WriteOutbox(unit, plan, service, Envelope.Build(table.Str("model"), "snapshot", service, instance,
-                    Values.AggregateId(table, row), Convert.ToInt64(record[^1], CultureInfo.InvariantCulture),
-                    Values.ToJson(table, row), correlationId, null, (string)record[0]!));
+                    id, version, data, correlationId, null, owner));
                 count++;
             }
         }
         unit.Commit();
         return count;
+    }
+
+    /// <summary>The rows of one subject as they are now. Writes nothing.</summary>
+    public List<OwnerRow> Current(string model, string tenant, (string Property, string Value) where)
+    {
+        var table = plan.Table(plan.ModelId(service, model));
+        using var unit = new Unit(connection);
+        var rows = Rows(unit, table, Tenancy.Check(tenant), where).Select(r => new OwnerRow(r.Id, r.Version, r.Data)).ToList();
+        unit.Commit();
+        return rows;
+    }
+
+    private IEnumerable<(string Tenant, string Id, long Version, JsonObject Data)> Rows(Unit unit, JsonObject table, string? tenant,
+        (string Property, string Value)? where)
+    {
+        var columns = table["columns"].Objects().ToList();
+        var args = new Args();
+        var order = string.Join(", ", new[] { plan.TenantColumn }.Concat(table["keyColumns"].Strings()).Select(Sql.Q));
+        var sql = $"SELECT {Sql.Q(plan.TenantColumn)}, {string.Join(", ", columns.Select(Values.ReadExpression))}, row_version " +
+                  $"FROM {Sql.Q(table.Str("schema"), table.Str("table"))}";
+        var filters = new List<string>();
+        if (tenant is not null) filters.Add($"{Sql.Q(plan.TenantColumn)} = {args.Add(tenant)}");
+        if (where is { } only)
+        {
+            var column = columns.FirstOrDefault(c => c.Str("property") == only.Property)
+                ?? throw new ArgumentException($"{table.Str("model")} has no property '{only.Property}'");
+            filters.Add($"{Sql.Q(column.Str("column"))} = {Values.Bind(args, column, only.Value)}");
+        }
+        if (filters.Count > 0) sql += " WHERE " + string.Join(" AND ", filters);
+        foreach (var record in unit.Query(sql + " ORDER BY " + order, args))
+        {
+            var row = columns.Select((c, i) => (c.Str("property"), Values.FromDb(c, record[i + 1]))).ToDictionary(p => p.Item1, p => p.Item2);
+            yield return ((string)record[0]!, Values.AggregateId(table, row), Convert.ToInt64(record[^1], CultureInfo.InvariantCulture),
+                Values.ToJson(table, row));
+        }
     }
 }

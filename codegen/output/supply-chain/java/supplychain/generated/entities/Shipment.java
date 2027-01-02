@@ -3,4 +3,8 @@ package supplychain.generated.entities;
 
 public record Shipment(
         Integer id,
-        Integer purchaseOrderId) {}
+        Integer purchaseOrderId,
+        java.time.LocalDate expectedArrival,
+        java.time.LocalDate actualArrival,
+        String status,
+        java.math.BigDecimal quantity) {}

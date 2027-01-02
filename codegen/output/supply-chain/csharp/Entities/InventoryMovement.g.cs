@@ -6,5 +6,8 @@ namespace SupplyChain.Generated.Entities;
 public sealed record InventoryMovement
 {
     public required int Id { get; init; }
+    public required int LotId { get; init; }
+    public required decimal Quantity { get; init; }
+    public required string Reason { get; init; }
     public required System.DateTimeOffset OccurredAt { get; init; }
 }

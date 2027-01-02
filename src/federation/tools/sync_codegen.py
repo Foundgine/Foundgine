@@ -299,6 +299,7 @@ def build_plan(
                 models,
                 projections.get(composition["model"], {}),
             )
+            entry["composition"]["consistency"] = consistency_plan(definitions)
         services.append(entry)
 
     for entry in services:
@@ -354,6 +355,52 @@ def build_plan(
     return plan
 
 
+def consistency_plan(definitions) -> dict:
+    """Per workflow, how fresh a read of the composite must be; a workflow that says nothing is verified."""
+    import yaml
+
+    root = yaml.safe_load((definitions / "federation.yaml").read_text(encoding="utf-8"))
+    result = {}
+    for workflow in root["extensions"]["foundgine.federation"]["workflows"]:
+        declared = workflow.get("consistency") or {}
+        default = declared.get("default", "verified")
+        domains = declared.get("domains") or {}
+        if not {default, *domains.values()} <= {"cached", "verified"}:
+            raise GenerationError(
+                f"workflow '{workflow['name']}': consistency is 'cached' or 'verified'"
+            )
+        result[workflow["name"]] = {"default": default, "domains": domains}
+    return result
+
+
+def repair_plan(sid: str, projection: dict, table: dict) -> dict:
+    """How the composer asks owners again for a subject it has no rows for, and how often."""
+    repair = projection.get("repair", {})
+    return {
+        "table": sql_name(table["table"] + "_repairs", sid),
+        "retryAfterMs": duration_ms(repair.get("retryAfter", "1m")),
+        "maxRetryAfterMs": duration_ms(repair.get("maxRetryAfter", "1h")),
+        "batchSize": int(repair.get("batchSize", 100)),
+    }
+
+
+def repair_sql(service: dict) -> str | None:
+    c = service.get("composition")
+    if not c:
+        return None
+    return (
+        HEADER
+        + "-- Subjects whose owners were asked to publish again, with the time the next request is allowed.\n"
+        + f"CREATE TABLE IF NOT EXISTS {service['schema']}.{c['repair']['table']} (\n"
+        + f"    {TENANT_COLUMN_SQL},\n"
+        + "    join_value varchar(256) NOT NULL,\n"
+        + "    attempts integer NOT NULL,\n"
+        + "    next_at timestamptz NOT NULL,\n"
+        + f"    PRIMARY KEY ({TENANCY['column']}, join_value)\n"
+        + ");\n"
+    )
+
+
 def composition_plan(
     sid: str, composition: dict, table: dict, models: dict, projection: dict
 ) -> dict:
@@ -379,9 +426,22 @@ def composition_plan(
             "where": {"property": a["where"]["property"], "in": list(a["where"]["in"])}
             if a.get("where")
             else None,
+            "knownBy": a.get("knownBy"),
         }
         for a in projection.get("aggregates", [])
     ]
+    for a in aggregates:
+        if a["knownBy"] is None:
+            continue
+        if a["knownBy"] not in {p["model"] for p in parts}:
+            raise GenerationError(
+                f"aggregate '{a['property']}': knownBy '{a['knownBy']}' is not a part of the composite"
+            )
+        for column in table["columns"]:
+            if column["property"] == a["property"] and column["required"]:
+                # V1 may already be applied, so it keeps NOT NULL and a later script relaxes it.
+                column["required"] = False
+                column["relaxed"] = True
     aggregate_props = {a["property"] for a in aggregates}
     copies = []
     for prop in target["properties"]:
@@ -414,6 +474,7 @@ def composition_plan(
         "aggregates": aggregates,
         "sourcesTable": sql_name(table["table"] + "_sources", sid),
         "pendingTable": sql_name(table["table"] + "_pending", sid),
+        "repair": repair_plan(sid, projection, table),
         "deletionPropagation": bool(composition.get("deletionPropagation", False)),
         "completeness": {
             "timeoutMs": duration_ms(completeness["timeout"]),
@@ -442,6 +503,28 @@ ON_DELETE = {
 APPLIED_HEADER_SOURCE = {"Customer360": "codegen/input/Customer360"}
 
 
+# A table added after V1 was applied gets its own migration, so V1 keeps its checksum. (set, service, table) -> script.
+# Numbered without gaps. A service that gains a mutation ledger (also V2) needs this renumbered.
+ADDED_TABLES = {("Customer360", "commerce-api", "accounts"): "V2__commerce_accounts"}
+
+
+def unknown_counts_sql(service: dict) -> str | None:
+    """Lets an aggregate with knownBy hold NULL, in a new script because applied ones never change."""
+    statements = [
+        f"ALTER TABLE {service['schema']}.{t['table']} ALTER COLUMN {c['column']} DROP NOT NULL;\n"
+        for t in service["tables"]
+        for c in t["columns"]
+        if c.get("relaxed")
+    ]
+    if not statements:
+        return None
+    return (
+        HEADER
+        + "-- A count is NULL while the domain that owns the counted rows does not know the subject.\n"
+        + "".join(statements)
+    )
+
+
 def migration_sql(service: dict) -> str:
     s = service["schema"]
     out = [
@@ -452,7 +535,7 @@ def migration_sql(service: dict) -> str:
     for t in service["tables"]:
         lines = [f"    {TENANT_COLUMN_SQL}"]
         lines += [
-            f"    {c['column']} {c['sqlType']}{' NOT NULL' if c['required'] else ''}"
+            f"    {c['column']} {c['sqlType']}{' NOT NULL' if c['required'] or c.get('relaxed') else ''}"
             for c in t["columns"]
         ]
         lines.append("    row_version bigint NOT NULL DEFAULT 1")
@@ -689,8 +772,42 @@ def render(definitions: pathlib.Path) -> dict[str, bytes]:
             files[f"db/{service['id']}/V2__mutation_ledger.sql"] = (
                 mutation_plan.ledger_sql(service, TENANT_COLUMN_SQL).encode("utf-8")
             )
+        repairs = repair_sql(service)
+        if repairs is not None:
+            files[f"db/{service['id']}/V3__repair_requests.sql"] = repairs.replace(
+                "@SET@",
+                APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}"),
+            ).encode("utf-8")
+        relax = unknown_counts_sql(service)
+        if relax is not None:
+            files[f"db/{service['id']}/V2__unknown_counts.sql"] = relax.replace(
+                "@SET@",
+                APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}"),
+            ).encode("utf-8")
+        initial = []
+        for table in service["tables"]:
+            script = ADDED_TABLES.get((set_name, service["id"], table["table"]))
+            if script is None:
+                initial.append(table)
+                continue
+            files[f"db/{service['id']}/{script}.sql"] = (
+                migration_sql(
+                    service
+                    | {
+                        "tables": [table],
+                        "outbox": None,
+                        "inbox": None,
+                        "composition": None,
+                    }
+                )
+                .replace(
+                    "@SET@",
+                    APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}"),
+                )
+                .encode("utf-8")
+            )
         files[f"db/{service['id']}/V1__{service['schema']}_schema.sql"] = (
-            migration_sql(service)
+            migration_sql(service | {"tables": initial})
             .replace(
                 "@SET@",
                 APPLIED_HEADER_SOURCE.get(set_name, f"codegen/input/{set_name}"),

@@ -30,7 +30,15 @@ public final class Orchestrator {
         this.callerClaimsResolver = callerClaimsResolver;
     }
 
-    public record Outcome(String status, String message, Planner.Result plan, List<Map<String, Object>> rows, List<String> diagnostics, String nextCursor) {
+    /** What one domain knew about the subjects it was asked about. {@code recognised} is null when it keeps no register. */
+    public record DomainRecognition(String domain, int asked, Integer recognised, List<String> unrecognised) {}
+
+    /** {@code coverage} has one entry per domain joined onto the subject's domain. */
+    public record Outcome(String status, String message, Planner.Result plan, List<Map<String, Object>> rows, List<String> diagnostics, String nextCursor,
+                          List<DomainRecognition> coverage) {
+        public Outcome(String status, String message, Planner.Result plan, List<Map<String, Object>> rows, List<String> diagnostics, String nextCursor) {
+            this(status, message, plan, rows, diagnostics, nextCursor, List.of());
+        }
         public Outcome(String status, String message, Planner.Result plan, List<Map<String, Object>> rows, List<String> diagnostics) {
             this(status, message, plan, rows, diagnostics, null);
         }
@@ -130,6 +138,8 @@ public final class Orchestrator {
         var values = new HashMap<String, Map<String, Object>>(); // identity -> "domain.capability.measure" -> value
         List<String> universe = null;
         var matched = new ArrayList<Set<String>>();
+        var registers = new HashMap<String, Set<String>>(); // domain -> subjects it knows
+        var unknown = new HashMap<String, Set<String>>(); // domain -> subjects it does not
         try {
             for (var step : plan.steps()) {
                 var endpoint = endpoints.get(step.domain());
@@ -140,6 +150,14 @@ public final class Orchestrator {
                 if (!response.domain().equals(step.domain()) || !response.capability().equals(step.capability())
                         || !response.fingerprint().equalsIgnoreCase(step.metadataFingerprint()))
                     throw new IllegalStateException(step.domain() + " answered with a domain, capability or metadata fingerprint different from the plan pinned");
+                if (universe != null && federation.domain(step.domain()).identityRegister() != null) {
+                    // A host that should report recognition and does not must not read as "knows nobody is missing".
+                    if (response.recognised() == null) throw new IllegalStateException(step.domain() + " did not report which identities it recognises");
+                    var all = registers.computeIfAbsent(step.domain(), k -> new java.util.HashSet<>());
+                    all.addAll(response.recognised());
+                    response.rows().forEach(r -> all.add(r.identity())); // a returned row is evidence too
+                    unknown.put(step.domain(), universe.stream().filter(i -> !all.contains(i)).collect(java.util.stream.Collectors.toSet()));
+                }
                 var ids = new LinkedHashSet<String>();
                 for (var row : response.rows()) {
                     if (plan.threshold() != null && plan.threshold().stepId().equals(step.id()) && !meets(row.values(), plan.threshold())) continue;
@@ -180,7 +198,9 @@ public final class Orchestrator {
             boolean keep = plan.any() ? matched.stream().anyMatch(s -> s.contains(identity))
                     : java.util.stream.IntStream.range(0, matched.size()).allMatch(i -> (plan.summary() != null && plan.summary().stepId().equals(plan.steps().get(i + 1).id()))
                                     || plan.steps().get(i + 1).alternative()
-                                    || matched.get(i).contains(identity) != plan.steps().get(i + 1).excluded())
+                                    || (matched.get(i).contains(identity) != plan.steps().get(i + 1).excluded()
+                                        && !(plan.steps().get(i + 1).excluded()
+                                            && unknown.getOrDefault(plan.steps().get(i + 1).domain(), Set.of()).contains(identity))))
                             && (either.isEmpty() || either.stream().anyMatch(s -> s.contains(identity)));
             if (!keep) continue;
             var row = new LinkedHashMap<String, Object>();
@@ -200,11 +220,22 @@ public final class Orchestrator {
                 // A returned row without the count means the caller may not read it; "0" would be false.
                 if (found == null && values.get(identity).keySet().stream().anyMatch(k -> k.startsWith(prefix)))
                     return new Outcome("DENIED", "The caller cannot read '" + each.measure() + "'.", plan, List.of(), List.copyOf(diagnostics));
-                row.put(each.field(), found == null ? "0" : found);
+                // Unknown to the domain is not zero: the count is left out and coverage names the subject.
+                if (!unknown.getOrDefault(step.domain(), Set.of()).contains(identity)) row.put(each.field(), found == null ? "0" : found);
             }
             rows.add(row);
         }
-        return new Outcome("COMPLETED", rows.size() + " " + workflow.outputEntity() + " row(s).", plan, List.copyOf(rows), List.copyOf(diagnostics));
+        var subjects = universe;
+        var coverage = plan.steps().stream().skip(1).map(Planner.Step::domain).filter(d -> !d.equals(plan.steps().get(0).domain()))
+                .distinct().sorted().map(d -> {
+                    var missing = unknown.get(d);
+                    return missing == null ? new DomainRecognition(d, subjects.size(), null, List.of())
+                            : new DomainRecognition(d, subjects.size(), subjects.size() - missing.size(), missing.stream().sorted().toList());
+                }).toList();
+        var gaps = coverage.stream().flatMap(c -> c.unrecognised().stream()).distinct().count();
+        var message = rows.size() + " " + workflow.outputEntity() + " row(s)."
+                + (gaps == 0 ? "" : " " + gaps + " subject(s) are unknown to at least one domain; see coverage.");
+        return new Outcome("COMPLETED", message, plan, List.copyOf(rows), List.copyOf(diagnostics), null, coverage);
     }
 
     // Reads every page of a listing, then returns the one number asked for.

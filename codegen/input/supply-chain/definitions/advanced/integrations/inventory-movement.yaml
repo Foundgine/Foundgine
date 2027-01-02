@@ -1,4 +1,3 @@
-# Binds the model(s) of models/inventory-movement.yaml to a provider. The model file is the contract; this file is the integration.
 integrations:
 - id: inventory-movement-v1-db
   kind: db
@@ -7,3 +6,18 @@ integrations:
     connectionRef: supplychain-postgres
     schema: public
     table: inventory_movements
+    key:
+    - id
+    propertyMappings:
+      Id: id
+      LotId: lot_id
+      Quantity: quantity
+      Reason: reason
+      OccurredAt: occurred_at
+  operations:
+    inventorymovement.read:
+      timeout: 5s
+      retry:
+        maxAttempts: 2
+        initialDelay: 100ms
+        maxDelay: 1s

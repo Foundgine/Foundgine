@@ -22,7 +22,7 @@ All Java samples: foundgine-supply-chain, foundgine-supply-chain-advanced, found
 - Other bundles: https://foundgine.io/repomix/
 </notes>
 
-<stats>306 files, 1721497 characters</stats>
+<stats>305 files, 1714741 characters</stats>
 </file_summary>
 
 <directory_structure>
@@ -388,7 +388,6 @@ src/
                             SupplyChainConnections.java
                             SupplyChainFoundgineModel.java
                             SupplyChainModelConnections.java
-                            SupplyChainSemanticConfiguration.java
                             SupplyChainYamlConfiguration.java
                           mutation/
                             AdvancedMcpFacade.java
@@ -964,69 +963,35 @@ Rules: managers read all rows; customers read only their own Customer row and Or
 
 A syntax-only pass is not a substitute for Maven compilation or integration testing. Do not treat the behavior or security assertions below as runtime-verified until `./run.sh` and the parity checks pass.
 
-## Fluent configuration is the Foundgine model
+## YAML-first generated Foundgine model
 
-`foundgine-shop/.../ShopModel.java` is the central Foundgine declaration. It uses fluent configuration classes for four distinct concerns:
+The Foundgine Shop implementation is generated from `codegen/input/shop-comparison/definitions`. The YAML source of truth declares:
 
-| Concern | Configuration in `ShopModel` | Responsibility |
-|---|---|---|
-| Semantic model | `FoundgineModelConfiguration<T>` | Entity names, fields and navigable relationships |
-| Persistence | `FoundginePersistenceConfiguration<T>` | Tables, keys and legacy column names |
-| Model mapping | `model.identityMaps(...)` (or `FoundgineEntityMap<TModel,TEntity>`) | Mapping semantic model members to storage members |
-| Connections | `FoundgineConnectionConfiguration` | Foreign keys and relationship direction |
+- Semantic models, fields and relationships (`domains/shop/models/*.yaml`).
+- PostgreSQL tables, keys and property-to-column mappings (`domains/shop/integrations/*.yaml`).
+- The actor claim binding, default-deny customer/manager grants and customer row filters (`authorization.yaml`).
+- Target-specific naming (`codegen.yaml`).
 
-Example:
+Run `python codegen/generate.py --only shop-comparison` to generate both language implementations. For Java, the generator emits `ShopModel.java`, `ShopAuthorizationModel.java`, `Domain.java` and the four JPA entity classes. The JPA annotations and column mappings are therefore generated from the same integration YAML; they are not a second handwritten schema. The `@FoundgineOrmEntity` marker is retained in generated entity classes because the Java AOT processor uses it to produce `GeneratedOrmMaps` and `GeneratedJpaModels`.
 
-```java
-static final class OrderTable extends FoundginePersistenceConfiguration<Order> {
-    @Override public void configure(FoundginePersistenceBuilder<Order> m) {
-        m.toTable("tbl_order");
-        m.hasKey(Order::id);
-        m.property(Order::id).hasColumnName("ord_id");
-        m.property(Order::customerId).hasColumnName("cust_id");
-        m.property(Order::total).hasColumnName("ord_total");
-    }
-}
-```
+For C#, the same generator emits `ShopModel.cs` and `ShopAuthorizationModel.cs` for both the comparison sample and performance benchmark. The C# domain types continue to come from the standard contract target generator.
 
-The semantic model is not defined by GraphQL schema declarations or by JPA relationships. `ShopModel` describes the application-facing model and its relationships; JPA/Hibernate remains the persistence implementation.
+Only runtime integration code remains handwritten: JWT validation, warrant issuance, host/service composition, GraphQL protocol wiring and application-specific operations. Those components consume generated declarations and do not duplicate semantic, persistence or authorization policy.
 
-### Why the Java persistence classes still have annotations
+Use `python codegen/generate.py --only shop-comparison --check` to verify that generated files match the YAML source.
 
-This sample uses two different annotation systems for two different jobs:
-
-- `jakarta.persistence` annotations (`@Entity`, `@Table`, `@Id`, `@Column`) are Hibernate/JPA mapping metadata.
-- `@FoundgineOrmEntity` is currently a Foundgine AOT-discovery marker. The Java annotation processor uses it to generate `GeneratedOrmMaps` and `GeneratedJpaModels`, which `Main` supplies to the ORM provider.
-
-The Foundgine semantic model, table/column declarations, and foreign-key relationships are still configured fluently in `ShopModel`. The marker is not the semantic configuration API; it is part of the current compile-time AOT registration path.
-
-**Important:** this archive does not yet demonstrate a fully annotation-free Foundgine Java persistence registration path. Removing `@FoundgineOrmEntity` without replacing the processor's discovery mechanism would break generated ORM registration. The correct follow-up is an explicit compile-time registration mechanism that preserves generated direct-access models and AOT behavior. Do not claim that this sample has already achieved that.
-
-### Model-to-storage mapping
-
-The sample maps each domain type onto itself with `model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class)` while the JPA entity classes are separately registered by generated metadata and name. The identity map is the validated convention: every value-like member maps to the member of the same name and the same type, and `build()` fails with a list of problems if one does not match. Use explicit `property(...).to(...)` lines only where model and storage differ (renames, different names); this sample has no such member, so it should not be represented as a unique advantage.
-
-## What the comparison is intended to demonstrate
+## What the comparison shows
 
 | Capability | Foundgine Java sample | Spring baseline |
 |---|---|---|
-| Model relationships | Declared in fluent `ShopModel` configurations | Application resolver/data-access code |
-| Legacy table/column mapping | Fluent persistence configuration | JPA annotations and mapping code |
-| Filtering and sorting | Derived from the configured model | Explicit filter/controller and GraphQL schema definitions |
-| Authorization | Foundgine policy participates in plan execution | Spring Security plus controller/data-access scoping |
+| Model relationships | YAML-generated semantic model | Application resolver/data-access code |
+| Legacy table/column mapping | YAML-generated JPA and Foundgine mappings | JPA annotations and mapping code |
+| Filtering and sorting | Derived from the generated model | Explicit filter/controller and GraphQL schema definitions |
+| Authorization | YAML-generated Foundgine policy participates in plan execution | Spring Security plus controller/data-access scoping |
 | Persistence | JPA/Hibernate provider | JPA/Hibernate |
 | API | Foundgine GraphQL adapter | Spring for GraphQL |
 
 This is an architectural comparison, not a performance result. The filter dialects differ and the parity script is intended to compare equivalent behavior rather than identical syntax.
-
-## Measured source size
-
-| Measure | Foundgine shop | Spring shop |
-|---|---:|---:|
-| Java sample lines, non-blank/non-comment | 441 | 329 |
-| Other files | `persistence.xml`: 19 | GraphQL SDL: 24; `application.yml`: 14 |
-
-Foundgine has more application code in this small sample. The useful argument is not fewer lines. It is that semantic relationships, storage mapping and execution policy are declared in a reusable model rather than reimplemented for each API surface.
 
 ## Run
 
@@ -1042,12 +1007,12 @@ Requires Docker, JDK 27 and Maven. The repository Maven reactor compiles with `m
 
 - No build, runtime or parity result is asserted by this README; execute the commands above before publishing functional claims.
 - Warrant signing and replay storage are ephemeral/in-memory in this local sample; multi-instance production use needs durable shared infrastructure and managed keys.
-- The Java comparison does not currently prove an annotation-free AOT registration experience.
+- JPA annotations remain necessary for Hibernate/JPA and are generated from YAML; this is YAML-first generation, not annotation-free persistence.
 - This is not a performance benchmark.
 
 ## The point of the comparison
 
-Foundgine is intended to let a team configure application meaning, persistence mapping, relationships and authorization once, then expose those capabilities through different protocols and callers. The Java sample demonstrates the fluent model configuration today, while retaining a Foundgine-specific AOT marker for persistence-class discovery. That distinction should remain explicit until a fluent/compile-time registration alternative is implemented and tested.
+Foundgine is intended to let a team define application meaning, persistence mapping, relationships and authorization once in YAML, then generate language-specific adapters that expose those capabilities through different protocols and callers. The generated Java entities retain the Foundgine AOT marker required for compile-time ORM registration.
 </file>
 
 <file path="src/java/samples/foundgine-comparison/db/init.sql">
@@ -1167,15 +1132,17 @@ services:
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/CustomerEntity.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
-import com.foundgine.providers.aot.FoundgineOrmEntity; // AOT discovery marker; semantic/persistence configuration lives in ShopModel.
+import com.foundgine.providers.aot.FoundgineOrmEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 
-/** JPA entity behind the semantic Customer. Attribute names equal the semantic field names. */
 @FoundgineOrmEntity
 @Entity
 @Table(name = "tbl_customer")
@@ -1195,18 +1162,20 @@ public class CustomerEntity {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/Domain.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
 import java.math.BigDecimal;
 
-/** API models: what callers see. The relationships between them are declared in ShopModel, not as members. */
+/** YAML-generated API/domain records. */
 public final class Domain {
     private Domain() {}
 
     public record Customer(int id, String firstName, String lastName, String email) {}
-    public record Product(int id, String sku, String name, BigDecimal price) {}
-    public record Order(int id, int customerId, String status, BigDecimal total) {}
     public record OrderLine(int id, int orderId, int productId, int quantity, BigDecimal unitPrice) {}
+    public record Order(int id, int customerId, String status, BigDecimal total) {}
+    public record Product(int id, String sku, String name, BigDecimal price) {}
 }
 </file>
 
@@ -1251,9 +1220,8 @@ public final class Main {
         // ---- Foundgine: model, JPA provider, warrant bridge, engine ----
         var shopModel = new ShopModel();
         var metadata = shopModel.build();
-        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(Map.of(
-                "Customer", Customer.class, "Order", Order.class,
-                "OrderLine", OrderLine.class, "Product", Product.class));
+        var authorizationModel = GeneratedShopAuthorizationDeclaration.createAuthorizationModel(
+                ShopAuthorizationModel.entityTypes());
         var semanticModel = SemanticModelDiscovery.fromMetadata(metadata).build().freeze();
         var emf = Persistence.createEntityManagerFactory("foundgine-shop", Map.of(
                 "jakarta.persistence.jdbc.url", db, "jakarta.persistence.jdbc.user", "shop", "jakarta.persistence.jdbc.password", "shop"));
@@ -1318,16 +1286,17 @@ public final class Main {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/OrderEntity.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
-import com.foundgine.providers.aot.FoundgineOrmEntity; // AOT discovery marker; semantic/persistence configuration lives in ShopModel.
+import com.foundgine.providers.aot.FoundgineOrmEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** JPA entity behind the semantic Order. Attribute names equal the semantic field names. */
 @FoundgineOrmEntity
 @Entity
 @Table(name = "tbl_order")
@@ -1347,16 +1316,17 @@ public class OrderEntity {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/OrderLineEntity.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
-import com.foundgine.providers.aot.FoundgineOrmEntity; // AOT discovery marker; semantic/persistence configuration lives in ShopModel.
+import com.foundgine.providers.aot.FoundgineOrmEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** JPA entity behind the semantic OrderLine. Attribute names equal the semantic field names. */
 @FoundgineOrmEntity
 @Entity
 @Table(name = "tbl_order_line")
@@ -1378,16 +1348,17 @@ public class OrderLineEntity {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ProductEntity.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
-import com.foundgine.providers.aot.FoundgineOrmEntity; // AOT discovery marker; semantic/persistence configuration lives in ShopModel.
+import com.foundgine.providers.aot.FoundgineOrmEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
-/** JPA entity behind the semantic Product. Attribute names equal the semantic field names. */
 @FoundgineOrmEntity
 @Entity
 @Table(name = "tbl_product")
@@ -1518,33 +1489,38 @@ public final class ShopAuth {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopAuthorizationModel.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions/authorization.yaml.
 package com.foundgine.samples.comparison.shop;
 
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.comparison.shop.Domain.*;
+import java.util.Map;
 
-/** Compile-time input for the generated Shop authorization declaration. */
 public final class ShopAuthorizationModel extends FoundgineModel {
-    @Override
-    public void configure(FoundgineModelRegistrar model) {
+    @Override public void configure(FoundgineModelRegistrar model) {
         FoundgineAuthorization.authorization(model, ShopActor.class)
                 .claim(ShopActor::customerId, "customer_id")
                 .role("customer")
-                    .readWhere(Customer.class, ShopActor::customerId, Customer::id)
-                    .readWhere(Order.class, ShopActor::customerId, Order::customerId)
-                    .readNested(OrderLine.class)
-                    .read(Product.class);
+                .readWhere(Customer.class, ShopActor::customerId, Customer::id)
+                .readWhere(Order.class, ShopActor::customerId, Order::customerId)
+                .readNested(OrderLine.class)
+                .read(Product.class);
         FoundgineAuthorization.authorization(model, ShopActor.class)
                 .role("manager")
-                    .read(Customer.class)
-                    .read(Order.class)
-                    .read(OrderLine.class)
-                    .read(Product.class);
+                .read(Customer.class)
+                .read(Order.class)
+                .read(OrderLine.class)
+                .read(Product.class);
     }
 
     public record ShopActor(int customerId) {}
+
+    static Map<String, Class<?>> entityTypes() {
+        return Map.of("Customer", Customer.class, "OrderLine", OrderLine.class, "Order", Order.class, "Product", Product.class);
+    }
 }
 </file>
 
@@ -1584,29 +1560,26 @@ final class ShopGraphQL {
 </file>
 
 <file path="src/java/samples/foundgine-comparison/foundgine-shop/src/main/java/com/foundgine/samples/comparison/shop/ShopModel.java">
+// <auto-generated />
+// Generated by codegen/input/shop-comparison/generator/generate_runtime.py from codegen/input/shop-comparison/definitions.
 package com.foundgine.samples.comparison.shop;
 
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.comparison.shop.Domain.*;
 
-/** The whole Foundgine declaration: semantics, storage, mapping, relationships. build() validates it at startup. */
 public final class ShopModel extends FoundgineModel {
-    @Override
-    public void configure(FoundgineModelRegistrar model) {
+    @Override public void configure(FoundgineModelRegistrar model) {
         model.configure(CustomerSemantics.class);
-        model.configure(OrderSemantics.class);
         model.configure(OrderLineSemantics.class);
-        model.configure(ProductSemantics.class);
+        model.configure(OrderSemantics.class);
         model.configure(CustomerTable.class);
-        model.configure(ProductTable.class);
-        model.configure(OrderTable.class);
         model.configure(OrderLineTable.class);
-        // Model == storage type: every member maps to the member of the same name.
-        model.identityMaps(Customer.class, Product.class, Order.class, OrderLine.class);
+        model.configure(OrderTable.class);
+        model.configure(ProductTable.class);
+        model.identityMaps(Customer.class, OrderLine.class, Order.class, Product.class);
         model.configure(Connections.class);
     }
 
-    // Semantic: names and relationships between models. Customer.orders also defines Order.customer.
     static final class CustomerSemantics extends FoundgineModelConfiguration<Customer> {
         @Override public void configure(FoundgineModelBuilder<Customer> m) {
             m.toEntity("Customer"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
@@ -1614,27 +1587,6 @@ public final class ShopModel extends FoundgineModel {
         }
     }
 
-    static final class OrderSemantics extends FoundgineModelConfiguration<Order> {
-        @Override public void configure(FoundgineModelBuilder<Order> m) {
-            m.toEntity("Order"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            m.hasMany("lines", OrderLine.class);
-        }
-    }
-
-    static final class OrderLineSemantics extends FoundgineModelConfiguration<OrderLine> {
-        @Override public void configure(FoundgineModelBuilder<OrderLine> m) {
-            m.toEntity("OrderLine"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            m.hasOne("product", Product.class);
-        }
-    }
-
-    static final class ProductSemantics extends FoundgineModelConfiguration<Product> {
-        @Override public void configure(FoundgineModelBuilder<Product> m) {
-            m.toEntity("Product"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        }
-    }
-
-    // Persistence: table, key, legacy column names.
     static final class CustomerTable extends FoundginePersistenceConfiguration<Customer> {
         @Override public void configure(FoundginePersistenceBuilder<Customer> m) {
             m.toTable("tbl_customer"); m.hasKey(Customer::id);
@@ -1645,23 +1597,10 @@ public final class ShopModel extends FoundgineModel {
         }
     }
 
-    static final class ProductTable extends FoundginePersistenceConfiguration<Product> {
-        @Override public void configure(FoundginePersistenceBuilder<Product> m) {
-            m.toTable("tbl_product"); m.hasKey(Product::id);
-            m.property(Product::id).hasColumnName("prod_id");
-            m.property(Product::sku).hasColumnName("prod_sku");
-            m.property(Product::name).hasColumnName("prod_title");
-            m.property(Product::price).hasColumnName("list_price");
-        }
-    }
-
-    static final class OrderTable extends FoundginePersistenceConfiguration<Order> {
-        @Override public void configure(FoundginePersistenceBuilder<Order> m) {
-            m.toTable("tbl_order"); m.hasKey(Order::id);
-            m.property(Order::id).hasColumnName("ord_id");
-            m.property(Order::customerId).hasColumnName("cust_id");
-            m.property(Order::status).hasColumnName("ord_status");
-            m.property(Order::total).hasColumnName("ord_total");
+    static final class OrderLineSemantics extends FoundgineModelConfiguration<OrderLine> {
+        @Override public void configure(FoundgineModelBuilder<OrderLine> m) {
+            m.toEntity("OrderLine"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
+            m.hasOne("product", Product.class);
         }
     }
 
@@ -1676,7 +1615,33 @@ public final class ShopModel extends FoundgineModel {
         }
     }
 
-    // Relationship -> foreign key. One connection serves both directions of a relationship.
+    static final class OrderSemantics extends FoundgineModelConfiguration<Order> {
+        @Override public void configure(FoundgineModelBuilder<Order> m) {
+            m.toEntity("Order"); m.hasFieldNaming(FieldNaming.PASCAL_CASE);
+            m.hasMany("lines", OrderLine.class);
+        }
+    }
+
+    static final class OrderTable extends FoundginePersistenceConfiguration<Order> {
+        @Override public void configure(FoundginePersistenceBuilder<Order> m) {
+            m.toTable("tbl_order"); m.hasKey(Order::id);
+            m.property(Order::id).hasColumnName("ord_id");
+            m.property(Order::customerId).hasColumnName("cust_id");
+            m.property(Order::status).hasColumnName("ord_status");
+            m.property(Order::total).hasColumnName("ord_total");
+        }
+    }
+
+    static final class ProductTable extends FoundginePersistenceConfiguration<Product> {
+        @Override public void configure(FoundginePersistenceBuilder<Product> m) {
+            m.toTable("tbl_product"); m.hasKey(Product::id);
+            m.property(Product::id).hasColumnName("prod_id");
+            m.property(Product::sku).hasColumnName("prod_sku");
+            m.property(Product::name).hasColumnName("prod_title");
+            m.property(Product::price).hasColumnName("list_price");
+        }
+    }
+
     static final class Connections extends FoundgineConnectionConfiguration {
         @Override public void configure(FoundgineConnectionBuilder c) {
             c.hasRelationship(Customer.class, Order.class).using(Customer.class, Order.class)
@@ -1687,8 +1652,6 @@ public final class ShopModel extends FoundgineModel {
                     .hasForeignKeyOnSource(OrderLine::productId).references(Product::id);
         }
     }
-
-
 }
 </file>
 
@@ -2485,7 +2448,7 @@ cancellation with idempotency-key replay. Run it to exercise that path.
 
 | Package         | Architecture area                                                   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model`         | YAML + fluent host configuration                                 | `codegen/input/supply-chain/definitions/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties, explicit Product v1/v2 selection and DB source declarations. `SupplyChainFoundgineModel` compiles that document into a semantic overlay on the ordinary metadata registry. Generated `SupplyChainSemanticConfiguration` projects YAML dimensions, event markers, field naming and alias thresholds into the typed Java semantic API. The ProductComponent quantity invariant and field aliases/constraints are now also declared in YAML. Persistence/entity maps and physical connections remain host configuration. Both C# and Java generate their role/claim authorization adapters from `codegen/input/supply-chain/definitions/advanced/authorization.yaml`; the Java model registers `SupplyChainAuthorizationConfiguration` generated by `scripts/generate-supply-chain-authorization.py`. Product field aliases, capabilities and versioned constraints are also read from the shared YAML contract by the Java semantic compiler. `SupplyChainModelConnections` adds the same-tenant model-to-entity connection (`PurchaseOrder` to `Supplier`). |
+| `model`         | YAML + fluent host configuration                                 | `codegen/input/supply-chain/definitions/advanced.yaml` owns weighted entity/relationship aliases, direct semantic relationships with explicit join-key properties, explicit Product v1/v2 selection and DB source declarations. `SupplyChainFoundgineModel` compiles that document into a semantic overlay on the ordinary metadata registry. Generated `the YAML semantic compiler` projects YAML dimensions, event markers, field naming and alias thresholds into the typed Java semantic API. The ProductComponent quantity invariant and field aliases/constraints are now also declared in YAML. Persistence/entity maps and physical connections remain host configuration. Both C# and Java generate their role/claim authorization adapters from `codegen/input/supply-chain/definitions/advanced/authorization.yaml`; the Java model registers `SupplyChainAuthorizationConfiguration` generated by `scripts/generate-supply-chain-authorization.py`. Product field aliases, capabilities and versioned constraints are also read from the shared YAML contract by the Java semantic compiler. `SupplyChainModelConnections` adds the same-tenant model-to-entity connection (`PurchaseOrder` to `Supplier`). |
 | `domain`        | `Semantic/Domain`                                               | The application model as annotation-free `record`s. |
 | `semantics`     | `Semantic/Semantics`                                            | `SupplyChainSemanticModel` discovers the Foundgine `SemanticModel` from the composed metadata registry. YAML supplies weighted entity/relationship alias evidence (`Vendor`/`Seller` for `Supplier`, `PO`/`POs`/`Buy`/`Buys` for `PurchaseOrder`) and direct semantic relationships; fluent metadata supplies host-specific field refinements. Mutation command entities are kept in the mutation boundary model.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `authorization` | `Semantic/Authorization`                                        | `codegen/input/supply-chain/definitions/advanced/authorization.yaml` is the authoritative role/entity/field/capability and permission declaration; `SupplyChainAuthorizationConfiguration` is generated for the Java runtime and registered by `SupplyChainFoundgineModel`. Relationship grants are validated against the YAML integration contract. `SupplyChainAuthorization` compiles the generated declaration and adds only validated warehouse allow-list and read-only narrowing. `CommandAuthorizationModel` separately declares non-persisted mutation command entities. `SupplyChainClaimConfiguration` is generated from the same YAML and declares vertical-specific claim formats and expiry rules; the reusable `ClientClaimsValidator` lives in Foundgine.Runtime and rejects reserved/hostile keys outright. |
@@ -3245,9 +3208,9 @@ The original [`foundgine-supply-chain-advanced`](../foundgine-supply-chain-advan
 
 ## The ported Advanced sample
 
-This module also holds the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the thin YAML-only host, which on its own opens no database connection.
+This module also holds the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the YAML-first host, which on its own opens no database connection.
 
-The copy still compiles the `advanced.yaml` overlay and keeps its hand-written persistence, authorization and API code. It is not generated from `yaml-only.yaml`. Only the semantic and authorization configuration classes are generated. Change behaviour in both samples together.
+The host compiles `advanced.yaml` directly. Java contract entities are generated from that root under `supplychain.generated.entities` and added as a Maven source root. Persistence providers, transport adapters and application-specific workflows remain host code.
 
 ## What the YAML declares and its limits
 
@@ -3258,7 +3221,7 @@ by the host.
 
 ## What the host does
 
-`SupplyChainYamlHost` loads the contract from the classpath (`/foundgine/yaml-only.yaml`), runs the existing runtime compilers
+`SupplyChainYamlHost` loads the contract from the classpath (`/foundgine/advanced.yaml`), runs the existing runtime compilers
 (activation plan, integration plan, semantic model, integration metadata) and registers the results in the ordinary `MetadataRegistry`
 and `FoundgineModelCatalog`. Product v1 or v2 is selected explicitly; there is no fallback. `SupplyChainYamlMain` prints a summary.
 It mirrors `SupplyChainYamlHost.cs` and `Program.cs` in the .NET sample.
@@ -3280,6 +3243,16 @@ mvn -q -pl samples/foundgine-supply-chain-advanced-yaml exec:java \
 ```
 
 The `exec:java` command has not been run (no Maven in the authoring environment).
+
+## YAML-first ownership
+
+`codegen/input/supply-chain/definitions/advanced.yaml` and its included model, integration, authorization and asset files are the authoritative contract. The Java host compiles this contract and applies its semantic and integration metadata directly. Do not add parallel fluent semantic declarations or generated semantic projection classes. Keep Java only for behavior that cannot be expressed as declarative contract data: domain/ORM types, physical persistence and identity mapping, provider wiring, transport adapters, and application-specific mutation/workflow logic.
+
+
+The Java contract entities under `supplychain.generated.entities` are generated from `advanced.yaml` and added as a Maven source root. Do not hand-edit these generated files; update the shared YAML and run `python codegen/generate.py --only supply-chain`.
+
+
+The shared domain records are generated for Java as `DomainModels.java` from the same `codegen/input/supply-chain/definitions/advanced.yaml` contract used by the C# Advanced YAML sample. `domain/Domain.java` contains only host-owned typed identifiers, workflow enums and application-specific value records; it does not duplicate YAML model entities. Run `python codegen/generate.py --only supply-chain` from the repository root to regenerate both language targets.
 </file>
 
 <file path="src/java/samples/foundgine-supply-chain-advanced-yaml/SupplyChain-Advanced-Tutorial.md">
@@ -3384,7 +3357,7 @@ concern and registered in one place, `SupplyChainFoundgineModel`:
 
 | File | Declares |
 |---|---|
-| `SupplyChainSemanticConfiguration` (generated) | entity naming, dimensions, event markers and alias thresholds from the shared model YAML (`FoundgineModelRegistrar.semantic`) |
+| `the YAML semantic compiler` (generated) | entity naming, dimensions, event markers and alias thresholds from the shared model YAML (`FoundgineModelRegistrar.semantic`) |
 | `PersistenceConfigurations` | table, key and indexes (`FoundginePersistenceConfiguration<T>`) |
 | `model.identityMaps(...)` | each domain record is its own storage type, so every member maps to the member of the same name (use `FoundgineEntityMap<TModel, TEntity>` only where the names differ) |
 | `SupplyChainConnections` | which keys join each pair of related entities |
@@ -3987,8 +3960,8 @@ services:
         <directory>${project.basedir}/../../../../codegen/input/supply-chain/definitions</directory>
         <targetPath>foundgine</targetPath>
         <includes>
-          <include>yaml-only.yaml</include>
-          <include>yaml-only/**/*.yaml</include>
+          <include>advanced.yaml</include>
+          <include>advanced/**/*.yaml</include>
           <include>advanced.yaml</include>
           <include>advanced/**/*.yaml</include>
           <include>assets/**/*.yaml</include>
@@ -3996,6 +3969,24 @@ services:
       </resource>
     </resources>
     <plugins>
+      <!-- Compile the Java model contracts generated from the same advanced.yaml root as C#. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>add-yaml-generated-models</id>
+            <phase>generate-sources</phase>
+            <goals><goal>add-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/../../../../codegen/output/supply-chain/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -4115,9 +4106,9 @@ public final class Main {
                 var em = jpa.openEntityManager()) {
             var reader = new com.foundgine.samples.supplychain.advanced.yaml.application.AdvancedReader(
                     jpa.orm().reader(em), manager);
-            var warehouses = reader.from(com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse.class)
-                    .select(com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse::id,
-                            com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Warehouse::name)
+            var warehouses = reader.from(com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse.class)
+                    .select(com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse::id,
+                            com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Warehouse::name)
                     .rows();
             System.out.println("tenant-a warehouses via JPA: " + warehouses.size());
 
@@ -4154,7 +4145,7 @@ import java.util.Map;
  * existing Foundgine compilers to materialize it, and registers the results in the ordinary MetadataRegistry.
  */
 public final class SupplyChainYamlHost {
-    private static final String RESOURCE = "/foundgine/yaml-only.yaml";
+    private static final String RESOURCE = "/foundgine/advanced.yaml";
 
     private SupplyChainYamlHost() {}
 
@@ -4909,7 +4900,7 @@ public final class AdvancedReader {
         this.caller = caller;
     }
 
-    /** Starts a read of the semantic entity named after the domain type ({@code Domain.Warehouse -> "Warehouse"}). */
+    /** Starts a read of the semantic entity named after the domain type ({@code DomainModels.Warehouse -> "Warehouse"}). */
     public <T> Query<T> from(Class<T> domainType) {
         return new Query<>(domainType.getSimpleName());
     }
@@ -5280,6 +5271,10 @@ public final class SupplyChainAuthorization {
             if (readOnly) return false;
             return isCommand(id) ? commands.canWriteEntity(id) : inner.canWriteEntity(id);
         }
+        @Override public boolean canMutateEntity(EntityId id, com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+            if (readOnly) return false;
+            return isCommand(id) ? commands.canMutateEntity(id, kind) : inner.canMutateEntity(id, kind);
+        }
         @Override public boolean canWriteField(EntityId entity, FieldId field) {
             if (readOnly) return false;
             return isCommand(entity) ? commands.canWriteField(entity, field) : inner.canWriteField(entity, field);
@@ -5407,6 +5402,7 @@ public final class SupplyChainClaimConfiguration {
 package com.foundgine.samples.supplychain.advanced.yaml.data;
 
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -5588,163 +5584,46 @@ public final class SupplyChainData {
 package com.foundgine.samples.supplychain.advanced.yaml.domain;
 
 import java.math.BigDecimal;
-import java.time.*;
+import java.time.LocalDate;
 
-/**
- * Annotation-free Supply Chain domain. Semantic names, aliases, dimensions, storage and
- * relationships are declared in {@code com.foundgine.samples.supplychain.advanced.yaml.model}.
- */
+/** Host-owned identifiers, workflow enums and application-specific value records. */
 public final class Domain {
     private Domain() {}
 
     public record CompanyId(int value) {}
-
     public record BusinessUnitId(int value) {}
-
     public record WarehouseId(int value) {}
-
     public record SupplierId(int value) {}
-
     public record SupplierSiteId(int value) {}
-
     public record CertificationId(int value) {}
-
     public record ProductId(int value) {}
-
     public record PurchaseOrderId(int value) {}
-
     public record PurchaseOrderLineId(int value) {}
-
     public record ShipmentId(int value) {}
-
     public record InventoryLotId(int value) {}
-
     public record CustomerOrderId(int value) {}
-
     public record CustomerOrderLineId(int value) {}
 
-    public record Company(int id, String name, String tenantId) {}
-
-    public record BusinessUnit(int id, int companyId, String name) {}
-
-    public record Warehouse(int id, int businessUnitId, String name, String tenantId) {}
-
-    public record Supplier(
-            int id, String name, String country, BigDecimal riskScore, String tenantId) {}
-
-    public record SupplierSite(int id, int supplierId, String country, String name) {}
-
-    public record SupplierCertification(
-            int id, int supplierId, String type, LocalDate validFrom, LocalDate validTo) {}
-
-    public record Product(
-            int id,
-            String sku,
-            String name,
-            String category,
-            BigDecimal safetyStock,
-            BigDecimal unitPrice) {}
-
-    public record ProductComponent(
-            int parentProductId,
-            int componentProductId,
-            BigDecimal quantityPerParent,
-            LocalDate effectiveFrom,
-            LocalDate effectiveTo,
-            String revision,
-            boolean phantom,
-            BigDecimal yieldLossPercent,
-            BigDecimal scrapFactor) {}
-
     public enum PurchaseOrderStatus {
-        OPEN,
-        PARTIALLY_RECEIVED,
-        CANCELLED,
-        CLOSED
+        OPEN, PARTIALLY_RECEIVED, CANCELLED, CLOSED
     }
-
-    public record PurchaseOrder(
-            int id,
-            int supplierId,
-            int warehouseId,
-            PurchaseOrderStatus status,
-            LocalDate orderedOn,
-            LocalDate expectedArrival) {}
-
-    public record PurchaseOrderLine(
-            int id,
-            int purchaseOrderId,
-            int productId,
-            BigDecimal quantity,
-            BigDecimal unitPrice) {}
 
     public enum ShipmentStatus {
-        PLANNED,
-        IN_TRANSIT,
-        DELAYED,
-        PARTIALLY_RECEIVED,
-        RECEIVED,
-        CANCELLED
+        PLANNED, IN_TRANSIT, DELAYED, PARTIALLY_RECEIVED, RECEIVED, CANCELLED
     }
 
-    public record Shipment(
-            int id,
-            int purchaseOrderId,
-            LocalDate expectedArrival,
-            LocalDate actualArrival,
-            ShipmentStatus status,
-            BigDecimal quantity) {}
-
-    public record InventoryLot(
-            int id,
-            int warehouseId,
-            int productId,
-            BigDecimal onHand,
-            BigDecimal reserved,
-            BigDecimal quarantined,
-            LocalDate receivedOn) {}
-
+    // Application-specific records not represented as shared YAML entities.
     public record Customer(int id, String name, String tenantId) {}
-
-    public record Order(
-            int id, int customerId, String status, BigDecimal totalAmount, LocalDate placedOn) {}
-
-    public record OrderItem(
-            int id, int orderId, int productId, int quantity, BigDecimal unitPrice) {}
-
+    public record Order(int id, int customerId, String status, BigDecimal totalAmount, LocalDate placedOn) {}
+    public record OrderItem(int id, int orderId, int productId, int quantity, BigDecimal unitPrice) {}
     public record OrderAllocation(int orderItemId, int lotId, int quantity) {}
-
-    public record CancellationIdempotencyRecord(
-            String key,
-            String actor,
-            int orderId,
-            String requestFingerprint,
-            BigDecimal restoredQuantity,
-            LocalDate cancelledOn) {}
-
-    public record IdempotencyRecord(
-            String key, String actor, int customerId, int orderId, String requestFingerprint) {}
-
-    public record CustomerOrder(int id, int businessUnitId, LocalDate placedOn, String status) {}
-
-    public record CustomerOrderLine(
-            int id, int customerOrderId, int productId, BigDecimal quantity) {}
-
-    public record InventoryMovement(
-            int id, int lotId, BigDecimal quantity, String reason, OffsetDateTime occurredAt) {}
-
+    public record CancellationIdempotencyRecord(String key, String actor, int orderId,
+            String requestFingerprint, BigDecimal restoredQuantity, LocalDate cancelledOn) {}
+    public record IdempotencyRecord(String key, String actor, int customerId, int orderId,
+            String requestFingerprint) {}
     public record Allocation(int orderLineId, int lotId, BigDecimal quantity) {}
-
     public record ProductionOrder(int id, int productId, BigDecimal quantity, String status) {}
-
-    public record ProductionMaterial(
-            int id, int productionOrderId, int productId, BigDecimal quantity) {}
-
-    public record ProductionOutput(
-            int id, int productionOrderId, int productId, BigDecimal quantity) {}
-
-    public record ComplianceIncident(
-            int id, int supplierId, String severity, LocalDate occurredOn, String description) {}
+    public record ProductionMaterial(int id, int productionOrderId, int productId, BigDecimal quantity) {}
 }
 </file>
 
@@ -7994,6 +7873,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /**
  * Storage side: tables, keys and indexes for each persistence type. Physical table names match the shared
@@ -8304,6 +8184,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.runtime.authorization.FoundgineAuthorization;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /** YAML-generated role, row, field, relationship and capability declarations. */
 public final class SupplyChainAuthorizationConfiguration {
@@ -8432,6 +8313,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 
 import com.foundgine.core.semantic.configuration.*;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /** Physical connections: which keys join each pair of related entities. */
 final class SupplyChainConnections extends FoundgineConnectionConfiguration {
@@ -8501,6 +8383,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.core.semantic.configuration.FoundgineModel;
 import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 /**
  * Single registration point for the Advanced Supply Chain model. YAML-generated semantic and authorization
@@ -8525,8 +8408,6 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
 
     @Override
     public void configure(FoundgineModelRegistrar model) {
-        SupplyChainSemanticConfiguration.configure(model);
-
         model.configure(PersistenceConfigurations.CompanyStorage.class);
         model.configure(PersistenceConfigurations.BusinessUnitStorage.class);
         model.configure(PersistenceConfigurations.WarehouseStorage.class);
@@ -8565,8 +8446,9 @@ public final class SupplyChainFoundgineModel extends FoundgineModel {
         model.configure(SupplyChainConnections.class);
         model.configure(SupplyChainModelConnections.class);
 
-        // YAML owns semantic fields, aliases, direct relationships, dimensions, event markers and alias thresholds.
-        // Typed semantic metadata above is generated from the same YAML; persistence and connection declarations remain host-owned.
+        // YAML is the single semantic authority: fields, aliases, dimensions, event markers, thresholds,
+        // relationships, constraints and integration metadata are compiled directly at startup. Host code
+        // retains only persistence mappings, identity maps and physical connection traversals.
         var yaml = SupplyChainYamlConfiguration.compile(productContractVersion);
         model.semanticOverlay(overlay -> overlay.overlay(yaml.semanticModel()));
         model.integrationMetadata(yaml.integrationMetadata());
@@ -8587,8 +8469,8 @@ package com.foundgine.samples.supplychain.advanced.yaml.model;
 import com.foundgine.core.semantic.configuration.FoundgineModelConnectionBuilder;
 import com.foundgine.core.semantic.configuration.FoundgineModelConnectionConfiguration;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
-import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.PurchaseOrder;
-import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.Supplier;
+import com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.PurchaseOrder;
+import com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.Supplier;
 
 /**
  * Model-to-entity connections: what a model may visit, how members correspond, and who may follow
@@ -8605,118 +8487,6 @@ final class SupplyChainModelConnections extends FoundgineModelConnectionConfigur
                         Authorization.Context.class,
                         "SameTenantSupplier",
                         a -> a.context(Authorization.Context::tenantId).eq(a.resource(Supplier::tenantId)));
-    }
-}
-</file>
-
-<file path="src/java/samples/foundgine-supply-chain-advanced-yaml/src/main/java/com/foundgine/samples/supplychain/advanced/yaml/model/SupplyChainSemanticConfiguration.java">
-// <auto-generated />
-// Generated by scripts/generate-supply-chain-semantic-config.py from codegen/input/supply-chain/definitions/advanced/models/*.yaml.
-package com.foundgine.samples.supplychain.advanced.yaml.model;
-
-import com.foundgine.core.semantic.configuration.FieldNaming;
-import com.foundgine.core.semantic.configuration.FoundgineModelRegistrar;
-import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
-
-/** YAML-generated typed semantic metadata: naming, dimensions, events, relationships and alias thresholds. */
-public final class SupplyChainSemanticConfiguration {
-    private SupplyChainSemanticConfiguration() {}
-
-    public static void configure(FoundgineModelRegistrar model) {
-        model.semantic(BusinessUnit.class, s -> {
-            s.toEntity("BusinessUnit");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasDimension(BusinessUnit::companyId).as("company");
-        });
-        model.semantic(Company.class, s -> {
-            s.toEntity("Company");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasDimension(Company::tenantId).as("tenant");
-        });
-        model.semantic(ComplianceIncident.class, s -> {
-            s.toEntity("ComplianceIncident");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.isEvent(ComplianceIncident::occurredOn);
-        });
-        model.semantic(CustomerOrderLine.class, s -> {
-            s.toEntity("CustomerOrderLine");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        });
-        model.semantic(CustomerOrder.class, s -> {
-            s.toEntity("CustomerOrder");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasMany("lines", CustomerOrderLine.class);
-        });
-        model.semantic(InventoryLot.class, s -> {
-            s.toEntity("InventoryLot");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasOne("warehouse", Warehouse.class);
-        });
-        model.semantic(InventoryMovement.class, s -> {
-            s.toEntity("InventoryMovement");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.isEvent(InventoryMovement::occurredAt);
-        });
-        model.semantic(ProductComponent.class, s -> {
-            s.toEntity("ProductComponent");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasOne("componentProduct", Product.class).withMany("usedInComponents");
-        });
-        model.semantic(Product.class, s -> {
-            s.toEntity("Product");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasDimension(Product::category).as("category");
-            s.hasMany("components", ProductComponent.class);
-            s.hasMany("purchaseOrderLines", PurchaseOrderLine.class);
-            s.hasMany("usedInComponents", ProductComponent.class);
-        });
-        model.semantic(ProductionOutput.class, s -> {
-            s.toEntity("ProductionOutput");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.isEvent();
-        });
-        model.semantic(PurchaseOrderLine.class, s -> {
-            s.toEntity("PurchaseOrderLine");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasOne("purchaseOrder", PurchaseOrder.class);
-        });
-        model.semantic(PurchaseOrder.class, s -> {
-            s.toEntity("PurchaseOrder");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasMany("lines", PurchaseOrderLine.class);
-            s.hasMany("shipments", Shipment.class);
-            s.hasOne("supplier", Supplier.class);
-        });
-        model.semantic(Shipment.class, s -> {
-            s.toEntity("Shipment");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        });
-        model.semantic(SupplierCertification.class, s -> {
-            s.toEntity("SupplierCertification");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-        });
-        model.semantic(SupplierSite.class, s -> {
-            s.toEntity("SupplierSite");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasDimension(SupplierSite::country).as("country");
-        });
-        model.semantic(Supplier.class, s -> {
-            s.toEntity("Supplier");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasMinimumWeight(80);
-            s.hasDimension(Supplier::country).as("country");
-            s.hasMany("certifications", SupplierCertification.class);
-            s.hasMany("incidents", ComplianceIncident.class);
-            s.hasMany("purchaseOrders", PurchaseOrder.class);
-        });
-        model.semantic(Warehouse.class, s -> {
-            s.toEntity("Warehouse");
-            s.hasFieldNaming(FieldNaming.PASCAL_CASE);
-            s.hasDimension(Warehouse::businessUnitId).as("businessUnit");
-            s.hasDimension(Warehouse::tenantId).as("tenant");
-            s.hasOne("businessUnit", BusinessUnit.class);
-            s.hasMany("inventory", InventoryLot.class);
-        });
     }
 }
 </file>
@@ -9599,6 +9369,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.mutation;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
 import com.foundgine.samples.supplychain.advanced.yaml.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 import com.foundgine.samples.supplychain.advanced.yaml.semantics.SupplyChainSemanticModel;
 
 import java.math.BigDecimal;
@@ -9857,6 +9628,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.mutation;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
 import com.foundgine.samples.supplychain.advanced.yaml.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 import com.foundgine.samples.supplychain.advanced.yaml.semantics.SupplyChainSemanticModel;
 
 import java.math.BigDecimal;
@@ -10602,6 +10374,7 @@ package com.foundgine.samples.supplychain.advanced.yaml.scenarios;
 import com.foundgine.samples.supplychain.advanced.yaml.authorization.Authorization;
 import com.foundgine.samples.supplychain.advanced.yaml.data.SupplyChainData;
 import com.foundgine.samples.supplychain.advanced.yaml.domain.Domain.*;
+import static com.foundgine.samples.supplychain.advanced.yaml.domain.DomainModels.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20744,6 +20517,10 @@ public final class SupplyChainAuthorization {
         @Override public boolean canWriteEntity(EntityId id) {
             if (readOnly) return false;
             return isCommand(id) ? commands.canWriteEntity(id) : inner.canWriteEntity(id);
+        }
+        @Override public boolean canMutateEntity(EntityId id, com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+            if (readOnly) return false;
+            return isCommand(id) ? commands.canMutateEntity(id, kind) : inner.canMutateEntity(id, kind);
         }
         @Override public boolean canWriteField(EntityId entity, FieldId field) {
             if (readOnly) return false;
@@ -34589,6 +34366,10 @@ public final class SupplyChainPolicy {
         }
         @Override public boolean canWriteEntity(com.foundgine.core.abstractions.EntityId id) {
             return !readOnly && inner.canWriteEntity(id);
+        }
+        @Override public boolean canMutateEntity(com.foundgine.core.abstractions.EntityId id,
+                com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+            return !readOnly && inner.canMutateEntity(id, kind);
         }
         @Override public boolean canWriteField(com.foundgine.core.abstractions.EntityId entity,
                 com.foundgine.core.abstractions.FieldId field) {

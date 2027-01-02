@@ -3,4 +3,7 @@ package supplychain.generated.entities;
 
 public record SupplierCertification(
         Integer id,
-        Integer supplierId) {}
+        Integer supplierId,
+        String type,
+        java.time.LocalDate validFrom,
+        java.time.LocalDate validTo) {}

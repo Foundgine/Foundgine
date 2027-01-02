@@ -1,4 +1,6 @@
 description: Shop with a legacy tbl_* schema whose column names differ from the model names (Foundgine vs HotChocolate comparison).
+generators:
+- generator/generate_runtime.py
 mirrors:
 - src/csharp/benchmarks/Comparison.Performance
 - src/csharp/samples/Foundgine.Comparison

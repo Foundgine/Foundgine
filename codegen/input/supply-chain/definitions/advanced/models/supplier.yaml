@@ -14,10 +14,20 @@ models:
     type: string
     aliasWeights:
       State: 85
+  - name: RiskScore
+    type: decimal
   - name: TenantId
     type: string
     semantic: false
   semantic:
+    description: A vendor that supplies products.
+    aliasWeights:
+      Vendor: 95
+      Seller: 90
+    dimensions:
+    - Country
+    measures:
+    - RiskScore
     relationships:
     - name: certifications
       target: SupplierCertification
@@ -34,12 +44,28 @@ models:
       cardinality: many
       sourceProperty: Id
       targetProperty: SupplierId
-    aliasWeights:
-      Vendor: 95
-      Seller: 90
+    - name: sites
+      target: SupplierSite
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: SupplierId
+      description: Sites operated by the supplier.
     fieldNaming: PascalCase
     minimumAliasWeight: 80
-    dimensions:
-    - Country
     dimensionNames:
       Country: country
+  description: A vendor that supplies products.
+  operations:
+  - id: supplier.read
+    type: read
+  - id: supplier.update
+    type: update
+    requiredClaims:
+    - tenant_id
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

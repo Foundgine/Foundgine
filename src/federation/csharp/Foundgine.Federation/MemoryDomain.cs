@@ -5,7 +5,11 @@ namespace Foundgine.Federation;
 
 /// <summary>One grouped result row: the shared identity plus measure values (a string, or a sorted list of strings for "collect").</summary>
 public sealed record DomainRow(string Identity, IReadOnlyList<KeyValuePair<string, object?>> Values);
-public sealed record DomainResponse(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRow> Rows);
+public sealed record DomainResponse(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRow> Rows)
+{
+    /// <summary>The asked identities this domain knows; null when none were asked or the domain keeps no register.</summary>
+    public IReadOnlyList<string>? Recognised { get; init; }
+}
 
 public class DomainAccessDeniedException(string message) : Exception(message);
 public sealed class DeniedException(string message) : DomainAccessDeniedException(message);
@@ -72,7 +76,14 @@ public sealed partial class MemoryDomain(FederationDomain domain)
         var page = groups.Where(g => after is null || string.CompareOrdinal(g.Key, after) > 0).Take(limit ?? int.MaxValue);
         foreach (var (identity, grouped) in page)
             rows.Add(new DomainRow(identity, fields.Select(m => KeyValuePair.Create(m.Name, Measure(m, grouped))).ToArray()));
-        return new DomainResponse(domain.Name, capability.Name, domain.Fingerprint, rows);
+        string[]? recognised = null;
+        if (identities is not null && domain.IdentityRegister?.Split('.') is [var registerModel, var registerProperty])
+        {
+            var known = data.TryGetValue(registerModel, out var register)
+                ? register.Select(r => r.GetValueOrDefault(registerProperty)).OfType<string>().ToHashSet(StringComparer.Ordinal) : [];
+            recognised = identities.Where(known.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        }
+        return new DomainResponse(domain.Name, capability.Name, domain.Fingerprint, rows) { Recognised = recognised };
     }
 
     private static string? Identity(FederationModel model, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>> data,

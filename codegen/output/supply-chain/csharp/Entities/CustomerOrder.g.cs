@@ -6,4 +6,7 @@ namespace SupplyChain.Generated.Entities;
 public sealed record CustomerOrder
 {
     public required int Id { get; init; }
+    public required int BusinessUnitId { get; init; }
+    public required System.DateOnly PlacedOn { get; init; }
+    public required string Status { get; init; }
 }

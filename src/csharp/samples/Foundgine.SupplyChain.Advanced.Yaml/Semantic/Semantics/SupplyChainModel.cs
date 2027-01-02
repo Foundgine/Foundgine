@@ -41,9 +41,6 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
             .ConfigureProductionOutput()
             .ConfigureComplianceIncident();
 
-        // Typed semantic metadata (dimensions, event markers and alias thresholds) is generated from model YAML.
-        model.ConfigureSupplyChainSemanticMetadata();
-
         // Relationships to physical keys
         model.Configure<SupplyChainConnections>();
 
@@ -54,9 +51,9 @@ public sealed class SupplyChainModel(int version = 1) : FoundgineModel
         // are generated from codegen/input/supply-chain/definitions/advanced/authorization.yaml. Host-side claim validation remains in the partial adapter.
         model.ConfigureSupplyChainAuthorization();
 
-        // YAML is authoritative for entity aliases, direct semantic relationships and field-level semantic contracts.
-        // The generated typed adapter supplies dimensions, event markers and alias thresholds; handwritten host
-        // configuration remains responsible for physical persistence mappings, CLR identity maps and traversals.
+        // YAML is the single semantic authority: fields, aliases, dimensions, event markers, thresholds,
+        // relationships, constraints and integration metadata are compiled directly at startup. Handwritten
+        // configuration is limited to CLR persistence mappings, identity maps and host-only traversals.
         var yaml = SupplyChainYamlConfiguration.Compile(Version);
         model.SemanticOverlay(overlay => overlay.Overlay(yaml.SemanticModel));
         model.RegisterIntegrationMetadata(yaml.IntegrationMetadata);

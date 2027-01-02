@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <ProjectReference Include="../../samples/Foundgine.SupplyChain.Hooks/Foundgine.SupplyChain.Hooks.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="tests.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="story.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

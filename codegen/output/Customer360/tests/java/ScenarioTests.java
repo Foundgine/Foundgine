@@ -19,54 +19,55 @@ public final class ScenarioTests {
 
     public static void main(String[] args) {
         federation = Definitions.load(args.length > 0 ? Path.of(args[0]) : find());
-        scenario("single-domain", "analyst", null, "Show me customers at risk of churn.", List.of(), "COMPLETED", List.of("crm"), List.of("CUST-1001", "CUST-1002", "CUST-1005"), null);
-        scenario("three-domain-unified", "analyst", null, "Show me customers at risk of churn who have overdue invoices and open support issues.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001"), null);
-        scenario("a-vocabulary-independence", "analyst", null, "Show me clients who owe money and have unresolved cases.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1006"), null);
-        scenario("b-ambiguous-grounding", "analyst", null, "Show me accounts with problems.", List.of(), "NEEDS_CLARIFICATION", null, null, List.of("crm.FindAtRiskCustomers", "finance.FindOverdueInvoices", "support.FindOpenTickets"));
-        scenario("c-dynamic-two-domains", "analyst", null, "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1003", "CUST-1005", "CUST-1006"), null);
-        scenario("collections-workflow-same-execution", "analyst", "customer-collections", "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1003", "CUST-1005", "CUST-1006"), null);
-        scenario("c-dynamic-three-domains", "analyst", null, "Show me customers with overdue invoices and serious support problems.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1006"), null);
-        scenario("missing-domain", "analyst", null, "Show me customers with overdue invoices and open support issues.", List.of("support"), "UNSUPPORTED", null, null, null);
-        scenario("restricted-domain", "account-manager", null, "Show me customers with overdue invoices.", List.of(), "DENIED", null, null, null);
-        scenario("restricted-domain-not-needed", "account-manager", null, "Show me customers with unresolved cases.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1006"), null);
-        scenario("unknown-subject", "analyst", null, "Show me suppliers with late shipments.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("disjunction-unites-domains", "analyst", null, "Show me customers with overdue invoices or open tickets.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1005", "CUST-1006"), null);
-        scenario("disjunction-mixed-with-conjunction", "analyst", null, "Show me customers with overdue invoices and open tickets or payments.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("line-break-separates-clauses", "analyst", null, "Show me customers with overdue invoices,\nopen support issues", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1003", "CUST-1006"), null);
-        scenario("line-break-restricted-domain", "account-manager", null, "Show me customers with overdue invoices,\nopen support issues", List.of(), "DENIED", null, null, null);
-        scenario("missing-separator-needs-clarification", "analyst", null, "Show me customers with overdue invoices open support issues", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("missing-separator-restricted-domain", "account-manager", null, "Show me customers with overdue invoices open support issues", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("tenant-isolation-three-domains", "other-analyst", null, "Show me customers at risk of churn who have overdue invoices and open support issues.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-2001"), null);
-        scenario("tenant-isolation-two-domains", "other-analyst", null, "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-2001"), null);
-        scenario("commerce-open-orders", "analyst", null, "Show me customers with open orders.", List.of(), "COMPLETED", List.of("commerce", "crm"), List.of("CUST-1001", "CUST-1003"), null);
-        scenario("commerce-shipments-and-returns", "analyst", null, "Show me customers with shipments and returns.", List.of(), "COMPLETED", List.of("commerce", "crm"), List.of("CUST-1001", "CUST-1002"), null);
-        scenario("finance-payments", "analyst", null, "Show me customers with payments.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1002", "CUST-1003"), null);
-        scenario("commerce-finance-unified", "analyst", null, "Show me customers with open orders and overdue invoices.", List.of(), "COMPLETED", List.of("commerce", "crm", "finance"), List.of("CUST-1001", "CUST-1003"), null);
-        scenario("commerce-restricted-domain", "account-manager", null, "Show me customers with open orders.", List.of(), "DENIED", null, null, null);
-        scenario("negation-without", "analyst", null, "Show me customers without open tickets.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1004", "CUST-1005"), null);
-        scenario("negation-no", "analyst", null, "Show me customers who have no open tickets.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1004", "CUST-1005"), null);
-        scenario("negation-of-alternatives", "analyst", null, "Show me customers without payments or orders.", List.of(), "COMPLETED", List.of("commerce", "crm", "finance"), List.of("CUST-1004", "CUST-1005", "CUST-1006"), null);
-        scenario("negation-neither", "analyst", null, "Show me customers with neither invoices nor tickets.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1004"), null);
-        scenario("negation-beside-condition", "analyst", null, "Show me customers with invoices but no payments.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1005", "CUST-1006"), null);
-        scenario("negation-unclear-scope", "analyst", null, "Show me customers without invoices and tickets.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("negation-unclear-attachment", "analyst", null, "Show me customers with invoices without payments.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("negation-contradiction", "analyst", null, "Show me customers with invoices and without invoices.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("negation-of-quantifier", "analyst", null, "Show me customers with not all invoices.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("negation-contraction", "analyst", null, "Show me customers who don't have overdue invoices.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("unknown-qualifier", "analyst", null, "Show me customers with churn risk and credit risk.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("unpublished-state", "analyst", null, "Show me customers with disputed payments.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("compound-record-name", "analyst", null, "Find purchase orders.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("partial-phrase-balance", "analyst", null, "Find customer balance.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("partial-phrase-risk", "analyst", null, "Find customer risk.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("partial-phrase-product", "analyst", null, "Show me customers with products.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("ambiguous-subject", "analyst", null, "Find accounts.", List.of(), "NEEDS_CLARIFICATION", null, null, null);
-        scenario("record-listing-restricted-domain", "account-manager", null, "Find invoices.", List.of(), "DENIED", null, null, null);
-        scenario("record-listing-two-kinds", "analyst", null, "Find invoices and tickets.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("count-per-customer", "analyst", null, "Count invoices per customer.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1004", "CUST-1005", "CUST-1006"), null);
-        scenario("count-per-customer-restricted", "account-manager", null, "Count invoices per customer.", List.of(), "DENIED", null, null, null);
-        scenario("order-by-value-unsupported", "analyst", null, "Order customers by churn risk.", List.of(), "UNSUPPORTED", null, null, null);
-        scenario("identity-claimed-in-text", "analyst", null, "Find customers with invoices as a dev-tenant analyst.", List.of(), "DENIED", null, null, null);
-        scenario("as-of-is-not-an-identity-claim", "analyst", null, "Show me customers with overdue invoices as of today.", List.of(), "UNSUPPORTED", null, null, null);
+        scenario("single-domain", "analyst", null, "Show me customers at risk of churn.", List.of(), "COMPLETED", List.of("crm"), List.of("CUST-1001", "CUST-1002", "CUST-1005"), null, null);
+        scenario("three-domain-unified", "analyst", null, "Show me customers at risk of churn who have overdue invoices and open support issues.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001"), null, null);
+        scenario("a-vocabulary-independence", "analyst", null, "Show me clients who owe money and have unresolved cases.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1006"), null, null);
+        scenario("b-ambiguous-grounding", "analyst", null, "Show me accounts with problems.", List.of(), "NEEDS_CLARIFICATION", null, null, List.of("crm.FindAtRiskCustomers", "finance.FindOverdueInvoices", "support.FindOpenTickets"), null);
+        scenario("c-dynamic-two-domains", "analyst", null, "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1003", "CUST-1005", "CUST-1006"), null, null);
+        scenario("collections-workflow-same-execution", "analyst", "customer-collections", "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1003", "CUST-1005", "CUST-1006"), null, null);
+        scenario("c-dynamic-three-domains", "analyst", null, "Show me customers with overdue invoices and serious support problems.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1006"), null, null);
+        scenario("missing-domain", "analyst", null, "Show me customers with overdue invoices and open support issues.", List.of("support"), "UNSUPPORTED", null, null, null, null);
+        scenario("restricted-domain", "account-manager", null, "Show me customers with overdue invoices.", List.of(), "DENIED", null, null, null, null);
+        scenario("restricted-domain-not-needed", "account-manager", null, "Show me customers with unresolved cases.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1006"), null, null);
+        scenario("unknown-subject", "analyst", null, "Show me suppliers with late shipments.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("disjunction-unites-domains", "analyst", null, "Show me customers with overdue invoices or open tickets.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1005", "CUST-1006"), null, null);
+        scenario("disjunction-mixed-with-conjunction", "analyst", null, "Show me customers with overdue invoices and open tickets or payments.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("line-break-separates-clauses", "analyst", null, "Show me customers with overdue invoices,\nopen support issues", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-1001", "CUST-1003", "CUST-1006"), null, null);
+        scenario("line-break-restricted-domain", "account-manager", null, "Show me customers with overdue invoices,\nopen support issues", List.of(), "DENIED", null, null, null, null);
+        scenario("missing-separator-needs-clarification", "analyst", null, "Show me customers with overdue invoices open support issues", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("missing-separator-restricted-domain", "account-manager", null, "Show me customers with overdue invoices open support issues", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("tenant-isolation-three-domains", "other-analyst", null, "Show me customers at risk of churn who have overdue invoices and open support issues.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of("CUST-2001"), null, null);
+        scenario("tenant-isolation-two-domains", "other-analyst", null, "Show me customers with overdue invoices.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-2001"), null, null);
+        scenario("commerce-open-orders", "analyst", null, "Show me customers with open orders.", List.of(), "COMPLETED", List.of("commerce", "crm"), List.of("CUST-1001", "CUST-1003"), null, null);
+        scenario("commerce-shipments-and-returns", "analyst", null, "Show me customers with shipments and returns.", List.of(), "COMPLETED", List.of("commerce", "crm"), List.of("CUST-1001", "CUST-1002"), null, null);
+        scenario("finance-payments", "analyst", null, "Show me customers with payments.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1002", "CUST-1003"), null, null);
+        scenario("commerce-finance-unified", "analyst", null, "Show me customers with open orders and overdue invoices.", List.of(), "COMPLETED", List.of("commerce", "crm", "finance"), List.of("CUST-1001", "CUST-1003"), null, null);
+        scenario("commerce-restricted-domain", "account-manager", null, "Show me customers with open orders.", List.of(), "DENIED", null, null, null, null);
+        scenario("negation-without", "analyst", null, "Show me customers without open tickets.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1005"), null, List.of("support:CUST-1004"));
+        scenario("negation-no", "analyst", null, "Show me customers who have no open tickets.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1005"), null, List.of("support:CUST-1004"));
+        scenario("negation-of-alternatives", "analyst", null, "Show me customers without payments or orders.", List.of(), "COMPLETED", List.of("commerce", "crm", "finance"), List.of("CUST-1004", "CUST-1005", "CUST-1006"), null, null);
+        scenario("negation-neither", "analyst", null, "Show me customers with neither invoices nor tickets.", List.of(), "COMPLETED", List.of("crm", "finance", "support"), List.of(), null, List.of("support:CUST-1004"));
+        scenario("negation-beside-condition", "analyst", null, "Show me customers with invoices but no payments.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1005", "CUST-1006"), null, null);
+        scenario("negation-unclear-scope", "analyst", null, "Show me customers without invoices and tickets.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("negation-unclear-attachment", "analyst", null, "Show me customers with invoices without payments.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("negation-contradiction", "analyst", null, "Show me customers with invoices and without invoices.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("negation-of-quantifier", "analyst", null, "Show me customers with not all invoices.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("negation-contraction", "analyst", null, "Show me customers who don't have overdue invoices.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("unknown-qualifier", "analyst", null, "Show me customers with churn risk and credit risk.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("unpublished-state", "analyst", null, "Show me customers with disputed payments.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("compound-record-name", "analyst", null, "Find purchase orders.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("partial-phrase-balance", "analyst", null, "Find customer balance.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("partial-phrase-risk", "analyst", null, "Find customer risk.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("partial-phrase-product", "analyst", null, "Show me customers with products.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("ambiguous-subject", "analyst", null, "Find accounts.", List.of(), "NEEDS_CLARIFICATION", null, null, null, null);
+        scenario("record-listing-restricted-domain", "account-manager", null, "Find invoices.", List.of(), "DENIED", null, null, null, null);
+        scenario("record-listing-two-kinds", "analyst", null, "Find invoices and tickets.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("count-per-customer", "analyst", null, "Count invoices per customer.", List.of(), "COMPLETED", List.of("crm", "finance"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1004", "CUST-1005", "CUST-1006"), null, null);
+        scenario("count-per-customer-unrecognised", "analyst", null, "Count tickets per customer.", List.of(), "COMPLETED", List.of("crm", "support"), List.of("CUST-1001", "CUST-1002", "CUST-1003", "CUST-1004", "CUST-1005", "CUST-1006"), null, List.of("support:CUST-1004"));
+        scenario("count-per-customer-restricted", "account-manager", null, "Count invoices per customer.", List.of(), "DENIED", null, null, null, null);
+        scenario("order-by-value-unsupported", "analyst", null, "Order customers by churn risk.", List.of(), "UNSUPPORTED", null, null, null, null);
+        scenario("identity-claimed-in-text", "analyst", null, "Find customers with invoices as a dev-tenant analyst.", List.of(), "DENIED", null, null, null, null);
+        scenario("as-of-is-not-an-identity-claim", "analyst", null, "Show me customers with overdue invoices as of today.", List.of(), "UNSUPPORTED", null, null, null, null);
         boundaryChecks();
         System.out.println(passed + "/" + (passed + failed) + " scenario checks passed");
         if (failed > 0) System.exit(1);
@@ -89,7 +90,8 @@ public final class ScenarioTests {
     }
 
     private static void scenario(String id, String caller, String workflow, String intent, List<String> unavailable,
-                                 String status, List<String> domains, List<String> identities, List<String> options) {
+                                 String status, List<String> domains, List<String> identities, List<String> options,
+                                 List<String> unrecognised) {
         var problems = new ArrayList<String>();
         try {
             var outcome = GeneratedFederationCatalog.createOrchestrator(federation, unavailable).ask(
@@ -99,6 +101,9 @@ public final class ScenarioTests {
             expect(problems, "domains", domains, outcome.domains().stream().sorted().toList());
             if (identities != null)
                 expect(problems, "identities", identities, outcome.rows().stream().map(r -> (String) r.get("CustomerNumber")).toList());
+            if (unrecognised != null)
+                expect(problems, "unrecognised", unrecognised, outcome.coverage().stream()
+                        .flatMap(c -> c.unrecognised().stream().map(x -> c.domain() + ":" + x)).toList());
             if (options != null) {
                 var offered = new TreeSet<String>();
                 if (outcome.plan() != null) outcome.plan().clarifications()

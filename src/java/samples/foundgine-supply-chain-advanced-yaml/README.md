@@ -6,9 +6,9 @@ The original [`foundgine-supply-chain-advanced`](../foundgine-supply-chain-advan
 
 ## The ported Advanced sample
 
-This module also holds the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the thin YAML-only host, which on its own opens no database connection.
+This module also holds the full Advanced sample, documented in [ADVANCED-README.md](ADVANCED-README.md). It is a copy of the original Advanced sample under its own namespace and artifact names, so the two can be compared; the original is still in place. The sections below describe the YAML-first host, which on its own opens no database connection.
 
-The copy still compiles the `advanced.yaml` overlay and keeps its hand-written persistence, authorization and API code. It is not generated from `yaml-only.yaml`. Only the semantic and authorization configuration classes are generated. Change behaviour in both samples together.
+The host compiles `advanced.yaml` directly. Java contract entities are generated from that root under `supplychain.generated.entities` and added as a Maven source root. Persistence providers, transport adapters and application-specific workflows remain host code.
 
 ## What the YAML declares and its limits
 
@@ -19,7 +19,7 @@ by the host.
 
 ## What the host does
 
-`SupplyChainYamlHost` loads the contract from the classpath (`/foundgine/yaml-only.yaml`), runs the existing runtime compilers
+`SupplyChainYamlHost` loads the contract from the classpath (`/foundgine/advanced.yaml`), runs the existing runtime compilers
 (activation plan, integration plan, semantic model, integration metadata) and registers the results in the ordinary `MetadataRegistry`
 and `FoundgineModelCatalog`. Product v1 or v2 is selected explicitly; there is no fallback. `SupplyChainYamlMain` prints a summary.
 It mirrors `SupplyChainYamlHost.cs` and `Program.cs` in the .NET sample.
@@ -41,3 +41,13 @@ mvn -q -pl samples/foundgine-supply-chain-advanced-yaml exec:java \
 ```
 
 The `exec:java` command has not been run (no Maven in the authoring environment).
+
+## YAML-first ownership
+
+`codegen/input/supply-chain/definitions/advanced.yaml` and its included model, integration, authorization and asset files are the authoritative contract. The Java host compiles this contract and applies its semantic and integration metadata directly. Do not add parallel fluent semantic declarations or generated semantic projection classes. Keep Java only for behavior that cannot be expressed as declarative contract data: domain/ORM types, physical persistence and identity mapping, provider wiring, transport adapters, and application-specific mutation/workflow logic.
+
+
+The Java contract entities under `supplychain.generated.entities` are generated from `advanced.yaml` and added as a Maven source root. Do not hand-edit these generated files; update the shared YAML and run `python codegen/generate.py --only supply-chain`.
+
+
+The shared domain records are generated for Java as `DomainModels.java` from the same `codegen/input/supply-chain/definitions/advanced.yaml` contract used by the C# Advanced YAML sample. `domain/Domain.java` contains only host-owned typed identifiers, workflow enums and application-specific value records; it does not duplicate YAML model entities. Run `python codegen/generate.py --only supply-chain` from the repository root to regenerate both language targets.

@@ -1,0 +1,18 @@
+description: One YAML business definition generates the C# (EF Core) and Java (JPA) Supply Chain Simple samples.
+generators:
+- generator/generate_runtime.py
+mirrors:
+- src/csharp/samples/Foundgine.SupplyChain.Simple.Yaml
+- src/java/samples/foundgine-supply-chain-simple-yaml
+roots:
+- simple.yaml
+hooks:
+  definition: simple.yaml
+  rules: rules.yaml
+  namespace: Foundgine.SupplyChain.Hooks
+  modelNamespace: Foundgine.SupplyChain.Simple.Yaml.Generated
+  modelClass: SupplyChainModel
+  catalogClass: BusinessCatalog
+  hooksClass: BusinessHooks
+  output: src/csharp/samples/Foundgine.SupplyChain.Hooks/Generated
+  testsOutput: src/csharp/tests/Foundgine.SupplyChain.Hooks.Tests/Generated

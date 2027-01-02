@@ -112,6 +112,7 @@ class ProjectionConsumer:
                 "sources": self.composition["sourcesTable"],
                 "pending": self.composition["pendingTable"],
                 "target": self.target["table"],
+                "repairs": self.composition["repair"]["table"],
             }.items()
         }
         self.subscriptions = {s["model"]: s for s in self.service["subscriptions"]}
@@ -332,9 +333,12 @@ class ProjectionConsumer:
         ).fetchall()
 
     def _values(self, tenant: str, join: str) -> tuple[dict, list[str], bool]:
+        return self._compose(join, lambda model: self._sources(tenant, model, join))
+
+    def _compose(self, join: str, rows_of) -> tuple[dict, list[str], bool]:
         parts, missing, any_part = {}, [], False
         for part in self.composition["parts"]:
-            rows = self._sources(tenant, part["model"], join)
+            rows = rows_of(part["model"])
             parts[part["model"]] = rows[0][0] if rows else None
             any_part = any_part or bool(rows)
             if part["required"] and not rows:
@@ -345,12 +349,16 @@ class ProjectionConsumer:
             values[copy["property"]] = source.get(copy["property"]) if source else None
         for aggregate in self.composition["aggregates"]:
             where = aggregate.get("where")
-            rows = self._sources(tenant, aggregate["count"], join)
-            values[aggregate["property"]] = sum(
+            rows = rows_of(aggregate["count"])
+            count = sum(
                 1
                 for data, _ in rows
                 if not where or data.get(where["property"]) in where["in"]
             )
+            # Zero rows from a domain that does not know the subject is unknown, not zero.
+            known_by = aggregate.get("knownBy")
+            unknown = not count and known_by and parts.get(known_by) is None
+            values[aggregate["property"]] = None if unknown else count
         return values, missing, any_part
 
     def _current(self, tenant: str, join: str):
@@ -514,6 +522,252 @@ class ProjectionConsumer:
                 self._clear_pending(tenant, join)
         return written
 
+    # ------------------------------------------------------------------------------------- reconciled read and repair
+
+    def read(
+        self,
+        tenant: str,
+        key: str,
+        workflow: str,
+        ask,
+        require_verified: bool = False,
+        now: dt.datetime | None = None,
+    ) -> dict | None:
+        """One composite at the consistency the workflow declares. A caller can ask for stricter, never looser."""
+        policy = self.composition["consistency"].get(workflow)
+        if policy is None:
+            raise ValueError(f"unknown workflow '{workflow}'")
+        cached = set()
+        for model in self.join_property:
+            domain = self.plan.service(self.subscriptions[model]["from"])["domain"]
+            if (
+                not require_verified
+                and policy["domains"].get(domain, policy["default"]) == "cached"
+            ):
+                cached.add(model)
+        return self.reconcile(tenant, key, ask, now, cached)
+
+    def reconcile(
+        self,
+        tenant: str,
+        key: str,
+        ask,
+        now: dt.datetime | None = None,
+        cached: set | None = None,
+    ) -> dict | None:
+        """The composite of one subject, checked against its owners. `ask(request)` returns the owner's rows now as
+        (aggregate id, version, data). The answer is always built from those rows, never from the stored copy; the
+        `reconciliation` column says whether the stored copy agreed. A domain that cannot answer gives null, not the
+        old value. None: every domain answered and none has a row for the subject.
+        Models in `cached` are taken from the stored copy without calling their owner."""
+        cached = cached or set()
+        kept: dict[str, list] = {model: [] for model in cached}
+        updated: dict[str, dt.datetime] = {}
+        with self.conn.transaction():
+            stored: dict[str, dict[str, int]] = {
+                model: {} for model in self.join_property
+            }
+            for model, aggregate, version, data, updated_at in self.conn.execute(
+                sql.SQL(
+                    "SELECT model, aggregate_id, aggregate_version, data, updated_at FROM {} WHERE {} = %s AND join_value = %s AND NOT deleted ORDER BY model, aggregate_id"
+                ).format(self.q["sources"], self.tenant),
+                (tenant, key),
+            ).fetchall():
+                stored.setdefault(model, {})[aggregate] = version
+                if model in cached:
+                    kept[model].append((data, False))
+                    updated[model] = max(updated_at, updated.get(model, updated_at))
+
+        live: dict[str, list] = {}
+        domains = []
+        # No transaction is open while the owners are called.
+        for model, prop in self.join_property.items():
+            request = self._request(tenant, key, model)
+            entry = {
+                "model": model,
+                "service": request["service"],
+                "stored": stored[model],
+            }
+            if model in cached:
+                live[model] = kept[model]
+                at = updated.get(model)
+                entry.update(
+                    status="cached", live=None, updatedAt=at.isoformat() if at else None
+                )
+                domains.append(entry)
+                continue
+            try:
+                rows = ask(request)
+                live[model] = [(data, False) for _, _, data in rows]
+                entry["live"] = {aggregate: version for aggregate, version, _ in rows}
+                entry["status"] = (
+                    "current" if entry["live"] == entry["stored"] else "stale"
+                )
+            except Exception as error:
+                live[model] = []
+                entry.update(status="unreachable", live=None, error=str(error))
+            domains.append(entry)
+
+        values, missing, _ = self._compose(key, lambda model: live[model])
+        unreachable = {d["model"] for d in domains if d["status"] == "unreachable"}
+        if not unreachable and not any(live.values()) and not any(stored.values()):
+            return None
+        # A count that could not be read is unknown, even when the domain's other model answered.
+        for aggregate in self.composition["aggregates"]:
+            if unreachable & {aggregate["count"], aggregate.get("knownBy")}:
+                values[aggregate["property"]] = None
+        stale = [d for d in domains if d["status"] == "stale"]
+        if stale:
+            self._request_republish(tenant, key, stale, ask, now)
+        elif (
+            not unreachable
+            and not cached
+            and not missing
+            and None not in values.values()
+        ):
+            self._forget_backoff(tenant, key, now)
+        record = {self.plan.tenant_column: tenant}
+        record |= {self.columns[p]["column"]: v for p, v in values.items()}
+        record["sync_status"] = "incomplete" if missing else "complete"
+        record["reconciliation"] = {
+            "status": "unverified"
+            if unreachable
+            else "refreshed"
+            if stale
+            else "cached"
+            if cached
+            else "current",
+            "checkedAt": (now or dt.datetime.now(dt.timezone.utc)).isoformat(),
+            "domains": domains,
+        }
+        return record
+
+    def _request(self, tenant: str, key: str, model: str) -> dict:
+        return {
+            "tenant": tenant,
+            "key": key,
+            "model": model,
+            "property": self.join_property[model],
+            "service": self.subscriptions[model]["from"],
+            "publish": False,
+        }
+
+    def _request_republish(
+        self, tenant: str, key: str, stale: list[dict], ask, now
+    ) -> None:
+        """Lets the stored copy catch up through the owner's outbox, at most once per backoff period."""
+        with self.conn.transaction():
+            now = now or self.conn.execute("SELECT now()").fetchone()[0]
+            if not self._claim(tenant, key, now):
+                return
+        for domain in stale:
+            try:
+                ask(self._request(tenant, key, domain["model"]) | {"publish": True})
+            except (
+                Exception
+            ) as error:  # the answer is already right; the next claim tries again
+                log.warning(
+                    "republish of %s %s/%s failed: %s",
+                    domain["model"],
+                    tenant,
+                    key,
+                    error,
+                )
+
+    def _forget_backoff(self, tenant: str, join: str, now: dt.datetime | None) -> None:
+        """A subject that matches its owners, and whose wait is over, starts from the shortest wait the next time."""
+        with self.conn.transaction():
+            self.conn.execute(
+                sql.SQL(
+                    "DELETE FROM {} WHERE {} = %s AND join_value = %s AND next_at <= COALESCE(%s, now())"
+                ).format(self.q["repairs"], self.tenant),
+                (tenant, join, now),
+            )
+
+    def _claim(self, tenant: str, join: str, now: dt.datetime) -> bool:
+        repair = self.composition["repair"]
+        retry = dt.timedelta(milliseconds=repair["retryAfterMs"])
+        longest = dt.timedelta(milliseconds=repair["maxRetryAfterMs"])
+        return (
+            self.conn.execute(
+                sql.SQL(
+                    "INSERT INTO {table} AS r ({t}, join_value, attempts, next_at) VALUES (%s, %s, 1, %s) "
+                    "ON CONFLICT ({t}, join_value) DO UPDATE SET attempts = r.attempts + 1, "
+                    "next_at = %s + LEAST(%s * power(2, LEAST(r.attempts, 20)), %s) "
+                    "WHERE r.next_at <= %s RETURNING attempts"
+                ).format(table=self.q["repairs"], t=self.tenant),
+                (tenant, join, now + retry, now, retry, longest, now),
+            ).fetchone()
+            is not None
+        )
+
+    def claim_repairs(self, now: dt.datetime | None = None) -> list[dict]:
+        """The rows to ask owners for again: for each due subject, every model it has never received a row of.
+        A deleted row counts as received. Claiming starts the subject's backoff, so each request is made once."""
+        unfilled = sql.SQL(" OR ").join(
+            [sql.SQL("sync_status = 'incomplete'")]
+            + [
+                sql.SQL("{} IS NULL").format(sql.Identifier(c["column"]))
+                for p, c in self.columns.items()
+                if p != self.key
+            ]
+        )
+        requests: list[dict] = []
+        with self.conn.transaction():
+            now = now or self.conn.execute("SELECT now()").fetchone()[0]
+            subjects = self.conn.execute(
+                sql.SQL(
+                    "SELECT {t}, {k} FROM {target} WHERE {unfilled} UNION SELECT {t}, join_value FROM {pending} ORDER BY 1, 2"
+                ).format(
+                    t=self.tenant,
+                    k=sql.Identifier(self.columns[self.key]["column"]),
+                    target=self.q["target"],
+                    unfilled=unfilled,
+                    pending=self.q["pending"],
+                )
+            ).fetchall()
+            wanted: dict[tuple[str, str], list[str]] = {}
+            for tenant, join in subjects:
+                missing = [
+                    part["model"]
+                    for part in self.composition["parts"]
+                    if not self._sources(
+                        tenant, part["model"], join, include_deleted=True
+                    )
+                ]
+                missing += [
+                    a["count"]
+                    for a in self.composition["aggregates"]
+                    if a.get("knownBy") in missing
+                ]
+                if missing:
+                    wanted[(tenant, join)] = missing
+            # A subject that needs nothing, and whose wait is over, starts from the shortest wait the next time.
+            for tenant, join in self.conn.execute(
+                sql.SQL("SELECT {}, join_value FROM {} WHERE next_at <= %s").format(
+                    self.tenant, self.q["repairs"]
+                ),
+                (now,),
+            ).fetchall():
+                if (tenant, join) not in wanted:
+                    self.conn.execute(
+                        sql.SQL(
+                            "DELETE FROM {} WHERE {} = %s AND join_value = %s"
+                        ).format(self.q["repairs"], self.tenant),
+                        (tenant, join),
+                    )
+            claimed = 0
+            for (tenant, join), models in wanted.items():
+                if claimed >= self.composition["repair"]["batchSize"]:
+                    break
+                if not self._claim(tenant, join, now):
+                    continue
+                claimed += 1
+                requests += [
+                    self._request(tenant, join, m) | {"publish": True} for m in models
+                ]
+        return requests
+
     def rebuild(self) -> int:
         """Recomputes every composite from the stored source state (after a code fix or a lost projection table)."""
         with self.conn.transaction():
@@ -535,5 +789,5 @@ class ProjectionConsumer:
     def reset(self) -> None:
         """Clears the projection, its source state, pending and inbox (a full replay from the topics follows)."""
         with self.conn.transaction():
-            for name in ("target", "sources", "pending", "inbox"):
+            for name in ("target", "sources", "pending", "inbox", "repairs"):
                 self.conn.execute(sql.SQL("DELETE FROM {}").format(self.q[name]))

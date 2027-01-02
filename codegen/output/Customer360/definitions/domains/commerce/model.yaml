@@ -1,4 +1,18 @@
 models:
+- name: CommerceAccount
+  version: v1
+  type: atomic
+  ownership: { service: commerce-api }
+  contractVersion: v1
+  description: The account Commerce holds for a buyer.
+  properties:
+  - { name: CustomerNumber, type: string, classification: identifier }
+  - { name: DisplayName, type: string }
+  semantic:
+    description: The account Commerce holds for a buyer.
+    aliases: [commerce account, buyer account]
+  operations:
+  - { id: commerce-account.read, type: read }
 - name: Order
   version: v1
   type: atomic

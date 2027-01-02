@@ -1,0 +1,23 @@
+authorization:
+  schemaVersion: 1
+  actor:
+    type: ShopActor
+    claims:
+      CustomerId: customer_id
+  default: deny
+  roles:
+    customer:
+      read:
+        Customer:
+          rowFilter: actor.CustomerId == row.Id
+        Order:
+          rowFilter: actor.CustomerId == row.CustomerId
+        OrderLine:
+          nested: true
+        Product: {}
+    manager:
+      read:
+        Customer: {}
+        Order: {}
+        OrderLine: {}
+        Product: {}

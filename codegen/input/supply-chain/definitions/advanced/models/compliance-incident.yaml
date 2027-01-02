@@ -9,9 +9,27 @@ models:
   - name: SupplierId
     type: int32
     semantic: false
+  - name: Severity
+    type: string
   - name: OccurredOn
     type: date
+  - name: Description
+    type: string
   semantic:
+    description: A compliance incident raised against a supplier.
+    dimensions:
+    - Severity
+    relationships:
+    - name: supplier
+      target: Supplier
+      cardinality: one
+      sourceProperty: SupplierId
+      targetProperty: Id
+      description: Supplier the incident concerns.
     fieldNaming: PascalCase
     event:
       occurredAt: OccurredOn
+  description: A compliance incident raised against a supplier.
+  operations:
+  - id: complianceincident.read
+    type: read

@@ -1,5 +1,5 @@
 -- Physical schema for the YAML-driven Advanced Supply Chain sample.
--- Generated from definitions/supply-chain/yaml-only/models/*.yaml (propertyMappings, key, nullable); keep the two in step.
+-- Generated from definitions/supply-chain/advanced/models/*.yaml (propertyMappings, key, nullable); keep the two in step.
 -- Not the same schema as the Java Advanced sample's Flyway V1 (its suppliers/purchase_orders tables belong to the
 -- ambiguity demo and use different columns). Use a separate database or schema for this sample.
 -- product_components has no primary key: the YAML key (parent_product_id) identifies the semantic entity, but a parent

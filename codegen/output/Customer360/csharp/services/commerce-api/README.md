@@ -3,7 +3,7 @@
 Generated from `codegen/input/Customer360/integration/services.yaml`. Do not edit.
 
 - Asset: `commerce-postgres` (postgres), connection string in `FOUNDGINE_SECRET_COMMERCE_POSTGRES`
-- Owns: `Order@v1`, `Shipment@v1`, `Return@v1`
+- Owns: `CommerceAccount@v1`, `Order@v1`, `Shipment@v1`, `Return@v1`
 - Domain: `commerce` (declared host in enterprise.yaml: `csharp`)
 - Events topic: `foundgine.api.commerce-api.events`
 - Migrations: `../../../sync/db/commerce-api/` (copied to `db/` next to the binary)

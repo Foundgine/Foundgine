@@ -54,12 +54,16 @@ class Targets(unittest.TestCase):
         )["targets/t/OrderLine.g.cs"].decode()
         self.assertIn("public string? Note { get; set; }", line)
 
-    def test_models_can_come_from_another_root(self):
+    def test_models_can_be_loaded_from_the_canonical_advanced_root(self):
         supply = ROOT / "codegen" / "input" / "supply-chain" / "definitions"
-        base = {"id": "t", "namespace": "A.B", "models": ["Company"]}
-        wide = base | {
-            "from": "yaml-only.yaml",
+        base = {
+            "id": "t",
+            "namespace": "A.B",
+            "models": ["Company"],
             "exclude": {"Company": ["businessUnits"]},
+        }
+        wide = base | {
+            "from": "advanced.yaml",
         }
         narrow = gen.generate(
             supply, "supply-chain", (), [supply / "advanced.yaml"], [base]
@@ -67,7 +71,7 @@ class Targets(unittest.TestCase):
         full = gen.generate(
             supply, "supply-chain", (), [supply / "advanced.yaml"], [wide]
         )["targets/t/Company.g.cs"].decode()
-        self.assertNotIn("Name", narrow)
+        self.assertIn("string Name", narrow)
         self.assertIn("string Name", full)
         with self.assertRaises(gen.GenerationError):
             gen.generate(
@@ -77,6 +81,23 @@ class Targets(unittest.TestCase):
                 [supply / "advanced.yaml"],
                 [wide | {"from": "missing.yaml"}],
             )
+
+    def test_java_records_are_generated_from_the_same_target_models(self):
+        supply = ROOT / "codegen" / "input" / "supply-chain" / "definitions"
+        import yaml
+
+        manifest = yaml.safe_load((supply.parent / "codegen.yaml").read_text())
+        target = next(t for t in manifest["targets"] if t["id"] == "domain-yaml")
+        generated = gen.generate(
+            supply, "supply-chain", (), [supply / "advanced.yaml"], [target]
+        )
+        java = generated[
+            "java/com/foundgine/samples/supplychain/advanced/yaml/domain/DomainModels.java"
+        ].decode()
+        self.assertIn("public record Company(", java)
+        self.assertIn("public record Product(", java)
+        self.assertIn("BigDecimal unitPrice", java)
+        self.assertIn("Generated from the shared Supply Chain YAML contract", java)
 
     def test_mistakes_are_rejected(self):
         for bad in (

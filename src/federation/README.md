@@ -2,7 +2,7 @@
 
 This is Foundgine's main sample. For the complete, plain-language explanation read [docs/FEDERATION.md](../../docs/FEDERATION.md); this file holds the working notes for the runners and generators.
 
-The Customer360 sample composes three independently owned domains. Its application declarations live under
+The Customer360 sample composes four independently owned domains. Its application declarations live under
 `codegen/input/Customer360/definitions`; the C# and Java runners under `src/federation` are parity/conformance hosts.
 `federation.yaml` is the canonical Foundgine.Runtime configuration and contains the provider-neutral
 `extensions.foundgine.federation` declaration: model ownership (including the composite `customer-health` projection owner),
@@ -11,7 +11,7 @@ shared identities and anchors, cross-domain relationships, and the derived `cust
 The domain-local vocabulary, models, capabilities and provider data remain with each owning domain. C# and Java application catalogs
 are generated from the canonical Runtime declaration plus those domain-owned files.
 
-Three independently defined domains, one identity contract and one derived-step workflow:
+Four independently defined domains, one identity contract and one derived-step workflow:
 
 | Domain | Host language | Owns |
 |---|---|---|
@@ -23,7 +23,7 @@ Three independently defined domains, one identity contract and one derived-step 
 
 ```text
 codegen/input/Customer360/definitions/
-├── domains/<crm|finance|support>/domain.yaml   # vocabulary (aliases) and capabilities
+├── domains/<crm|finance|commerce|support>/domain.yaml   # vocabulary (aliases) and capabilities
 ├── domains/<...>/model.yaml                    # models in the existing Foundgine YAML model shape
 ├── domains/<...>/data[.<tenant>].yaml          # in-memory demo rows per tenant (not fingerprinted)
 ├── integration/enterprise.yaml                 # federation host manifest: domains, hosts, endpoints
@@ -180,6 +180,21 @@ Remaining integration work:
    tokens (see "Domain hosts behind an identity provider"), but the end-to-end script still runs on development tokens.
 2. Port the sync runtime below to the C# and Java hosts (EF Core / JPA owner writes + outbox, hosted consumers) with the Python runtime and its tests as the reference.
 
+## Customer registers and coverage
+
+CRM supplies the customer list. Finance, Support and Commerce each keep a register of the customers they know, and each
+reports how many it recognised out of those it was asked about (`asked`, `recognised`, `unrecognised`). An unrecognised
+customer is unknown to that domain: never read it as "without" or zero. `recognised` is null for a domain with no
+register. A host for a domain that has a register must report recognition, or the request fails.
+
+### Upgrading an existing installation
+
+- Fill `commerce.accounts` (one row per tenant and `customer_number`, with `display_name`) before serving requests, or
+  Commerce treats every customer as unknown. Load it from your customer master, not from `commerce`'s orders: a customer
+  with no orders must be in the register too.
+- The `customer-health-api` migrations are now `V2__unknown_counts` and `V3__repair_requests`. Recreate any test database
+  that ran the earlier `V3` and `V4`.
+
 ## Data sync runtime (`python/`)
 
 `foundgine_federation_sync` executes `codegen/output/<set>/sync/sync-plan.v1.json` (compiled from `services.yaml`, `capture.yaml` and `sync.yaml` by
@@ -271,3 +286,26 @@ Callers (CLI, `POST /federation/intents`) address the entry and never name a wor
 3. **Registration order**: the route listed first.
 
 The load is read from `GET /federation/load` (the caller's tenant: running executions per workflow) on the Temporal host, and from the orchestrator's in-flight counter for in-process hosts. The generator validates that every route exists, is listed once, shares one subject identity and that an entry never shares a workflow's name.
+
+## Reconciled reads and repair (CustomerHealth)
+
+An event can be delayed or lost, so the stored projection can be old without looking old. `query --tenant T --key K`
+asks each owner for its current rows and `row_version`, builds the answer from those rows (not the stored copy), and adds a
+`reconciliation` column:
+
+| status | meaning |
+|---|---|
+| `current` | the stored copy was built from the same versions |
+| `refreshed` | the versions differed; the answer is the owners' latest state and a re-publish was requested |
+| `unverified` | a domain could not be reached; its values are `null`, never the old ones |
+
+`repair` separately asks owners to publish subjects the projection has no rows for, with backoff (`repair` in `sync.yaml`).
+
+Limits: every reconciled read calls every owner. The default owner calls use the owners' databases; in production implement
+`ask` (Python) or `Owners` (Java, C#) over each owner's API. Plain reads of the projection table (`show`) are not reconciled.
+A lost delete event is detected on each read but a re-publish cannot remove the stored row.
+
+A workflow in `federation.yaml` declares how fresh a read of the stored composite must be, with an optional override per domain:
+`consistency: { default: cached, domains: { finance: verified } }`. Absent means `verified`. `read` (or
+`query --workflow`) applies it; a caller can require `verified` but cannot loosen it. It applies to reads of the stored
+projection, not to the live workflow run, which already calls the domains.

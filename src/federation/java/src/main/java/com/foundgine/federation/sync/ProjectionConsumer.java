@@ -220,11 +220,16 @@ public final class ProjectionConsumer {
     private record Computed(Map<String, Object> values, List<String> missing, boolean anyPart) {}
 
     private Computed computeValues(Unit unit, String tenant, String join) {
+        return compose(join, model -> sources(unit, tenant, model, join, false));
+    }
+
+    /** The value rules, over rows from anywhere: the stored copy, or what the owners hold now. */
+    private Computed compose(String join, java.util.function.Function<String, List<Source>> rowsOf) {
         var parts = new LinkedHashMap<String, Map<String, Object>>();
         var missing = new ArrayList<String>();
         boolean anyPart = false;
         for (var part : SyncPlan.objects(composition.get("parts"))) {
-            var rows = sources(unit, tenant, SyncPlan.str(part, "model"), join, false);
+            var rows = rowsOf.apply(SyncPlan.str(part, "model"));
             parts.put(SyncPlan.str(part, "model"), rows.isEmpty() ? null : rows.get(0).data());
             anyPart |= !rows.isEmpty();
             if (SyncPlan.bool(part, "required") && rows.isEmpty()) missing.add(SyncPlan.str(part, "model"));
@@ -239,12 +244,14 @@ public final class ProjectionConsumer {
             var where = SyncPlan.map(aggregate.get("where"));
             Set<String> allowed = where == null ? null : new HashSet<>(SyncPlan.strings(where.get("in")));
             long count = 0;
-            for (var source : sources(unit, tenant, SyncPlan.str(aggregate, "count"), join, false)) {
+            for (var source : rowsOf.apply(SyncPlan.str(aggregate, "count"))) {
                 if (where == null) { count++; continue; }
                 var value = Values.fromJson(source.data().get(SyncPlan.str(where, "property")));
                 if (value != null && allowed.contains(String.valueOf(value))) count++;
             }
-            values.put(SyncPlan.str(aggregate, "property"), count);
+            // Zero rows from a domain that does not know the subject is unknown, not zero.
+            var knownBy = (String) aggregate.get("knownBy");
+            values.put(SyncPlan.str(aggregate, "property"), count == 0 && knownBy != null && parts.get(knownBy) == null ? null : (Long) count);
         }
         return new Computed(values, missing, anyPart);
     }
@@ -362,6 +369,220 @@ public final class ProjectionConsumer {
         return written;
     }
 
+    /** One model's rows of one subject, in the service that owns them. */
+    public record OwnerRequest(String tenant, String key, String model, String property, String service) {}
+
+    /** How owners are called: over their database (Federation.owners) or their API. */
+    public interface Owners {
+        /** The rows as they are now. */
+        List<OwnerStore.OwnerRow> current(OwnerRequest request);
+        /** Publishes the rows to the owner's outbox; returns how many. */
+        int publish(OwnerRequest request);
+    }
+
+    /**
+     * The composite of one subject, checked against its owners. The answer is always built from the owners' rows, never
+     * from the stored copy; the {@code reconciliation} column says whether the stored copy agreed. A domain that cannot
+     * answer gives null, not the old value. Returns null when every domain answered and none has a row. {@code now} null = database time.
+     */
+    public Map<String, Object> reconcile(String tenant, String join, Owners owners, Instant now) {
+        return reconcile(tenant, join, owners, now, Set.of());
+    }
+
+    /** One composite at the consistency the workflow declares. A caller can ask for stricter, never looser. */
+    public Map<String, Object> read(String tenant, String join, String workflow, boolean requireVerified, Owners owners, Instant now) {
+        var policy = SyncPlan.map(SyncPlan.map(composition.get("consistency")).get(workflow));
+        if (policy == null) throw new IllegalArgumentException("unknown workflow '" + workflow + "'");
+        var cached = new HashSet<String>();
+        for (var model : joinProperty.keySet()) {
+            var domain = (String) plan.service(SyncPlan.str(subscriptions.get(model), "from")).get("domain");
+            var level = SyncPlan.map(policy.get("domains")).getOrDefault(domain, policy.get("default"));
+            if (!requireVerified && "cached".equals(level)) cached.add(model);
+        }
+        return reconcile(tenant, join, owners, now, cached);
+    }
+
+    /** Models in {@code cached} are taken from the stored copy without calling their owner. */
+    private Map<String, Object> reconcile(String tenant, String join, Owners owners, Instant now, Set<String> cached) {
+        var stored = new LinkedHashMap<String, Map<String, Long>>();
+        for (var model : joinProperty.keySet()) stored.put(model, new LinkedHashMap<>());
+        var kept = new LinkedHashMap<String, List<Source>>();
+        var updated = new LinkedHashMap<String, Instant>();
+        for (var model : cached) kept.put(model, new ArrayList<>());
+        try (var unit = new Unit(connection)) {
+            var a = new Sql.Args();
+            for (var row : unit.query("SELECT model, aggregate_id, aggregate_version, CAST(data AS text), CAST(EXTRACT(EPOCH FROM updated_at) * 1000 AS bigint) FROM " + sources + " WHERE " + tenantColumn + " = "
+                    + a.add(tenant) + " AND join_value = " + a.add(join) + " AND NOT deleted ORDER BY model, aggregate_id", a)) {
+                var model = (String) row[0];
+                stored.computeIfAbsent(model, m -> new LinkedHashMap<>()).put((String) row[1], ((Number) row[2]).longValue());
+                if (!cached.contains(model)) continue;
+                kept.get(model).add(new Source(SyncPlan.map(Json.parse((String) row[3])), false));
+                var at = Instant.ofEpochMilli(((Number) row[4]).longValue());
+                updated.merge(model, at, (x, y) -> x.isAfter(y) ? x : y);
+            }
+            unit.commit();
+        }
+        // No transaction is open while the owners are called.
+        var live = new LinkedHashMap<String, List<Source>>();
+        var domains = new ArrayList<Map<String, Object>>();
+        var unreachable = new HashSet<String>();
+        var stale = new ArrayList<String>();
+        for (var model : joinProperty.keySet()) {
+            var request = request(tenant, join, model);
+            var entry = new LinkedHashMap<String, Object>();
+            entry.put("model", model);
+            entry.put("service", request.service());
+            entry.put("stored", stored.get(model));
+            if (cached.contains(model)) {
+                live.put(model, kept.get(model));
+                entry.put("status", "cached");
+                entry.put("live", null);
+                entry.put("updatedAt", updated.containsKey(model) ? updated.get(model).toString() : null);
+                domains.add(entry);
+                continue;
+            }
+            try {
+                var rows = owners.current(request);
+                var versions = new LinkedHashMap<String, Long>();
+                for (var row : rows) versions.put(row.aggregateId(), row.version());
+                live.put(model, rows.stream().map(r -> new Source(r.data(), false)).toList());
+                entry.put("live", versions);
+                var same = versions.equals(stored.get(model));
+                entry.put("status", same ? "current" : "stale");
+                if (!same) stale.add(model);
+            } catch (RuntimeException e) {
+                live.put(model, List.of());
+                unreachable.add(model);
+                entry.put("live", null);
+                entry.put("status", "unreachable");
+                entry.put("error", e.getMessage());
+            }
+            domains.add(entry);
+        }
+        var computed = compose(join, live::get);
+        if (unreachable.isEmpty() && live.values().stream().allMatch(List::isEmpty) && stored.values().stream().allMatch(Map::isEmpty))
+            return null;
+        // A count that could not be read is unknown, even when the domain's other model answered.
+        for (var aggregate : SyncPlan.objects(composition.get("aggregates")))
+            if (unreachable.contains(SyncPlan.str(aggregate, "count")) || aggregate.get("knownBy") != null && unreachable.contains((String) aggregate.get("knownBy")))
+                computed.values().put(SyncPlan.str(aggregate, "property"), null);
+        if (!stale.isEmpty()) requestRepublish(tenant, join, stale, owners, now);
+        else if (unreachable.isEmpty() && cached.isEmpty() && computed.missing().isEmpty() && !computed.values().containsValue(null))
+            forgetBackoff(tenant, join, now);
+        var record = new LinkedHashMap<String, Object>();
+        record.put(plan.tenantColumn(), tenant);
+        computed.values().forEach((p, v) -> record.put(SyncPlan.str(columns.get(p), "column"), v));
+        record.put("sync_status", computed.missing().isEmpty() ? "complete" : "incomplete");
+        var reconciliation = new LinkedHashMap<String, Object>();
+        reconciliation.put("status", !unreachable.isEmpty() ? "unverified" : !stale.isEmpty() ? "refreshed" : !cached.isEmpty() ? "cached" : "current");
+        reconciliation.put("checkedAt", (now != null ? now : Instant.now()).toString());
+        reconciliation.put("domains", domains);
+        record.put("reconciliation", reconciliation);
+        return record;
+    }
+
+    private OwnerRequest request(String tenant, String join, String model) {
+        return new OwnerRequest(tenant, join, model, joinProperty.get(model), SyncPlan.str(subscriptions.get(model), "from"));
+    }
+
+    /** Lets the stored copy catch up through the owner's outbox, at most once per backoff period. */
+    private void requestRepublish(String tenant, String join, List<String> models, Owners owners, Instant now) {
+        try (var unit = new Unit(connection)) {
+            var claimed = claim(unit, tenant, join, time(unit, now));
+            unit.commit();
+            if (!claimed) return;
+        }
+        for (var model : models) {
+            try {
+                owners.publish(request(tenant, join, model));
+            } catch (RuntimeException e) {
+                // the answer is already right; the next claim tries again
+                System.getLogger("foundgine.sync").log(System.Logger.Level.WARNING, "republish of " + model + " " + tenant + "/" + join + " failed", e);
+            }
+        }
+    }
+
+    /** A subject that matches its owners, and whose wait is over, starts from the shortest wait the next time. */
+    private void forgetBackoff(String tenant, String join, Instant now) {
+        try (var unit = new Unit(connection)) {
+            var at = time(unit, now);
+            var a = new Sql.Args();
+            unit.exec("DELETE FROM " + repairsTable() + " WHERE " + tenantColumn + " = " + a.add(tenant) + " AND join_value = " + a.add(join)
+                    + " AND next_at <= CAST(" + a.add(at) + " AS timestamptz)", a);
+            unit.commit();
+        }
+    }
+
+    private String repairsTable() {
+        return Sql.q(SyncPlan.str(service, "schema"), SyncPlan.str(SyncPlan.map(composition.get("repair")), "table"));
+    }
+
+    private String time(Unit unit, Instant now) {
+        var a = new Sql.Args();
+        return (String) unit.one("SELECT CAST(COALESCE(CAST(" + a.add(now == null ? null : now.toString()) + " AS timestamptz), now()) AS text)", a)[0];
+    }
+
+    private boolean claim(Unit unit, String tenant, String join, String at) {
+        var repair = SyncPlan.map(composition.get("repair"));
+        long retry = ((Number) repair.get("retryAfterMs")).longValue();
+        long longest = ((Number) repair.get("maxRetryAfterMs")).longValue();
+        var a = new Sql.Args();
+        var sql = "INSERT INTO " + repairsTable() + " AS r (" + tenantColumn + ", join_value, attempts, next_at) VALUES (" + a.add(tenant) + ", "
+                + a.add(join) + ", 1, CAST(" + a.add(at) + " AS timestamptz) + " + a.add(retry) + " * interval '1 millisecond') "
+                + "ON CONFLICT (" + tenantColumn + ", join_value) DO UPDATE SET attempts = r.attempts + 1, next_at = CAST("
+                + a.add(at) + " AS timestamptz) + LEAST(" + a.add(retry) + " * power(2, LEAST(r.attempts, 20)), " + a.add(longest)
+                + ") * interval '1 millisecond' WHERE r.next_at <= CAST(" + a.add(at) + " AS timestamptz) RETURNING attempts";
+        return unit.one(sql, a) != null;
+    }
+
+    /**
+     * The rows to ask owners for again: for each due subject, every model it has never received a row of (a deleted row
+     * counts as received). Claiming starts the subject's backoff, so each request is made once. {@code now} null = database time.
+     */
+    public List<OwnerRequest> claimRepairs(Instant now) {
+        int batch = ((Number) SyncPlan.map(composition.get("repair")).get("batchSize")).intValue();
+        var repairs = repairsTable();
+        var unfilled = new StringBuilder("sync_status = 'incomplete'");
+        for (var c : columns.entrySet())
+            if (!c.getKey().equals(key)) unfilled.append(" OR ").append(Sql.q(SyncPlan.str(c.getValue(), "column"))).append(" IS NULL");
+        var requests = new ArrayList<OwnerRequest>();
+        try (var unit = new Unit(connection)) {
+            var at = time(unit, now);
+            var subjects = unit.query("SELECT " + tenantColumn + ", " + Sql.q(SyncPlan.str(columns.get(key), "column")) + " FROM " + targetTable
+                    + " WHERE " + unfilled + " UNION SELECT " + tenantColumn + ", join_value FROM " + pending + " ORDER BY 1, 2");
+            var wanted = new LinkedHashMap<List<String>, List<String>>();
+            for (var subject : subjects) {
+                var tenant = (String) subject[0];
+                var join = (String) subject[1];
+                var missing = new ArrayList<String>();
+                for (var part : SyncPlan.objects(composition.get("parts")))
+                    if (sources(unit, tenant, SyncPlan.str(part, "model"), join, true).isEmpty()) missing.add(SyncPlan.str(part, "model"));
+                for (var aggregate : SyncPlan.objects(composition.get("aggregates")))
+                    if (aggregate.get("knownBy") != null && missing.contains((String) aggregate.get("knownBy")))
+                        missing.add(SyncPlan.str(aggregate, "count"));
+                if (!missing.isEmpty()) wanted.put(List.of(tenant, join), missing);
+            }
+            // A subject that needs nothing, and whose wait is over, starts from the shortest wait the next time.
+            var due = new Sql.Args();
+            for (var row : unit.query("SELECT " + tenantColumn + ", join_value FROM " + repairs + " WHERE next_at <= CAST(" + due.add(at) + " AS timestamptz)", due)) {
+                if (wanted.containsKey(List.of((String) row[0], (String) row[1]))) continue;
+                var d = new Sql.Args();
+                unit.exec("DELETE FROM " + repairs + " WHERE " + tenantColumn + " = " + d.add(row[0]) + " AND join_value = " + d.add(row[1]), d);
+            }
+            int claimed = 0;
+            for (var entry : wanted.entrySet()) {
+                if (claimed >= batch) break;
+                var tenant = entry.getKey().get(0);
+                var join = entry.getKey().get(1);
+                if (!claim(unit, tenant, join, at)) continue;
+                claimed++;
+                for (var model : entry.getValue()) requests.add(request(tenant, join, model));
+            }
+            unit.commit();
+        }
+        return requests;
+    }
+
     /** Recomputes every composite from the stored source state (after a code fix or a lost projection table). */
     public int rebuild() {
         try (var unit = new Unit(connection)) {
@@ -376,7 +597,7 @@ public final class ProjectionConsumer {
     /** Clears the projection, its source state, pending and inbox (a full replay from the topics follows). */
     public void reset() {
         try (var unit = new Unit(connection)) {
-            for (var table : List.of(targetTable, sources, pending, inbox)) unit.exec("DELETE FROM " + table);
+            for (var table : List.of(targetTable, sources, pending, inbox, repairsTable())) unit.exec("DELETE FROM " + table);
             unit.commit();
         }
     }

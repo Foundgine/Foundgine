@@ -242,7 +242,10 @@ public sealed class SemanticMutationIntentBuilder
 
         Replace(index, operation with
         {
-            Filter = new SemanticFieldFilter(field.Id, op, value)
+            // Conditions add up (AND). Replacing the earlier one would silently widen the target rows.
+            Filter = operation.Filter is null
+                ? new SemanticFieldFilter(field.Id, op, value)
+                : new SemanticAndFilter([operation.Filter, new SemanticFieldFilter(field.Id, op, value)])
         });
 
         return this;

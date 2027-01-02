@@ -56,7 +56,7 @@ extensions:
       - id: finance
         models: [{ name: BillingAccount, version: v1 }, { name: Invoice, version: v1 }, { name: Payment, version: v1 }]
       - id: commerce
-        models: [{ name: Order, version: v1 }, { name: Shipment, version: v1 }, { name: Return, version: v1 }]
+        models: [{ name: CommerceAccount, version: v1 }, { name: Order, version: v1 }, { name: Shipment, version: v1 }, { name: Return, version: v1 }]
       - id: support
         models: [{ name: Requester, version: v1 }, { name: Ticket, version: v1 }]
       - id: customer-health
@@ -109,6 +109,10 @@ extensions:
     workflows:
       - name: customer-health
         version: v1
+        # How fresh a read of the stored CustomerHealth must be: cached, or verified against the owners.
+        consistency:
+          default: cached
+          domains: { finance: verified }
         intent:
           name: identify_customer_health
           description: Customers filtered by churn risk, outstanding or overdue money, and open support work.
@@ -138,6 +142,8 @@ extensions:
             - { name: SeriousTicketCount, from: support.FindSeriousTickets.SeriousTicketCount }
       - name: customer-collections
         version: v1
+        consistency:
+          default: verified
         intent:
           name: identify_collections_candidates
           description: Customers owing overdue money, with the support work that may explain the delay, to prioritise collections outreach.

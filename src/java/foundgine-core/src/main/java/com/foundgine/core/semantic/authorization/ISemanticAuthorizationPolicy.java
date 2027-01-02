@@ -10,6 +10,15 @@ public interface ISemanticAuthorizationPolicy {
 
     boolean canAccessRelationship(EntityId sourceEntityId, RelationshipId relationshipId);
 
+    /**
+     * Narrows write access by kind of change. It is asked after the write check, so it can only deny.
+     * A policy that wraps another policy must forward this call.
+     */
+    default boolean canMutateEntity(
+            EntityId id, com.foundgine.core.semantic.planning.mutation.MutationKind kind) {
+        return true;
+    }
+
     default boolean canWriteEntity(EntityId id) {
         return false;
     }

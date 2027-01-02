@@ -206,7 +206,7 @@ workflows:
 
 ## Main sample: Customer 360 federation
 
-Customer 360 is the repository's main sample and the clearest way to see the whole platform. Three independently owned services (CRM in C#, Finance in Java, Support in C#) each own their models, vocabulary and database. One question spans all of them:
+Customer 360 is the repository's main sample and the clearest way to see the whole platform. Four independently owned services (CRM, Finance, Commerce and Support) each own their models, vocabulary and database. One question spans all of them:
 
 > "Show me customers at risk of churn who have overdue invoices and open support issues."
 

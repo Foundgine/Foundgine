@@ -7,5 +7,7 @@ public sealed record ComplianceIncident
 {
     public required int Id { get; init; }
     public required int SupplierId { get; init; }
+    public required string Severity { get; init; }
     public required System.DateOnly OccurredOn { get; init; }
+    public required string Description { get; init; }
 }

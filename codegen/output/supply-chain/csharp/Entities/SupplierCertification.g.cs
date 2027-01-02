@@ -7,4 +7,7 @@ public sealed record SupplierCertification
 {
     public required int Id { get; init; }
     public required int SupplierId { get; init; }
+    public required string Type { get; init; }
+    public required System.DateOnly ValidFrom { get; init; }
+    public required System.DateOnly ValidTo { get; init; }
 }

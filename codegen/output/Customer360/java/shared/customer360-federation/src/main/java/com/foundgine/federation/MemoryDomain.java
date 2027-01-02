@@ -30,7 +30,12 @@ public final class MemoryDomain {
     }
 
     public record Row(String identity, Map<String, Object> values) {}
-    public record Response(String domain, String capability, String fingerprint, List<Row> rows) {}
+    /** {@code recognised}: the asked identities this domain knows; null when none were asked or it keeps no register. */
+    public record Response(String domain, String capability, String fingerprint, List<Row> rows, List<String> recognised) {
+        public Response(String domain, String capability, String fingerprint, List<Row> rows) {
+            this(domain, capability, fingerprint, rows, null);
+        }
+    }
 
     public static final class DeniedException extends DomainAccessDeniedException {
         private static final long serialVersionUID = 1L;
@@ -91,7 +96,14 @@ public final class MemoryDomain {
             for (var m : fields) values.put(m.name(), measure(m, e.getValue()));
             rows.add(new Row(e.getKey(), values));
         }
-        return new Response(domain.name(), capability.name(), domain.fingerprint(), List.copyOf(rows));
+        List<String> recognised = null;
+        if (identities != null && domain.identityRegister() != null) {
+            var register = domain.identityRegister().split("\\.");
+            var known = data.getOrDefault(register[0], List.of()).stream().map(r -> r.get(register[1]))
+                    .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+            recognised = identities.stream().filter(known::contains).distinct().sorted().toList();
+        }
+        return new Response(domain.name(), capability.name(), domain.fingerprint(), List.copyOf(rows), recognised);
     }
 
     private static String identity(Definitions.Model model, Map<String, List<Map<String, String>>> data, Map<String, String> row, String path) {

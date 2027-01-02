@@ -28,7 +28,10 @@ def load() -> dict | None:
         # an unknown key would be an expectation the generated test silently ignores
         unknown = (
             set(s) - {"id", "intent", "caller", "workflow", "unavailable", "expect"}
-        ) | (set(s["expect"]) - {"status", "domains", "identities", "options"})
+        ) | (
+            set(s["expect"])
+            - {"status", "domains", "identities", "options", "unrecognised"}
+        )
         if unknown:
             raise common.GenerationError(
                 f"Scenarios.yml: scenario '{s['id']}' has unknown keys: {', '.join(sorted(unknown))}"
@@ -55,6 +58,7 @@ def _case(s: dict, array, null: str) -> str:
             values("domains", True),
             values("identities", False),
             values("options", True),
+            values("unrecognised", False),
         ]
     )
 
@@ -111,7 +115,8 @@ public final class ScenarioTests {{
     }}
 
     private static void scenario(String id, String caller, String workflow, String intent, List<String> unavailable,
-                                 String status, List<String> domains, List<String> identities, List<String> options) {{
+                                 String status, List<String> domains, List<String> identities, List<String> options,
+                                 List<String> unrecognised) {{
         var problems = new ArrayList<String>();
         try {{
             var outcome = GeneratedFederationCatalog.createOrchestrator(federation, unavailable).ask(
@@ -121,6 +126,9 @@ public final class ScenarioTests {{
             expect(problems, "domains", domains, outcome.domains().stream().sorted().toList());
             if (identities != null)
                 expect(problems, "identities", identities, outcome.rows().stream().map(r -> (String) r.get({_q(doc["identityField"])})).toList());
+            if (unrecognised != null)
+                expect(problems, "unrecognised", unrecognised, outcome.coverage().stream()
+                        .flatMap(c -> c.unrecognised().stream().map(x -> c.domain() + ":" + x)).toList());
             if (options != null) {{
                 var offered = new TreeSet<String>();
                 if (outcome.plan() != null) outcome.plan().clarifications()
@@ -209,7 +217,7 @@ static void Expect(List<string> problems, string what, string? expected, string 
 static string? Join(IEnumerable<string?>? values) => values is null ? null : string.Join(", ", values);
 
 void Scenario(string id, string caller, string? workflow, string intent, string[] unavailable,
-              string status, string[]? domains, string[]? identities, string[]? options)
+              string status, string[]? domains, string[]? identities, string[]? options, string[]? unrecognised)
 {{
     var problems = new List<string>();
     try
@@ -220,6 +228,8 @@ void Scenario(string id, string caller, string? workflow, string intent, string[
         Expect(problems, "domains", Join(domains), Join(outcome.Domains.OrderBy(d => d, StringComparer.Ordinal))!);
         if (identities is not null)
             Expect(problems, "identities", Join(identities), Join(outcome.Rows.Select(r => (string?)r.Get({_q(doc["identityField"])})))!);
+        if (unrecognised is not null)
+            Expect(problems, "unrecognised", Join(unrecognised), Join(outcome.Coverage.SelectMany(c => c.Unrecognised.Select(x => c.Domain + ":" + x)))!);
         if (options is not null)
         {{
             var offered = new SortedSet<string>(StringComparer.Ordinal);

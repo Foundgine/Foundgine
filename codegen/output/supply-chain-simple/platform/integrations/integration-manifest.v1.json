@@ -1,0 +1,962 @@
+{
+  "entries": {
+    "carrier-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.carriers",
+        "tenantScoped": true
+      },
+      "integration": "carrier-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Carrier@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "category-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.categories",
+        "tenantScoped": true
+      },
+      "integration": "category-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Category@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "customer-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.customers",
+        "tenantScoped": true
+      },
+      "integration": "customer-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Customer@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "inventory-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.inventory",
+        "tenantScoped": true
+      },
+      "integration": "inventory-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProductId",
+          "target": {
+            "name": "product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "quantity",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "WarehouseId",
+          "target": {
+            "name": "warehouse_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Inventory@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.orders",
+        "tenantScoped": true
+      },
+      "integration": "order-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CustomerId",
+          "target": {
+            "name": "customer_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Status",
+          "target": {
+            "name": "status",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Total",
+          "target": {
+            "name": "total",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Order@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "order-line-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.order_lines",
+        "tenantScoped": true
+      },
+      "integration": "order-line-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "ProductId",
+          "target": {
+            "name": "product_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Quantity",
+          "target": {
+            "name": "quantity",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "UnitPrice",
+          "target": {
+            "name": "unit_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.OrderLine@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "product-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.products",
+        "tenantScoped": true
+      },
+      "integration": "product-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CategoryId",
+          "target": {
+            "name": "category_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Sku",
+          "target": {
+            "name": "sku",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "SupplierId",
+          "target": {
+            "name": "supplier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "UnitPrice",
+          "target": {
+            "name": "unit_price",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "decimal"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Product@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "shipment-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.shipments",
+        "tenantScoped": true
+      },
+      "integration": "shipment-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "CarrierId",
+          "target": {
+            "name": "carrier_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "OrderId",
+          "target": {
+            "name": "order_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Status",
+          "target": {
+            "name": "status",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Shipment@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "supplier-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.suppliers",
+        "tenantScoped": true
+      },
+      "integration": "supplier-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Email",
+          "target": {
+            "name": "email",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Supplier@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    },
+    "warehouse-db": {
+      "connection": {
+        "secretRef": "secrets/supplychain-postgres",
+        "target": "public.warehouses",
+        "tenantScoped": true
+      },
+      "integration": "warehouse-db",
+      "integrationVersion": "1.0.0",
+      "interfaces": [
+        "IDatabaseAdapter",
+        "IFoundgineAdapter"
+      ],
+      "mandatoryChecks": [
+        "authorization",
+        "model-constraints",
+        "tenant-isolation"
+      ],
+      "mappings": [
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "City",
+          "target": {
+            "name": "city",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "classification": "identifier",
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Id",
+          "target": {
+            "name": "id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "int32"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "Name",
+          "target": {
+            "name": "name",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        },
+        {
+          "integrationValidation": {},
+          "modelValidation": {},
+          "nullable": false,
+          "required": true,
+          "sourceProperty": "TenantId",
+          "target": {
+            "name": "tenant_id",
+            "type": "column"
+          },
+          "transform": {},
+          "type": "string"
+        }
+      ],
+      "model": "Foundgine.Samples.SupplyChainSimple.Warehouse@v1",
+      "resolution": {
+        "adapter": "foundgine-postgresql",
+        "adapterVersion": "3.5.1",
+        "capabilities": [
+          "query"
+        ],
+        "extensions": [],
+        "kind": "database",
+        "protocol": "postgresql-wire",
+        "protocolVersion": "3.0",
+        "provider": "postgresql",
+        "providerVersion": "16"
+      },
+      "validationMode": "strict"
+    }
+  }
+}

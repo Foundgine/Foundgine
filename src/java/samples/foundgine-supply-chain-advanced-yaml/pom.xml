@@ -89,8 +89,8 @@
         <directory>${project.basedir}/../../../../codegen/input/supply-chain/definitions</directory>
         <targetPath>foundgine</targetPath>
         <includes>
-          <include>yaml-only.yaml</include>
-          <include>yaml-only/**/*.yaml</include>
+          <include>advanced.yaml</include>
+          <include>advanced/**/*.yaml</include>
           <include>advanced.yaml</include>
           <include>advanced/**/*.yaml</include>
           <include>assets/**/*.yaml</include>
@@ -98,6 +98,24 @@
       </resource>
     </resources>
     <plugins>
+      <!-- Compile the Java model contracts generated from the same advanced.yaml root as C#. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>add-yaml-generated-models</id>
+            <phase>generate-sources</phase>
+            <goals><goal>add-source</goal></goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/../../../../codegen/output/supply-chain/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>

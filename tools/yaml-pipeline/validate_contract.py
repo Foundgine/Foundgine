@@ -223,7 +223,7 @@ def main() -> int:
     # Both Supply Chain variants share the same definitions root and the same physical PostgreSQL asset.
     # Verify all four hosts package the expected roots/fragments instead of carrying local YAML copies.
     shared_root = ROOT / "codegen/input/supply-chain/definitions"
-    yaml_only_root = shared_root / "yaml-only.yaml"
+    canonical_root = shared_root / "advanced.yaml"
     csharp_advanced_project = (
         ROOT / "src/csharp/samples/Foundgine.SupplyChain.Advanced/Semantic"
     )
@@ -238,7 +238,7 @@ def main() -> int:
     )
     for project_file, expected_file in (
         (csharp_advanced_csproj, csharp_advanced_yaml),
-        (csharp_yaml_csproj, yaml_only_root),
+        (csharp_yaml_csproj, canonical_root),
     ):
         project_xml = ET.parse(project_file).getroot()
         embedded = [
@@ -263,18 +263,18 @@ def main() -> int:
         csharp_yaml_project / "supply-chain-yaml"
     ).exists():
         raise SystemExit(
-            "C# YAML-only sample must not contain a local copy of the shared YAML contract"
+            "C# Advanced YAML sample must not contain a local copy of the shared YAML contract"
         )
 
     yaml_java_project = ROOT / "src/java/samples/foundgine-supply-chain-advanced-yaml"
-    if (yaml_java_project / "src/main/resources/foundgine/yaml-only.yaml").exists():
+    if (yaml_java_project / "src/main/resources/foundgine/advanced.yaml").exists():
         raise SystemExit(
-            "Remove the Java YAML-only copy; Maven must package the canonical shared yaml-only.yaml"
+            "Remove the Java YAML-only copy; Maven must package the canonical shared advanced.yaml"
         )
     yaml_java_pom = ET.parse(yaml_java_project / "pom.xml").getroot()
     for project, pom, root_name in (
         (java_project, pom_root, "advanced.yaml"),
-        (yaml_java_project, yaml_java_pom, "yaml-only.yaml"),
+        (yaml_java_project, yaml_java_pom, "advanced.yaml"),
     ):
         mappings = []
         for resource in (

@@ -1,6 +1,6 @@
-# YAML semantic contract and provider-neutral DB source inventory.
-# One file per database under assets/, one per model (and model version) under advanced/models/.
-# To add a model: create its model file and its integration file, then add both to the include list. Order is part of the fingerprint.
+# Single authoritative Supply Chain contract for C# and Java.
+# Model properties, semantic declarations, storage mappings and operation policies are all declared here.
+# Application-specific workflow and provider behaviour remains in the host projects. Include order is part of the fingerprint.
 schemaVersion: 1
 domain:
   name: SupplyChainAdvanced

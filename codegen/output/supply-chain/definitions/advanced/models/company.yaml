@@ -6,11 +6,32 @@ models:
   - name: Id
     type: int32
     classification: identifier
+  - name: Name
+    type: string
   - name: TenantId
     type: string
   semantic:
-    fieldNaming: PascalCase
+    description: A legal entity that owns business units.
     dimensions:
     - TenantId
+    relationships:
+    - name: businessUnits
+      target: BusinessUnit
+      cardinality: many
+      sourceProperty: Id
+      targetProperty: CompanyId
+      description: Business units of the company.
+    fieldNaming: PascalCase
     dimensionNames:
       TenantId: tenant
+  description: A legal entity that owns business units.
+  operations:
+  - id: company.read
+    type: read
+  security:
+    operations:
+      read:
+        requiredClaims:
+        - tenant_id
+        tenantRequired: true
+        policyRef: same-tenant

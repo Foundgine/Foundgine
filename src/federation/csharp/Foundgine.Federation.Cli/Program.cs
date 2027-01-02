@@ -109,6 +109,8 @@ static int Conformance(FederationDefinition federation, string? summaryPath)
             Check(problems, "domains", ((List<object?>)expect["domains"]!).Cast<string>().Order(StringComparer.Ordinal).ToList(), outcome.Domains);
         if (expect.ContainsKey("identities"))
             Check(problems, "identities", expect["identities"], outcome.Rows.Select(r => (string?)r.Get(identityField)).ToList());
+        if (expect.ContainsKey("unrecognised"))
+            Check(problems, "unrecognised", expect["unrecognised"], Unrecognised(outcome));
         if (expect.ContainsKey("options"))
             Check(problems, "options", ((List<object?>)expect["options"]!).Cast<string>().Order(StringComparer.Ordinal).ToList(), Options(outcome));
         Console.WriteLine((problems.Count == 0 ? "PASS " : "FAIL ") + id + " -> " + outcome.Status + " " + Show(outcome.Domains)
@@ -165,8 +167,13 @@ static string Summarize(string id, FederationOutcome o)
     var rows = o.Rows.Select(row => string.Join(";", row.Fields.Select(f =>
         f.Key + "=" + (f.Value is IEnumerable<string> l ? string.Join("/", l) : f.Value is null ? "null" : f.Value.ToString())))).ToArray();
     var steps = o.Plan is null ? [] : o.Plan.Steps.Select(s => s.Id + ":" + (s.Excluded ? "not " : s.Alternative ? "or " : "") + s.Domain + "." + s.Capability).ToArray();
-    return id + "|" + o.Status + "|" + string.Join(",", steps) + "|" + string.Join(",", Options(o)) + "|" + string.Join(" || ", rows);
+    var gaps = Unrecognised(o);
+    return id + "|" + o.Status + "|" + string.Join(",", steps) + "|" + string.Join(",", Options(o)) + "|" + string.Join(" || ", rows)
+        + (gaps.Count == 0 ? "" : "|unrecognised " + string.Join(",", gaps));
 }
+
+static List<string> Unrecognised(FederationOutcome o) =>
+    o.Coverage.SelectMany(c => c.Unrecognised.Select(x => c.Domain + ":" + x)).ToList();
 
 // Same rendering as Java's String.valueOf on a List<String>: "[a, b]".
 static string Show(object? v) => v switch
@@ -206,6 +213,9 @@ static Dictionary<string, object?> ToJson(FederationOutcome o)
                 { ["domain"] = x.Domain, ["capability"] = x.Capability, ["description"] = x.Description }).ToList(),
         }).ToList();
     }
+    // "recognised" is null for a domain with no register: it cannot tell unknown from none.
+    json["coverage"] = o.Coverage.Select(c => new Dictionary<string, object?>
+        { ["domain"] = c.Domain, ["asked"] = c.Asked, ["recognised"] = c.Recognised, ["unrecognised"] = c.Unrecognised }).ToList();
     json["rows"] = o.Rows.Select(r => r.Fields.ToDictionary(f => f.Key, f => f.Value)).ToList();
     return json;
 }

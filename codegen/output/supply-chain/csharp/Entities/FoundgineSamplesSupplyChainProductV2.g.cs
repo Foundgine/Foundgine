@@ -10,4 +10,5 @@ public sealed record FoundgineSamplesSupplyChainProductV2
     public required string Name { get; init; }
     public required string Category { get; init; }
     public required decimal SafetyStock { get; init; }
+    public required decimal UnitPrice { get; init; }
 }

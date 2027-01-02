@@ -4,4 +4,5 @@ package supplychain.generated.entities;
 public record Warehouse(
         Integer id,
         Integer businessUnitId,
+        String name,
         String tenantId) {}

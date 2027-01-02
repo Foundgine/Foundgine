@@ -10,7 +10,8 @@ public sealed record Product(
     string Sku,
     string Name,
     string Category,
-    decimal SafetyStock)
+    decimal SafetyStock,
+    decimal UnitPrice)
 {
     public IReadOnlyList<ProductComponent> Components { get; init; } = new List<ProductComponent>();
     public IReadOnlyList<PurchaseOrderLine> PurchaseOrderLines { get; init; } = new List<PurchaseOrderLine>();

@@ -56,7 +56,7 @@ public sealed class HttpDomainEndpoint : IDomainEndpoint, IDisposable
         var payload = response.Content.ReadFromJsonAsync<DomainResponseDto>(Json).GetAwaiter().GetResult()
             ?? throw new InvalidOperationException($"{Domain}: empty execution response");
         return new DomainResponse(payload.Domain, payload.Capability, payload.Fingerprint,
-            payload.Rows.Select(row => new DomainRow(row.Identity, row.Values.Select(pair => KeyValuePair.Create(pair.Key, (object?)pair.Value)).ToArray())).ToArray());
+            payload.Rows.Select(row => new DomainRow(row.Identity, row.Values.Select(pair => KeyValuePair.Create(pair.Key, (object?)pair.Value)).ToArray())).ToArray()) { Recognised = payload.Recognised };
     }
 
     private static string ReadError(HttpResponseMessage response) =>
@@ -70,7 +70,7 @@ public sealed class HttpDomainEndpoint : IDomainEndpoint, IDisposable
 
     public void Dispose() { if (ownsClient) client.Dispose(); }
     private sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf, string? After = null, int? Limit = null, IReadOnlyList<FieldFilter>? Filters = null);
-    private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows);
+    private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows, IReadOnlyList<string>? Recognised = null);
     private sealed record DomainRowDto(string Identity, IReadOnlyDictionary<string, JsonElement> Values);
     private sealed record ErrorResponse(string Error);
 }
@@ -96,7 +96,7 @@ public static class DomainHttpHost
                 var caller = callerResolver.Resolve(token.Length == 0 ? null : token);
                 var response = provider.Execute(capability, request.Identities, request.AsOf, caller, request.After, request.Limit, request.Filters);
                 var payload = new DomainResponseDto(response.Domain, response.Capability, response.Fingerprint,
-                    response.Rows.Select(row => new DomainRowDto(row.Identity, row.Values.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value, Json), StringComparer.Ordinal))).ToArray());
+                    response.Rows.Select(row => new DomainRowDto(row.Identity, row.Values.ToDictionary(pair => pair.Key, pair => JsonSerializer.SerializeToElement(pair.Value, Json), StringComparer.Ordinal))).ToArray(), response.Recognised);
                 return Results.Json(payload);
             }
             catch (DomainAccessDeniedException e) { return Results.Json(new ErrorResponse(e.Message), statusCode: StatusCodes.Status403Forbidden); }
@@ -108,7 +108,7 @@ public static class DomainHttpHost
     }
 
     public sealed record ExecuteRequest(IReadOnlyList<string>? Identities, string AsOf, string? After = null, int? Limit = null, IReadOnlyList<FieldFilter>? Filters = null);
-    private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows);
+    private sealed record DomainResponseDto(string Domain, string Capability, string Fingerprint, IReadOnlyList<DomainRowDto> Rows, IReadOnlyList<string>? Recognised = null);
     private sealed record DomainRowDto(string Identity, IReadOnlyDictionary<string, JsonElement> Values);
     private sealed record ErrorResponse(string Error);
 }

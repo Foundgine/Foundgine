@@ -9,19 +9,19 @@
     "grounding/ranking-strategies.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
     "grounding/retrieval-capabilities.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
     "grounding/retrieval-sources.v1.json": "af243a5c5bdcea56a714e71daf1a4c85f7188dfda38aaa12359c298b89033bdc",
-    "integrations/integration-manifest.v1.json": "88daf3e61e82e3eeb736e78f8aed7b248502ef6db695ad6b331a8a2b1593b3c0",
-    "mappings/property-mappings.v1.json": "d14bf1fc2d21e35d448f6b7e7ee0df6a90f44861b22eb1d492e5e10d30102c84",
+    "integrations/integration-manifest.v1.json": "1febe046668e3ab307106b5eab315df802fe9bd367bbde232cec83ee5879a827",
+    "mappings/property-mappings.v1.json": "854a4633d9024421e31e005aca30fd06e92e53f125bfe77ea2a03f3c0ca4e8ee",
     "protocols/protocol-manifest.v1.json": "c3418483efaf2ce16a216d65fa1416f4e80b76f1e6eb7e11f968373e2ef1525e",
     "providers/provider-manifest.v1.json": "f9254aa1be03367f86a004a36ab44142d006a78761b082cf2f238acdf1e6f1d5",
-    "relationships/correlation-keys.v1.json": "2673a8912269b527ee41368f14d9aa900865c51daeb9eb498e3cfb690aca8b84",
-    "relationships/relationship-graph.v1.json": "2d5175ec9e02b4bd9da7b006b8fe1ccb81e5ba7f0e362f09aacb564de7cb573c",
+    "relationships/correlation-keys.v1.json": "3bfefa488273c697a314e18ac0881aa4013f4a8fdcec4089271fa54223eb9c50",
+    "relationships/relationship-graph.v1.json": "184bb52521cfa2d7469c49de267f12aa169d43a5b5b59a50b1eeeed7c08cd1bf",
     "schemas/schema-manifest.v1.json": "3640cdf2dc8b93061f6300ff5c85cb5e7e834d1df8842fae247e39cd8e780523",
     "semantic/compositions.v1.json": "98e81523a65ac2495453ebf12b516fc003d3bf568c90371d3b172c37eaa67233",
     "services/evidence-manifest.v1.json": "6c2d6c207a4cf0f58c58a233c4ed278325d9cbb9dcc17c4705311940b18a4bd2",
-    "services/intent-domain-metadata.v1.json": "941cdb0ad90e0fc5c787b362f9508454b3e84e86f7e27a5e7ba514791a235401",
+    "services/intent-domain-metadata.v1.json": "01550b8b8144f9b11c9488e285d85c234b9cada1c920752d480f911ab44dd609",
     "services/service-manifest.v1.json": "78011ac1a705d3f8969efa618a1721a25f4d89a0aae83467f351a70d121634cf",
-    "stitching/stitching-model.v1.json": "76d0cabe2e94d6b3ad288ec82970b2277c15e699870e3b1d84fe309359f73400",
-    "vocabulary/foundgine.samples.supplychain.vocabulary.v1.json": "e4637f9d7ff92c785d61f447b221202abb3a3b7e6f5c559ca1a7ebf0b7db4658",
+    "stitching/stitching-model.v1.json": "16dd29738414e741b728e21100a8a279c158de59f1a5d0b4f4df88bd1385ab3f",
+    "vocabulary/foundgine.samples.supplychain.vocabulary.v1.json": "d2c57d641c08aadd1b2f2c4c7ab630f7f8ec9490a0d3a51d9baf5ebf706b6e7c",
     "workflows/workflow-mappings.v1.json": "ef63fee3a39c895bbe9662d43c532108f5b7977ce60dedd2a9292cb9482a609d"
   },
   "compiler": {
@@ -738,109 +738,109 @@
       "version": "1.0.0"
     },
     "Integration/business-unit-v1-db": {
-      "fingerprint": "1feb993bf65f66830e001c2c1d2d117096d363e9c64b2b3febfab14b4eb538af",
+      "fingerprint": "60ef75baaa1f5d79fbdeb826aaec6a8c6a9d328859962769caa0a4cc70732dc8",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/company-v1-db": {
-      "fingerprint": "f616574932bc6700b2d730157bdb5b3df61df6acb8298cf8cfd7e2d363a4fcc9",
+      "fingerprint": "0953d33ee3d9cac565fc6d6d7a03834cef9daef72a5b97291fb88335bf3e61b7",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/compliance-incident-v1-db": {
-      "fingerprint": "82ee03086eb3db22c2fa47550041c8c99e6163a8858aff7534b0dfae62d53002",
+      "fingerprint": "0fd6e5fd1fa1fd24dd472a41881f56eb9e38af69eaf87f6f9ee95b0bc5c7d5bc",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/customer-order-line-v1-db": {
-      "fingerprint": "5c7e797ef0cc9a773ddb15816c3ae605838f4e1831d2d3616af2610315c575b1",
+      "fingerprint": "a437aa60302eee8ccf50882059c7b954a6a656c2f77319f77649d9ce678ef369",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/customer-order-v1-db": {
-      "fingerprint": "db305f96611e36055bc48e059007a61212da0301d32b421ddd0534447b11c5f7",
+      "fingerprint": "ee8acc339284ab45dfa78f847b1b1abbf096e832d74d3add58c25e648c7465f0",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/inventory-lot-v1-db": {
-      "fingerprint": "824b12f58645adfd675e2ecc18c15b71851d5a6bc410f7c7be30770c1dd8ea97",
+      "fingerprint": "a6bbc319aec4b321747a9bab0086ff0cddb5a77d08711e952bc4deeb38fc3f7b",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/inventory-movement-v1-db": {
-      "fingerprint": "c12153ff0b564f25857bc1d7385c6d285cdc1534e33c6dbac7c9361775d491b5",
+      "fingerprint": "ba72d9831fccfdf4d40b59594e8d9244fa6c1af17bb54cad83504640a4e3658c",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/product-component-v1-db": {
-      "fingerprint": "6200d9d6755efa9cf7a446cbb43ba0182da09f673de60cd1a128147586165462",
+      "fingerprint": "04d0011d60a247289393a25ebf2ba09155603a481a93a79408e78978c186938d",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/product-v1-db": {
-      "fingerprint": "61cb0a2cecd3e78a6ee70b526c235966ac6da34e4af412cd05b5407326081e17",
+      "fingerprint": "7594e43059602305b78c48555eb30dd08c40192727f3b7faa2a07ed02918f9d3",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/product-v2-db": {
-      "fingerprint": "80d6cfbee4d7374c25f1930156e5a21444f4e2d66fdad46896bd0e30d8dde71f",
+      "fingerprint": "0e49d2124c3f23a22f6b9365b6459ff0697f6aae90426483b88c31e02da74e89",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/production-output-v1-db": {
-      "fingerprint": "eba43bbb98e77f16919e9233e9a1f2aef5fab57abff6ebf2de210b20a06bdd34",
+      "fingerprint": "3c167f7756602c3059b4b18b006d3a35ba025f9bf89f148c697f751cde391607",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/purchase-order-line-v1-db": {
-      "fingerprint": "6fae9050d0d025fc06786bee97095988b289341b38abaab133eec820086803c6",
+      "fingerprint": "0fc19dc4e8da3c344ee9a30a0540872cd4a33a796fd9a265d4f30d4740e55bd9",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/purchase-order-v1-db": {
-      "fingerprint": "8814e89154008af2d821f3fcc18dc2fe17b3e4cd26b709e509ab9bec1e07beba",
+      "fingerprint": "4720f2328743784c4ddb83d78a8f8dfc88456b31b36b0f2581becd32ca2358a9",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/shipment-v1-db": {
-      "fingerprint": "3053a3939129d75738d59dad60f2cc58849955f5d701a56ae94a736ba7d0ff55",
+      "fingerprint": "5fb0bd903e57a46632d1a94059f8aac1ecaa62f21c924ec78e264a4087e298bd",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/supplier-certification-v1-db": {
-      "fingerprint": "fb8d2a367d256e8fcc8517d5aaa8360f3b5aea8ac199d21eeb6db63a105895ca",
+      "fingerprint": "5d8616bc3bb20647d830ca09750df5e50afcd47fac1a8080b30540c0bf0637d7",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/supplier-site-v1-db": {
-      "fingerprint": "d25d6d91bc25403bbbf3c2b6f57dc1bef5cc7dd2067f38fc72e58a2deee82fbd",
+      "fingerprint": "05d0d5f6dadb8da4e905d809393621b4bbcdbfcd3619ad16e1f10d0420011dc1",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/supplier-v1-db": {
-      "fingerprint": "de17bc17ddaacd1993d13d67fbc2126851a1cf957c5db4b097edb0d852e8db72",
+      "fingerprint": "af245a34242491ab0a130a05d7efea9f4e7a10dd99b2de2bf0161fdf9cf385d6",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Integration/warehouse-v1-db": {
-      "fingerprint": "7e6741d6d408fad6ed42a3635a86d1daae3821b41d7870411959893841818e82",
+      "fingerprint": "5e0a24f27ff51640eac1e5034ac6b62444d504a2f2b24b2ae2f1e67c0846cf3d",
       "schema": "https://foundgine.io/schemas/platform/v1/integrations/integration.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
@@ -942,109 +942,109 @@
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-businessunit-v1": {
-      "fingerprint": "be2dceb93267d0076c08eba9f4fb06d7b79be9410915996abec7903870c1aab6",
+      "fingerprint": "74d57a4aacb3e9eba4ed72b6a03326d9a0ddfef84c73112b2619a257e6f94708",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-company-v1": {
-      "fingerprint": "c42ce6a99cb60b9b0bac42e1c770446d0d5bbb07097e810beacc58e07c1eb3fb",
+      "fingerprint": "8f305b814837396b6b5a9ac21db422759f467736364dabc0bd49c4207e96f6b7",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-complianceincident-v1": {
-      "fingerprint": "35d3bf0c8ef981f3754d20b5bd804a340c25a79ef033ded98da5264103972786",
+      "fingerprint": "edabce5d5696bcd7f4e45983c10ea45f915b9ef0bf2d4c83c6a13f7fce087151",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-customerorder-v1": {
-      "fingerprint": "9fb4ffd86215626766df2153ad9394b1105cda1119bb6e943f5f4dd0bda762f2",
+      "fingerprint": "63800787de34c76605ac38d378c55af22d8741001d84b8da9c990fc3bc27dbc4",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-customerorderline-v1": {
-      "fingerprint": "c47c6dda6a667c2924fe8e91d09b32448f3d523c7a565df4cb0c1652974427fa",
+      "fingerprint": "0ad5f22f419727ae34ec0753adb003bb0ece139352e0e62ef48f2d4ed412fce3",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-inventorylot-v1": {
-      "fingerprint": "26bbef3627cedce7de048b3e69b563be1f9a3c6118f8d4567029bf5b56107829",
+      "fingerprint": "3a1f256af993ed751275621382d29eb67ed26ace905fcdfb28bf0e1c1768af48",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-inventorymovement-v1": {
-      "fingerprint": "507ce34902738f7947af54a673c6d0d5a36aec894a44b02f96f213646e8f2076",
+      "fingerprint": "3aeaf73e4c7be1e1cc91b1f725625b9a54d1a6d183bb5ef358d0516eafa9d7ad",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-product-v1": {
-      "fingerprint": "aee18c492d7eb17b194845bf52fb36da1618d8d550e38f81a97c123a863f9447",
+      "fingerprint": "321ff60fd490ff39e90c5da6d04b308c0e5eafaf974569108474724442c6cf82",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-product-v2": {
-      "fingerprint": "9e76169c6c118f0687309b151680948b9966cf74b7d39cf99557c71837a04b17",
+      "fingerprint": "4e179762ae08615e2bdda2070c3e2eb3075d9965f66e17075b113efbd830f2c7",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-productcomponent-v1": {
-      "fingerprint": "87701a3bb1e2d0051b398edeeab5a31323648068aa2266055143cccacade137f",
+      "fingerprint": "10909b6a53bbf49f5709f85da0b1b18a57da4f707506abc73476baef2fddd734",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-productionoutput-v1": {
-      "fingerprint": "57f077352548cb5b1f102052fee37b04f604b3fe9e1b06d8b4b5917d1ac36b56",
+      "fingerprint": "42c29eb572aa04c2bdaaf58155e8335d15bc9bd1a897f6cc6354055553d104b2",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-purchaseorder-v1": {
-      "fingerprint": "0536e4f2a6eb2859b050f6b377268a167372d7052434b45516a5dd3e13e617c9",
+      "fingerprint": "d9031836f53008cf1d676659a778f0bec3854ef37ca12e5a64032d0f604c51b1",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-purchaseorderline-v1": {
-      "fingerprint": "07d39248520e179d5cf657a05a28b0d250a78c72878fc731439b6979e99f7389",
+      "fingerprint": "fd2a8ccafe466f243645d9fac80db760ce59bf17df2067e1794b08cac7a3a382",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-shipment-v1": {
-      "fingerprint": "6d95bc9e611a683339ab12c287ecb5e6fe4140bbaaa5c60d5833a48a916ae3fa",
+      "fingerprint": "adef791fd920391152477ecfb7acbfff3e84fde7d99fa3d643a58ea22d3c2f67",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-supplier-v1": {
-      "fingerprint": "cded19db56d7a165255c6987b4117ec63d7a3121acf8cb2449c9f0187b833a05",
+      "fingerprint": "284f91295fbe67b82ad3dee784db200dfd75177ed07ce823d8b02174c4abfb15",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-suppliercertification-v1": {
-      "fingerprint": "37b45b0c2a9591442335de4641b68a4056e5b644d1640605037461c61857103b",
+      "fingerprint": "d8275ff425c168029ae8c28c2cadfe56117232531f77ae64bd6a3020c631a521",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-suppliersite-v1": {
-      "fingerprint": "dac78d9fc8beeadea985f9055b36a4c189be91119c839f70d13d7d9a4662308f",
+      "fingerprint": "91d127a091e0bc56fbe093512f2fd792da99d590598b535f3a68cb1cf4b5422d",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
     },
     "Model/foundgine-samples-supplychain-warehouse-v1": {
-      "fingerprint": "38fc5090b21927cbe1c4c043b0664a51661500edccc93d853f157deeb5e3aca9",
+      "fingerprint": "2b185d32432fa23e4622958986e7f731472b83d31ec9db86a23dd7b43966fd71",
       "schema": "https://foundgine.io/schemas/platform/v1/models/model.v1.schema.json",
       "source": "codegen/input/supply-chain/definitions/advanced.yaml",
       "version": "1.0.0"
@@ -3326,7 +3326,7 @@
       }
     }
   },
-  "fingerprint": "55a48a8c273383b09d699227f70cdecfbe76ea72aebbc00c79a510deea3fa001",
+  "fingerprint": "9430790a757acd985f8cb8b84f9e0c598b0951f759e444ba15d24e6b1597c23f",
   "passes": [
     "contract-discovery-and-schema-resolution",
     "yaml-parsing-and-structural-validation",

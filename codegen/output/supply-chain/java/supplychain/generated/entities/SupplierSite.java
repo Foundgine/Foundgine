@@ -3,4 +3,6 @@ package supplychain.generated.entities;
 
 public record SupplierSite(
         Integer id,
-        String country) {}
+        Integer supplierId,
+        String country,
+        String name) {}

@@ -1,0 +1,144 @@
+# Data and tests. Run with `dotnet test`. Each test sees the changes of the ones above it.
+# expect: "rows a,b;c,d", "changed N" or "refused code".
+callers:
+  sales:  {subject: sam,  tenant: acme,   role: Sales}
+  viewer: {subject: vic,  tenant: acme,   role: Viewer}
+  other:  {subject: olga, tenant: globex, role: Sales}
+
+seed:
+  Customer:
+    - {Id: 1, Name: Aroha, Email: a@acme.test, TenantId: acme}
+    - {Id: 2, Name: Bruno, Email: b@globex.test, TenantId: globex}
+  Product:
+    - {Id: 5, Name: Crate, Sku: CR-1, UnitPrice: 5, SupplierId: 1, CategoryId: 1, TenantId: acme}
+  Order:
+    - {Id: 10, CustomerId: 1, Status: Pending, Total: 0, TenantId: acme}
+    - {Id: 11, CustomerId: 1, Status: Shipped, Total: 70, TenantId: acme}
+  OrderLine:
+    - {Id: 9, OrderId: 11, ProductId: 5, Quantity: 14, UnitPrice: 5, TenantId: acme}
+
+tests:
+  # questions: YAML alone (aliases, relationships, permissions)
+  - name: '"Client" means Customer, and I see only my company'
+    as: sales
+    read: {rootEntity: Client, selections: [{field: Name}]}
+    expect: rows Aroha
+  - name: the same question from another company
+    as: other
+    read: {rootEntity: Client, selections: [{field: Name}]}
+    expect: rows Bruno
+  - name: a question across related objects
+    as: sales
+    read:
+      rootEntity: Order
+      selections: [{field: Id}, {relationship: customer, children: [{field: Name}]}]
+      filter: {kind: field, field: Status, operator: Eq, value: Pending}
+    expect: rows 10,Aroha
+  - name: a viewer asks for name and email and gets the name only
+    as: viewer
+    read: {rootEntity: Customer, selections: [{field: Name}, {field: Email}]}
+    expect: rows Aroha
+
+  # permissions and tenant safety
+  - name: a viewer cannot place an order
+    as: viewer
+    write: {entity: Order, kind: create, set: {Id: 12, CustomerId: 1, Status: Pending}}
+    expect: refused not_allowed
+  - name: a request cannot choose the company
+    as: sales
+    write: {entity: Order, kind: create, set: {Id: 13, CustomerId: 1, Status: Pending, TenantId: globex}}
+    expect: refused invalid_intent
+  - name: an order cannot point at another company's customer
+    as: sales
+    write: {entity: Order, kind: create, set: {Id: 14, CustomerId: 2, Status: Pending}}
+    expect: refused invalid_intent
+  - name: sales cannot delete an order
+    as: sales
+    write: {entity: Order, kind: delete, where: {Id: 10}}
+    expect: refused not_allowed
+
+  # business rules: the hooks
+  - name: sales places an order
+    as: sales
+    write: {entity: Purchase, kind: create, set: {Id: 12, CustomerId: 1, Status: Pending}}
+    expect: changed 1
+  - name: a new order cannot start as Shipped
+    as: sales
+    write: {entity: Order, kind: create, set: {Id: 15, CustomerId: 1, Status: Shipped}}
+    expect: refused must_start_pending
+  - name: a quantity of zero is rejected
+    as: sales
+    write: {entity: LineItem, kind: create, set: {Id: 1, OrderId: 10, ProductId: 5, Quantity: 0}}
+    expect: refused quantity_not_positive
+  - name: a caller cannot set a price
+    as: sales
+    write: {entity: OrderLine, kind: create, set: {Id: 1, OrderId: 10, ProductId: 5, Quantity: 1, UnitPrice: 1}}
+    expect: refused price_is_not_input
+  - name: sales adds a line to a pending order
+    as: sales
+    write: {entity: LineItem, kind: create, set: {Id: 1, OrderId: 10, ProductId: 5, Quantity: 2}}
+    expect: changed 1
+  - name: sales changes the quantity
+    as: sales
+    write: {entity: OrderLine, kind: update, set: {Quantity: 3}, where: {Id: 1}}
+    expect: changed 1
+  - name: only the quantity of a line can change
+    as: sales
+    write: {entity: OrderLine, kind: update, set: {ProductId: 5}, where: {Id: 1}}
+    expect: refused only_quantity
+  - name: a line is chosen by its Id only
+    as: sales
+    write: {entity: OrderLine, kind: delete, where: {Id: 1, OrderId: 10}}
+    expect: refused line_by_id
+  - name: a new line needs a product
+    as: sales
+    write: {entity: OrderLine, kind: create, set: {Id: 3, OrderId: 10, Quantity: 1}}
+    expect: refused incomplete_line
+  - name: no line can be added to a shipped order
+    as: sales
+    write: {entity: OrderLine, kind: create, set: {Id: 2, OrderId: 11, ProductId: 5, Quantity: 1}}
+    expect: refused order_not_pending
+  - name: a shipped order's line cannot be removed
+    as: sales
+    write: {entity: OrderLine, kind: delete, where: {Id: 9}}
+    expect: refused order_not_pending
+  - name: sales removes a line from a pending order
+    as: sales
+    write: {entity: OrderLine, kind: delete, where: {Id: 1}}
+    expect: changed 1
+  - name: a caller cannot set the total
+    as: sales
+    write: {entity: Order, kind: create, set: {Id: 17, CustomerId: 1, Status: Pending, Total: 1}}
+    expect: refused total_is_not_input
+  - name: cancelling cannot change anything else
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Cancelled, CustomerId: 1}, where: {Id: 10, Status: Pending}}
+    expect: refused only_cancel_pending
+  - name: an order cannot be marked as shipped
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Shipped}, where: {Id: 10, Status: Pending}}
+    expect: refused only_cancel_pending
+  - name: cancelling must state that the order is Pending
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 11}}
+    expect: refused only_cancel_pending
+  - name: a shipped order stays shipped
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 11, Status: Pending}}
+    expect: changed 0
+  - name: another company cannot cancel my order
+    as: other
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 10, Status: Pending}}
+    expect: changed 0
+  - name: a pending order can be cancelled
+    as: sales
+    write: {entity: Order, kind: update, set: {Status: Cancelled}, where: {Id: 10, Status: Pending}}
+    expect: changed 1
+  - name: a field cannot be given twice
+    as: sales
+    write: {entity: Order, kind: create, set: {Id: 16, CustomerId: 1, Status: Pending, status: Pending}}
+    expect: refused invalid_intent
+  - name: a line that does not exist cannot be removed
+    as: sales
+    write: {entity: OrderLine, kind: delete, where: {Id: 404}}
+    expect: refused order_not_pending

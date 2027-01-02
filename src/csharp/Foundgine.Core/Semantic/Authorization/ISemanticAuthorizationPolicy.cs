@@ -21,6 +21,12 @@ public interface ISemanticAuthorizationPolicy
     bool CanWriteRelationship(EntityId sourceEntityId, RelationshipId relationshipId) => false;
 
     /// <summary>
+    /// Narrows write access by kind of change. It is asked after the write check, so it can only deny.
+    /// A policy that wraps another policy must forward this call.
+    /// </summary>
+    bool CanMutateEntity(EntityId entityId, Planning.Mutation.MutationKind kind) => true;
+
+    /// <summary>
     /// Optional provider-independent row/field predicate. The predicate is
     /// preserved in the semantic graph and must not be evaluated away before
     /// provider execution. The default is unrestricted access.

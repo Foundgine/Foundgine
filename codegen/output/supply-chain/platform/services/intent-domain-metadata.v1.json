@@ -73,36 +73,67 @@
           "version": "1.0.0"
         }
       ],
-      "fingerprint": "c59e43ad81b6d91f0e1288f6a62d16a5f0275a866ffc652dc7525d5c2113d345",
+      "fingerprint": "3426e777d4016ee00a0e900dd7bcaa7b6d8fc1790a975b150c6776dbbd88d96f",
       "metadataVersion": "1.0.0",
       "models": [
         {
           "aliases": [],
-          "description": "",
+          "description": "An operating division of a company.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
             }
           ],
           "integrations": [
             "business-unit-v1-db"
           ],
           "name": "BusinessUnit",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "company",
+              "target": "Company@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "customerOrders",
+              "target": "CustomerOrder@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "warehouses",
+              "target": "Warehouse@v1"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A legal entity that owns business units.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
             },
             {
               "aliases": [],
@@ -115,13 +146,26 @@
             "company-v1-db"
           ],
           "name": "Company",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "businessUnits",
+              "target": "BusinessUnit@v1"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A compliance incident raised against a supplier.",
           "fields": [
+            {
+              "aliases": [],
+              "name": "Description",
+              "semantic": true,
+              "type": "string"
+            },
             {
               "aliases": [],
               "name": "Id",
@@ -133,24 +177,55 @@
               "name": "OccurredOn",
               "semantic": true,
               "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "Severity",
+              "semantic": true,
+              "type": "string"
             }
           ],
           "integrations": [
             "compliance-incident-v1-db"
           ],
           "name": "ComplianceIncident",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "supplier",
+              "target": "Supplier@v1"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "An order placed by a customer with a business unit.",
           "fields": [
+            {
+              "aliases": [],
+              "name": "BusinessUnitId",
+              "semantic": true,
+              "type": "int32"
+            },
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "PlacedOn",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
             }
           ],
           "integrations": [
@@ -158,6 +233,12 @@
           ],
           "name": "CustomerOrder",
           "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "businessUnit",
+              "target": "BusinessUnit@v1"
+            },
             {
               "aliases": [],
               "cardinality": "many",
@@ -169,31 +250,86 @@
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "One product line of a customer order.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
             "customer-order-line-v1-db"
           ],
           "name": "CustomerOrderLine",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "customerOrder",
+              "target": "CustomerOrder@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v2"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A lot of one product held in one warehouse.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OnHand",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quarantined",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "ReceivedOn",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "Reserved",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
@@ -201,6 +337,12 @@
           ],
           "name": "InventoryLot",
           "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v2"
+            },
             {
               "aliases": [],
               "cardinality": "one",
@@ -212,7 +354,7 @@
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "An event that changed the quantity of an inventory lot.",
           "fields": [
             {
               "aliases": [],
@@ -222,16 +364,41 @@
             },
             {
               "aliases": [],
+              "name": "LotId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
               "name": "OccurredAt",
               "semantic": true,
               "type": "datetime"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Reason",
+              "semantic": true,
+              "type": "string"
             }
           ],
           "integrations": [
             "inventory-movement-v1-db"
           ],
           "name": "InventoryMovement",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "lot",
+              "target": "InventoryLot@v1"
+            }
+          ],
           "version": "v1"
         },
         {
@@ -247,7 +414,7 @@
               "weightPercent": 80
             }
           ],
-          "description": "",
+          "description": "A good that is bought, stocked and sold.",
           "fields": [
             {
               "aliases": [],
@@ -278,6 +445,12 @@
               "name": "Sku",
               "semantic": true,
               "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
@@ -290,6 +463,12 @@
               "cardinality": "many",
               "name": "components",
               "target": "ProductComponent@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "inventoryLots",
+              "target": "InventoryLot@v1"
             },
             {
               "aliases": [],
@@ -324,7 +503,7 @@
               "weightPercent": 80
             }
           ],
-          "description": "",
+          "description": "A good that is bought, stocked and sold.",
           "fields": [
             {
               "aliases": [],
@@ -355,6 +534,12 @@
               "name": "Sku",
               "semantic": true,
               "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
@@ -367,6 +552,12 @@
               "cardinality": "many",
               "name": "components",
               "target": "ProductComponent@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "inventoryLots",
+              "target": "InventoryLot@v1"
             },
             {
               "aliases": [],
@@ -385,8 +576,26 @@
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "One bill-of-materials line: a component consumed by a parent product.",
           "fields": [
+            {
+              "aliases": [],
+              "name": "EffectiveFrom",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "EffectiveTo",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "IsPhantom",
+              "semantic": true,
+              "type": "boolean"
+            },
             {
               "aliases": [],
               "name": "ParentProductId",
@@ -396,6 +605,24 @@
             {
               "aliases": [],
               "name": "QuantityPerParent",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Revision",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "ScrapFactor",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "YieldLossPercent",
               "semantic": true,
               "type": "decimal"
             }
@@ -410,26 +637,57 @@
               "cardinality": "one",
               "name": "componentProduct",
               "target": "Product@v2"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "parentProduct",
+              "target": "Product@v2"
             }
           ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "Finished quantity reported by a production order.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "ProductionOrderId",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
             "production-output-v1-db"
           ],
           "name": "ProductionOutput",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v2"
+            }
+          ],
           "version": "v1"
         },
         {
@@ -455,7 +713,7 @@
               "weightPercent": 95
             }
           ],
-          "description": "",
+          "description": "An order placed with a supplier.",
           "fields": [
             {
               "aliases": [],
@@ -466,6 +724,24 @@
             {
               "aliases": [],
               "name": "Id",
+              "semantic": true,
+              "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "OrderedOn",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "WarehouseId",
               "semantic": true,
               "type": "int32"
             }
@@ -498,19 +774,37 @@
               "cardinality": "one",
               "name": "supplier",
               "target": "Supplier@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "warehouse",
+              "target": "Warehouse@v1"
             }
           ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "One product line of a purchase order.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "UnitPrice",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
@@ -518,6 +812,12 @@
           ],
           "name": "PurchaseOrderLine",
           "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "product",
+              "target": "Product@v2"
+            },
             {
               "aliases": [],
               "cardinality": "one",
@@ -529,20 +829,51 @@
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A delivery of a purchase order.",
           "fields": [
+            {
+              "aliases": [],
+              "name": "ActualArrival",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "ExpectedArrival",
+              "semantic": true,
+              "type": "date"
+            },
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Quantity",
+              "semantic": true,
+              "type": "decimal"
+            },
+            {
+              "aliases": [],
+              "name": "Status",
+              "semantic": true,
+              "type": "string"
             }
           ],
           "integrations": [
             "shipment-v1-db"
           ],
           "name": "Shipment",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "purchaseOrder",
+              "target": "PurchaseOrder@v1"
+            }
+          ],
           "version": "v1"
         },
         {
@@ -558,7 +889,7 @@
               "weightPercent": 95
             }
           ],
-          "description": "",
+          "description": "A vendor that supplies products.",
           "fields": [
             {
               "aliases": [],
@@ -577,6 +908,12 @@
               "name": "Name",
               "semantic": true,
               "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "RiskScore",
+              "semantic": true,
+              "type": "decimal"
             }
           ],
           "integrations": [
@@ -601,31 +938,62 @@
               "cardinality": "many",
               "name": "purchaseOrders",
               "target": "PurchaseOrder@v1"
+            },
+            {
+              "aliases": [],
+              "cardinality": "many",
+              "name": "sites",
+              "target": "SupplierSite@v1"
             }
           ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A certification held by a supplier.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Type",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "ValidFrom",
+              "semantic": true,
+              "type": "date"
+            },
+            {
+              "aliases": [],
+              "name": "ValidTo",
+              "semantic": true,
+              "type": "date"
             }
           ],
           "integrations": [
             "supplier-certification-v1-db"
           ],
           "name": "SupplierCertification",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "supplier",
+              "target": "Supplier@v1"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A site operated by a supplier.",
           "fields": [
             {
               "aliases": [],
@@ -638,24 +1006,49 @@
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
+            },
+            {
+              "aliases": [],
+              "name": "SupplierId",
+              "semantic": true,
+              "type": "int32"
             }
           ],
           "integrations": [
             "supplier-site-v1-db"
           ],
           "name": "SupplierSite",
-          "relationships": [],
+          "relationships": [
+            {
+              "aliases": [],
+              "cardinality": "one",
+              "name": "supplier",
+              "target": "Supplier@v1"
+            }
+          ],
           "version": "v1"
         },
         {
           "aliases": [],
-          "description": "",
+          "description": "A physical location that stores inventory.",
           "fields": [
             {
               "aliases": [],
               "name": "Id",
               "semantic": true,
               "type": "int32"
+            },
+            {
+              "aliases": [],
+              "name": "Name",
+              "semantic": true,
+              "type": "string"
             },
             {
               "aliases": [],

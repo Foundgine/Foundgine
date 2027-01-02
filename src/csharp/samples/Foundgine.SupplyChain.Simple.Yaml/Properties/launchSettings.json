@@ -1,0 +1,1 @@
+{ "profiles": { "Foundgine.SupplyChain.Simple.Yaml": { "commandName": "Project", "applicationUrl": "http://localhost:4791", "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" } } } }

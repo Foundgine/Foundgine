@@ -24,7 +24,7 @@ services:
   runtimeTopic: foundgine.api.finance-api.runtime
 - id: commerce-api
   persistence: { asset: commerce-postgres, dbContext: CommerceDbContext }
-  owns: [Order@v1, Shipment@v1, Return@v1]
+  owns: [CommerceAccount@v1, Order@v1, Shipment@v1, Return@v1]
   events: { topic: foundgine.api.commerce-api.events, publishing: transactional-outbox }
   runtimeTopic: foundgine.api.commerce-api.runtime
 - id: support-api
